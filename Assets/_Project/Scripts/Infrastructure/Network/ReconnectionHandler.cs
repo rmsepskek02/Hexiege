@@ -20,6 +20,16 @@
 //   Host 시작 시 자동 스폰.
 //
 // Infrastructure 레이어 — NetworkBehaviour 사용 허용.
+//
+// ⚠️ [2026-11-26 Plan X-1 — 비활성화] 30초 재접속 유예를 껐다(사용자 결정 U-11).
+//   OnNetworkSpawn 의 두 구독(+=)과 OnNetworkDespawn 의 두 해제(-=)를 주석 처리했다 → 이 컴포넌트는
+//   스폰은 되지만 끊김 콜백을 받지 않아 아래 대기·ForceWin 경로가 실행되지 않는다.
+//   왜: ① 측정에서 재접속 취소가 0건이었고(_Tasks/2026-11-26/05_28_ingame-disconnect-measure Research 8-4)
+//       ② 이 30초가 「남은 Host 가 지는」 시간창이었다(같은 Research 8-2). ③ 같은 역할(상대 끊김 → 남은 쪽 승리)은
+//       역할 무관 감시기 InGameLinkWatch 가 15초 판정으로 대신한다.
+//   클래스 · 컴포넌트 · Game.unity 오브젝트 · 직렬화 값(_reconnectWaitSeconds: 30)은 그대로 둔다(씬 참조가 깨지지 않게).
+//   최종 삭제는 사용자 테스트 통과 뒤 승인을 받아 한다(WORKFLOW [4] 기존 로직 제거 규칙).
+//   확인 로그: 스폰 때 `[DISC-DIAG] GraceDisabled Disabled=True` 1줄, `GraceStart` 0줄이면 정상(Plan 6절 T-2).
 // ============================================================================
 
 using System.Collections;
@@ -89,15 +99,24 @@ namespace Hexiege.Infrastructure
             // WaitAndForceWin 코루틴에서 매번 탐색하지 않도록 미리 보관.
             _networkGameEndController = FindFirstObjectByType<NetworkGameEndController>();
 
-            // 서버: 연결/연결 끊김 콜백 등록
-            NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
-            NetworkManager.OnClientConnectedCallback += OnClientReconnected;
+            // ⚠️ [2026-11-26 Plan X-1 — 비활성화] 30초 재접속 유예 제거(U-11). 아래 두 구독을 주석 처리했다.
+            //   이유와 대체 경로(InGameLinkWatch)는 파일 머리말의 같은 날짜 블록 참조. 옛 줄(기록용):
+            // // 서버: 연결/연결 끊김 콜백 등록
+            // NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+            // NetworkManager.OnClientConnectedCallback += OnClientReconnected;
 
-            // [개발] 축 A=Info(의도된 흐름) / 축 B=개발.
-            //   축 B ① "플레이어 기기에서만 벌어지는가"가 "아니오"다 — 에디터 2인 구성으로 그대로 재현된다.
-            //   (선례: LogAudit.md §3-8 NetworkGameManager:692 "Client 접속 감지" → Info / 개발)
-            GameLog.Dev.Info("Network", nameof(ReconnectionHandler), "서버 모드로 재접속 감시 시작",
-                             $"WaitSeconds={_reconnectWaitSeconds}");
+            // ⚠️ [2026-11-26 Plan X-1] 「재접속 감시 시작」 로그도 함께 껐다 — 구독을 끈 뒤에는 사실이 아닌 문장이 되기 때문이다.
+            //   옛 줄(기록용):
+            // // [개발] 축 A=Info(의도된 흐름) / 축 B=개발.
+            // //   축 B ① "플레이어 기기에서만 벌어지는가"가 "아니오"다 — 에디터 2인 구성으로 그대로 재현된다.
+            // //   (선례: LogAudit.md §3-8 NetworkGameManager:692 "Client 접속 감지" → Info / 개발)
+            // GameLog.Dev.Info("Network", nameof(ReconnectionHandler), "서버 모드로 재접속 감시 시작",
+            //                  $"WaitSeconds={_reconnectWaitSeconds}");
+
+            // [진단 DISC-DIAG GraceDisabled — 2026-11-26, Plan 5절 · T-2] 유예가 꺼져 있음을 스폰 때 1줄 남긴다.
+            //   WaitSeconds 는 씬에 남아 있는 직렬화 값(쓰이지 않음)을 그대로 보여 준다 — 「값은 남았지만 꺼졌다」를 로그로 확인.
+            GameLog.Dev.Info("Network", nameof(ReconnectionHandler), DisconnectDiag.MessagePrefix + " GraceDisabled",
+                             DisconnectDiag.Keys("GraceDisabled", $"Disabled=True, WaitSeconds={_reconnectWaitSeconds}"));
         }
 
         /// <summary>
@@ -109,8 +128,9 @@ namespace Hexiege.Infrastructure
 
             if (!IsServer) return;
 
-            NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
-            NetworkManager.OnClientConnectedCallback -= OnClientReconnected;
+            // ⚠️ [2026-11-26 Plan X-1 — 비활성화] 스폰 때 구독하지 않으므로 해제할 것도 없다. 옛 줄(기록용):
+            // NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+            // NetworkManager.OnClientConnectedCallback -= OnClientReconnected;
 
             if (_reconnectCoroutine != null)
             {
@@ -157,8 +177,12 @@ namespace Hexiege.Infrastructure
             //   똑같이 호출되어 코드가 둘을 구분하지 못한다. Error 로 두면 정상 종료마다 거짓 경보가 쌓이고
             //   Info 로 두면 진짜 장애가 묻히므로 그 중간값인 Warn 을 쓴다.
             //   축 B 가 개발인 이유: 에디터 2인 구성에서 클라이언트를 종료시키면 그대로 재현된다(축 B ① 아니오).
+            //   [진단 DISC-DIAG ③-a — 2026-11-26, 인게임 끊김 실측] 메시지·조건·순서는 그대로 두고
+            //   data 앞에 공통 진단 키(Diag=Disconnect, Event=GraceStart, Role, UtcMs, RtMs, MatchSec)만 붙였다.
+            //   DisconnectDiag.Keys 는 이 Dev 로그의 인자 안에서만 계산되므로 릴리스 빌드에서는 함께 사라진다.
+            //   원래 키(ClientId, WaitSeconds)는 같은 글자 그대로 뒤에 이어진다.
             GameLog.Dev.Warn("Network", nameof(ReconnectionHandler), "클라이언트 연결 끊김 — 재접속 대기 시작",
-                             $"ClientId={clientId}, WaitSeconds={_reconnectWaitSeconds}");
+                             DisconnectDiag.Keys("GraceStart", $"ClientId={clientId}, WaitSeconds={_reconnectWaitSeconds}"));
 
             _reconnectCoroutine = StartCoroutine(WaitAndForceWin());
         }
@@ -178,8 +202,9 @@ namespace Hexiege.Infrastructure
                 StopCoroutine(_reconnectCoroutine);
                 _reconnectCoroutine = null;
                 // [개발] 재접속으로 복구된 의도된 흐름 → Info / 개발.
+                // [진단 DISC-DIAG ③-b — 2026-11-26] 공통 진단 키(Event=GraceCancel)만 앞에 붙였다. 동작 무변경.
                 GameLog.Dev.Info("Network", nameof(ReconnectionHandler), "클라이언트 재접속 확인 — 강제 승리 대기 취소",
-                                 $"ClientId={clientId}");
+                                 DisconnectDiag.Keys("GraceCancel", $"ClientId={clientId}"));
             }
         }
 
@@ -217,8 +242,13 @@ namespace Hexiege.Infrastructure
             //         — "복구되었나?"라는 축 A 질문 자체가 성립하지 않는 정상 흐름이다.
             //   축 B: 에디터 2인 구성에서 클라이언트를 종료한 뒤 대기하면 그대로 재현된다(축 B ① 아니오).
             //         결과는 게임 종료 화면으로 플레이어에게 그대로 표시된다(축 B ② 아니오).
+            //   [진단 DISC-DIAG ③-c — 2026-11-26] 공통 진단 키(Event=GraceExpired)와 GraceElapsedSec 만 붙였다. 동작 무변경.
+            //   GraceElapsedSec = 마지막 「상대 끊김」 콜백부터 지금까지 실제로 걸린 초(앱 시작 후 실제 시간 기준).
+            //     30초 대기는 그 콜백 안에서 시작되므로 「대기 시작부터 걸린 초」와 같다.
+            //     WaitForSeconds 는 게임 시간으로 재므로, 앱이 내려가 멈춰 있던 시간이 섞이면 30 보다 크게 나온다.
             GameLog.Dev.Info("Network", nameof(ReconnectionHandler), "재접속 타임아웃 — 강제 승리 처리",
-                             $"WinnerTeam={(TeamId)winnerTeamIndex}");
+                             DisconnectDiag.Keys("GraceExpired",
+                                 $"WinnerTeam={(TeamId)winnerTeamIndex}, GraceElapsedSec={DisconnectDiag.SinceLastPeerDisconnectText()}"));
 
             // NetworkGameEndController를 통해 모든 클라이언트에 결과 전파.
             // OnNetworkSpawn에서 미리 캐시해 둔 참조를 사용 (매번 씬 탐색하지 않음).
