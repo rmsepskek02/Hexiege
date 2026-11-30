@@ -138,6 +138,8 @@
   (§12, 2026-11-03) tower attack profile: `TowerAttackKind`/`TowerAttackAnchor`, `_towerAttackProfiles`, tokens `TowerProfileEmpty` /
   `UnsetAttackKind`, one Beam predicate `TowerAttackNeedsTargetTracking`, `PlayTowerAttackSfx` (High) call sites, retired uncommitted one-time menu.
   (§13, 2026-11-09) skill VFX ground height 0.06 (tile top Y 0.05 is opaque), `Core_Flash` lift, diagnostic log pattern `[SKILL-VFX]` / `[EMP-DIAG]`.
+  (§14, 2026-11-29) code-built particle prefabs: Horizontal Billboard shows Start Size ÷ √2 (use ×1.414 — software-render probe, device unconfirmed),
+  Limit Velocity drag `Multiply by Velocity` OFF = constant vs ON ≈ speed², scratchpad-copy build method, scripts in `Tools/AssetGen/`.
   🔴 **Read before touching `VfxPoolItem*` / `EffectManager` / status or tower VFX / projectile presentation.**
 - [audio-sfx.md](audio-sfx.md) — SFX playback (2026-11-02~03): `PlaySfxClip(clip, volume, SfxPriority)` entry, `SoundConfig.attackIsPriority`
   / `IsUnitAttackPriority`, same-clip 3 · 0.05 s · global 16 · priority eviction with per-play id, Inspector knobs

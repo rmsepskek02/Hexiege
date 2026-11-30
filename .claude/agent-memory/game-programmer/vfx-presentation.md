@@ -378,3 +378,24 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-04/03_54_emp-tower-disable/` Plan �
   `[SKILL-VFX]` / `[EMP-DIAG]`, keys `Diag=…, DiagRev=1, Event=…`, millimetre ints (`RootYmm`, `TileTopYmm`,
   `AboveTileTop`), counters for per-tick events. This let the main session judge 55 activation plays, 23 sent/received
   list matches, 5001~5005 ms durations and `Restarted=False` from logs alone. Kept as `개발` by user decision.
+
+## 14. Code-built particle prefabs — Horizontal Billboard size, Limit Velocity drag (2026-11-29)
+
+Source: `Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/` Plan §13-7 (commit `ce1cd2f`). Standing text:
+`Assets/_Project/Docs/Assets/VFXSFXGuide.md` 「코드 계약」 17 and 「Claude 코드 제작」 (wins over this note).
+
+- **Horizontal Billboard shows Start Size ÷ √2.** Start Size becomes the quad's diagonal, so the visible side is ×0.707.
+  Probe (Unity batchmode on the scratchpad copy, Xvfb + Mesa capture): Start Size 4.0 → Billboard width 4.00, Horizontal 2.82;
+  after ×1.414 the warning ring outer edge read 2.03 vs a 2.02 reference line. So ground layers use Start Size = designed size
+  × 1.414 (warning 4.2553 → 6.0179, scorch/ground flash 4.0 → 5.6569, shockwave end 4.49 → 6.3498). Software render only —
+  **device GPU not confirmed**. A simulation "edgeReach = centre + size/2" for a Horizontal layer is the nominal half-diagonal,
+  not the visible radius.
+- Consequence: the 2026-11-18 `vfx_meteor_fall` ring analysis (Start Size 5.56 × peak 0.72) treated Start Size as visible width;
+  fall's three ring layers are render mode 2, so that analysis needs re-checking — not settled either way.
+- **Limit Velocity over Lifetime drag:** `Multiply by Velocity` OFF = constant deceleration (k=1, v0=6: speed 5.90, 5.80 … 4.80
+  at 1.2 s); ON = large when fast, small when slow (k=1, v0=6: 3.56, 2.57, 2.02 … 0.70 at 1.2 s) — close to speed-squared
+  (reading of the curve). Pick the model before computing reach. Meteor embers/debris use ON, strength 1; smoke has no drag
+  and is split into two burst layers (0.15 s · 0.30 s).
+- Build method that worked: editor script in the scratchpad copy only (`Assets/Editor/AssetTrial/MeteorVfxBuilder.cs`,
+  never in the repo), empty in-memory scene, `PrefabUtility.SaveAsPrefabAsset`, then a measure pass (per-layer max reach,
+  last live particle) and copy of new files only. Generation scripts kept in the repo: `Tools/AssetGen/` (Python).

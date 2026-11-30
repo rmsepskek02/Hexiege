@@ -19,7 +19,7 @@
 >
 > **없음.** 이번 작업은 새 파일을 더하기만 한다. 게임 코드 · 에디터 도구 · 씬 · 스킬 자산 · SoundConfig · 기존 프리팹 · 기존 텍스처 · 기존 재료 · 기존 wav는 **수정 · 주석 처리 · 삭제하지 않는다.**
 
-> **현재 상태 (2026-11-29): Plan 확정 대기 — 사용자 구현 승인 대기.** U-1 · U-3 · U-4 · U-6 · U-7 사용자 결정 반영(10절), 구현 · 생성 착수 전. *(2026-11-29 갱신 — 직전 「Plan 작성 — 사용자 승인 대기」)*
+> **현재 상태 (2026-11-30): 완료 — 생성 · 저장소 반영(커밋 `ce1cd2f`) · 사용자 1차 판정 「괜찮음」 · 문서 반영 끝.** 만든 30개 파일은 **어느 칸에도 연결하지 않았다**(D-1). 메테오 예고는 이번 `vfx_meteor_warning` 대신 **`vfx_meteor_fall` 파생 예고 전용 프리팹을 별도 작업으로** 만들기로 했고, 이번 예고 파일은 삭제하지 않고 보관한다. 결과 · 측정값 · 재현 값은 [13절](#13-result). *(2026-11-30 갱신 — 직전 「Plan 확정 대기 — 사용자 구현 승인 대기」)*
 
 **표기:** `[사용자 결정]` = 사용자 원문이 있는 결정 · `[메인 세션 접근]` = 메인 세션이 정한 방식 · `[제안 — 문서 담당]` = document-manager가 정리 · 덧붙인 것(결정 아님) · `[사용자 확인]` = 10절에서 사용자가 정할 것 · **추정** = 근거 없는 추론. 경로 머리 `_Project/` = `Assets/_Project/`. 「사본」 = scratchpad의 프로젝트 사본 `/tmp/claude-0/-home-user-Hexiege/83fe20bf-8d26-5fc1-b2ef-9a7b90030702/scratchpad/buildcheck/proj`.
 
@@ -100,6 +100,7 @@
 
 - **저장소에 넣지 않는 것:** 생성용 Python 스크립트 · C# 에디터 스크립트(사본 `Assets/Editor/` 아래에만 둔다 — U-2), 사본 전용 `Assets/Editor/CloudBuildCheck.cs`(+ `.meta`), 사본의 `Library/` · `Logs/` · `Temp/` · `UserSettings/`, 미리보기 PNG · 측정 결과 파일.
 - **재현성:** 저장소에 스크립트를 두지 않는 대신 각 에셋의 핵심 파라미터(색 값 · 크기 · 수명 · 파형 구성 · 길이 · 측정값)를 이 Plan의 결과 절에 기록한다.
+- *(2026-11-30 — 위 두 줄 중 「생성용 Python 스크립트」는 U-2 결정 변경으로 저장소 `Tools/AssetGen/`에 보관한다(10절 U-2 · 13-6). C# 에디터 스크립트 · 사본 전용 파일 · 미리보기 · 측정 결과 파일을 넣지 않는 것은 그대로다. 결과 절(13절)의 재현용 값 기록도 그대로 한다.)*
 
 ---
 
@@ -310,14 +311,14 @@
 | # | 질문 | 추천 · 선택지 | 결정 | 생성 전에 필요? |
 |---|---|---|---|---|
 | U-1 | 아이콘 이름 · 폴더(Research Q-2) | **a.** `Sprites/UI/Icons/ui_icon_skill_<스킬>.png` — UIAssetGuide 「폴더 구조」(`Icons/ ← ui_icon_*.png`) 그대로, 문서 수정 없음, 대신 스킬 아이콘 33개가 늘면 한 폴더에 섞임. **b.** `Sprites/UI/Icons/Skills/ui_icon_skill_<스킬>.png` — 메인 세션 예시, 스킬 아이콘만 모아 찾기 쉬움, 대신 UIAssetGuide 폴더 표에 하위 폴더를 더해야 함(채택 시 11절). `<스킬>` 토큰 = 스킬 자산 이름의 소문자(`meteor` · `airstrike` · `foresttailwind`) 제안 | **결정: a** — 사용자 「Sprites/UI/Icons/ (Recommended)」. `Sprites/UI/Icons/ui_icon_skill_meteor.png` · `_airstrike` · `_foresttailwind`, UIAssetGuide 폴더 표 그대로(문서 갱신 불필요) | 예 → 닫힘 |
-| U-2 | 생성 스크립트 보관 위치 | **추천: scratchpad에만**(CLAUDE 규칙 1 — 요청하지 않은 파일, WORKFLOW [5-2] 「필요할 때 다시 작성」), 핵심 파라미터는 Plan 결과 절에 기록. **대안:** 저장소(예: `Tools/` — 지금 `check_docs.py`가 있는 폴더)에 Python 생성 스크립트를 보관해 그대로 다시 돌릴 수 있게 함. C# 에디터 스크립트를 저장소 `Assets/Editor/`에 두는 것은 [5-2] 진입점 표 등록이 필요해 추천하지 않음. scratchpad는 지워질 수 있다(R-6) | **미결 — 사용자 이의 없으면 추천안(scratchpad에만)으로 진행** | 아니오(생성 뒤에도 정할 수 있으나 scratchpad 삭제 전) |
+| U-2 | 생성 스크립트 보관 위치 | **추천: scratchpad에만**(CLAUDE 규칙 1 — 요청하지 않은 파일, WORKFLOW [5-2] 「필요할 때 다시 작성」), 핵심 파라미터는 Plan 결과 절에 기록. **대안:** 저장소(예: `Tools/` — 지금 `check_docs.py`가 있는 폴더)에 Python 생성 스크립트를 보관해 그대로 다시 돌릴 수 있게 함. C# 에디터 스크립트를 저장소 `Assets/Editor/`에 두는 것은 [5-2] 진입점 표 등록이 필요해 추천하지 않음. scratchpad는 지워질 수 있다(R-6) | **결정 변경(2026-11-29): 저장소 `Tools/AssetGen/`에 Python 생성 스크립트를 보관한다** — 사용자 「저장소에 보관하자」. 생성 · 측정 중에는 추천안(scratchpad에만)으로 진행했고, 판정 뒤 바꿨다. 바꾼 이유: scratchpad는 지워질 수 있고(R-6) 결과 절의 값만으로는 같은 그림 · 소리를 다시 만들기 어렵다 — 앞으로 UI 아이콘 · 효과음을 같은 방식으로 계속 만들 계획이라(13-1) 스크립트가 재사용 대상이 됐다. 대상 6개(13-6). C# 에디터 스크립트(프리팹 구성)는 저장소에 넣지 않는다 — 이유는 위 「대안」 줄 그대로 | 닫힘 |
 | U-3 | 예고 링 q 값(Research Q-9) | **추천: 새 링 · 채움 텍스처를 코드로 그려 q를 정의로 고정**(4-3 계산 예 q = 0.94). 대안: 기존 `vfx_shock_ring.png` + 알파 기준 선택(먼저 0.85~0.95 구간 측정 필요) | **결정: 새 텍스처** — 사용자 「새로 + 링 텍스처도 새로 (Recommended)」(U-6과 한 질문). 바깥 가장자리 0.94 · 페이드 끝 0.98(바깥 ≈ 2.00 · 꼬리 ≤ 2.1). 기존 `Mat_VFX_Ring` 재사용안은 기각된 대안(4-3) | 예 → 닫힘 |
 | U-4 | 착탄 층 구성(Research Q-12) | 4-4 표 6층 추천안. 빼거나 더할 층 | **결정: 6층** — 사용자 「6층 제안안 (Recommended)」. 섬광 · 화염구 · 충격파 링 · 파편/불티 · 연기 · 바닥 그을림 | 예 → 닫힘 |
-| U-5 | 보정 도구(Research Q-7) | **추천:** 생성 단계에서 같은 기준 + 측정값 기록. **대안:** `SfxNormalizeCore.cs` 사본을 `dotnet`으로 컴파일해 같은 계산으로 측정 · 처리(빌드 가능 여부 미확인) | **미결 — 사용자 이의 없으면 `dotnet` 측정을 먼저 시도하고, 안 되면 생성 단계 측정으로 진행**(4-2) | 아니오(측정 방식만 바뀜) |
+| U-5 | 보정 도구(Research Q-7) | **추천:** 생성 단계에서 같은 기준 + 측정값 기록. **대안:** `SfxNormalizeCore.cs` 사본을 `dotnet`으로 컴파일해 같은 계산으로 측정 · 처리(빌드 가능 여부 미확인) | **닫힘 — `dotnet` 측정 성공.** `SfxNormalizeCore.cs` 사본을 콘솔 프로그램으로 빌드해 건식 실행(파일 쓰기 없음) → 세 파일 모두 `outcome=NoChange`(도구를 돌려도 바뀌지 않음). 값은 13-4 *(2026-11-30 — 직전 「미결 — 사용자 이의 없으면 `dotnet` 측정을 먼저 시도…」)* | 닫힘 |
 | U-6 | 예고를 새로 구성(Research Q-8) | **추천: 새로 구성**(4-3 이유). SkillVFXDesign ①의 「`vfx_meteor_fall`에서 운석 레이어 제거 — 사용자 작업 예정」 방식은 쓰지 않음 — 채택 시 11절에서 그 문장 정정 | **결정: 새로 구성** — 사용자 「새로 + 링 텍스처도 새로 (Recommended)」. 11절에서 SkillVFXDesign ① 정정 | 예 → 닫힘 |
 | U-7 | 새 텍스처 · 재료의 폴더 · 이름 | 텍스처 `Art/VFX/Meteor/vfx_meteor_<용도>.png`(실제 관례) vs VFXSFXGuide 「폴더 구조」의 `Sprites/Effects/`(문서 규약 — 실제 VFX 텍스처는 그곳에 없음, `Sprites/Effects/`에는 `tex_rally_point_wave.png` 하나 — `ls`). 재료 `Materials/VFX/Mat_VFX_Meteor<용도>.mat` | **결정: `Art/VFX/Meteor/` + `Materials/VFX/`** — 사용자 「Art/VFX/Meteor/ + Materials/VFX/ (Recommended)」. VFXSFXGuide 「폴더 구조」(`Sprites/Effects/` — 52행)와의 불일치는 11절 정정 후보 | 예 → 닫힘 |
 | U-8 | 수액 늪 사용 여부 불일치(Research Q-4 관련) — **기록만** | 사용자 「수액늪은 사용안하는데?」(2026-11-29) ↔ 저장소 `Skill_Trans_SapSwamp.asset` 20행 `_isAvailable: 1`(Research 2-4 — 사용 가능 14개에 포함). 사용자 PC 자산 상태 · 로드아웃 의도는 미확인. 이번 작업에 영향 없음 — 정리할지는 별도로 | 기록만(결정 대상 아님) | 아니오 |
-| U-9 | 아이콘 Android 압축 표기 | 가이드대로 ASTC 명시 vs 기존 `ui_icon_gold`와 같게(`overridden: 1` · `textureFormat: -1`) | **미결 — 이 Plan에 추천안이 없다**(두 선택지만 적었다). 사용자 선택 필요 | 아니오(Import만 — 사용자 PC에서도 바꿀 수 있음) |
+| U-9 | 아이콘 Android 압축 표기 | 가이드대로 ASTC 명시 vs 기존 `ui_icon_gold`와 같게(`overridden: 1` · `textureFormat: -1`) | **실제 반영: 기존 `ui_icon_gold`와 같게** — 새 아이콘 3개의 `.meta`는 GUID 줄을 빼면 `ui_icon_gold.png.meta`와 한 글자도 다르지 않다(`diff`, 2026-11-30 문서 담당). 사용자가 따로 고르지 않았으므로 「결정」이 아니라 「기존과 같음」이다. 같은 대조로 **필터가 Point(`filterMode: 0`)** 라는 것도 드러났다 — UIAssetGuide 「Unity Sprite Import 설정」의 Bilinear와 다르다(13-5) *(2026-11-30 — 직전 「미결 — 이 Plan에 추천안이 없다」)* | 아니오(Import만 — 사용자 PC에서도 바꿀 수 있음) |
 
 ---
 
@@ -342,3 +343,150 @@
 |---|---|
 | 2026-11-29 | 최초 작성 — 사용자 결정 D-1~D-4 · 메인 세션 접근 A~I 반영, 문서 담당 제안: Q-8 새로 구성 · Q-9 새 텍스처(q 정의 고정) · Q-7 대안(`SfxNormalizeCore.cs` dotnet 측정) · Q-12 6층 추천안 |
 | 2026-11-29 | 사용자 결정 반영(메인 세션 질문 응답) — U-1 a안(`Sprites/UI/Icons/` 바로 아래) · U-3 · U-6 새로 구성 + 새 링 · 채움 텍스처(0.94 · 0.98, 기존 `Mat_VFX_Ring` 재사용안 기각) · U-4 6층 · U-7 `Art/VFX/Meteor/` + `Materials/VFX/`. U-2 · U-5는 「이의 없으면 추천안」, U-9는 추천안 없어 미결. 고친 절: 상태 줄 · 1-2 · 2 · 4-1 · 4-2 · 4-3 · 4-4 · 10 · 11(UIAssetGuide 행 삭제 — U-1 a안이라 해당 없음, VFXSFXGuide 폴더 구조 정정 후보 추가) |
+| 2026-11-29 | 구현 · 생성 · 저장소 반영(커밋 `ce1cd2f`, 30개 파일) · 사용자 PC 1차 판정. 사용자 판정 원문: 「기존 이미지에 비해서 조금 단순한 느낌은 있지만 이정도면 괜찮을거같아」 · 「사운드도 버튼 사운드정도로는 괜찮고」 · 「메테오도 이정도면 괜찮을거같은데 이미 vfx_meteor_fall이 있어서 이걸 쓰는게 나을거같아」 · 「다음에 다른 vfx는 좀 더 테스트해보고, 사운드나 ui 이미지 정도는 제작해도될거같아」 · 「우선 삭제하지말구 놔둬보자」 · 「bgm 도 나중에 제작해볼거야 특별한 bgm 아니고 단순해도 괜찮으니 제작시도해볼거야」. 결정: 메테오 예고 = `vfx_meteor_fall` 파생 예고 전용 프리팹(별도 작업), 이번 `vfx_meteor_warning` 보관 · 미사용. **U-2 결정 변경** — 「저장소에 보관하자」 → `Tools/AssetGen/`(이유는 10절 U-2). 「Claude 코드 제작용 사양(브리프) 작성」을 asset-prompt-crafter 역할에 넣기 — 「넣어야할거같고」 |
+| 2026-11-30 | 문서 반영(WORKFLOW [8]~[11]) — 상태 줄 · 2절 끝 · 10절 U-2 · U-5 · U-9 · 13절(결과) 추가. 상설 문서 · 메모리 반영 목록은 13-8 |
+
+---
+
+<a id="13-result"></a>
+## 13. 결과 (2026-11-29 생성 · 판정, 2026-11-30 문서 반영)
+
+**한 줄 요약:** 코드만으로 만든 아이콘 3 · 효과음 3 · 메테오 예고 · 착탄이 규격 검사를 통과했고, 사용자는 Unity에서 보고 듣고 「이 정도면 괜찮다」고 판정했다. 다만 **어느 칸에도 연결하지 않았다** — 게임 화면 · 게임 소리로는 아직 아무것도 바뀌지 않는다. 앞으로 **UI 아이콘 · 단순 UI · 버튼급 효과음은 이 방식으로 만들어도 된다**, VFX는 더 시험한다, BGM은 단순한 것을 나중에 시도한다.
+
+> 근거 표기: 「문서 담당 재측정」 = 2026-11-30 이 문서를 쓰며 저장소 파일을 직접 다시 잰 값. 「메인 세션 전달값」 = 메인 세션 · game-programmer가 scratchpad 로그 · 캡처에서 얻어 넘긴 값(문서 담당이 그 자리에서 다시 재지 못함 — WORKFLOW 「검수·판정 작업과 수치 보고의 절차」 8). scratchpad 근거 파일은 지워질 수 있다(R-6).
+
+### 13-1. 사용자 판정 · 결정 (원문, 2026-11-29)
+
+| 대상 | 원문 | 뜻 |
+|---|---|---|
+| 아이콘 | 「기존 이미지에 비해서 조금 단순한 느낌은 있지만 이정도면 괜찮을거같아」 | 1차 판정 괜찮음. 기존 AI 그림보다 단순하다는 한계는 인정 |
+| 효과음 | 「사운드도 버튼 사운드정도로는 괜찮고」 | UI · 버튼급 효과음으로는 괜찮음. 공격음 2종의 게임 안 채택은 연결 때 다시 듣고 정한다(**미정**) |
+| 메테오 | 「메테오도 이정도면 괜찮을거같은데 이미 vfx_meteor_fall이 있어서 이걸 쓰는게 나을거같아」 · 「워닝사인으로 fall을 쓸건데 … 만약 fall을 사용하면 warning은 안쓰겠지」 | 예고는 `vfx_meteor_fall`을 쓴다 → 메인 세션 설명 뒤 결정: **`vfx_meteor_fall`을 복사해 운석 레이어 3개(Meteor_Core · Meteor_Fire · Meteor_Smoke)를 지운 예고 전용 프리팹을 별도 작업으로** 만든다(SkillVFXDesign V2 ① 원래 계획과 같은 방식). 몸체 = `vfx_meteor_body`(유지), 착탄 = 이번 `vfx_meteor_impact`. 이번 `vfx_meteor_warning`과 그 링 · 채움 텍스처 · 재료는 **미사용 · 보관** |
+| 앞으로의 범위 | 「다음에 다른 vfx는 좀 더 테스트해보고, 사운드나 ui 이미지 정도는 제작해도될거같아」 · 「bgm 도 나중에 제작해볼거야 특별한 bgm 아니고 단순해도 괜찮으니 제작시도해볼거야」 | UI 이미지 · 효과음 = 이 방식으로 제작 가능, VFX = 추가 시험, BGM = 단순한 것 시도 예정 |
+| 보관 | 「우선 삭제하지말구 놔둬보자」 | 이번 30개 파일은 쓰지 않는 것도 지우지 않는다 |
+| 생성 스크립트 | 「저장소에 보관하자」 | U-2 결정 변경 → `Tools/AssetGen/`(13-6) |
+| 역할 | 「넣어야할거같고」 | asset-prompt-crafter 역할에 「Claude 코드 제작용 사양(브리프) 작성」 추가(AGENTS · 에이전트 정의) |
+
+- 주의: `vfx_meteor_fall`의 링 3층도 바닥에 눕는 방식(렌더 모드 2 — 문서 담당 YAML 확인)이라 아래 13-7의 「보이는 폭 = 크기 ÷ √2」 영향을 받을 수 있다. 예고 전용 프리팹 작업에서 **크기를 다시 잰다**(메인 세션 설명 — 아직 측정하지 않음).
+
+### 13-2. 저장소에 들어간 파일 (커밋 `ce1cd2f`, 30개 — task 문서 2개 제외)
+
+| 묶음 | 파일(짝 `.meta` 포함) | GUID | 상태 |
+|---|---|---|---|
+| 아이콘 | `Sprites/UI/Icons/ui_icon_skill_meteor.png` | `b2dac164a652f9512b2aaf2a56552d34` | 사용자 1차 판정 괜찮음 · 미연결 |
+| | `Sprites/UI/Icons/ui_icon_skill_airstrike.png` | `69dcd718177fea90bb73f36c8dbc3c4f` | 같음 |
+| | `Sprites/UI/Icons/ui_icon_skill_foresttailwind.png` | `ba9bdbb92d0c6d5ecb7bd6ad26a3a103` | 같음 |
+| 효과음 | `Audio/SFX/UI.meta`(새 폴더) | `8475b59a083841bc0a4eef345b255541` | — |
+| | `Audio/SFX/UI/sfx_ui_button_click.wav` | `066a7c76b9120a80b8919ccbdd437b20` | 청취 1차 괜찮음 · 미연결 |
+| | `Audio/SFX/Units/sfx_gun_medium_attack.wav` | `66d8b5d89b9b69d30af93a3de4a5c10d` | 생성됨 · 보정 기준 충족 · 미연결 |
+| | `Audio/SFX/Units/sfx_blade_medium_attack.wav` | `d4669185c283cb151927945a9fba3ee1` | 같음 |
+| 메테오 | `Prefabs/VFX/Skills/vfx_meteor_warning.prefab` | `4647b7d9f3779a209825266225f13513` | **미사용 · 보관**(13-1) |
+| | `Prefabs/VFX/Skills/vfx_meteor_impact.prefab` | `374ec923d526d39aab3f96798373c0a9` | 사용자 1차 판정 괜찮음 · 미연결 |
+| | `Art/VFX/Meteor.meta`(새 폴더) | `44bf09514d10162c1a916bcde9ca209b` | — |
+| | `Art/VFX/Meteor/vfx_meteor_warning_ring.png` | `89438cb700c60416381ab245bdb6c85d` | 예고 · 착탄 충격파가 함께 씀 |
+| | `Art/VFX/Meteor/vfx_meteor_warning_fill.png` | `8e113dbd425ebb5c4bf37ac0b3e37d83` | 예고만 씀(보관) |
+| | `Art/VFX/Meteor/vfx_meteor_scorch.png` | `12a2adb2f21ef71e0b7986d8fdcb2a12` | 착탄 그을림 |
+| | `Materials/VFX/Mat_VFX_MeteorWarningRing.mat` | `03d0ad9d393ecbace9637793d40ea6d3` | 예고 링 · 착탄 충격파 |
+| | `Materials/VFX/Mat_VFX_MeteorWarningFill.mat` | `88b32410fe8b6ae76be3c64e839b76b6` | 예고만(보관) |
+| | `Materials/VFX/Mat_VFX_MeteorScorch.mat` | `691a90bb45aa9c8f9a911b3ce8d39602` | 착탄 그을림 |
+
+- 경로 머리 `Assets/_Project/` 생략. GUID는 문서 담당이 각 `.meta`의 `guid` 줄을 읽은 값.
+- 재료 3개는 알파 블렌드(`_Surface: 1` · `_SrcBlend: 5` · `_DstBlend: 10` — Ring 재료 확인, 브리프의 「알파 블렌드 권장」) · URP 파티클 Unlit. 기존 공용 재료는 고치지 않았다.
+- 칸 연결 없음: 스킬 자산 `_icon` · 메테오 「발동 VFX」 · 「착탄 VFX」 · `SoundConfig` · AudioManager 목록 모두 그대로(D-1 · D-3).
+
+### 13-3. 아이콘 — 재현용 핵심 값
+
+- 사양: asset-prompt-crafter 브리프(scratchpad `assettrial/BRIEF.md` 1절 — 메인 세션 전달). **4096에 그려 1024로 축소**, 외곽선 `#0A0A0A` 20~24px, 주체 범위 100~924px, 주체당 3톤 이하 셀 셰이딩 + 위쪽 하이라이트 호 1 + 반짝이 1~2, 128 · 64 · 48px 축소에서 실루엣 구분.
+- 메테오: 불꽃 꼬리 운석(머리 왼쪽 아래 · 꼬리 오른쪽 위), 불꽃 `#FF5A1F` · `#FF9A1F` · `#FFE14A`, 암석 `#6B4B7A` · `#43305A`, 정령 표식 `#8FE3FF`. 공습: 폭격기(−15°) + 폭탄 3발, 기체 `#8499AD`, 폭탄 띠 `#FFC93C`(순청색 금지 — Blue 팀 색). 숲의 순풍: 바람 리본 2줄 + 잎 2~3장, 잎 `#5BC236`, 리본 `#EAFBF2`.
+- 형식: 1024 × 1024 RGBA, 배경 투명(5-1 정적 검사 — 메인 세션 전달).
+- **Import = `ui_icon_gold`와 동일**(13-5).
+
+### 13-4. 효과음 — 재현용 핵심 값 · 측정값
+
+**측정값(문서 담당 재측정 2026-11-30 — numpy, 소리 구간 = 피크 대비 −40dB 기준):**
+
+| 파일 | 형식 | 전체 길이 | 소리 구간 | 피크 | 가장 시끄러운 50ms RMS | 상한 |
+|---|---|---|---|---|---|---|
+| `sfx_ui_button_click` | 44100Hz · 16bit · 모노 | 0.123초 | **0.088초** | **−10.07 dBFS** | **−26.00 dB** | 0.5초 |
+| `sfx_gun_medium_attack` | 같음 | 0.334초 | **0.299초** | **−16.30 dBFS** | **−26.00 dB** | 0.40초 |
+| `sfx_blade_medium_attack` | 같음 | 0.406초 | **0.372초** | **−14.94 dBFS** | **−26.00 dB** | 0.45초 |
+
+- **보정 도구 교차 측정:** `Assets/Editor/Tools/SfxNormalizeCore.cs` 사본을 `dotnet` 콘솔로 빌드한 건식 실행(파일 쓰기 없음 — scratchpad `assettrial/scripts/sfxcheck/Program.cs` 머리 주석) → 세 파일 모두 **`outcome=NoChange`** · 걸 게인 0dB · 피크 제한 없음 · 앞뒤 자르기 0, 공격음 2종 길이 경고 없음(`exceeds=False`). 문서 담당이 같은 빌드로 저장소 파일에 다시 실행해 같은 결과를 확인했다(2026-11-30).
+- **wav `.meta` = `sfx_littleknight_attack.wav.meta`와 같다** — GUID 줄을 빼면 차이는 기존 파일에만 있는 `labels: - UnityAI` 2줄뿐(`diff`, 문서 담당).
+
+**합성 구성(브리프 2절 기준 + 바꾼 값 — 값은 `Tools/AssetGen/sfx_synth.py`가 원본):**
+- 클릭: 흰잡음 트랜지언트(2kHz 고역) + 삼각파 몸통 1800→1200Hz + 3.6kHz 밝기 층. **몸통 감쇠 τ 18 → 24ms**(브리프 대비 변경).
+- 총: 크랙 잡음 + 화약 몸통(핑크잡음 150~1200Hz, 120~140ms에서 끊음) + 저음 쿵 160→70Hz(tanh 소프트클립) + 금속 울림 2.3k · 3.1kHz + 꼬리 잡음 + 초기 반사 2개. **꼬리 τ 90 → 140ms**(변경).
+- 칼: 휘두름(대역 잡음 900→3500Hz 스윕 120ms) + 접촉 트랜지언트 + 금속 울림 + 저음 쿵. 금속 울림은 기본 1250Hz에 배음 비율 1 · 2.76 · 5.40 · 8.93 · **13.34**, τ **120** · 70 · 50 · 35 · 25ms, 레벨 **1 · 0.5 · 0.3 · 0.2 · 0.1**(변경 — 브리프는 배음 3개에 τ 5개를 적었고, 5번째 τ를 다음 배음 ×13.34에 배정한 것은 프로그래머 해석: `sfx_synth.py` 353~355행 주석. 기본 τ 95 → 120ms).
+- 바꾼 이유(메인 세션 전달): 감쇠를 늘려 소리 구간을 목표 길이 근처로 맞추고, 피크 −1dBFS 안에서 RMS −26dB를 동시에 맞추기 위해.
+- 청취: Claude는 들을 수 없다 — 파형 그림 · 수치까지만, 듣기 판정은 사용자(13-1).
+
+### 13-5. Import 설정 대조
+
+| 대상 | 실제 `.meta` | 가이드 | 차이 |
+|---|---|---|---|
+| 아이콘 3개 | `ui_icon_gold.png.meta`와 GUID 외 동일: `textureType: 8`(Sprite) · `spriteMode: 1`(Single) · PPU 100 · `alphaIsTransparency: 1` · **`filterMode: 0`** · Android `overridden: 1` · `textureFormat: -1` | UIAssetGuide 「Unity Sprite Import 설정」: Filter **Bilinear** · Compression **ASTC** | **필터가 Point(Unity 필터 값 0)** — 기존 아이콘과 같게 맞춘 결과 가이드와 다르다. Android `textureFormat: -1`의 뜻은 **미확인**(U-9). 어느 쪽을 표준으로 할지는 **사용자 확인 필요** — 이번에 가이드 문장은 바꾸지 않고 차이만 기록했다 |
+| wav 3개 | `sfx_littleknight_attack.wav.meta`와 같음(`UnityAI` 라벨만 없음) | 오디오 Import 규격 없음(Research 3-1) | — |
+
+### 13-6. 생성 스크립트 보관 — `Tools/AssetGen/` (U-2 결정 변경)
+
+- 파일 6개: `iconlib.py` · `make_icons.py` · `preview_icons.py` · `sfx_synth.py` · `sfx_measure.py` · `make_meteor_textures.py`. Python + Pillow + numpy, Windows에서는 `python`으로 실행한다(CLAUDE 「문서 시스템」의 `python3` 주의와 같은 이유).
+- 옮기는 작업은 game-programmer 담당이며 이 문서 반영 시점에 **진행 중 · 미커밋**이다(`git status` = `?? Tools/AssetGen/`). 이 문서는 파일 이름만 적고 내용은 검토하지 않았다.
+- 저장소에 넣지 않는 것(그대로): 프리팹을 만든 C# 에디터 스크립트(사본 `Assets/Editor/AssetTrial/MeteorVfxBuilder.cs` — 로그의 스택 줄로 확인), 사본 전용 파일, 미리보기 · 측정 결과.
+
+### 13-7. 메테오 — 재현용 핵심 값 · 측정값, 그리고 두 가지 발견
+
+**발견 1 — 바닥에 눕힌 입자(Horizontal Billboard)는 보이는 폭이 Start Size ÷ √2다.** 수평 빌보드에서는 Start Size가 입자 사각형의 **대각선**이 되어, 보이는 폭(한 변) = Start Size ÷ √2 ≈ 0.707배가 된다.
+- 근거(메인 세션 전달값 — scratchpad `meteor_logs/sizeprobe.log` · `probe/sizeprobe_*.png` 캡처 판독): Start Size 4.0인 같은 입자가 카메라 빌보드로는 폭 **4.00**, 수평 빌보드로는 **2.82**. 보정(×1.414) 뒤 예고 링 바깥 가장자리 **2.03** vs 같은 캡처의 기준선 **2.02**.
+- 그래서 이번 바닥 층은 모두 **Start Size = 설계 크기 × 1.414**: 예고 3층 4.2553 → **6.0179**, 착탄 섬광 바닥 원판 · 그을림 4.0 → **5.6569**, 충격파 끝 4.49 → **6.3498**(문서 담당 YAML 확인 · `static_check.md`).
+- 한계: Xvfb + Mesa 소프트웨어 렌더 캡처에서 얻은 값이다. **실기기 GPU에서 같은지는 미확인.** Unity 문서로 확인한 것도 아니다(외부 조회 안 함).
+- 영향: 2026-11-18 임시 `vfx_meteor_fall` 링 분석(VFXSFXGuide 「코드 계약」 17 「조사 수치」 — 입자 5.56 × 정점 0.72 = 정점 2.00 · 흐린 꼬리 2.75, 「조준 원보다 커 보였다」)은 **Start Size를 보이는 폭으로 계산했다**. fall 링 3층도 렌더 모드 2(수평)이므로 그 수치는 이 발견을 반영하지 않은 계산값이고 **재검증 필요**다. 사용자가 본 「크기가 조금 다르다」의 원인 판단도 함께 다시 본다 — 지금은 어느 쪽인지 **단정하지 않는다**.
+
+**발견 2 — Limit Velocity over Lifetime의 Drag는 「속도 곱」 설정에 따라 성질이 다르다.**
+- 근거(scratchpad `meteor_logs/dragprobe.log` `[METEOR-BUILD] DRAG` 8줄 — 문서 담당 확인): **Multiply by Velocity OFF**면 일정 감속(속도가 매 0.1초 같은 양씩 준다 — 예 k=1 · v0=6: 5.90 → 5.80 → …, 1.2초 뒤 4.80). **ON**이면 빠를 때 크게, 느려지면 작게 줄어 속도² 비례에 가깝다(k=1 · v0=6: 3.56 → 2.57 → 2.02 …, 1.2초 이동 1.94). 「속도² 비례」는 감소 모양에서 읽은 **해석**이다.
+- 브리프의 「Drag k=3 → 도달 ≈ 1.87」 계산은 이 차이를 반영하지 않았다. 실제 구현: 불티 · 파편 = **Multiply by Velocity ON · 강도 1**.
+
+**예고 `vfx_meteor_warning`(보관) — 3층 · 입자 3:**
+
+| 층 | 로컬 Y | Start Size | 수명 | 재료 | 렌더 |
+|---|---|---|---|---|---|
+| `Warn_Fill` | 0 | 6.0179 | 1.5 | `Mat_VFX_MeteorWarningFill` | 수평 · Max Particle Size 100 |
+| `Warn_Ring_Fixed` | 0.01 | 6.0179 | 1.5 | `Mat_VFX_MeteorWarningRing` | 같음 |
+| `Warn_Ring_Shrink` | 0.02 | 6.0179(수명 동안 축소) | 1.5 | `Mat_VFX_MeteorWarningRing` | 같음 |
+
+- 모든 ParticleSystem Looping 0 · Stop Action 0 · Scaling 0(Hierarchy) · 루트 회전 항등 · 배율 1 · AudioSource · 스크립트 0(`static_check.md` — 클래스 1/4/198/199만).
+- 텍스처(문서 담당이 `texture_measure.txt` 확인, 보이는 반폭 2.1277 기준): 링 진한 띠(알파 ≥ 0.99) r 0.87~0.94 → **1.851~2.000**, 알파 0.5 지점 2.043, 마지막 0이 아닌 점 **2.083**(≤ 2.1). 채움 고른 밝기 ~**1.926**(≥ 1.8), 끝 2.080. 네 귀퉁이 알파 0.
+- 시간 측정(메인 세션 전달 · `measure3.log`): 마지막 입자 1.50초.
+
+**착탄 `vfx_meteor_impact` — 10 오브젝트(루트 + 9층) · 입자 45:**
+
+| 층 | 로컬 Y | 크기 | 수명 | 방출 | 재료 | 측정 도달(중심 / 가장자리) |
+|---|---|---|---|---|---|---|
+| `Flash_Core` | 0.68 | 2.4 | 0.15 | 0초 1 | GlowAdditive | 0 / 1.200 |
+| `Flash_Ground`(수평) | 0.02 | 5.6569 | 0.12 | 0초 1 | GlowAdditive | 보이는 반경 2.00(표의 2.828 ÷ √2) |
+| `Fireball` | 0.8 | 2.8 | 0.45~0.6 | 0초 3 · 0.06초 2, **위쪽 반구에서 생성** | Flame | 0.447 / 1.847 |
+| `Shockwave`(수평) | 0.01 | 6.3498 | 0.4 | 0초 1 | MeteorWarningRing | 진한 띠 끝 2.110 · 흐린 끝 2.198 |
+| `Embers` | 0.3 | 0.12~0.2 | 0.6~0.9 | 0초 18 | GlowAdditive | 1.749 / 1.817 |
+| `Debris` | 0.3 | 0.18~0.3 | 0.5~0.7 | 0초 8 | Smoke | 1.362 / 1.495 |
+| `Smoke_Early` | 0.6 | 0.9~1.3 | 1.35~1.65 | 0.15초 6 | Smoke | 1.095 / 2.114 |
+| `Smoke_Late` | 0.6 | 0.9~1.3 | 1.3~1.5 | 0.30초 4 | Smoke | 1.069 / 2.080 |
+| `Scorch`(수평) | 0 | 5.6569 | 1.75 | 0.05초 1 | MeteorScorch | 보이는 반경 2.00, 알파 0.5 지점 1.57 |
+
+- 측정 도달 = 메인 세션 전달값(`measure3.log` — 수평 층의 「edgeReach」 값은 Start Size ÷ 2라 보이는 크기가 아니다, 그래서 ÷ √2로 다시 적었다 — 문서 담당 계산). **모든 도달 ≤ 2.2**(결정 25), 마지막 입자 **1.80초**(`ALL lastParticleAlive=1.80`).
+- 브리프 대비 바꾼 것(메인 세션 전달): 불티 · 파편 Drag = Multiply by Velocity ON · 강도 1(발견 2), **연기는 Drag를 빼고 0.15초 · 0.30초 두 층으로 분리**, 화염구는 위쪽 반구에서 생성, 바닥 층 ×1.414(발견 1).
+- 비교(같은 측정): `vfx_infernospirit_impact` 마지막 입자 0.82초 · 최대 도달 0.740.
+
+**미리보기:** Xvfb + Mesa 소프트웨어 렌더로 Unity 캡처가 **됐다**(scratchpad `assettrial/out/preview_meteor_*.png` — 예고 0 · 0.5 · 1.0 · 1.4초, 착탄 0.05 · 0.2 · 0.5 · 1.0 · 1.6초, 게임 화면 구도 1장씩). 캡처는 크기 확인용이며 품질 판정 근거로 쓰지 않았다(R-7) — 품질은 사용자 판정(13-1).
+
+### 13-8. 이 결과로 고친 상설 문서 · 메모리 (2026-11-30)
+
+| 문서 | 고친 것 |
+|---|---|
+| `Docs/Assets/SkillVFXDesign.md` | 1절 「제작하는 사람」 · V2 제목 · ①(fall 파생판 · 별도 작업 · warning 보관) · ②(몸체 제작됨 · 연결됨 · 규격 차이) · ③(제작됨 · 미연결) · 자산 값 · 열린 항목(Rock_Core 해당 없음) · 2-2(수평 층 ÷ √2) · 3절 V2 행 · 5절 |
+| `Docs/Assets/VFXSFXGuide.md` | 머리말 · 폴더 구조(VFX 텍스처 실제 위치) · 「코드 계약」 16(몸체 상태) · 17(수평 층 보정 · 옛 fall 분석 재검증 필요) · 「Claude 코드 제작」 절 신설 |
+| `Docs/Assets/VFXSFXList.md` | 메테오 행 · 공격음 Pistoleer · SpearMan · LionKnight 행 · UI 버튼 클릭 행 · 「완성된 SFX」 머리 |
+| `Docs/Assets/AssetList.md` | UI 「Icons — 스킬」 행 |
+| `Docs/Assets/UIAssetGuide.md` · `CommonAssetGuide.md` | 「Claude 코드 제작」 경로 · 아이콘 품질 기준 · Import 차이 기록 |
+| `AGENTS.md` · `.claude/agents/asset-prompt-crafter.md` | `Tools/AssetGen/` 행 · asset-prompt-crafter 역할(브리프) |
+| `PROJECT_STATUS.md` · `ROADMAP.md` · `WORK_HISTORY.md` | 에셋 상태 · 남은 일 3건 · 완료 행 |
+| 메모리 | `.claude/MEMORY.md` · asset-prompt-crafter · game-programmer(`vfx-presentation.md` 14절) |

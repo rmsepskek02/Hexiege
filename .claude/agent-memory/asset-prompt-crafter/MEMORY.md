@@ -272,8 +272,37 @@ session found the cause in **our prompt**, not the user's work. Lessons for any 
   world sizes in a prompt.
 - Build a new body from an **approved structure** instead of from scratch: the meteor body is the Inferno tracer
   (`vfx_infernospirit_tracer`) scaled ×5 plus a rock sphere (Rock_Core, mesh). Body size is fixed (root scale 1); only the
-  warning and impact scale with the skill radius. VFX production is paused (Unity AI credits, decision 30) — `vfx_meteor_body`
-  prompt delivered, not made yet.
+  warning and impact scale with the skill radius. VFX production is paused (Unity AI credits, decision 30). **`vfx_meteor_body`
+  status: made (commits `dd9f577` · `43dbf22`), connected to the falling-body slot (`36f5d60`), no field-check record. Spec gap:
+  no Rock_Core and no camera pull — it is 9 flame/smoke particle layers only** (`_Tasks/2026-11-29/10_47_procedural-asset-trial/`
+  Research 4-2). Who made it and with what is unknown (commit message 「.」). *(2026-11-30 — was 「prompt delivered, not made yet」)*
+
+## Claude code-production briefs (2026-11-29~30, `_Tasks/2026-11-29/10_47_procedural-asset-trial/` Plan §13)
+
+> **Standing source:** `Assets/_Project/Docs/Assets/CommonAssetGuide.md` 「제작 경로」 (which assets, procedure),
+> `UIAssetGuide.md` 「Claude 코드 제작」 (icon criteria), `VFXSFXGuide.md` 「Claude 코드 제작」 (SFX/VFX criteria). They win.
+
+- **New role (user 2026-11-29: 「넣어야할거같고」):** besides AI-tool prompts, write a **code-production brief** — a spec table
+  (shape, HEX colours, size/length, layers, source guide per value), not a Unity AI prompt. game-programmer runs
+  `Tools/AssetGen/` scripts. Route per asset (user verdict): UI icons · simple UI images · UI/button-level SFX = OK by code;
+  VFX = trial; BGM = simple attempt planned; textured illustration / realistic sound / 3D = existing AI tools.
+- **User verdict on the first batch (verbatim):** icons 「기존 이미지에 비해서 조금 단순한 느낌은 있지만 이정도면 괜찮을거같아」;
+  sound 「사운드도 버튼 사운드정도로는 괜찮고」; meteor 「메테오도 이정도면 괜찮을거같은데 이미 vfx_meteor_fall이 있어서 이걸
+  쓰는게 나을거같아」. So code art reads **simpler** than the AI-made metal/gem style — say so up front in a brief.
+- **Icon brief values that passed:** draw at 4096 → downscale to 1024; near-black outline `#0A0A0A` 20~24 px (existing icons:
+  10~18 px near-black, uniform); subject within 100~924 px; ≤ 3 cel-shade tones + 1 top highlight arc + 1~2 sparkles; check at
+  48 / 64 / 128 px; no pure team blue/red. Existing icon import is **Point filter** (`ui_icon_gold.png.meta` `filterMode: 0`),
+  not the guide's Bilinear — which is standard is a user decision, still open.
+- **SFX brief lessons:** state both targets (loudest-50 ms RMS −26 dB **and** peak ≤ −1 dBFS) — the normalizer lowers gain on
+  peak limit and leaves RMS below −26. Brief decay values were too short for the target length: programmer lengthened click
+  body τ 18→24 ms, gun tail τ 90→140 ms, blade fundamental τ 95→120 ms. If you list τ values, list the same number of partials
+  (the brief had 3 partials and 5 τ; programmer added ×13.34 for the 5th).
+- **VFX brief lessons:** (1) a Horizontal Billboard layer shows **Start Size ÷ √2** — write the visible size and let the
+  build apply ×1.414 (measured on software render; device GPU unconfirmed). (2) Limit Velocity drag differs by
+  「Multiply by Velocity」 (OFF = constant deceleration, ON ≈ speed-squared); a reach computed with one model is wrong for the
+  other — the brief's 「k=3 → ≈1.87」 did not match; build used ON, strength 1. (3) Meteor warning: the user prefers a
+  **`vfx_meteor_fall` derivative** (copy, remove Meteor_Core · Meteor_Fire · Meteor_Smoke) as a separate task; the code-made
+  `vfx_meteor_warning` is kept unused (「우선 삭제하지말구 놔둬보자」).
 
 ## Unity AI VFX prompt lessons — ground height above the tile top, billboard height (2026-11-09)
 
