@@ -40,6 +40,7 @@
 - 기획/밸런스 결정 → **game-design-lead**
 - 구현 검증 → **qa-tester**
 - 3D 모델/UI 에셋 생성 → **asset-prompt-crafter**
+- Claude 코드 제작 에셋 → 표현 사양은 **asset-prompt-crafter**, 생성·임포트·설정 반영은 **game-programmer** (기존 `Tools/AssetGen` 스크립트를 값만 바꿔 다시 실행하는 작은 작업은 game-programmer 단독 가능 — 2026-11-30)
 - 문서 생성·수정·동기화 → **document-manager**
 - 복합 작업 조율 → **메인 세션이 직접 수행** (설계+구현 동시 / 3파일 이상 / 결과 검토 시 필수)
 

@@ -46,10 +46,13 @@
 | 그림풍 · 질감이 중요한 그림(금속 베벨 · 보석 · 반짝임, 초상화), 실감형 소리, 3D 모델 | **기존 AI 생성 도구** | 코드 그림은 그림풍 질감을 따라가기 어렵다(같은 판정의 「조금 단순한 느낌」) |
 
 **Claude 코드 제작의 공통 절차:**
+
+분담(CLAUDE.md 규칙 3, 사용자 결정 2026-11-30): **표현 사양은 asset-prompt-crafter, 생성 · 임포트 · 설정 반영은 game-programmer.** 예외 — 기존 `Tools/AssetGen/` 스크립트를 값만 바꿔 다시 실행하는 작은 작업은 game-programmer 단독으로 할 수 있다(1~2단계 생략).
+
 1. **asset-prompt-crafter**가 「코드 제작용 사양(브리프)」을 쓴다 — Unity AI 프롬프트가 아니라 모양 · 색 값(HEX) · 크기/길이 · 층 구성 · 근거 문서를 적은 표.
 2. 메인 세션이 브리프를 규격(이 가이드 · 분야별 가이드 · 「코드 계약」)과 대조해 확정한다.
 3. **game-programmer**가 저장소 `Tools/AssetGen/`의 Python 스크립트(Pillow · numpy — Windows에서는 `python`으로 실행)로 생성하고, 수치로 검사한다(분야별 품질 기준).
-4. Unity 임포트는 **scratchpad의 프로젝트 사본**에서 한다. `.meta` 설정은 **같은 종류의 기존 에셋 `.meta`와 같게** 맞춘다(예: 아이콘 = `ui_icon_gold.png.meta`, wav = `sfx_littleknight_attack.wav.meta`). 저장소에서 Unity를 실행하지 않고, 사본에서도 씬을 열거나 저장하지 않는다.
+4. Unity 임포트는 **scratchpad의 프로젝트 사본**에서 한다. `.meta` 설정은 **같은 종류의 기존 에셋 `.meta`와 같게** 맞춘다(예: wav = `sfx_littleknight_attack.wav.meta`). 아이콘 · UI 이미지는 [UIAssetGuide](UIAssetGuide.md) 「Unity Sprite Import 설정」 표준(Bilinear 등)을 따른다 *(2026-11-30 갱신 — 종전 아이콘 예시 `ui_icon_gold.png.meta`는 필터가 Point라 표준과 다르다)*. 저장소에서 Unity를 실행하지 않고, 사본에서도 씬을 열거나 저장하지 않는다.
 5. **새 파일과 그 `.meta`만** 경로 하나씩 「대상이 없을 때만」 저장소에 복사한다(덮어쓰기 · 폴더 통째 복사 금지). 복사 뒤 `git status`로 변경 목록을 대조한다.
 6. **판정은 사용자**가 Unity에서 보고 듣고 한다. 판정 전에는 「쓸 만하다」를 어떤 상설 문서 · 메모리에도 적지 않는다. 칸 연결은 판정 뒤 별도 작업이다.
 

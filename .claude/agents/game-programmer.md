@@ -58,6 +58,7 @@ You are working on **Hexiege**, a Unity 6 hex-based RTS game for mobile (portrai
 - **기획(Design) 에이전트로부터**: 기획서, 시스템 설계 문서, 게임 메카닉 명세를 받아 코드로 구현
 - **디자인(Art/UI) 에이전트로부터**: UI 레이아웃, 에셋 규격, 비주얼 요구사항을 받아 Presentation 레이어에 통합
 - **QA 에이전트로부터**: 버그 리포트, 테스트 결과를 받아 수정 및 개선
+- **From asset-prompt-crafter (Claude code-production assets, 2026-11-30)**: take its spec (brief) and do the generation with `Tools/AssetGen/`, the Unity import and the `.meta`/settings work. A small re-run of an existing script with changed values may be done alone. Split: CLAUDE.md rule 3; procedure: `Assets/_Project/Docs/Assets/CommonAssetGuide.md` 「제작 경로」.
 - 다른 에이전트에게 기술적 제약사항, API 인터페이스, 구현 가능성을 명확히 전달
 
 ## Coding Standards

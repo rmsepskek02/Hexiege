@@ -181,12 +181,18 @@ HP 바, 생산 진행 바 등 수치를 시각화하는 프레임이다.
 Texture Type          : Sprite (2D and UI)
 Sprite Mode           : Single
 Pixels Per Unit       : 100
+Generate Mip Maps     : OFF
 Filter Mode           : Bilinear
-Compression           : ASTC (모바일)
+Compression           : Normal Quality            (.meta textureCompression: 1)
+Android (override)    : ON · Format = Automatic   (.meta overridden: 1 · textureFormat: -1 — 실제로는 ASTC 6x6)
 Alpha Is Transparency : ON
 ```
 
-> *(2026-11-30 기록 — 위 값과 기존 아이콘의 실제 설정이 다르다)* 기존 `ui_icon_gold.png.meta`는 `filterMode: 0`(Unity 필터 값 0 = Point)이고 Android는 `overridden: 1` · `textureFormat: -1`(뜻 **미확인** — ASTC 명시 아님)이다. 코드로 만든 스킬 아이콘 3개도 이 기존 `.meta`와 같게 맞췄다(GUID 외 동일 — [코드 생성 에셋 시험 Plan 13-5](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result)). 위 표(Bilinear · ASTC)와 실제(Point · 기존 Android 설정) 중 어느 쪽을 표준으로 할지는 **사용자 확인 필요** — 정해지기 전까지 위 표는 고치지 않는다.
+- **표준의 근거 (사용자 결정 2026-11-30):** 프로젝트의 실제 설정을 표준으로 삼았다. `Sprites/**` · `Art/**`의 `.png.meta` 215개 집계(메인 세션 · 문서 담당 재확인, 2026-11-30): 밉맵은 전부 끔, 압축 품질은 전부 `textureCompression: 1`(Normal), 필터는 Bilinear(`filterMode: 1`)가 대부분이다. Android는 `Sprites/**` 아래 전부 override 켜짐 · `textureFormat: -1`(자동)이다(`Art/VFX/**`의 VFX 텍스처 15개는 override 꺼짐). 「자동」이 실제로 ASTC 6x6로 처리된다는 것은 game-programmer 보고(2026-11-30, 새 앱 아이콘 임포트)다.
+- **새 아이콘을 기존 `.meta`에서 복사할 때:** 위 표와 같은지 확인한다. `ui_icon_gold.png.meta`는 필터가 Point라 그대로 복사하면 표준과 달라진다(아래 예외).
+- **기존 Point 예외 — 보류:** UI 스프라이트 14개가 Point(`filterMode: 0`)다 — 아이콘 `ui_icon_gold` · `population` · `rallypoint` · `timer`, 바 프레임 `ui_bar_hp_frame` · `progress_frame` · `alt_frame`, 패널 `ui_panel_dark` · `light`, 슬롯 `ui_slot_queue` · `icon_dark` · `icon_light`, 버튼 `ui_btn_cancel` · `gold_normal`(2026-11-30 집계). Point로 둔 이유는 문서 · 커밋에서 찾지 못했다. 9-slice 프레임은 필터에 따라 테두리 모양이 달라질 수 있어(추정 — 확인 전) **화면 비교 뒤 전환 여부를 정하는 별도 작업**으로 남겼다([ROADMAP](../ROADMAP.md) 「기획·경제·콘텐츠·UI」). 그 결정 전까지 이 14개는 바꾸지 않는다.
+
+> *(2026-11-30 갱신 — 종전 표는 밉맵 줄 없이 `Filter Mode : Bilinear` · `Compression : ASTC (모바일)`이었고, 그 아래 기록은 「기존 `ui_icon_gold.png.meta`는 Point · Android `textureFormat: -1`(뜻 미확인)이고 코드로 만든 스킬 아이콘 3개도 이와 같게 맞췄다 — 어느 쪽을 표준으로 할지는 사용자 확인 필요」였다. 사용자가 위 표준으로 정했고, 스킬 아이콘 3개는 Bilinear로 전환했다(game-programmer, 2026-11-30 — [코드 생성 에셋 시험 Plan 13-5](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result))).*
 
 ---
 
@@ -201,7 +207,7 @@ AI 이미지 생성 대신 Claude가 코드(Python + Pillow + numpy — 저장�
 - 주체는 캔버스 약 100~924px 안. 주체당 **3톤 이하 셀 셰이딩** + 위쪽 하이라이트 호 1개 + 작은 반짝이 1~2개.
 - **48px · 64px · 128px로 줄여 확인**한다 — 실루엣만으로 구분되는지, 아이콘끼리 주색 계열이 겹치지 않는지. 가는 선 · 복잡한 무늬 · 강한 그라데이션은 쓰지 않는다(위 「아이콘」).
 - 팀 색(순청 · 순적)은 피한다.
-- Import는 같은 종류의 기존 아이콘 `.meta`(`ui_icon_gold.png.meta`)와 같게 맞춘다(위 기록 참고).
+- Import는 위 「Unity Sprite Import 설정」 표준(Bilinear 등)을 따른다. 기존 `.meta`를 복사해 시작하면 표준과 다른 값(예: `ui_icon_gold`의 Point 필터)을 고친다. *(2026-11-30 갱신 — 종전 「같은 종류의 기존 아이콘 `.meta`(`ui_icon_gold.png.meta`)와 같게 맞춘다」)*
 
 **한계:** 기존 아이콘의 금속 베벨 · 보석 · 반짝임 같은 그림풍 질감은 코드로 따라가기 어렵다 — 질감이 중요한 그림(초상화 등)은 기존 AI 생성 경로를 쓴다.
 

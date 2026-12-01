@@ -291,8 +291,9 @@ session found the cause in **our prompt**, not the user's work. Lessons for any 
   쓰는게 나을거같아」. So code art reads **simpler** than the AI-made metal/gem style — say so up front in a brief.
 - **Icon brief values that passed:** draw at 4096 → downscale to 1024; near-black outline `#0A0A0A` 20~24 px (existing icons:
   10~18 px near-black, uniform); subject within 100~924 px; ≤ 3 cel-shade tones + 1 top highlight arc + 1~2 sparkles; check at
-  48 / 64 / 128 px; no pure team blue/red. Existing icon import is **Point filter** (`ui_icon_gold.png.meta` `filterMode: 0`),
-  not the guide's Bilinear — which is standard is a user decision, still open.
+  48 / 64 / 128 px; no pure team blue/red. Icon import standard = **Bilinear** (user decision 2026-11-30, UIAssetGuide
+  「Unity Sprite Import 설정」); `ui_icon_gold.png.meta` is Point (`filterMode: 0`), so don't copy its filter.
+  *(2026-11-30 — was "which is standard is a user decision, still open")*
 - **SFX brief lessons:** state both targets (loudest-50 ms RMS −26 dB **and** peak ≤ −1 dBFS) — the normalizer lowers gain on
   peak limit and leaves RMS below −26. Brief decay values were too short for the target length: programmer lengthened click
   body τ 18→24 ms, gun tail τ 90→140 ms, blade fundamental τ 95→120 ms. If you list τ values, list the same number of partials

@@ -428,6 +428,8 @@
 | 아이콘 3개 | `ui_icon_gold.png.meta`와 GUID 외 동일: `textureType: 8`(Sprite) · `spriteMode: 1`(Single) · PPU 100 · `alphaIsTransparency: 1` · **`filterMode: 0`** · Android `overridden: 1` · `textureFormat: -1` | UIAssetGuide 「Unity Sprite Import 설정」: Filter **Bilinear** · Compression **ASTC** | **필터가 Point(Unity 필터 값 0)** — 기존 아이콘과 같게 맞춘 결과 가이드와 다르다. Android `textureFormat: -1`의 뜻은 **미확인**(U-9). 어느 쪽을 표준으로 할지는 **사용자 확인 필요** — 이번에 가이드 문장은 바꾸지 않고 차이만 기록했다 |
 | wav 3개 | `sfx_littleknight_attack.wav.meta`와 같음(`UnityAI` 라벨만 없음) | 오디오 Import 규격 없음(Research 3-1) | — |
 
+- *(2026-11-30 후속 결정 — 사용자: 아이콘 Import 표준을 「Sprite · 밉맵 끔 · Bilinear · 압축 Normal · Android 자동(실제 ASTC)」으로 정함(UIAssetGuide 「Unity Sprite Import 설정」 제자리 갱신). 이 아이콘 3개는 Bilinear(`filterMode: 1`)로 전환 — game-programmer 작업, 작업 트리 diff로 3개 모두 `filterMode` 한 줄만 바뀐 것 확인(문서 담당, 미커밋). 위 표의 「사용자 확인 필요」는 이 결정으로 닫힘. 기존 Point UI 14개는 화면 비교 뒤 정하는 별도 작업 — ROADMAP.)*
+
 ### 13-6. 생성 스크립트 보관 — `Tools/AssetGen/` (U-2 결정 변경)
 
 - 파일 6개: `iconlib.py` · `make_icons.py` · `preview_icons.py` · `sfx_synth.py` · `sfx_measure.py` · `make_meteor_textures.py`. Python + Pillow + numpy, Windows에서는 `python`으로 실행한다(CLAUDE 「문서 시스템」의 `python3` 주의와 같은 이유).
