@@ -22,6 +22,10 @@
 //   - 기존 임시 스킬 자산 18개(Skill_*_Bomb/Freeze/Buff/Slow/Heal/Dot)는 지우지도 고치지도 않는다.
 //     로드아웃에서 참조만 빠진다. 되돌리려면 실행 로그의 "교체 전 GUID" 줄에 찍힌 자산을 다시 넣으면 된다.
 //   - 코드 동작은 바꾸지 않는다. 이 스크립트는 데이터만 만든다.
+//   - 아이콘 칸(_icon)은 건드리지 않는다(2026-12-02 스킬 아이콘 Task — 사용자 결정 U-3 A). 자산에 연결해 둔
+//     아이콘은 이 메뉴를 다시 실행해도 그대로 남는다. 대신 이 도구가 「새로」 만드는 자산에는 아이콘이 자동으로
+//     들어가지 않으므로 한 번 따로 연결해야 한다. 확인 로그(교체 후 줄)에 슬롯마다 아이콘 이름이 함께 나온다.
+//     Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 3-1절.
 //
 // 값의 출처:
 //   - 슬롯 순서 · 이름: Task Plan 3-5 표 = 상위 Plan(_Tasks/2026-11-02/14_25_race-support-skills-design) 1-1~1-3.
@@ -145,6 +149,8 @@ namespace Hexiege.EditorTools
         //     F_Radius, F_Duration, F_TotalDamage, F_DamagePerSecond, F_StatusKind, F_Magnitude,
         //     F_TargetsAllies, F_ImpactDelay, F_ActivationVfx, F_VfxReferenceRadius, F_ExtraEffects
         // };
+        // [2026-12-02 스킬 아이콘 Task] F_Icon 은 이제 쓰지 않지만 이 목록에는 그대로 둔다 — 이 목록은 ValidateFieldNames 가
+        //   「칸 이름이 실제로 있는지」를 쓰기 전에 검사하는 데만 쓰이므로, 남겨도 동작이 같다(Plan 최상단 블록).
         private static readonly string[] AllFieldNames =
         {
             F_Icon, F_DisplayName, F_Description, F_IsAvailable, F_AimType, F_Cooldown, F_Mechanic,
@@ -739,12 +745,22 @@ namespace Hexiege.EditorTools
 
         // 표의 값을 자산의 private 칸에 써 넣는다(SerializedObject — Inspector에서 입력한 것과 같은 효과).
         //   아이콘은 비워 둔다(아이콘 그림은 추후 UI 작업 — 상위 결정 16). 매번 모든 칸을 다시 쓰므로 멱등이다.
+        //   *(2026-12-02 변경 — 스킬 아이콘 Task(U-3 A): 위 「아이콘은 비워 둔다」는 더 이상 하지 않는다.
+        //    그 「추후 UI 작업」이 바로 이번 아이콘 작업이라, 이제 아이콘 칸은 유닛 상태 · 구역 VFX 칸처럼
+        //    이 도구가 쓰지 않는 표시용 칸이다. 아래 주석 처리한 줄 참조.)*
         //   [EMP 커밋 4] empPulseVfx 인자 추가 — 발동 VFX 칸을 ResolveActivationVfx 로 고른다.
         private static void WriteValues(SkillDefinition def, SkillSpec spec, GameObject bombardmentVfx, GameObject empPulseVfx)
         {
             var so = new SerializedObject(def);
 
-            so.FindProperty(F_Icon).objectReferenceValue = null;
+            // ── 2026-12-02 비활성화(스킬 아이콘 Task — 사용자 결정 U-3 A) ──
+            //   이 줄은 실행할 때마다 15개 스킬 자산의 아이콘 칸을 비웠다. 그대로 두면 아이콘을 연결한 뒤
+            //   밸런싱 등으로 이 메뉴를 다시 돌리는 순간 아이콘이 모두 사라진다. 그래서 아이콘 칸은 이 도구가
+            //   쓰지 않는다(자산에 들어 있는 값을 그대로 둔다). 아래 DescribeChanges 의 아이콘 비교 줄도 함께 껐다
+            //   — 쓰지 않는 칸을 「바뀐다」고 알리면 잘못된 로그가 되기 때문이다(쓰기와 비교는 같은 규칙).
+            //   최종 삭제는 사용자 테스트 통과 뒤(WORKFLOW [4] 「기존 로직 제거 규칙」).
+            //   Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 최상단 표 · 3-1절.
+            // so.FindProperty(F_Icon).objectReferenceValue = null;
             so.FindProperty(F_DisplayName).stringValue = spec.DisplayName;
             so.FindProperty(F_Description).stringValue = spec.Description;
             so.FindProperty(F_IsAvailable).boolValue = spec.IsAvailable;
@@ -821,7 +837,11 @@ namespace Hexiege.EditorTools
                 if (v != expected) Note(field, v != null ? v.name : "(없음)", expected != null ? expected.name : "(없음)");
             }
 
-            CheckRef(F_Icon, null);
+            // ── 2026-12-02 비활성화(스킬 아이콘 Task — 사용자 결정 U-3 A) ──
+            //   WriteValues 가 아이콘 칸을 더 이상 비우지 않으므로, 「아이콘이 들어 있으면 값이 바뀐다」고 알리던
+            //   이 비교도 끈다(켜 두면 바뀌지도 않을 값을 바뀐다고 로그에 낸다). 최종 삭제는 사용자 테스트 통과 뒤.
+            //   Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 최상단 표 · 3-1절.
+            // CheckRef(F_Icon, null);
             CheckString(F_DisplayName, spec.DisplayName);
             CheckString(F_Description, spec.Description);
             CheckBool(F_IsAvailable, spec.IsAvailable);
@@ -1022,6 +1042,11 @@ namespace Hexiege.EditorTools
                     // [2026-11-18 메테오] 착탄 화상이 있으면 그 값도 보여 준다.
                     if (data != null && data.HasImpactBurn) line.Append($", 착탄 화상 {data.ImpactBurnDamagePerSecond:0.##}/초 × {data.ImpactBurnDuration:0.##}초");
                     if (data != null && data.ActivationVfxPrefab != null) line.Append($", VFX {data.ActivationVfxPrefab.name}");
+                    // [2026-12-02 스킬 아이콘 Task — Plan 3-1 A · 6절 T-4] 아이콘이 연결돼 있으면 그 스프라이트 이름도 보여 준다.
+                    //   이 도구는 아이콘 칸을 쓰지 않으므로, 다시 실행한 뒤에도 아이콘이 그대로 남아 있는지를
+                    //   이 줄(Console)만 보고 판정할 수 있게 하려는 것이다. 표와의 비교(match)에는 넣지 않는다 —
+                    //   아이콘은 표가 정하는 값이 아니기 때문이다(비어 있어도 오류가 아니다).
+                    if (data != null && data.Icon != null) line.Append($", 아이콘 {data.Icon.name}");
                     line.Append(")");
                 }
                 Debug.Log(line.ToString());

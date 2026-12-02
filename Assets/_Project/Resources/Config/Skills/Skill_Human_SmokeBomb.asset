@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Human_SmokeBomb
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: f77ad5aae5534594a856524ae521bd2c, type: 3}
   _displayName: "\uC5F0\uB9C9\uD0C4"
   _description: "\uC5F0\uB9C9 \uC548\uC758 \uC544\uAD70 \uC720\uB2DB\uC774 \uC6D0\uAC70\uB9AC
     \uB2E8\uC77C \uACF5\uACA9\uC744 \uD655\uB960\uB85C \uD53C\uD55C\uB2E4."

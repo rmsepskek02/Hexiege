@@ -19,7 +19,7 @@
 >
 > **없음.** 새 파일을 더하고, `ProjectSettings/ProjectSettings.asset`의 **비어 있는 안드로이드 아이콘 칸(`m_Textures: []`)을 채우기만** 한다. 기본 아이콘 칸(`m_BuildTargetIcons` — `icon_app.png`), 기존 그림 파일 `icon_app.png` · `icon_app1.png`와 그 `.meta`, 게임 코드 · 에디터 도구 · 씬은 **수정 · 주석 처리 · 삭제하지 않는다.**
 
-> **현재 상태 (2026-11-30): Plan 작성 — 사용자 확인 대기.** 배경 시안 선택(U-1) 등 생성 전에 정할 항목은 [11절](#11-open).
+> **현재 상태 (2026-12-02): 완료 — 사용자 실기기 확인 PASS.** 구현 `d5716ad`(2026-11-30), 사용자 판정 「의도대로 잘됐어」(2026-12-02). 결과 · 판정 원문 · 남은 일은 [14절](#14-result). *(2026-12-02 갱신 — 종전 「2026-11-30: Plan 작성 — 사용자 확인 대기. 배경 시안 선택(U-1) 등 생성 전에 정할 항목은 11절」)*
 
 **표기:** `[사용자 결정]` = 사용자 원문이 있는 결정 · `[메인 세션 접근]` = 메인 세션이 제안한 방식 · `[제안 — 문서 담당]` = document-manager가 덧붙인 대안 · 정리(결정 아님) · `[사용자 확인]` = 11절에서 사용자가 정할 것 · **추정** = 근거 없는 추론 · 「일반 규격 — 외부 문서 미확인」 = Research 4-1. 경로 머리 `_Project/` = `Assets/_Project/`. 「사본」 = Research 머리말의 scratchpad Unity 프로젝트 사본.
 
@@ -260,3 +260,83 @@
 | 날짜 | 내용 |
 |---|---|
 | 2026-11-30 | 최초 작성 — 메인 세션 접근(1-1) + 문서 담당 대안 A~F(1-2) · 미결 U-1~U-8 |
+| 2026-12-02 | 사용자 실기기 확인 PASS — 머리말 상태를 「완료」로, [14절](#14-result) 결과 추가(판정 원문 · 미결 처리 · 산출물 실측 · 설정 Kind 대응 · 검증 경계 · 남은 일). Research 머리말 상태 · 2-2 · 3절에 확인 결과 덧붙임 |
+
+---
+
+<a id="14-result"></a>
+## 14. 결과 (2026-12-02)
+
+### 14-1. 사용자 판정 — PASS
+
+- 사용자 원문(2026-12-02, 메인 세션 전달): 「앱 아이콘 실기기에서 확인했어」 → 메인 세션이 결과를 묻자 「의도대로 잘됐어 나중에 예쁘게 잘만들어보자」.
+- 읽기(메인 세션 전달): **흰 바탕이 사라지고 의도대로 표시됨 = PASS.** 뒷부분 「나중에 예쁘게 잘만들어보자」는 **디자인을 나중에 다시 다듬을 의향**이다 — 이번 판정을 깎는 말이 아니라 별도 남은 일로 ROADMAP에 넣었다(14-6).
+- 사용자 기기 · 안드로이드 버전 · 런처 종류(U-8 · Research Q-5)와 스크린샷은 **전달되지 않았다.** 그래서 「어느 기기 · 어느 화면(홈 · 앱 목록)에서 확인했는지」는 이 문서에 적을 수 없다.
+
+### 14-2. 미결 U-1 ~ U-8 처리
+
+| # | 처리 | 근거 |
+|---|---|---|
+| U-1 배경 | **시안 A** — 보라 → 남색 방사 그라데이션 + 은은한 육각 격자 | 사용자 결정(2026-11-30, 메인 세션 질문 응답) 원문: 「A 보라-남색 + 육각 격자 (Recommended)」. 생성 스크립트 머리 주석 · 커밋 `d5716ad` 메시지와 일치 |
+| U-2 전경 배율 | **A-1 안전 원** — 계산값 0.5454, 축소 가장자리 번짐 때문에 1px씩 줄여 **557px(유효 0.5439배)**. 그림을 다시 가운데 맞춤하지 않고 원본 중심 그대로 캔버스 중심에 둠(3-2 「그림 중심 보정」은 캔버스 중심 쪽) | 사용자 결정(2026-11-30, 메인 세션 질문 응답) 원문: 1차 「두 배율 비교 후 선택 (Recommended)」 → 2차 「안전 0.54배 (Recommended)」. 스크립트 머리 주석과 일치 |
+| U-3 이름 · 폴더 | 제안안 그대로 — `Sprites/UI/icon_app_adaptive_bg` · `_adaptive_fg` · `_legacy` · `_round` | 사용자 결정(2026-11-30, 메인 세션 질문 응답) — 질문 「새 앱 아이콘 파일 이름·폴더는 어떻게 할까요?」 → 원문 「Sprites/UI/ 에 나란히 (Recommended)」(선택지 설명: 기존 icon_app 옆에 icon_app_adaptive_bg / _adaptive_fg / _legacy / _round 로 둡니다) |
+| U-4 투명 규칙 | 앱 아이콘은 UIAssetGuide 「절대 규칙」 투명 배경의 **예외로 진행**(배경 · Legacy는 불투명) | 사용자 결정(2026-11-30, 메인 세션 질문 응답 · 진행 승인 겸) — 질문 「Plan대로 제작·설정 반영을 진행할까요? (UIAssetGuide는 「배경 투명」이 절대 규칙이지만 적응형 배경 레이어는 불투명이어야 하므로 앱 아이콘을 예외로 해야 함)」 → 원문 「진행 + 앱 아이콘 예외 (Recommended)」(선택지 설명: 가이드에는 테스트 후 「앱 아이콘은 투명 규칙 예외」를 기록). 가이드에는 「앱 아이콘 (Android)」 절과 「절대 규칙」 아래 안내 한 줄로 적음 |
+| U-5 해상도 | D-1 **1024** | 구현 결과 |
+| U-6 기본 칸 | 유지(`icon_app` 512) | 구현 결과 — `m_BuildTargetIcons` 블록 변경 없음 |
+| U-7 반영 방식 | 사본 Unity API + 안드로이드 아이콘 블록의 `m_Textures` 줄만 저장소로 | 구현 결과(14-4) |
+| U-8 기기 정보 | 전달되지 않음 | 14-1 |
+
+- Legacy · Round의 그림 배율 **0.80**은 브리프 없이 game-programmer가 3-3 「제안 0.80~0.90」의 아래 끝으로 고른 값이다(스크립트 머리 주석). Round 원 안에서 잘리지 않는 상한은 512 / 573.64 ≈ 0.8925. Legacy는 모서리를 깎지 않은 정사각이다. 4절 2단계(asset-prompt-crafter 브리프)는 **거치지 않았다** — 사용자 선택 시안을 스크립트로 그대로 재현했다(스크립트 주석 「사용자가 고른 시안 bg_A · fg_safe 와 픽셀 값이 같았다」).
+
+### 14-3. 산출물 (커밋 `d5716ad`)
+
+| # | 파일 | GUID | 실측(문서 담당 Pillow · 2026-12-02) |
+|---|---|---|---|
+| I-1 | `_Project/Sprites/UI/icon_app_adaptive_bg.png` | `a3cfef72130eddb45bf05736f31ff2ff` | 1024² · RGB(알파 없음 = 전부 불투명) |
+| I-2 | `_Project/Sprites/UI/icon_app_adaptive_fg.png` | `ccdd0ef296c689b8886df5045b17970c` | 1024² · RGBA · 알파 > 0 인 점의 중심(511.5) 거리 최댓값 **312.6px ≤ 안전 원 312.9px** · 범위 x 261~771 · y 235~789 |
+| I-3 | `_Project/Sprites/UI/icon_app_legacy.png` | `bcade59eda81de1ae8178bf151f57441` | 1024² · RGB(전부 불투명) |
+| I-4 | `_Project/Sprites/UI/icon_app_round.png` | `4d750db037e0132cab329de138868403` | 1024² · RGBA · 원 바깥 투명 |
+| P-1 | `Tools/AssetGen/make_appicon.py` | — | 2절 제안 이름 `make_app_icon.py`와 다르다(밑줄 하나 없음) — 실제 이름이 이것 |
+
+- **Import**(네 `.meta` 동일, 문서 담당 확인): `textureType: 8` · `spriteMode: 1`(Single) · `enableMipMap: 0` · `filterMode: 1`(Bilinear) · `alphaIsTransparency: 1` · Android override `overridden: 1` · `maxTextureSize: 1024` · `textureFormat: -1`(자동 — 실제 ASTC 6x6은 game-programmer 보고). UIAssetGuide 「Unity Sprite Import 설정」 표준과 같다. 5단계 「기존 `icon_app.png.meta`와 같게」는 따르지 않았다 — 그 사이 표준이 정해졌다(`icon_app.png.meta`는 `spriteMode: 2` · Research 1절).
+- `icon_app.png` · `icon_app1.png`와 `.meta`, 기본 아이콘 칸은 바뀌지 않았다(커밋 `--stat`에 없음).
+
+### 14-4. 프로젝트 설정 반영 (`ProjectSettings/ProjectSettings.asset`)
+
+**Kind 번호 ↔ 종류 (Research 2-2의 추정을 닫음):** 사본에서 Unity API로 종류 이름을 지정해 넣은 뒤 YAML을 읽어 확정했다(game-programmer 보고). 저장소 diff의 GUID 배치(문서 담당 확인)와 맞는다.
+
+| `m_Kind` | 종류 | 칸 크기(px) | 들어간 텍스처 |
+|---|---|---|---|
+| 0 | **Legacy** | 192 · 144 · 96 · 72 · 48 · 36 | I-3 `icon_app_legacy` 1장 |
+| 1 | **Round** | 192 · 144 · 96 · 72 · 48 · 36 | I-4 `icon_app_round` 1장 |
+| 2 | **Adaptive** | 432 · 324 · 216 · 162 · 108 · 81 | **[배경 I-1, 전경 I-2] 순서로 2장** |
+
+- **적응형 레이어 순서:** `m_Textures` 목록의 첫째 = 배경, 둘째 = 전경(Unity의 칸 레이블 `customLayerLabels` Background | Foreground — game-programmer 보고).
+- **저장소 반영 방법:** 사본 파일을 통째로 복사하지 않고, 저장소 파일의 **원래 항목 순서를 그대로 둔 채 18칸의 `m_Textures` 줄만 채웠다**(diff = 그 줄뿐, 키스토어 줄 등 블록 밖 변경 없음 — 커밋 diff 문서 담당 확인). 5-3이 예정한 「블록 통째 치환」과 다르다: 사본 Unity는 저장할 때 **Kind 2 항목을 블록 앞쪽으로 재정렬**했으므로(game-programmer 보고) 블록을 통째로 옮기면 순서 변경 diff가 생긴다.
+  - 그래서 **사용자 PC Unity가 다음에 이 파일을 저장할 때 같은 재정렬 diff가 생길 수 있다(추정 — 관측 안 됨).** 그 diff는 칸 내용이 같으면 무해하다(추정).
+- Unity 편집기 문구 「Legacy and Round icons are deprecated and will be removed in a future version of Unity」(game-programmer 보고) — 현재 버전 6000.3.5f2에서는 동작한다. 앞으로 Unity를 올릴 때 Legacy · Round 칸이 없어질 수 있다.
+
+### 14-5. 검증 경계
+
+| 축 | 결과 |
+|---|---|
+| 정적 검사(6-1) | 위 14-3 실측 · `.meta` · 설정 diff — 통과 |
+| 미리보기(6-2) | 메인 세션 · 사용자 확인 뒤 시안 선택 — 시뮬레이션일 뿐 기기 증거가 아니다 |
+| 사용자 PC 빌드 · 실기기 | **PASS**(14-1) — 에이전트가 직접 본 것은 아니다. APK를 열어 아이콘 리소스를 확인하지 않았다 |
+| 흰 바탕 원인 | **원인 가설(투명 아이콘을 런처가 흰 모양으로 감쌈)과 결과가 부합한다.** 적응형을 넣은 뒤 흰 바탕이 사라졌다는 것까지가 관측이고, 런처가 흰색으로 채우는 동작 자체를 직접 관측한 것은 아니다(Research 3절) |
+| 안드로이드 7.1(Legacy · Round) | **미확인** — 사용자 기기 버전이 전달되지 않았다 |
+
+### 14-6. 남은 일
+
+- **앱 아이콘 디자인 개선** — 사용자 「나중에 예쁘게 잘만들어보자」. 우선순위 낮음 · 추후. [ROADMAP](../../../ROADMAP.md) 「기획·경제·콘텐츠·UI」에 등록.
+- Research 8절 범위 밖 발견 F-1~F-4 · 1-2 대안 F-1은 그대로 남는다(제안만, 이번에 다루지 않음).
+
+### 14-7. 반영한 문서 (12절)
+
+| 문서 | 반영 |
+|---|---|
+| [UIAssetGuide](../../../Assets/UIAssetGuide.md) | 「앱 아이콘 (Android)」 절 추가 — 구성 · 배율 · 투명 예외 · 이름 · 폴더 · Kind 대응 · 생성 스크립트. 「절대 규칙」 표 아래에 그 절을 가리키는 한 줄(배경 투명 예외). 기존 「UI 에셋 종류」 · 명명 · 폴더 표는 고치지 않음 |
+| [AssetList](../../../Assets/AssetList.md) | 「UI 시스템 요소」에 앱 아이콘 행 |
+| PROJECT_STATUS · ROADMAP · WORK_HISTORY | 에셋·플랫폼 행 · 디자인 개선 남은 일 · 완료 행 |
+| 에이전트 메모리 | 공용 `.claude/MEMORY.md` · game-programmer 새 토픽 `player-settings-app-icon.md` · document-manager. asset-prompt-crafter는 이번 작업에 참여하지 않아(브리프 단계 생략 — 14-2) 갱신하지 않음 |
+| Testcase.md | 만들지 않음(10절) — 판정은 이 절 14-1 |

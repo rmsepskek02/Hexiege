@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Trans_SacredTreeAwakening
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 0c42d0897055241fbbd17755be3a78b5, type: 3}
   _displayName: "\uC2E0\uBAA9\uC758 \uAC01\uC131"
   _description: "\uB9F5 \uC804\uCCB4 \uC544\uAD70 \uC720\uB2DB\uACFC \uAC74\uBB3C\uC5D0
     \uC274\uB4DC\uB97C \uC50C\uC6B4\uB2E4."

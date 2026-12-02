@@ -90,7 +90,7 @@
 
 ## 토픽 파일 인덱스
 
-> 아래 22개 = 이 폴더의 `.md` 전부(`MEMORY.md` 제외). *(2026-10-15: 19 → 20, `vfx-presentation.md` 추가; 2026-11-03: 20 → 21, `audio-sfx.md` 추가; 2026-11-03: 21 → 22, `skill-system.md` 추가)*
+> 아래 23개 = 이 폴더의 `.md` 전부(`MEMORY.md` 제외). *(2026-10-15: 19 → 20, `vfx-presentation.md` 추가; 2026-11-03: 20 → 21, `audio-sfx.md` 추가; 2026-11-03: 21 → 22, `skill-system.md` 추가; 2026-12-02: 22 → 23, `player-settings-app-icon.md` 추가)*
 
 ### 먼저 읽어야 하는 것
 
@@ -139,7 +139,9 @@
   `UnsetAttackKind`, one Beam predicate `TowerAttackNeedsTargetTracking`, `PlayTowerAttackSfx` (High) call sites, retired uncommitted one-time menu.
   (§13, 2026-11-09) skill VFX ground height 0.06 (tile top Y 0.05 is opaque), `Core_Flash` lift, diagnostic log pattern `[SKILL-VFX]` / `[EMP-DIAG]`.
   (§14, 2026-11-29) code-built particle prefabs: Horizontal Billboard shows Start Size ÷ √2 (use ×1.414 — software-render probe, device unconfirmed),
-  Limit Velocity drag `Multiply by Velocity` OFF = constant vs ON ≈ speed², scratchpad-copy build method, scripts in `Tools/AssetGen/`.
+  Limit Velocity drag `Multiply by Velocity` OFF = constant vs ON ≈ speed², scratchpad-copy build method, scripts in `Tools/AssetGen/`;
+  (2026-12-02) code-made UI icon batch: append-only `iconlib.py`, outline-inclusive bbox 100~924, `.meta` = meteor template + Unity-made GUID,
+  IoU/ΔE overlap check. 🔴 **Read §14 before adding icons with `Tools/AssetGen/make_icons.py`.**
   🔴 **Read before touching `VfxPoolItem*` / `EffectManager` / status or tower VFX / projectile presentation.**
 - [audio-sfx.md](audio-sfx.md) — SFX playback (2026-11-02~03): `PlaySfxClip(clip, volume, SfxPriority)` entry, `SoundConfig.attackIsPriority`
   / `IsUnitAttackPriority`, same-clip 3 · 0.05 s · global 16 · priority eviction with per-play id, Inspector knobs
@@ -194,6 +196,10 @@
   **MistShrine 에디터 셋업 메뉴 순서**, **MistShrine 물안개 회복 횟수 — 11회(·9회) 결함 수정 완료: 상한 + 1초 판정 허용 오차 1e-4, DiagRev=2 (2026-11-25)** *(2026-11-25 갱신 — 종전 「물안개 틱 경계 — 11회 회복 결함 OPEN · 다음 작업」)*
 - [skill-aim-coordinate.md](skill-aim-coordinate.md) — 스킬 지점 조준 좌표화(HexCoord→Vector3),
   지면 데칼 셰이더 `Hexiege/SkillAimOverlay`, 취소 판정 버그 (2026-08-04)
+- [player-settings-app-icon.md](player-settings-app-icon.md) — Android app icon slots (2026-11-30, device PASS 2026-12-02):
+  `m_Kind` 0 = Legacy · 1 = Round · 2 = Adaptive, Adaptive `m_Textures` = [background, foreground], fill only the
+  `m_Textures` lines (copy Unity reorders Kind 2 on save; copy differs in keystore line), Legacy/Round deprecation notice.
+  🔴 **Read before touching `ProjectSettings.asset` icon blocks or `Tools/AssetGen/make_appicon.py`.**
 - [check-docs-tool.md](check-docs-tool.md) — `Tools/check_docs.py` 상세: 옵션·`--reason` 규칙·
   `known_orphans`, **2026-08-25 검사 범위 확장(`.claude/` 포함, 35→73)**,
   **알려진 한계(Map·RandomMap·Upgrade 규칙 33개가 검사기에 등록되지 않음, 미해결)**

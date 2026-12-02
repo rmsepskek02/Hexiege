@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Trans_SapSwamp
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 58db7cd6e028cd778bbff1d662297114, type: 3}
   _displayName: "\uC218\uC561 \uB2AA"
   _description: "\uC9C0\uC815\uD55C \uBC94\uC704 \uBC14\uB2E5\uC5D0 \uC218\uC561\uC744
     \uAE54\uC544, \uC548\uC5D0 \uC788\uB294 \uC801 \uC720\uB2DB\uC744 \uD06C\uAC8C

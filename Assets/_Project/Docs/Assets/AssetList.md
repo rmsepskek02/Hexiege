@@ -236,6 +236,7 @@
 | Panels | 배경 패널 | ui_panel_dark, ui_panel_light |
 | Slots | 슬롯 배경 | ui_slot_bar, ui_slot_icon_dark, ui_slot_icon_light, ui_slot_queue |
 | Spinners | 로딩/매칭 대기 스피너 | ui_spinner_hexorb |
+| 앱 아이콘 (Android) | 홈 화면 · 앱 목록 아이콘 — `Sprites/UI/` 바로 아래. 기본 아이콘 칸 = icon_app(512, icon_app1은 1024 원본 · 칸 미사용). Android 칸: 적응형 배경 · 전경 / Legacy / Round — Player Settings 칸 연결 · 사용자 실기기 PASS(2026-12-02). 구성 · 칸 대응은 [UIAssetGuide](UIAssetGuide.md#app-icon-android) 「앱 아이콘 (Android)」 *(2026-12-02 추가)* | icon_app, icon_app1, icon_app_adaptive_bg, icon_app_adaptive_fg, icon_app_legacy, icon_app_round |
 
 ### 4. 맵 및 타일 스프라이트 (Tiles)
 

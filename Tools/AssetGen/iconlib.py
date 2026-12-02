@@ -254,3 +254,54 @@ def subject_bbox(img, thr=8):
     a = np.asarray(img)[:, :, 3]
     ys, xs = np.nonzero(a > thr)
     return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+# ───────────────────────── 2026-12-02 추가 도우미 (스킬 아이콘 11장) ─────────────────────────
+# 주의: 위의 기존 함수 · 상수는 그대로 두고 아래에 「추가만」 했다(기존 3장 sha256 재현 유지 — Plan 7-1).
+
+def regular_poly_pts(cx, cy, R, n, rot_deg=0.0):
+    """
+    정 n 각형 꼭짓점 목록. R = 중심 → 꼭짓점 거리(외접 반지름).
+    rot_deg = 0 이면 첫 꼭짓점이 오른쪽(0°)에 온다 → 육각형이면 FlatTop(위 · 아래 변이 평평).
+    rot_deg = 30(육각형) 이면 PointyTop(위 · 아래가 뾰족).
+    """
+    return [(cx + R * math.cos(math.radians(rot_deg + 360.0 * i / n)),
+             cy + R * math.sin(math.radians(rot_deg + 360.0 * i / n))) for i in range(n)]
+
+
+def round_rect_pts(x0, y0, x1, y1, r, n=12):
+    """
+    모서리가 둥근 사각형의 점 목록. (x0,y0) = 왼쪽 위, (x1,y1) = 오른쪽 아래, r = 모서리 반지름.
+    네 모서리마다 1/4 원을 n 조각으로 찍어 이어 붙인다.
+    """
+    corners = [(x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)]
+    pts = []
+    for cx, cy, a0 in corners:
+        for i in range(n + 1):
+            a = math.radians(a0 + 90.0 * i / n)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def star_pts(cx, cy, R, r, n, rot_deg=-90.0):
+    """
+    뾰족한 별(폭발) 모양 점 목록: 바깥 끝 n 개(반지름 R)와 오목한 안쪽 점 n 개(반지름 r)를 번갈아 잇는다.
+    rot_deg = −90 이면 첫 끝이 위를 향한다. 포구 화염 같은 「터지는」 모양에 쓴다.
+    """
+    pts = []
+    for i in range(2 * n):
+        rad = R if i % 2 == 0 else r
+        a = math.radians(rot_deg + 180.0 * i / n)
+        pts.append((cx + rad * math.cos(a), cy + rad * math.sin(a)))
+    return pts
+
+
+def plus_pts(cx, cy, size, arm_w):
+    """
+    더하기(+) 모양 회복 십자 점 목록. size = 전체 한 변 길이, arm_w = 팔 굵기.
+    (게임에서 흔히 「회복」을 뜻하는 기호 — 재생의 뿌리 아이콘에서 쓴다)
+    """
+    h, a = size / 2.0, arm_w / 2.0
+    return [(cx - a, cy - h), (cx + a, cy - h), (cx + a, cy - a), (cx + h, cy - a), (cx + h, cy + a),
+            (cx + a, cy + a), (cx + a, cy + h), (cx - a, cy + h), (cx - a, cy + a), (cx - h, cy + a),
+            (cx - h, cy - a), (cx - a, cy - a)]

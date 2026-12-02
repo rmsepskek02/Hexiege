@@ -399,3 +399,26 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/` P
 - Build method that worked: editor script in the scratchpad copy only (`Assets/Editor/AssetTrial/MeteorVfxBuilder.cs`,
   never in the repo), empty in-memory scene, `PrefabUtility.SaveAsPrefabAsset`, then a measure pass (per-layer max reach,
   last live particle) and copy of new files only. Generation scripts kept in the repo: `Tools/AssetGen/` (Python).
+- **Code-made UI icons — batch of 11 skill icons (2026-12-02, `_Tasks/2026-12-02/04_14_skill-icons-batch/`, files only,
+  skill-asset `_icon` wiring deferred to after the `ec15a340` merge).** What held:
+  - `make_icons.py` = one `draw_<x>` + one `DRAWERS` row per icon; new shape helpers go to the **end** of `iconlib.py`
+    (append-only — `regular_poly_pts` · `round_rect_pts` · `star_pts` · `plus_pts`), never change existing constants. Check
+    with sha256 of the 3 trial icons vs the repo PNG (Python 3.13 · Pillow 13.0.0 · numpy 2.5.3 matched). 14 icons ≈ 1 min.
+  - Running the scripts creates `Tools/AssetGen/__pycache__/` (gitignored) — delete it after.
+  - Keep every coordinate so the outline-inclusive bbox stays 100~924: the brief's numbers ignored the 24 px outer outline
+    several times (hex R 400, drop near the edge, flag knob). `subject_bbox` printout catches it.
+  - Look at each icon (contact sheet on grey) before trusting a brief: a thin ring curl read as a 「?」 hook, a leaf-maned face
+    read as a flower until ears were added, cream sparkles vanished on a cream dome (gold + outline fixed it).
+  - `.meta` for a new UI sprite: Unity's own default for a new PNG here is Sprite with `spriteMode: 2` — not the standard. Let
+    batchmode import create the GUID, then rewrite the file as `ui_icon_skill_meteor.png.meta` with only line 2 (guid) kept;
+    a second batchmode import left the metas byte-identical. The 3 trial metas already differ only in the GUID
+    (`spriteID: 5e97eb03825dee720800000000000000` is the fixed single-sprite value, safe to share).
+  - Overlap check (brief criterion): 48 px alpha, bbox-normalised IoU, then CIE76 ΔE of main colours. Compact shapes
+    (square chip, hexagon, shield, dome) score IoU 0.80~0.85 against each other even when they look different, so ΔE decides
+    those; a measured "dominant colour" can be a shading tone (dark steel on three human icons), so report brief HEX too.
+  - Wiring (same day, after the `ec15a340` merge): a copy-only editor script (`Assets/Editor/AssetTrial/SkillIconLinker.cs`
+    in the scratchpad copy) set `_icon` via `SerializedObject` + `SaveAssets`; the saved line is
+    `_icon: {fileID: 21300000, guid: <png guid>, type: 3}` (single-sprite PNG) and nothing else in the asset changed, so the
+    repo got exactly 14 × 1 line. Re-running `SupportSkillLoadoutSetup.Run` in batchmode afterwards left the Skills folder
+    byte-identical and its 「교체 후」 lines print `아이콘 ui_icon_skill_…`. Sync the Skills folder into the copy first — the
+    merge had re-serialised 14 assets and added TideBlessing.

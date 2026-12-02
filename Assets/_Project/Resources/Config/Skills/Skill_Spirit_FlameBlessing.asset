@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Spirit_FlameBlessing
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 77dd325340b73282ca2d4e7e92268b05, type: 3}
   _displayName: "\uD654\uC5FC\uC758 \uCD95\uBCF5"
   _description: "\uB9F5 \uC804\uCCB4 \uC544\uAD70 \uC720\uB2DB\uC758 \uACF5\uACA9\uB825\uC744
     \uB192\uC778\uB2E4."

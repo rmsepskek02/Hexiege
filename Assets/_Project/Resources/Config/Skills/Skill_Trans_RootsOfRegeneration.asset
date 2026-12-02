@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Trans_RootsOfRegeneration
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: a1b4103f284528b739f5d6ec47aeda16, type: 3}
   _displayName: "\uC7AC\uC0DD\uC758 \uBFCC\uB9AC"
   _description: "\uB9F5 \uC804\uCCB4 \uC544\uAD70 \uC720\uB2DB\uACFC \uAC74\uBB3C\uC5D0
     \uCCB4\uB825 \uC7AC\uC0DD\uC744 \uBD80\uC5EC\uD558\uACE0 \uC99D\uD3ED\uD55C\uB2E4."
