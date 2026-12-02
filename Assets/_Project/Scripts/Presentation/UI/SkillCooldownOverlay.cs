@@ -33,6 +33,11 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Globalization;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Hexiege.Application;
+using UniRx;
+#endif
 
 namespace Hexiege.Presentation
 {
@@ -53,8 +58,36 @@ namespace Hexiege.Presentation
         [Tooltip("오버레이 전체를 켜고 끌 CanvasGroup(없으면 이 GameObject를 SetActive로 토글).")]
         [SerializeField] private CanvasGroup _canvasGroup;
 
+        // Cache belongs to this component and its exact TMP target, never to a building/skill globally.
+        private bool _hasCachedLabel;
+        private int _cachedSeconds;
+        private TextMeshProUGUI _cachedTextTarget;
+        private string _cachedLabel, _cachedNegativeSign;
+        private CultureInfo _cachedCulture;
+
+        private void InvalidateLabelCache()
+        {
+            _hasCachedLabel = false;
+            _cachedTextTarget = null;
+            _cachedLabel = null;
+            _cachedCulture = null;
+            _cachedNegativeSign = null;
+        }
+
+        private void OnDisable() => InvalidateLabelCache();
+
+        private void OnDestroy()
+        {
+            InvalidateLabelCache();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ObserveCooldownEnd("Destroy");
+            try { _cooldownEndSubscription?.Dispose(); } catch { _cooldownFaults++; }
+#endif
+        }
+
         private void Awake()
         {
+            InvalidateLabelCache();
             // 시작 시 완전히 숨김 + 초기값 초기화.
             //   씬에 남아 있을 수 있는 잔여 표기(예: 오서링 시 넣어 둔 "999")를 지워, 쿨다운이 아닐 때
             //   숫자/채움이 상시 떠 있는 것을 막는다(규칙 10 — 시전 중일 때만 표시).
@@ -70,8 +103,12 @@ namespace Hexiege.Presentation
         /// <param name="total">발동 시점의 총 쿨다운(초). radial fill 비율 계산에 사용.</param>
         public void SetCooldown(float remaining, float total)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ObserveCooldownCall();
+#endif
             if (remaining <= 0f || total <= 0f)
             {
+                InvalidateLabelCache();
                 ApplyVisible(false);
                 return;
             }
@@ -84,8 +121,56 @@ namespace Hexiege.Presentation
                 _fillImage.fillAmount = Mathf.Clamp01(remaining / total);
 
             // 남은 초 = 올림(0.1초 남아도 "1"로 보이도록). 규칙 10 — 숫자 표기.
+            // 이전 매 호출 대입: _remainingText.text = Mathf.CeilToInt(remaining).ToString();
             if (_remainingText != null)
-                _remainingText.text = Mathf.CeilToInt(remaining).ToString();
+            {
+                int seconds = Mathf.CeilToInt(remaining); // NaN/Inf도 종전 Unity 변환을 그대로 사용한다.
+                CultureInfo culture = CultureInfo.CurrentCulture;
+                string negativeSign = culture.NumberFormat.NegativeSign;
+                bool reusable = _hasCachedLabel && ReferenceEquals(_cachedTextTarget, _remainingText)
+                    && _cachedSeconds == seconds && ReferenceEquals(_cachedCulture, culture)
+                    && _cachedNegativeSign == negativeSign;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                int sampleKind = !_cooldownEverFormatted ? 0 : reusable ? 1
+                    : _hasCachedLabel && _cachedSeconds != seconds ? 2 : 3;
+#endif
+                if (reusable)
+                {
+                    // 외부 writer가 같은 TMP를 바꿨다면 문자열 재생성 없이 원래 표기를 복구한다.
+                    if (_remainingText.text != _cachedLabel)
+                    {
+                        _remainingText.text = _cachedLabel;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                        _cooldownRepairs++; _cooldownTextSets++;
+#endif
+                    }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    else _cooldownSkips++;
+#endif
+                }
+                else
+                {
+                    string label = seconds.ToString();
+                    _remainingText.text = label;
+                    // setter 성공 뒤에만 cache를 확정한다.
+                    _cachedSeconds = seconds; _cachedTextTarget = _remainingText;
+                    _cachedLabel = label; _cachedCulture = culture; _cachedNegativeSign = negativeSign;
+                    _hasCachedLabel = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    _cooldownFormats++; _cooldownTextSets++; _cooldownEverFormatted = true;
+#endif
+                }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ObserveCooldownSample(remaining, total, sampleKind);
+#endif
+            }
+            else
+            {
+                InvalidateLabelCache();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                _cooldownMissingText++;
+#endif
+            }
         }
 
         /// <summary>
@@ -93,8 +178,66 @@ namespace Hexiege.Presentation
         /// </summary>
         public void Hide()
         {
+            InvalidateLabelCache();
             ApplyVisible(false);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private readonly string _cooldownScope = System.Guid.NewGuid().ToString("N");
+        private readonly int[] _cooldownSampleKinds = new int[4];
+        private System.IDisposable _cooldownEndSubscription;
+        private bool _cooldownSubscribed, _cooldownEnded, _cooldownEverFormatted;
+        private long _cooldownCalls, _cooldownFormats, _cooldownTextSets, _cooldownSkips, _cooldownRepairs, _cooldownMissingText;
+        private int _cooldownCompared, _cooldownBaselineFormats, _cooldownTextMismatch, _cooldownFillMismatch, _cooldownVisibleMismatch, _cooldownFaults;
+
+        private void ObserveCooldownCall()
+        {
+            try
+            {
+                _cooldownCalls++;
+                if (_cooldownSubscribed) return;
+                _cooldownEndSubscription = GameEvents.OnGameEnd.Subscribe(_ => ObserveCooldownEnd("GameEnd"));
+                _cooldownSubscribed = true;
+            }
+            catch { _cooldownFaults++; }
+        }
+
+        private void ObserveCooldownSample(float remaining, float total, int kind)
+        {
+            try
+            {
+                if (_cooldownSampleKinds[kind] >= 4) return;
+                bool first = _cooldownSampleKinds[kind]++ == 0;
+                // 추가 baseline format 16회는 제품 format/skip 절감 수치와 분리한다.
+                _cooldownBaselineFormats++;
+                string expected = Mathf.CeilToInt(remaining).ToString();
+                _cooldownCompared++;
+                if (_remainingText.text != expected) _cooldownTextMismatch++;
+                if (_fillImage != null && !_fillImage.fillAmount.Equals(Mathf.Clamp01(remaining / total))) _cooldownFillMismatch++;
+                bool visible = _canvasGroup != null
+                    ? _canvasGroup.alpha == 1f && _canvasGroup.blocksRaycasts && _canvasGroup.interactable
+                    : gameObject.activeSelf;
+                if (!visible) _cooldownVisibleMismatch++;
+                if (first)
+                    GameLog.Dev.Info("UI", nameof(SkillCooldownOverlay), "[COOLDOWN-LABEL] COVERAGE",
+                        $"Scope={_cooldownScope}; Policy=cooldown-label-v1; ScopeLifetime=Component; Kind={kind}; Formats={_cooldownFormats}; Skips={_cooldownSkips}; Repairs={_cooldownRepairs}; Compared={_cooldownCompared}; TextMismatch={_cooldownTextMismatch}; FillMismatch={_cooldownFillMismatch}; VisibleMismatch={_cooldownVisibleMismatch}; Faults={_cooldownFaults}; Build=ArchiveHeader");
+            }
+            catch { _cooldownFaults++; }
+        }
+
+        private void ObserveCooldownEnd(string reason)
+        {
+            if (_cooldownEnded || _cooldownCalls == 0) return;
+            _cooldownEnded = true;
+            try
+            {
+                GameLog.Dev.Info("UI", nameof(SkillCooldownOverlay), "[COOLDOWN-LABEL] SUMMARY",
+                    $"Scope={_cooldownScope}; Policy=cooldown-label-v1; ScopeLifetime=Component; Reason={reason}; Calls={_cooldownCalls}; Formats={_cooldownFormats}; TextSets={_cooldownTextSets}; Skips={_cooldownSkips}; Repairs={_cooldownRepairs}; MissingText={_cooldownMissingText}; " +
+                    $"SamplesInitialSameChangedReset={string.Join("|", _cooldownSampleKinds)}; Limit=16; DiagnosticBaselineFormats={_cooldownBaselineFormats}; Compared={_cooldownCompared}; TextMismatch={_cooldownTextMismatch}; FillMismatch={_cooldownFillMismatch}; VisibleMismatch={_cooldownVisibleMismatch}; Faults={_cooldownFaults}; Coverage={(_cooldownCompared > 0 ? "Observed" : "NotExercised")}; Metrics=CallsNotMsOrRebuilds");
+            }
+            catch { _cooldownFaults++; }
+        }
+#endif
 
         /// <summary>
         /// CanvasGroup이 있으면 alpha/raycast로, 없으면 GameObject 활성으로 표시 토글.

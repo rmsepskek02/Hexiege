@@ -1136,6 +1136,9 @@ namespace Hexiege.Presentation
                             reducerTrajectory ? path : null,
                             reducerTrajectory ? i : -1,
                             candidateEngagePredicate);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                        ObserveRabbitAStar(path, i, finalTarget, movementOutcome);
+#endif
                         if (movementOutcome == MovementWriteOutcome.RepathRequired)
                         {
                             List<HexCoord> blockedRepath =
@@ -2215,6 +2218,7 @@ namespace Hexiege.Presentation
             _postCombatLastTarget = targetId;
             _postCombatExitReason = "pursuit-active";
             PostCombatTraceEvent("pursuit-target-selected");
+            try { _postCombatTrace?.Orbit?.Finish("pursuit-reentry"); } catch { _postCombatTrace?.Fault(); }
 #endif
             bool targetIsUnit = firstTarget.Value.isUnit;
             BeginSoloPursuitEvidence(targetId, targetIsUnit);
