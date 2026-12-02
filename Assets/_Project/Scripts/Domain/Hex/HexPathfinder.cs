@@ -51,6 +51,8 @@ namespace Hexiege.Domain
             // A* 자료구조 초기화
             // ----------------------------------------------------------------
             // openSet: 탐색 후보 노드들. F값 기준 오름차순 정렬.
+            // 노드별 임시 목록 생성 대신 이번 탐색 호출에서만 재사용한다.
+            var neighbors = new List<HexCoord>(HexDirectionExtensions.Count);
             var openSet = new SortedSet<Node>(NodeComparer.Instance);
             // gScore: 시작점에서 각 노드까지의 실제 이동 비용
             var gScore = new Dictionary<HexCoord, int>();
@@ -80,7 +82,8 @@ namespace Hexiege.Domain
                 inClosedSet.Add(current.Coord);
 
                 // 이동 가능한 인접 6방향 탐색
-                List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current.Coord);
+                // List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current.Coord);
+                grid.GetWalkableNeighborCoords(current.Coord, neighbors);
                 for (int i = 0; i < neighbors.Count; i++)
                 {
                     HexCoord neighbor = neighbors[i];

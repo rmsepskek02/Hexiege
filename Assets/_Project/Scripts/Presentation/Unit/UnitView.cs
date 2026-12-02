@@ -382,6 +382,44 @@ namespace Hexiege.Presentation
             internal MovementWriteOutcome Outcome;
         }
 
+
+        // rabbit-orbit-v2: 게임 판단과 무관한 숫자 관측만 보관한다. legacy history와 분리한다.
+        private struct RabbitOrbitPose
+        {
+            internal long Frame, ContextFrame;
+            internal double Time;
+            internal RabbitWriterContext Writer;
+            internal bool NetIdKnown, ClockKnown;
+            internal ulong NetId, AttackPresentationLifetime, LegacyEpisode;
+            internal double PeerCurrentServerTime;
+            internal Vector3 Root, Visual, VisualCanonical, VisualLocal, Desired;
+            internal float RootYaw, VisualYaw;
+            internal bool HasVisual, Flipped, HasNavigation, ReducerSnapshotKnown, HasDesired, Checkpoint, HasWaypoint;
+            internal HexCoord WaypointCoord;
+            internal float SimulationYaw, DesiredYaw;
+            internal HexCoord Committed, Goal;
+            internal int Waypoint, Owner, Pipeline;
+            internal ulong Command, Segment, Environment;
+            internal UnitMovementPhase Phase;
+            internal UnitMovementIntentReason Intent;
+            internal MovementWriteOutcome Outcome;
+            internal UnitPathSignature Route;
+        }
+
+        // writer 입력은 0.1초 token 뒤에만 복사한다. return 결과로 추정하지 않는다.
+        private struct RabbitWriterContext
+        {
+            internal bool Known, HasNext, HasWaypoint, HasGoal, StateCommitObserved, ExceptionObserved;
+            internal long Frame;
+            internal Vector3 Before, After, Desired, Candidate, Next;
+            internal float BeforeYaw, AfterYaw, TargetYaw;
+            internal HexCoord Waypoint, Goal;
+            internal int WaypointIndex, PursuitTarget, TrackingTarget;
+            internal UnitMovementIntentReason Intent;
+            internal UnitPathSignature Route;
+            internal string Verdict;
+        }
+
         // 서버당 동시 512 View, View당 32 표본/1 episode, 경로별 256점. 오래된 저장소를
         // 퇴거하되 이후 episode 참여는 다시 허용한다. 누적 첫 N회 제한은 두지 않는다.
         private sealed class PostCombatTrace
@@ -414,9 +452,252 @@ namespace Hexiege.Presentation
             private ulong _episodeOverwrites, _episodePointDrops, _episodeFaults, _episodeFormatDrops;
             internal PostCombatSample Latest;
 
-            internal PostCombatTrace(int unit)
+            // 모든 View에 새 배열을 만들지 않는다. 실제 Rabbit 복귀 관측을 시작할 때만 만든다.
+            internal readonly bool IsRabbit;
+            internal RabbitOrbitTrace Orbit;
+            private RabbitOrbitTrace _orbitEmitter;
+
+            internal sealed class RabbitOrbitTrace
+            {
+                internal const int DumpRows = 160, ProcessRows = 4096;
+                private const int DataRows = ProcessRows - 2;
+                private static readonly string Generation = Guid.NewGuid().ToString("N");
+                private static int _used, _suppressed, _dumpRequests, _logFaults, _starts, _windows, _suspects;
+                private static bool _capNotified, _gameEnd;
+                private readonly PostCombatTrace _owner;
+                private RabbitOrbitPose[] _poses; // 퇴거/은퇴 때 해제하고 다음 실제 관측에만 복원한다.
+                private int _count, _next, _dumps, _closures, _remaining, _scopeDropped, _samples;
+                private bool _active, _client, _rootAttempted, _visualAttempted, _visualDumped, _rootDumped, _retired, _coverageReported;
+                private int _localWindows, _rootSuspectWindows, _boundaries;
+                private double _lastBoundary, _firstSampleTime, _lastSampleTime, _firstPeerTime;
+                private bool _firstPeerKnown;
+                private ulong _observationScope;
+                internal RabbitWriterContext Writer;
+                private double _started, _windowAt, _nextPose, _nextContext, _nextWriterContext;
+                private OrbitMetric _root, _visual;
+                private RabbitOrbitPose _last;
+                private int _goalChanges, _routeChanges, _checkpoints, _dumpAtBegin;
+                internal bool Active => _active;
+                internal bool HasWaypoint;
+                internal HexCoord WaypointCoord;
+                internal RabbitOrbitTrace(PostCombatTrace owner) { _owner = owner; }
+
+                // 이동 궤적을 숫자로만 집계한다. 목표/경로 변경으로 구간을 초기화하지 않는다.
+                internal struct OrbitMetric
+                {
+                    internal bool Set, HasHeading;
+                    internal double X, Z, MinX, MaxX, MinZ, MaxZ, Travel, Turn, Heading;
+                    internal void Add(double x, double z, double tile)
+                    {
+                        if (!Set) { Set = true; X = MinX = MaxX = x; Z = MinZ = MaxZ = z; return; }
+                        double dx = x - X, dz = z - Z;
+                        double length = Math.Sqrt(dx * dx + dz * dz);
+                        if (length > tile * 0.00001d)
+                        {
+                            double heading = Math.Atan2(dx, dz) * 180d / Math.PI;
+                            if (HasHeading)
+                            {
+                                double delta = (heading - Heading) % 360d;
+                                if (delta > 180d) delta -= 360d;
+                                if (delta < -180d) delta += 360d;
+                                Turn += Math.Abs(delta);
+                            }
+                            Heading = heading; HasHeading = true; Travel += length;
+                        }
+                        X = x; Z = z;
+                        MinX = Math.Min(MinX, x); MaxX = Math.Max(MaxX, x);
+                        MinZ = Math.Min(MinZ, z); MaxZ = Math.Max(MaxZ, z);
+                    }
+                    internal bool Suspect(double tile) => Set && Travel >= 3d * tile
+                        && Math.Max(MaxX - MinX, MaxZ - MinZ) <= 2.5d * tile && Turn >= 270d;
+                    internal string Text(double tile) => $"travel={N(Travel / tile)};motionTurn={N(Turn)};span={N(Math.Max(MaxX-MinX,MaxZ-MinZ)/tile)}";
+                }
+
+                internal void Begin(double now, bool client)
+                {
+                    _lastBoundary = now;
+                    if (_active) { _boundaries++; return; }
+                    _poses ??= new RabbitOrbitPose[32];
+                    HasWaypoint = false;
+                    _active = true; _client = client; _retired = false;
+                    _started = _windowAt = _nextPose = _nextContext = _nextWriterContext = now;
+                    _root = _visual = default; _rootAttempted = _visualAttempted = false;
+                    _goalChanges = _routeChanges = _checkpoints = _count = _next = 0;
+                    _last = default; _dumpAtBegin = _dumps; _starts++; _observationScope++;
+                }
+                internal bool ContextDue(double now)
+                {
+                    if (!_active || now < _nextContext) return false;
+                    _nextContext = now + 0.1d; return true;
+                }
+                internal bool WriterContextDue(double now)
+                {
+                    if (!_active || now < _nextWriterContext) return false;
+                    _nextWriterContext = now + 0.1d; return true;
+                }
+                internal void Frame(RabbitOrbitPose p, double tile)
+                {
+                    if (!_active) return;
+                    if (_client && p.Time - _lastBoundary > 12d) { Close("client-observation-timeout"); return; }
+                    if (!(tile > 0d) || double.IsNaN(tile) || double.IsInfinity(tile)
+                        || !Finite(p.Root.x) || !Finite(p.Root.z)) { _logFaults++; return; }
+                    _root.Add(p.Root.x, p.Root.z, tile);
+                    if (p.HasVisual && Finite(p.VisualCanonical.x) && Finite(p.VisualCanonical.z))
+                        _visual.Add(p.VisualCanonical.x, p.VisualCanonical.z, tile);
+                    if (p.Time >= _nextPose)
+                    {
+                        p.LegacyEpisode = _owner._episode;
+                        if (_count > 0)
+                        {
+                            RabbitOrbitPose previous = _poses[(_next - 1 + _poses.Length) % _poses.Length];
+                            if (p.Writer.Known && previous.Writer.Known)
+                            {
+                                if (p.Writer.HasGoal && previous.Writer.HasGoal && p.Writer.Goal != previous.Writer.Goal) _goalChanges++;
+                                if (p.Writer.Route.OrderedHash != previous.Writer.Route.OrderedHash) _routeChanges++;
+                            }
+                            else
+                            {
+                                if (p.HasNavigation && previous.HasNavigation && p.Goal != previous.Goal) _goalChanges++;
+                                if (p.Route.OrderedHash != previous.Route.OrderedHash) _routeChanges++;
+                            }
+                        }
+                        if (p.Checkpoint) _checkpoints++;
+                        if (_samples == 0)
+                        {
+                            _firstSampleTime = p.Time; _firstPeerKnown = p.ClockKnown;
+                            _firstPeerTime = p.ClockKnown ? p.PeerCurrentServerTime : double.NaN;
+                        }
+                        _lastSampleTime = p.Time;
+                        _poses[_next] = p; _next = (_next + 1) % _poses.Length;
+                        _count = Math.Min(_count + 1, _poses.Length); _samples++;
+                        _nextPose = p.Time + 0.1d;
+                    }
+                    _last = p;
+                    double elapsed = p.Time - _windowAt;
+                    if (elapsed >= 2d)
+                    {
+                        bool rootSuspect = _root.Suspect(tile), visualSuspect = _visual.Suspect(tile);
+                        if (rootSuspect && !_rootAttempted)
+                        {
+                            _rootAttempted = true; _rootSuspectWindows++; _suspects++;
+                            if (!_rootDumped && _dumps < 2) { _rootDumped = true; Dump(p,tile,elapsed); }
+                            else _dumpRequests++;
+                        }
+                        else if (!rootSuspect && visualSuspect && !_visualAttempted)
+                        {
+                            _visualAttempted = true; _suspects++;
+                            if (!_visualDumped && _dumps < 2) { _visualDumped = true; Dump(p,tile,elapsed); }
+                            else _dumpRequests++;
+                        }
+                    }
+                    if (elapsed >= 4d)
+                    {
+                        _windows++; _localWindows++; _windowAt = p.Time; _root = _visual = default;
+                        _root.Add(p.Root.x,p.Root.z,tile);
+                        if (p.HasVisual && Finite(p.VisualCanonical.x) && Finite(p.VisualCanonical.z))
+                            _visual.Add(p.VisualCanonical.x,p.VisualCanonical.z,tile);
+                        _rootAttempted = _visualAttempted = false;
+                    }
+                }
+                private static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+                internal bool Allow(string payload)
+                {
+                    int parts = Math.Max(1,(payload.Length + 479)/480);
+                    if (parts > _remaining) { _scopeDropped += parts; return false; }
+                    if (_used + parts > DataRows)
+                    {
+                        _suppressed += parts;
+                        if (!_capNotified)
+                        {
+                            _capNotified = true;
+                            RabbitOrbitTrace previous = _owner._orbitEmitter; _owner._orbitEmitter = null;
+                            try { _owner.Emit("orbit-process-cap", $"policy=rabbit-orbit-v2, generation={Generation}, budgetScope=managed-generation, coverage=Truncated, dataRows={_used}, suppressedAtLeast={_suppressed}, limit={ProcessRows}"); }
+                            catch { _logFaults++; }
+                            finally { _owner._orbitEmitter = previous; }
+                        }
+                        return false;
+                    }
+                    _remaining -= parts; _used += parts; return true;
+                }
+                private void Scoped(string kind, string payload, int rows)
+                {
+                    RabbitOrbitTrace previous = _owner._orbitEmitter;
+                    _remaining = rows; _owner._orbitEmitter = this;
+                    try { _owner.Emit(kind,payload); } catch { _logFaults++; }
+                    finally { _owner._orbitEmitter = previous; }
+                }
+                private void Dump(RabbitOrbitPose p, double tile, double elapsed)
+                {
+                    _dumps++; RabbitOrbitTrace previous = _owner._orbitEmitter;
+                    _remaining = DumpRows - 1; _scopeDropped = 0; _owner._orbitEmitter = this;
+                    try
+                    {
+                        int first = (_next - _count + _poses.Length) % _poses.Length;
+                        _owner.Emit("orbit-dump", $"policy=rabbit-orbit-v2, generation={Generation}, role={(_client?"client":NetworkContext.IsNetworkActive?"server":"single")}, type=RabbitTrickster, suspectOnly=True, dump={_dumps}, windowSeconds={N(elapsed)}, root={_root.Text(tile)}, visual={_visual.Text(tile)}, observationScope={_observationScope}, boundaryCount={_boundaries}, goalChangesSampledScope={_goalChanges}, routeChangesSampledScope={_routeChanges}, checkpointTrueSamplesScope={_checkpoints}, samples={_count}, firstTime={N(_poses[first].Time)}, lastRetainedTime={N(_poses[(_next-1+_poses.Length)%_poses.Length].Time)}, triggerTime={N(p.Time)}, sampleInterval=0.1, visualStage=LateUpdateOrderUnspecified");
+                        for (int i=0;i<_count;i++) EmitPose(_poses[(first+i)%_poses.Length]);
+                        _owner.EmitPath("orbit-original-latest",_owner._route,_owner._routeCount);
+                        _owner.EmitPath("orbit-resume-latest",_owner._corridor,_owner._corridorCount);
+                        _owner.EmitPath("orbit-pending-latest",_owner._pending,_owner._pendingCount);
+                    }
+                    catch { _logFaults++; }
+                    finally
+                    {
+                        _remaining = 1;
+                        try { _owner.Emit("orbit-budget", $"policy=rabbit-orbit-v2, dump={_dumps}, droppedRows={_scopeDropped}, rowLimit={DumpRows}, pathPayload=LatestNotPerSample, fullEpisode=False"); } catch { _logFaults++; }
+                        _owner._orbitEmitter = previous;
+                    }
+                }
+                private void EmitPose(RabbitOrbitPose p)
+                {
+                    RabbitWriterContext w = p.Writer;
+                    _owner.Emit("orbit-writer",$"f={p.Frame},legacyEpisode={p.LegacyEpisode},wf={w.Frame},known={w.Known},netKnown={p.NetIdKnown},net={p.NetId},clockKnown={p.ClockKnown},peerNow={N(p.PeerCurrentServerTime)},attackPresentationLifetime={p.AttackPresentationLifetime},before={V(w.Before)},after={V(w.After)},yawBefore={N(w.BeforeYaw)},yawAfter={N(w.AfterYaw)},targetYaw={N(w.TargetYaw)},actualDesired={V(w.Desired)},candidate={V(w.Candidate)},next={(w.HasNext?V(w.Next):"Unknown")},intent={w.Intent},goal={(w.HasGoal?H(w.Goal):"Unknown")},wp={w.WaypointIndex},step={(w.HasWaypoint?H(w.Waypoint):"Unknown")},route={S(w.Route)},pursuit={w.PursuitTarget},tracking={w.TrackingTarget},writerStateCommitObserved={w.StateCommitObserved},exceptionObserved={w.ExceptionObserved},verdict={w.Verdict}");
+                    _owner.Emit("orbit-core", $"f={p.Frame}, t={N(p.Time)}, contextFrame={p.ContextFrame}, root={V(p.Root)}, visualRaw={(p.HasVisual?V(p.Visual):"unknown")}, visualCanonical={(p.HasVisual?V(p.VisualCanonical):"unknown")}, visualLocal={(p.HasVisual?V(p.VisualLocal):"unknown")}, rootYaw={N(p.RootYaw)}, visualYaw={N(p.VisualYaw)}, flipped={p.Flipped}, reducerSnapshotKnown={p.ReducerSnapshotKnown}, phase={(p.ReducerSnapshotKnown?p.Phase.ToString():"Unknown")}, simulationYaw={(p.ReducerSnapshotKnown?N(p.SimulationYaw):"Unknown")}, desiredYaw={(p.ReducerSnapshotKnown?N(p.DesiredYaw):"Unknown")}, ownLocal={p.Owner}, intentLocal={p.Intent}, pipeline={p.Pipeline}, committedLocalOrReplicated={H(p.Committed)}, goal={(p.HasNavigation?H(p.Goal):"Unknown")}, wp={(p.HasNavigation?p.Waypoint.ToString():"Unknown")}, route={(p.HasNavigation?S(p.Route):"Unknown")}, outcome={(p.HasNavigation?p.Outcome.ToString():"Unknown")}, cmd={p.Command}, seg={p.Segment}, env={p.Environment}, routeWaypoint={(p.HasWaypoint?H(p.WaypointCoord):"Unknown")}, shadowDesired={(p.HasDesired?V(p.Desired):"Unknown")}");
+                }
+                internal void Finish(string reason)
+                {
+                    // 전투/추격/복귀의 짧은 경계로 관측 기하와 ring을 끊지 않는다.
+                    if (!_active) return;
+                    _boundaries++; _lastBoundary = Time.unscaledTimeAsDouble;
+                }
+                private void Close(string reason)
+                {
+                    if (!_active) return;
+                    if (_dumps > _dumpAtBegin && _closures < 2)
+                    {
+                        _closures++;
+                        Scoped("orbit-closure",$"policy=rabbit-orbit-v2, reason={reason}, dump={_dumps}, samples={_samples}, missingAuthority={_client}",1);
+                    }
+                    _active = false;
+                }
+                internal void Retire(string reason)
+                {
+                    if (_retired) return;
+                    Close(reason); _retired = true;
+                    _poses = null; _count = _next = 0;
+                    if ((_dumps > 0 || (!_client && _samples > 0)) && !_coverageReported)
+                    {
+                        _coverageReported = true;
+                        Scoped("orbit-coverage",$"policy=rabbit-orbit-v2,g={Generation},role={(_client?"client":"authority")},netKnown={_last.NetIdKnown},net={_last.NetId},samples={_samples},localFrom={N(_firstSampleTime)},localTo={N(_lastSampleTime)},peerFromKnown={_firstPeerKnown},peerToKnown={_last.ClockKnown},peerFrom={N(_firstPeerTime)},peerTo={N(_last.PeerCurrentServerTime)},atkLifetime={_last.AttackPresentationLifetime},windows={_localWindows},rootSuspectWindows={_rootSuspectWindows},writerKnown={Writer.Known},writerFrame={Writer.Frame},dumps={_dumps},boundaries={_boundaries}",1);
+                    }
+                }
+                internal static void GameEnd()
+                {
+                    if (_gameEnd) return; _gameEnd = true;
+                    for (int i=0;i<Tracked.Length;i++) Tracked[i]?.Orbit?.Retire("game-end");
+                    try
+                    {
+                        GameLog.Dev.Info("Movement",nameof(UnitView),"[UAS-PC-RECOVERY]",
+                            $"schema=pc-recovery-v1, kind=orbit-process-end, policy=rabbit-orbit-v2, generation={Generation}, budgetScope=managed-generation, dataRows={_used}, capNotice={_capNotified}, suppressed={_suppressed}, suppressedDumps={_dumpRequests}, faults={_logFaults}, starts={_starts}, windows={_windows}, suspects={_suspects}, coverage={(_capNotified?"Truncated":_suspects>0?"SuspectObserved":_windows==0?"PartialOrNotExercised":"NoSuspectObserved")}, limit={ProcessRows}, actualCause=Unknown");
+                    }
+                    catch { _logFaults++; }
+                }
+            }
+
+
+            internal PostCombatTrace(int unit, bool rabbit = false)
             {
                 _unit = unit;
+                IsRabbit = rabbit;
                 // 인증 세션이 아니라 기존 MOVE observer와 같은 공개 lobby ID의 해시다.
                 string lobby = UnityEngine.Object.FindFirstObjectByType<NetworkGameManager>()?.CurrentLobby?.Id;
                 _session = "unavailable";
@@ -505,6 +786,7 @@ _slot = _nextEviction;
             internal void Finish(string reason)
             {
                 if (!Active) return;
+                Orbit?.Finish(reason);
                 if (Triggered) { Emit("episode-end", $"reason={reason}, closureObserved={reason != "episode-replaced-open"}"); EmitSample(Latest, "end-state"); }
                 Active = false;
             }
@@ -512,6 +794,7 @@ _slot = _nextEviction;
             internal void Retire(string reason)
             {
                 if (Retired) return;
+                Orbit?.Retire(reason);
                 Emit("retire", $"reason={reason}, openEpisode={Active}, triggered={Triggered}, captures={_captures}, " +
                     $"dumps={_dumps}, overwrites={_overwrites}, pointDrops={_pointDrops}, formatDrops={_formatDrops}, faults={_faults}, evictions={_evictions}");
                 Active = false;
@@ -585,6 +868,7 @@ _slot = _nextEviction;
 
             private void Emit(string kind, string payload, bool warning = false)
             {
+                if (_orbitEmitter != null && !_orbitEmitter.Allow(payload)) return;
                 // 정적 480자(ASCII 값만 사용) chunk와 전체 UTF-8 검사로 Android 잘림을 피한다.
                 // 모든 part는 같은 event를 공유한다. 값의 임의 절단은 조합 가능한 payload로 명시한다.
                 ulong eventId = ++_event;
@@ -639,13 +923,20 @@ _slot = _nextEviction;
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         private void BeginPostCombatTrace(IReadOnlyList<HexCoord> route, int waypoint, HexCoord goal)
         {
-            if (!NetworkContext.IsNetworkActive || !NetworkContext.IsNetworkServer || _unitData == null) return;
+            if (_unitData == null || (NetworkContext.IsNetworkActive
+                ? !NetworkContext.IsNetworkServer : _unitData.Type != UnitType.RabbitTrickster)) return;
             try
             {
-                if (_postCombatTrace == null || _postCombatTrace.Retired) _postCombatTrace = new PostCombatTrace(_unitData.Id);
+                if (_postCombatTrace == null || _postCombatTrace.Retired)
+                    _postCombatTrace = new PostCombatTrace(_unitData.Id, _unitData.Type == UnitType.RabbitTrickster);
                 _postCombatTrace.Begin();
                 _postCombatTrace.CopyPaths(route, null, _pendingPath);
                 _postCombatTrace.Capture(PostCombatState(waypoint, goal, route, null, false, MovementWriteOutcome.Held));
+                if (_postCombatTrace.IsRabbit)
+                {
+                    _postCombatTrace.Orbit ??= new PostCombatTrace.RabbitOrbitTrace(_postCombatTrace);
+                    _postCombatTrace.Orbit.Begin(Time.unscaledTimeAsDouble, false);
+                }
             }
             catch (Exception) { _postCombatTrace?.Fault(); }
         }
@@ -723,6 +1014,129 @@ _slot = _nextEviction;
                 PostCombatTraceEvent($"planner-{result.Status}-sweeps-{result.CompletedSweeps}-candidate-{result.Candidate.Q};{result.Candidate.R}");
             }
             catch (Exception) { _postCombatTrace.Fault(); }
+        }
+
+
+        // 기존 상태의 값만 읽는다. PresentationTransform은 ProjectNow를 쓰므로 호출하지 않는다.
+        private void BeginRabbitClientOrbit()
+        {
+            if (_unitData == null || _unitData.Type != UnitType.RabbitTrickster
+                || !NetworkContext.IsNetworkActive || NetworkContext.IsNetworkServer || !_unitData.IsAlive) return;
+            try
+            {
+                if (_postCombatTrace == null || _postCombatTrace.Retired)
+                    _postCombatTrace = new PostCombatTrace(_unitData.Id, true);
+                _postCombatTrace.Begin();
+                _postCombatTrace.Orbit ??= new PostCombatTrace.RabbitOrbitTrace(_postCombatTrace);
+                _postCombatTrace.Orbit.Begin(Time.unscaledTimeAsDouble, true);
+            }
+            catch { _postCombatTrace?.Fault(); }
+        }
+        private bool BeginRabbitWriterObservation(UnitMovementIntentReason intent, out Vector3 before, out float yaw)
+        {
+            before = default; yaw = 0f;
+            try
+            {
+                if (_unitData == null || _unitData.Type != UnitType.RabbitTrickster || !_unitData.IsAlive
+                    || (NetworkContext.IsNetworkActive && !NetworkContext.IsNetworkServer)) return false;
+                if (_postCombatTrace?.Orbit == null || !_postCombatTrace.Orbit.Active)
+                {
+                    if (intent != UnitMovementIntentReason.Chase) return false;
+                    if (_postCombatTrace == null || _postCombatTrace.Retired)
+                        _postCombatTrace = new PostCombatTrace(_unitData.Id,true);
+                    _postCombatTrace.Orbit ??= new PostCombatTrace.RabbitOrbitTrace(_postCombatTrace);
+                    _postCombatTrace.Orbit.Begin(Time.unscaledTimeAsDouble,false);
+                }
+                if (!_postCombatTrace.Orbit.WriterContextDue(Time.unscaledTimeAsDouble)) return false;
+                before = transform.position; yaw = transform.eulerAngles.y; return true;
+            }
+            catch { _postCombatTrace?.Fault(); return false; }
+        }
+        private void EndRabbitWriterObservation(Vector3 before, float yaw, Vector3 desired, Vector3 candidate,
+            Quaternion rotation, UnitMovementIntentReason intent, Vector3? next,
+            IReadOnlyList<HexCoord> corridor, int waypoint, bool committed, bool faulted, string verdict)
+        {
+            try
+            {
+                var orbit = _postCombatTrace?.Orbit;
+                if (orbit == null || !orbit.Active) return;
+                UnitPathSignature.TryCreate(corridor,out UnitPathSignature route);
+                bool hasWaypoint = corridor != null && waypoint >= 0 && waypoint < corridor.Count;
+                orbit.Writer = new RabbitWriterContext
+                {
+                    Known = true, Frame = Time.frameCount, Before = before, BeforeYaw = yaw,
+                    After = transform.position, AfterYaw = transform.eulerAngles.y,
+                    Desired = desired, Candidate = candidate, TargetYaw = rotation.eulerAngles.y,
+                    HasNext = next.HasValue, Next = next.GetValueOrDefault(), Intent = intent,
+                    HasWaypoint = hasWaypoint, Waypoint = hasWaypoint ? corridor[waypoint] : default,
+                    WaypointIndex = waypoint, Route = route, HasGoal = _hasDestination,
+                    Goal = _currentDestination, PursuitTarget = _postCombatLastTarget, TrackingTarget = _combatTargetId,
+                    StateCommitObserved = committed, ExceptionObserved = faulted, Verdict = verdict
+                };
+                // 같은 token을 통과한 실제 writer 경로만 기존 bounded 배열에 복사한다.
+                _postCombatTrace.CopyPaths(corridor,corridor,_pendingPath);
+            }
+            catch { _postCombatTrace?.Fault(); }
+        }
+        private void ObserveRabbitOrbitFrame()
+        {
+            if (_unitData == null || _unitData.Type != UnitType.RabbitTrickster
+                || _postCombatTrace?.Orbit == null || !_postCombatTrace.Orbit.Active) return;
+            try
+            {
+                bool authority = !NetworkContext.IsNetworkActive || NetworkContext.IsNetworkServer;
+                bool stateKnown = authority && _lockedMovementPipelineMode == UnitMovementPipelineMode.ReducerAuthoritative
+                    && _movementAuthorityReducer != null && _movementAuthorityReducer.Snapshot.HasAcceptedObservation;
+                UnitMovementSnapshot snapshot = stateKnown ? _movementAuthorityReducer.Snapshot : default;
+                Transform visual = _visualRootProjector != null ? _visualRootProjector.ObservedVisualRoot : null;
+                bool flipped = NetworkContext.IsNetworkActive && !NetworkContext.IsNetworkServer && ViewConverter.IsFlipped;
+                PostCombatSample context = _postCombatTrace.Latest;
+                Vector3 visualRaw = visual != null ? visual.position : default;
+                    bool netKnown = _movementNetworkUnit != null && _movementNetworkUnit.IsSpawned;
+                    double peerNow = double.NaN; ulong attackLifetime = 0;
+                    bool clockKnown = _movementNetworkUnit != null
+                        && _movementNetworkUnit.TryReadAttackPresentationClock(out peerNow,out attackLifetime);
+                    RabbitWriterContext writer = _postCombatTrace.Orbit.Writer;
+                    _postCombatTrace.Orbit.Frame(new RabbitOrbitPose
+                {
+                    Frame = Time.frameCount, Time = Time.unscaledTimeAsDouble,
+                    Writer = writer, NetIdKnown = netKnown, NetId = netKnown ? _movementNetworkUnit.NetworkObjectId : 0,
+                    ClockKnown = clockKnown, PeerCurrentServerTime = peerNow, AttackPresentationLifetime = attackLifetime,
+                    ContextFrame = authority ? context.Frame : -1,
+                    Root = transform.position, RootYaw = transform.eulerAngles.y,
+                    HasVisual = visual != null, Visual = visualRaw,
+                    VisualCanonical = flipped ? ViewConverter.FromView(visualRaw) : visualRaw,
+                    VisualLocal = visual != null ? visual.localPosition : default,
+                    VisualYaw = visual != null ? visual.eulerAngles.y : 0f,
+                    Flipped = flipped, ReducerSnapshotKnown = stateKnown, Phase = snapshot.Phase,
+                    SimulationYaw = stateKnown ? (float)(Math.Atan2(snapshot.SimulationFacing.X,snapshot.SimulationFacing.Z)*180d/Math.PI) : 0f,
+                    DesiredYaw = stateKnown ? (float)(Math.Atan2(snapshot.DesiredMoveDirection.X,snapshot.DesiredMoveDirection.Z)*180d/Math.PI) : 0f,
+                    HasWaypoint = _postCombatTrace.Orbit.HasWaypoint, WaypointCoord = _postCombatTrace.Orbit.WaypointCoord,
+                    Owner = (int)_rootRotationOwnership.Owner, Pipeline = (int)_lockedMovementPipelineMode,
+                    Intent = _movementIntentReason, Committed = _unitData.Position,
+                    Command = _movementCommandRevision, Segment = _movementSegmentRevision, Environment = _navigationEnvironmentRevision,
+                    HasNavigation = authority && _postCombatTrace.Active,
+                    Goal = context.Goal, Waypoint = context.Waypoint, Route = context.Route, Outcome = context.Outcome,
+                    HasDesired = authority && _hasUnitActionShadowDesiredTarget, Desired = _unitActionShadowDesiredTarget,
+                    Checkpoint = authority && context.Outcome == MovementWriteOutcome.Advanced && _lastMovementTrajectoryReachedWaypoint
+                }, Math.Abs(HexMetrics.TileHeight));
+            }
+            catch { _postCombatTrace.Fault(); }
+        }
+        private void ObserveRabbitAStar(IReadOnlyList<HexCoord> path, int waypoint, HexCoord goal, MovementWriteOutcome outcome)
+        {
+            // 신규 normal-A* hook은 경로 복사/hash보다 먼저 시간·종족 gate를 검사한다.
+            try
+            {
+                if (_unitData == null || _unitData.Type != UnitType.RabbitTrickster
+                    || _postCombatTrace?.Orbit == null || !_postCombatTrace.Orbit.ContextDue(Time.unscaledTimeAsDouble)) return;
+                // 기존 Failure/legacy history를 호출하지 않고, 새 Orbit 문맥만 최신화한다.
+                _postCombatTrace.CopyPaths(path, path, _pendingPath);
+                _postCombatTrace.Latest = PostCombatState(waypoint, goal, path, path, false, outcome);
+                _postCombatTrace.Orbit.HasWaypoint = path != null && waypoint >= 0 && waypoint < path.Count;
+                if (_postCombatTrace.Orbit.HasWaypoint) _postCombatTrace.Orbit.WaypointCoord = path[waypoint];
+            }
+            catch { _postCombatTrace.Fault(); }
         }
 
         private void ObservePostCombatBlocked(UnitRepathProgressGuard guard, int sweeps, string origin)
@@ -1634,6 +2048,7 @@ _slot = _nextEviction;
             ConsumePendingInfernoAttackStartFacing();
             ObserveInfernoMotionJumpFrame();
             ObserveBlockedSpawnFacingFrame();
+            ObserveRabbitOrbitFrame();
         }
 
 #endif
@@ -1824,6 +2239,9 @@ _slot = _nextEviction;
             {
                 EndHealPresentation("game-end", terminal: true);
                 _combatUseCase?.ObserveCombatSpatialEnd();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                try { PostCombatTrace.RabbitOrbitTrace.GameEnd(); } catch { _postCombatTrace?.Fault(); }
+#endif
             }).AddTo(this);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             PostCombatTraceEvent("view-reinitialize", retire: true);
@@ -3962,6 +4380,14 @@ _slot = _nextEviction;
             {
                 SetCombatTargetTracking(targetId, targetIsUnit);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
+                try
+                {
+                    BeginRabbitClientOrbit();
+                    _postCombatTrace?.Orbit?.Finish("accepted-combat-reentry");
+                }
+                catch { _postCombatTrace?.Fault(); }
+#endif
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
                 SetInfernoAttackFacingIdentity(
                     targetId,
                     targetIsUnit,
@@ -4267,6 +4693,9 @@ _slot = _nextEviction;
                 return;
             }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            BeginRabbitClientOrbit();
+#endif
             ClearCombatTargetTracking(
                 preserveCommittedSourceMarker: NetworkContext.IsNetworkActive);
             if (NetworkContext.IsNetworkActive) _attackPhaseNetworkUnit?.CloseLogicalAttackScope();

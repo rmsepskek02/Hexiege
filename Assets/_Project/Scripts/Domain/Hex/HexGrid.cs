@@ -244,6 +244,17 @@ namespace Hexiege.Domain
         public List<HexCoord> GetWalkableNeighborCoords(HexCoord coord)
         {
             var result = new List<HexCoord>(HexDirectionExtensions.Count);
+            GetWalkableNeighborCoords(coord, result);
+            return result;
+        }
+
+        /// <summary>
+        /// 호출자가 소유한 임시 목록을 비운 뒤 기존 순서로 이동 가능한 이웃을 채운다.
+        /// 탐색 호출 안에서 재사용하며, 반환 경로나 다른 호출의 목록과 공유하지 않는다.
+        /// </summary>
+        public void GetWalkableNeighborCoords(HexCoord coord, List<HexCoord> result)
+        {
+            result.Clear();
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
                 HexDirection dir = (HexDirection)i;
@@ -253,7 +264,6 @@ namespace Hexiege.Domain
                     result.Add(neighborCoord);
                 }
             }
-            return result;
         }
     }
 }
