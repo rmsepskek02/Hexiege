@@ -213,6 +213,14 @@ namespace Hexiege.Domain
         public List<HexTile> GetNeighbors(HexCoord coord)
         {
             var neighbors = new List<HexTile>(HexDirectionExtensions.Count);
+            GetNeighbors(coord, neighbors);
+            return neighbors;
+        }
+
+        /// <summary>호출자 소유 목록을 비우고 기존 6방향 순서로 모든 존재하는 이웃을 채운다.</summary>
+        public void GetNeighbors(HexCoord coord, List<HexTile> neighbors)
+        {
+            neighbors.Clear();
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
                 HexDirection dir = (HexDirection)i;
@@ -222,7 +230,6 @@ namespace Hexiege.Domain
                     neighbors.Add(tile);
                 }
             }
-            return neighbors;
         }
 
         /// <summary>

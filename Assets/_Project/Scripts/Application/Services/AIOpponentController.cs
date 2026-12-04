@@ -769,6 +769,12 @@ namespace Hexiege.Application.Services
         // 건물 배치 타일 선택 — BFS (규칙 26)
         // ====================================================================
 
+        // AI 컨트롤러 수명의 배치 탐색 임시 버퍼. 결과나 다른 컨트롤러와 공유하지 않는다.
+        private HashSet<HexCoord> _placementReserved, _placementVisited;
+        private Queue<HexCoord> _placementQueue;
+        private List<HexTile> _placementNeighbors;
+        private bool _placementScratchInUse;
+
         /// <summary>
         /// Red 성채에서 BFS로 가장 가까운 배치 가능 타일을 찾는다(규칙 26).
         /// 조건:
@@ -782,54 +788,78 @@ namespace Hexiege.Application.Services
         private HexCoord? FindPlacementTile()
         {
             HexCoord start = FindAiCastlePosition();
-
-            // 기존 Red 생산 건물의 인접 타일 집합 (제외 대상) 구성.
-            var reservedTiles = new HashSet<HexCoord>();
-            foreach (var kvp in _buildingPlacement.Buildings)
+            // 검색 중에는 이벤트를 발행하지 않는다. 예외적 재진입도 별도 local 버퍼로 격리한다.
+            bool temporary = _placementScratchInUse;
+            var reservedTiles = temporary ? new HashSet<HexCoord>() : (_placementReserved ??= new HashSet<HexCoord>());
+            var visited = temporary ? new HashSet<HexCoord>() : (_placementVisited ??= new HashSet<HexCoord>());
+            var queue = temporary ? new Queue<HexCoord>() : (_placementQueue ??= new Queue<HexCoord>());
+            var neighbors = temporary ? new List<HexTile>(HexDirectionExtensions.Count)
+                : (_placementNeighbors ??= new List<HexTile>(HexDirectionExtensions.Count));
+            if (!temporary) _placementScratchInUse = true;
+            try
             {
-                BuildingData b = kvp.Value;
-                if (b.Team != AiTeam || !BuildingTypeHelper.IsProductionBuilding(b.Type)) continue;
-
-                foreach (var neighbor in _grid.GetNeighbors(b.Position))
-                    reservedTiles.Add(neighbor.Coord);
-            }
-
-            // BFS 탐색.
-            var visited = new HashSet<HexCoord> { start };
-            var queue = new Queue<HexCoord>();
-            queue.Enqueue(start);
-
-            while (queue.Count > 0)
-            {
-                HexCoord current = queue.Dequeue();
-
-                // 시작점(성채 타일) 자체는 배치 후보가 아니므로 이웃만 검사.
-                foreach (var neighbor in _grid.GetNeighbors(current))
+                // 기존 Red 생산 건물의 인접 타일 집합 (제외 대상) 구성.
+                // 이전 호출별 생성: var reservedTiles = new HashSet<HexCoord>();
+                foreach (var kvp in _buildingPlacement.Buildings)
                 {
-                    HexCoord nc = neighbor.Coord;
-                    if (visited.Contains(nc)) continue;
-                    visited.Add(nc);
+                    BuildingData b = kvp.Value;
+                    if (b.Team != AiTeam || !BuildingTypeHelper.IsProductionBuilding(b.Type)) continue;
 
-                    // 배치 가능 후보 판정: Red 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
-                    // 🔴 IsWalkable(이동 가능)이 아니라 AcceptsGeneralBuilding 을 본다.
-                    bool placeable = neighbor.AcceptsGeneralBuilding
-                                     && neighbor.Owner == AiTeam
-                                     && !reservedTiles.Contains(nc);
-
-                    if (placeable)
-                        return nc;
-
-                    // 탐색 확장: Red 소유 영역 안에서만 BFS를 넓힌다.
-                    // (적/중립 영역으로 새어나가지 않도록 — 거기엔 배치할 수 없으므로)
-                    // 🔴 여기를 위의 배치 조건(AcceptsGeneralBuilding)으로 좁히지 말 것.
-                    //    건설 불가 타일(NoBuild)도 점령되므로 그 위를 지나 탐색이 이어져야 한다.
-                    //    좁히면 빗금 구역 너머의 AI 영토가 탐색에서 통째로 끊긴다.
-                    if (neighbor.Owner == AiTeam)
-                        queue.Enqueue(nc);
+                    // 이전 호출별 목록: foreach (var neighbor in _grid.GetNeighbors(b.Position))
+                    _grid.GetNeighbors(b.Position, neighbors);
+                    foreach (var neighbor in neighbors)
+                        reservedTiles.Add(neighbor.Coord);
                 }
-            }
 
-            return null;
+                // BFS 탐색.
+                // 이전 호출별 생성: var visited = new HashSet<HexCoord> { start };
+                visited.Add(start);
+                // 이전 호출별 생성: var queue = new Queue<HexCoord>();
+                queue.Enqueue(start);
+
+                while (queue.Count > 0)
+                {
+                    HexCoord current = queue.Dequeue();
+
+                    // 시작점(성채 타일) 자체는 배치 후보가 아니므로 이웃만 검사.
+                    // 이전 호출별 목록: foreach (var neighbor in _grid.GetNeighbors(current))
+                    _grid.GetNeighbors(current, neighbors);
+                    foreach (var neighbor in neighbors)
+                    {
+                        HexCoord nc = neighbor.Coord;
+                        if (visited.Contains(nc)) continue;
+                        visited.Add(nc);
+
+                        // 배치 가능 후보 판정: Red 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
+                        // 🔴 IsWalkable(이동 가능)이 아니라 AcceptsGeneralBuilding 을 본다.
+                        bool placeable = neighbor.AcceptsGeneralBuilding
+                                         && neighbor.Owner == AiTeam
+                                         && !reservedTiles.Contains(nc);
+
+                        if (placeable)
+                            return nc;
+
+                        // 탐색 확장: Red 소유 영역 안에서만 BFS를 넓힌다.
+                        // (적/중립 영역으로 새어나가지 않도록 — 거기엔 배치할 수 없으므로)
+                        // 🔴 여기를 위의 배치 조건(AcceptsGeneralBuilding)으로 좁히지 말 것.
+                        //    건설 불가 타일(NoBuild)도 점령되므로 그 위를 지나 탐색이 이어져야 한다.
+                        //    좁히면 빗금 구역 너머의 AI 영토가 탐색에서 통째로 끊긴다.
+                        if (neighbor.Owner == AiTeam)
+                            queue.Enqueue(nc);
+                    }
+                }
+
+                return null;
+
+            }
+            finally
+            {
+                reservedTiles.Clear();
+                visited.Clear();
+                queue.Clear();
+                neighbors.Clear(); // HexTile 참조는 호출 종료 때 해제한다.
+                if (!temporary) _placementScratchInUse = false;
+            }
         }
 
         // ====================================================================
@@ -943,6 +973,10 @@ namespace Hexiege.Application.Services
         public void Dispose()
         {
             _disposables.Dispose();
+            _placementReserved = null;
+            _placementVisited = null;
+            _placementQueue = null;
+            _placementNeighbors = null;
         }
     }
 }
