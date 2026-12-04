@@ -539,6 +539,55 @@ namespace Hexiege.Presentation
         // UI 히트 판정
         // ====================================================================
 
+        private EventSystem _uiRaycastEventSystem;
+        private PointerEventData _uiRaycastEventData;
+        private List<RaycastResult> _uiRaycastResults;
+        private bool _uiRaycastInUse;
+
+        private void OnDisable()
+        {
+            // 진행 중인 조회는 local 소유권을 유지하고 finally에서 정리한다.
+            if (!_uiRaycastInUse) _uiRaycastResults?.Clear();
+            _uiRaycastEventData = null;
+            _uiRaycastEventSystem = null;
+            _uiRaycastResults = null;
+        }
+
+        // UGUI PointerEventData.Reset은 used만 비운다. 생성자의 나머지 기본값도 복원한다.
+        // selectedObject는 EventSystem 전역 선택 상태이므로 건드리지 않는다.
+        private static void ResetUIRaycastEventData(PointerEventData data, Vector2 screenPos)
+        {
+            data.Reset();
+            data.pointerEnter = null;
+            data.rawPointerPress = null;
+            data.pointerDrag = null;
+            data.pointerClick = null;
+            data.pointerCurrentRaycast = default;
+            data.pointerPressRaycast = default;
+            data.hovered.Clear();
+            data.eligibleForClick = false;
+            data.displayIndex = 0;
+            data.pointerId = -1;
+            data.position = screenPos;
+            data.delta = Vector2.zero;
+            data.pressPosition = Vector2.zero;
+            // 구형 속성도 별도 backing 상태이므로 새 입력과 같은 0으로 복원한다.
+#pragma warning disable CS0618
+            data.worldPosition = Vector3.zero;
+            data.worldNormal = Vector3.zero;
+#pragma warning restore CS0618
+            data.clickTime = 0f;
+            data.clickCount = 0;
+            data.scrollDelta = Vector2.zero;
+            data.useDragThreshold = true;
+            data.dragging = false;
+            data.button = PointerEventData.InputButton.Left;
+            data.pressure = data.tangentialPressure = data.altitudeAngle = data.azimuthAngle = data.twist = 0f;
+            data.tilt = data.radius = data.radiusVariance = Vector2.zero;
+            data.penStatus = default;
+            data.fullyExited = data.reentered = false;
+        }
+
         /// <summary>
         /// 스크린 좌표가 UI 요소 위에 있는지 판정.
         /// New Input System에서 IsPointerOverGameObject()가 불안정하므로
@@ -548,6 +597,7 @@ namespace Hexiege.Presentation
         {
             if (EventSystem.current == null)
             {
+                OnDisable(); // EventSystem 소멸 시 이전 장면 참조도 해제한다.
                 // [개발] Warn + 개발.
                 //   축 A: UI 히트 판정을 포기하고 false(=UI 위가 아님)로 계속 진행한다 → 대체 경로 있음 → Warn.
                 //   축 B: EventSystem 은 씬에 배치돼야 하는 오브젝트다. 없다면 씬 구성 오류이고
@@ -559,13 +609,52 @@ namespace Hexiege.Presentation
                 return false;
             }
 
-            var eventData = new PointerEventData(EventSystem.current)
+            // 이전 호출별 생성: var eventData = new PointerEventData(EventSystem.current) { position = screenPos };
+            // 이전 호출별 생성: var results = new List<RaycastResult>();
+            EventSystem eventSystem = EventSystem.current;
+            bool temporary = _uiRaycastInUse;
+            PointerEventData eventData;
+            List<RaycastResult> results;
+            if (temporary)
             {
-                position = screenPos
-            };
-            var results = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(eventData, results);
-            return results.Count > 0;
+                // Raycast 콜백이 다시 클릭 판정을 요청해도 바깥 입력/결과를 덮지 않는다.
+                eventData = new PointerEventData(eventSystem);
+                results = new List<RaycastResult>();
+            }
+            else
+            {
+                if (!ReferenceEquals(_uiRaycastEventSystem, eventSystem) || _uiRaycastEventData == null)
+                {
+                    _uiRaycastEventSystem = eventSystem;
+                    _uiRaycastEventData = new PointerEventData(eventSystem);
+                }
+                _uiRaycastResults ??= new List<RaycastResult>();
+                eventData = _uiRaycastEventData;
+                results = _uiRaycastResults;
+                _uiRaycastInUse = true;
+            }
+            try
+            {
+                ResetUIRaycastEventData(eventData, screenPos);
+                eventSystem.RaycastAll(eventData, results);
+                return results.Count > 0;
+            }
+            finally
+            {
+                results.Clear();
+                // Raycaster가 남긴 장면 참조를 다음 입력까지 붙잡지 않는다.
+                eventData.pointerEnter = eventData.rawPointerPress = eventData.pointerDrag = eventData.pointerClick = null;
+                eventData.pointerCurrentRaycast = eventData.pointerPressRaycast = default;
+                eventData.hovered?.Clear();
+                if (!temporary)
+                {
+                    // lastPress는 private-set이다. 변형된 입력은 재사용하지 않아 새 입력의 의미를 보존한다.
+                    if (!ReferenceEquals(eventData.pointerPress, null) || !ReferenceEquals(eventData.lastPress, null)
+                        || eventData.hovered == null)
+                        _uiRaycastEventData = null;
+                    _uiRaycastInUse = false;
+                }
+            }
         }
 
         // ====================================================================
