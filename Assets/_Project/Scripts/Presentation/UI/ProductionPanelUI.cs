@@ -24,6 +24,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
+using System.Globalization;
 using UniRx;
 using Hexiege.Domain;
 using Hexiege.Application;
@@ -305,6 +306,10 @@ namespace Hexiege.Presentation
             if (_refactoringInitializeCalls < int.MaxValue) _refactoringInitializeCalls++;
 #endif
             ResetUnitPress();
+            InvalidateResourceLabels();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EndResourceUiSession("Initialize");
+#endif
 
             // 베이스 의존성/공통 버튼 등록 (닫기/철거)
             InitializeBase(buildingPlacement, resource, networkBuildingController);
@@ -351,6 +356,10 @@ namespace Hexiege.Presentation
         /// </summary>
         protected override void OnShow(BuildingData building)
         {
+            InvalidateResourceLabels();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            BeginResourceUiSession();
+#endif
             ResetUnitPress();
             IsSettingRallyPoint = false;
 
@@ -371,6 +380,10 @@ namespace Hexiege.Presentation
         /// </summary>
         protected override void OnBeforeClose()
         {
+            InvalidateResourceLabels();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EndResourceUiSession("Close");
+#endif
             ResetUnitPress();
             IsSettingRallyPoint = false;
             if (_ticker != null) _ticker.HideAllRallyMarkers();
@@ -417,6 +430,10 @@ namespace Hexiege.Presentation
 
         private void OnDisable()
         {
+            InvalidateResourceLabels();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EndResourceUiSession("Disable");
+#endif
             ResetUnitPress();
             RefactoringUiReceipt("disabled");
         }
@@ -709,6 +726,10 @@ namespace Hexiege.Presentation
             //   ⚠️ 이 자리는 아직 고치지 않았다(별도 작업) — 이 주석은 확인된 사실만 적는다.
             UIManager.Instance?.HideBlockingOverlay();
 
+            InvalidateResourceLabels();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EndResourceUiSession("RallyComplete");
+#endif
             _currentBuilding = null;
         }
 
@@ -982,6 +1003,74 @@ namespace Hexiege.Presentation
 
         private void UpdateProgressBar() { if (_progressFill != null && _currentBuilding != null && _production != null) _progressFill.fillAmount = _production.GetState(_currentBuilding.Id)?.Progress ?? 0f; }
 
+        private struct ResourceLabelCache
+        {
+            internal bool Valid;
+            internal TextMeshProUGUI Target;
+            internal int First, Second;
+            internal CultureInfo Culture;
+            internal string NegativeSign, Label;
+        }
+        private ResourceLabelCache _goldLabelCache, _populationLabelCache;
+
+        private void InvalidateResourceLabels()
+        {
+            _goldLabelCache = default;
+            _populationLabelCache = default;
+        }
+
+        private void ApplyResourceLabel(TextMeshProUGUI target, ref ResourceLabelCache cache,
+            int first, int second, bool population)
+        {
+            CultureInfo culture = CultureInfo.CurrentCulture;
+            string negativeSign = culture.NumberFormat.NegativeSign;
+            bool reusable = cache.Valid && ReferenceEquals(cache.Target, target)
+                && cache.First == first && cache.Second == second
+                && ReferenceEquals(cache.Culture, culture) && cache.NegativeSign == negativeSign;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            bool written = false, formatted = false;
+#endif
+            if (!reusable)
+            {
+                string label = population ? $"{first}/{second}" : first.ToString();
+                target.text = label;
+                cache = new ResourceLabelCache { Valid = true, Target = target, First = first, Second = second,
+                    Culture = culture, NegativeSign = negativeSign, Label = label };
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                written = formatted = true;
+#endif
+            }
+            else if (target.text != cache.Label)
+            {
+                target.text = cache.Label; // 외부 writer는 포맷 재실행 없이 원래 표시로 복원한다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                written = true;
+#endif
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ObserveResourceLabel(target, first, second, population, reusable, written, formatted);
+#endif
+        }
+
+        private void ApplyResourceColor(TextMeshProUGUI target, Color desired)
+        {
+            bool written = !target.color.Equals(desired);
+            if (written) target.color = desired;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_resourceUiActive)
+            {
+                _resourceUi.ColorOpportunities++;
+                if (written) _resourceUi.ColorSets++;
+                if (_resourceUi.ColorChecks < 16)
+                {
+                    _resourceUi.ColorChecks++;
+                    try { if (!target.color.Equals(desired)) _resourceUi.ColorMismatches++; }
+                    catch { _resourceUi.Faults++; }
+                }
+            }
+#endif
+        }
+
         private void UpdateInfoBar()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -989,49 +1078,122 @@ namespace Hexiege.Presentation
 #endif
             if (_currentBuilding == null) return;
 
-            // ── 보유 골드 텍스트 갱신 ──
-            if (_goldText != null && _resource != null)
-                _goldText.text = _resource.GetGold(_currentBuilding.Team).ToString();
-
-            // ── 각 유닛 생산 비용 텍스트 색상 재평가 ──
-            // _colorConfig는 BuildingPanelBase에서 protected로 상속받은 필드를 사용한다.
-            // 미연결 시에도 Color.red/Color.white 폴백으로 안전하게 동작.
-            if (_resource != null && _unitCostTexts != null)
+            bool goldText = _goldText != null && _resource != null;
+            bool unitColors = _resource != null && _unitCostTexts != null;
+            bool upgradeColor = _upgradeCostText != null && _upgradeCostText.gameObject.activeSelf
+                && BuildingTypeHelper.CanUpgrade(_currentBuilding.Type);
+            bool readGold = _resource != null && (goldText || unitColors || upgradeColor);
+            // 서비스가 없을 때 업그레이드 색은 종전 int.MaxValue 폴백을 유지한다.
+            int currentGold = readGold ? _resource.GetGold(_currentBuilding.Team) : int.MaxValue;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_resourceUiActive)
             {
-                int currentGold = _resource.GetGold(_currentBuilding.Team);
-                Color insufficientColor = _colorConfig?.goldInsufficientColor ?? Color.red;
-                Color normalColor       = _colorConfig?.normalTextColor       ?? Color.white;
+                _resourceUi.Refreshes++;
+                _resourceUi.OldGoldReads += (goldText ? 1 : 0) + (unitColors ? 1 : 0)
+                    + (upgradeColor && _resource != null ? 1 : 0);
+                if (readGold) _resourceUi.GoldReads++;
+            }
+#endif
+            // 이전 매 갱신: _goldText.text = _resource.GetGold(_currentBuilding.Team).ToString();
+            if (goldText) ApplyResourceLabel(_goldText, ref _goldLabelCache, currentGold, 0, false);
 
-                for (int i = 0; i < _unitCostTexts.Count; i++)
+            if (unitColors)
+            {
+                // 이전 분기별 조회: int currentGold = _resource.GetGold(_currentBuilding.Team);
+                Color insufficientColor = _colorConfig?.goldInsufficientColor ?? Color.red;
+                Color normalColor = _colorConfig?.normalTextColor ?? Color.white;
+                for (int slot = 0; slot < _unitCostTexts.Count; slot++)
                 {
-                    if (_unitCostTexts[i] == null) continue;
-                    if (i >= _activeUnitTypes.Count)
+                    if (_unitCostTexts[slot] == null) continue;
+                    // 이전에는 같은 목표 색도 매번 대입했다. 빈 슬롯도 종전 기본색을 유지한다.
+                    Color desired;
+                    if (slot >= _activeUnitTypes.Count)
+                        desired = normalColor;
+                    else
                     {
-                        // 빈 슬롯은 기본(흰색)으로 유지
-                        _unitCostTexts[i].color = normalColor;
-                        continue;
+                        int cost = UnitProductionStats.GetGoldCost(_activeUnitTypes[slot]);
+                        desired = currentGold < cost ? insufficientColor : normalColor;
                     }
-                    int cost = UnitProductionStats.GetGoldCost(_activeUnitTypes[i]);
-                    _unitCostTexts[i].color = (currentGold < cost) ? insufficientColor : normalColor;
+                    ApplyResourceColor(_unitCostTexts[slot], desired);
                 }
             }
-
-            // ── 업그레이드 비용 텍스트도 골드 변경 시 함께 색상 재평가 ──
-            if (_upgradeCostText != null && _upgradeCostText.gameObject.activeSelf
-                && BuildingTypeHelper.CanUpgrade(_currentBuilding.Type))
+            if (upgradeColor)
             {
-                int currentGold = _resource != null ? _resource.GetGold(_currentBuilding.Team) : int.MaxValue;
+                // 이전 분기별 조회: int currentGold = _resource != null ? _resource.GetGold(_currentBuilding.Team) : int.MaxValue;
                 int upCost = BuildingStats.GetUpgradeCost(_currentBuilding.Type);
-                bool insufficient = currentGold < upCost;
-                _upgradeCostText.color = insufficient
+                ApplyResourceColor(_upgradeCostText, currentGold < upCost
                     ? (_colorConfig?.goldInsufficientColor ?? Color.red)
-                    : (_colorConfig?.normalTextColor       ?? Color.white);
+                    : (_colorConfig?.normalTextColor ?? Color.white));
             }
-
-            // ── 인구 텍스트 갱신 ──
+            // 이전 매 갱신: _populationText.text = $"{_population.GetUsedPopulation(_currentBuilding.Team)}/{_population.GetMaxPopulation(_currentBuilding.Team)}";
             if (_populationText != null && _population != null)
-                _populationText.text = $"{_population.GetUsedPopulation(_currentBuilding.Team)}/{_population.GetMaxPopulation(_currentBuilding.Team)}";
+                ApplyResourceLabel(_populationText, ref _populationLabelCache,
+                    _population.GetUsedPopulation(_currentBuilding.Team), _population.GetMaxPopulation(_currentBuilding.Team), true);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private struct ResourceUiCounters
+        {
+            internal long Refreshes, OldGoldReads, GoldReads, TextOpportunities, Formats, TextSets,
+                ColorOpportunities, ColorSets;
+            internal int Compared, SameCompared, DiagnosticFormats, ColorChecks, TextMismatches, ColorMismatches, Faults;
+        }
+        private ResourceUiCounters _resourceUi;
+        private bool _resourceUiActive;
+        private int _resourceUiSummaries;
+        private string _resourceUiScope;
+        private void BeginResourceUiSession()
+        {
+            EndResourceUiSession("Rebind");
+            try
+            {
+                if (_resourceUiSummaries >= 16)
+                {
+                    if (_resourceUiSummaries == 16)
+                    {
+                        GameLog.Dev.Info("UI", nameof(ProductionPanelUI), "[PRODUCTION-RESOURCE] LIMIT",
+                            "Policy=production-resource-v1; ScopeLifetime=Component; SummaryLimit=16; LaterSessions=Unobserved");
+                        _resourceUiSummaries++;
+                    }
+                    return; // 상한 후에는 scope 생성이나 표본용 추가 포맷도 하지 않는다.
+                }
+                _resourceUi = default;
+                _resourceUiScope = System.Guid.NewGuid().ToString("N");
+                _resourceUiActive = true;
+            }
+            catch { _resourceUiActive = false; _resourceUi.Faults++; }
+        }
+        private void ObserveResourceLabel(TextMeshProUGUI target, int first, int second, bool population,
+            bool reusable, bool written, bool formatted)
+        {
+            if (!_resourceUiActive) return;
+            _resourceUi.TextOpportunities++;
+            if (formatted) _resourceUi.Formats++;
+            if (written) _resourceUi.TextSets++;
+            if (_resourceUi.Compared >= 16 || (reusable && !written && _resourceUi.SameCompared >= 2)) return;
+            try
+            {
+                _resourceUi.DiagnosticFormats++;
+                string expected = population ? $"{first}/{second}" : first.ToString();
+                _resourceUi.Compared++;
+                if (reusable && !written) _resourceUi.SameCompared++;
+                if (target.text != expected) _resourceUi.TextMismatches++;
+            }
+            catch { _resourceUi.Faults++; }
+        }
+        private void EndResourceUiSession(string reason)
+        {
+            if (!_resourceUiActive) return;
+            _resourceUiActive = false;
+            try
+            {
+                _resourceUiSummaries++;
+                GameLog.Dev.Info("UI", nameof(ProductionPanelUI), "[PRODUCTION-RESOURCE] SUMMARY",
+                    $"Policy=production-resource-v1; Scope={_resourceUiScope}; ScopeLifetime=PanelShow; Reason={reason}; Refreshes={_resourceUi.Refreshes}; OldGoldReadOpportunities={_resourceUi.OldGoldReads}; GoldReads={_resourceUi.GoldReads}; TextFormatOpportunities={_resourceUi.TextOpportunities}; Formats={_resourceUi.Formats}; TextSets={_resourceUi.TextSets}; ColorSetOpportunities={_resourceUi.ColorOpportunities}; ColorSets={_resourceUi.ColorSets}; Compared={_resourceUi.Compared}; DiagnosticFormats={_resourceUi.DiagnosticFormats}; ColorChecks={_resourceUi.ColorChecks}; TextMismatches={_resourceUi.TextMismatches}; ColorMismatches={_resourceUi.ColorMismatches}; Faults={_resourceUi.Faults}; Metrics=CallsNotMsOrBytes");
+            }
+            catch { _resourceUi.Faults++; }
+        }
+#endif
 
         private void UpdateButtonPortraits(TeamId team, RaceId race)
         {
