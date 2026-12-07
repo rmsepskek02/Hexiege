@@ -197,7 +197,7 @@ Firebase Services
     ├─ Firebase Authentication  (로그인 — 익명 / Google Play Games / 이메일+비밀번호)
     ├─ Google Play Games Plugin (Google 로그인 OAuth 브릿지)
     ├─ Firestore               (유저 데이터 / 실시간 리더보드)
-    ├─ Firebase Functions      (경기 결과 처리, IAP 영수증 검증)
+    ├─ Firebase Functions      (경기 결과 처리, IAP 영수증 검증)   ※ 경기 결과 처리는 UGS Cloud Code로 변경 — 아래 「Firebase Functions 예정 기능」 참고
     └─ Google Play Billing     (인앱 결제 — 스킨/배틀패스)
 ```
 
@@ -237,8 +237,10 @@ NGO 멀티플레이 세션
 
 | 함수 | 역할 |
 |------|------|
-| `completeMatch` | 경기 결과 처리 + Firestore 랭킹 갱신 |
+| `completeMatch` | 경기 결과 처리 + Firestore 랭킹 갱신 — **계획 변경(아래)** |
 | `verifyPurchase` | Google Play Billing IAP 영수증 검증 |
+
+> **경기 결과 처리 계획 변경 (사용자 결정 2026-11-26 · 2026-12-07 반영):** 경기 결과(전적) 서버 처리는 Firebase Functions `completeMatch`가 아니라 **UGS Cloud Code가 양쪽 기기의 결과 보고를 대조해 확정하는 방식**으로 한다(「서버 검증 방식 — 양쪽 보고를 Cloud Code가 대조」, 대상은 랜덤 매칭만·재경기 포함, 싱글·커스텀 제외 — [측정 Research 5·6절](_Tasks/2026-11-26/05_28_ingame-disconnect-measure/Research.md)). 인게임 이탈 판정 1단계의 결과가 그 입력이며 구현은 2단계(미착수 — [ROADMAP](ROADMAP.md)). 위 구조도의 「Firebase Functions (경기 결과 처리…)」 줄과 `completeMatch` 행은 옛 계획으로 남겨 두며, Firestore 랭킹 갱신 계획을 어떻게 할지는 2단계에서 정한다(미결). IAP 영수증 검증(`verifyPurchase`)은 이 변경과 무관하다.
 
 ---
 

@@ -88,6 +88,10 @@ type: project
   `TryConsume` 으로 소비해 뒷단이 죽는다) · 🔴 단락 평가의 **왼쪽**이 설계다(멀티가 예약을 먹어 치우지
   않게 하는 것) · 🔴 「검사가 통과했다」가 아니라 「검사가 실패를 잡는다」를 음성 통제로 확인하는 법 ·
   🔴 도구 사용상 함정 2가지(⑤⑥ 동시 예약 시 준비만 발동 · `Error Pause` 를 끄고 테스트할 것).**
+  🔴 **인게임 이탈 판정 1단계(2026-11-26~12-07, 맨 끝 절): `InGameLinkWatch`/`InGameLinkMonitor`/
+  `InGameLinkProbeSchedule`/`NetworkLinkState` 구조 · 값(신호 0.5 · 지연 1 · 판정 15 · 확인 반복 4 · 구간 3.0 ·
+  정지 2/13초) · 문제 쪽만 차단 · 끊긴 쪽 패배 · 미룬 연결 종료 · 혼자 진행 차단 · 구독 누적 수정 · 조작 도장 ·
+  `DiagRev=7` 로그 이름 · Host 정지를 보류한 시계 혼용 이유 · 측정 사실 · 🔴 검증 수준(정적 QA·시뮬레이션만, 실기 미실행).**
   **네트워크 작업은 여기부터 읽는다.**
 
 ## Phase 1 — UGS + NGO 기본 설정
@@ -157,7 +161,8 @@ type: project
 - `NetworkUnitMovementController.cs` — 클라이언트 예측 이동 + 서버 검증
   - BroadcastServerMove (AI 이동 전용, 모든 클라이언트 전파)
 - `NetworkCombatController.cs` — 서버 권한 전투, 유닛별 개별 쿨다운
-  - OnNetworkSpawn: NetworkContext.Set() / OnNetworkDespawn: Reset()
+  - OnNetworkSpawn: NetworkContext.Set() / OnNetworkDespawn: Reset() — **경기 중 예상 밖 디스폰이면 Reset 을 Game 씬 언로드까지 미룬다**
+    (`NetworkContextResetDeferral`, 2026-12-07 갱신 — 종전 「Despawn 에서 즉시 Reset」. 상세 → 「인게임 이탈 판정 1단계」 절)
 - `NetworkHealthSync.cs` — SyncHealthClientRpc (HP 차이 보정)
 - AI 이동 서버 권한: ProductionTicker에 _networkMovement 주입, 클라이언트는 BroadcastMoveClientRpc 수신
 
@@ -196,7 +201,9 @@ type: project
 ## Phase 8 — UI/UX 네트워크 대응
 - `GameHudUI.cs` — 적팀 골드 표시, LocalPlayerTeam.Current 기준
 - `NetworkStatusUI.cs` — RTT 표시 (UnityTransport.GetCurrentRtt)
-- `ReconnectionHandler.cs` — 30초 대기 후 ForceWin()
+- `ReconnectionHandler.cs` — **구독 4줄이 주석으로 꺼져 있어 30초 대기·ForceWin 이 돌지 않는다**(`GraceDisabled` 로그 1줄만 남김).
+  컴포넌트·`Game.unity` 직렬화 값 `_reconnectWaitSeconds: 30` 은 그대로 남아 있다(최종 삭제는 사용자 승인 대기, Plan X-1).
+  역할 무관 판정은 `InGameLinkWatch` 가 대신한다 *(2026-12-07 갱신 — 종전 「30초 대기 후 ForceWin()」)*
 - `LobbyUI.cs` — HostGameAsync/JoinGameAsync, 중복 입력 방지
 
 ### RTT API
@@ -208,6 +215,8 @@ type: project
 - 파일: `Application/NetworkContext.cs`
 - Application 레이어 → Unity.Netcode 직접 참조 방지 (정적 홀더)
 - NetworkCombatController.OnNetworkSpawn() → NetworkContext.Set(IsServer, true)
+- 🔴 이 표시가 경기 중에 꺼지면 200곳 넘는 싱글 분기가 켜져 「혼자 진행 모드」가 된다 — 그래서 예상 밖 디스폰의
+  Reset 은 `NetworkContextResetDeferral`(`InGameLinkWatch.cs` 하단)로 씬 언로드까지 미룬다 (2026-12-07, 「인게임 이탈 판정 1단계」 절)
 - UnitCombatUseCase: `NetworkContext.IsNetworkActive && !NetworkContext.IsNetworkServer` 분기
 
 ## GameBootstrapper 공개 접근자 전체
@@ -745,8 +754,15 @@ tell) · `TechnicalDesignDocument.md` 「결과 화면 이탈 판정·통보 구
 - Verification that actually proves "only that line moved": copy both scenes aside first, then
   `diff backup/X.unity Assets/_Project/Scenes/X.unity` → must print exactly one `45473c45473` /
   `7479c7479` hunk. A `grep -c` alone cannot show that nothing else changed.
+  **[🔴 2026-12-07 correction — original kept: the line numbers `Game.unity:45473` / `Lobby.unity:7479` above were
+  true on 2026-09-21 only.]** `grep -n` on 2026-12-07: `m_DisconnectTimeoutMS: 60000` is at **`Game.unity:47001`** and
+  **`Lobby.unity:7481`** (`m_HeartbeatTimeoutMS: 500` at 46998 / 7478). Scene line numbers drift with every scene save —
+  always re-`grep -n` the key, never trust a stored line number.
 - ⚠️ Side effect recorded in the plan (R6): `ReconnectionHandler` only runs once the transport drops the
   connection, so **in-match** force-win now takes ~60+30s instead of ~30+30s. Not fixed here — user call.
+  **[🔴 2026-12-07 correction — original kept: measured 2026-11-26 the remaining side noticed at 59.6~59.7s
+  (`ProtocolTimeout`) → force-win ≈ 89.6s. The 30s grace is now disabled and the in-match verdict is the own 15s
+  self-watch; the 60s transport timeout stays as a safety net only — see 「인게임 이탈 판정 1단계」.]**
 
 ### Step 5 — one channel, one notification path
 
@@ -1344,3 +1360,108 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
 - The 30-second watch begins when Found enables connection loading, and ends at Host NGO LoadScene Started or Client Game SceneEvent.Load. Host start/RPC request is not scene admission; later game-start time is not preparation duration.
 - Immediate failure UI and eventual cleanup completion are separate responsibilities. Await the prior shared Lobby/Relay SDK completion and cleanup before new session creation; capture the original NGO owner, preserve the existing scene verifier, and reject late expired Game loads. Custom host/join inherits only the safety barrier, not a new timeout policy.
 - Device cached-guest restoration across a new process and identity renewal after explicit logout are log-confirmed. Guest nickname persistence across restart is later user-confirmed by the UI follow-up. Preserve statistics/real-account progress and explicit-logout new-name acceptance as separate unobserved boundaries, without reopening accepted layout/match work.
+
+## 인게임 이탈 판정 1단계 — 끊긴 쪽 패배, 역할 무관 (2026-11-26 1차 ~ 2026-12-07 3차 + BUG 수정)
+
+- **상태(2026-12-07):** 사용자 승인으로 **1단계 완료 처리**. 단 🔴 **검증 수준은 「정적 QA + Python 시뮬레이션」뿐이다** —
+  3차 변경분과 BUG-1·2 수정분은 **Unity 컴파일도, 실기도 돌리지 않았다**(qa-tester 정적 재QA = CONDITIONAL PASS,
+  사용자 지시 「코드상으로 qa 시켜서 검증하고 넘어가」). 실기로 확인된 것은 1차 빌드의 1회차 S1~S4 와 1회차 S5(3차 원인이 된 판) 뿐.
+  「완료」를 「실기 PASS」로 옮겨 적지 마라.
+- 2단계 = 전적 기록 서버 대조 task(Relay 경로만 끊김 → 양쪽 승리 주장을 여기서 가린다). 별도 = 「멈출 수 있는 게임 시계」 task.
+- 근거 문서: `_Tasks/2026-11-26/10_31_ingame-leave-judgment/` Plan 2·12·13절, Testcase 「정적 분석 결과」·「재QA」,
+  측정 = `_Tasks/2026-11-26/05_28_ingame-disconnect-measure/Research.md` 8절. 규칙 = `GameSystemRules_Network.md` 「🔴 최상위 원칙」·규칙 1·2.
+
+### 구조 — 네 개 + 보조 (레이어 경계: Application 쪽은 Netcode 참조 0)
+
+| 파일 | 레이어 | 맡은 일 |
+|---|---|---|
+| `Application/Services/InGameLinkMonitor.cs` | Application(순수 C#) | 상대 신호·RTT·앱 정지로 `InGameLinkPhase`(Inactive/Waiting/Normal/Delayed/Judging/Ended) 전이. 값 상수 전부 여기 |
+| `Application/Services/InGameLinkProbeSchedule.cs` | Application | 인터넷 확인(`InternetReachabilityProbe`) 일정·결과 누적(`AnyFailed`, `SelfPauseMarked`, `SelfCauseRecorded = AnyFailed ‖ SelfPauseMarked`) + 같은 파일의 `InGameLinkBlockPolicy.Decide` (차단 방식 결정) |
+| `Application/NetworkLinkState.cs` | Application 정적 홀더 | 화면·입구가 읽는 현재 상태(`BlocksPlayerCommands`, `ShowsLagOverlay/Banner`, `IsMatchResultDecided`; 입구용 `TryBlockPlayerCommand` 는 `InGameLinkWatch` 의 public static), enum `InGameLinkBlockMode`(None/Banner/Overlay)·`InGameLinkBlockReason`·`MatchEndCause`(0 Normal · 1 OpponentLeft · 2 SelfDisconnected · 3 SelfPauseDefeat · 4 OfflineForfeit · 5 SelfFaultCastleVoided · 6 PeerFaultCastle), 성 파괴 창구 `SetCastleDestroyedHandler`/`TryHandleCastleDestroyed`(의존성 역전 — `GameEndUseCase` 가 Infrastructure 를 모른 채 부른다) |
+| `Infrastructure/Network/InGameLinkWatch.cs` (2013행) | Infrastructure MonoBehaviour | 하트비트 송수신·앱 정지 감지(`CheckFreeze`)·확인 펌프(`PumpProbes`)·결론(`Conclude`)·문제 구간(`UpdateFaultEpisodes`)·미룬 연결 종료(`RunDeferredShutdown`). 파일 하단에 `internal static class NetworkContextResetDeferral` |
+| 보조 | — | `NetworkGameEndController`(`ConcludeMatchLocally`/`PublishLocalConclusion`(`deferShutdown`)·`ShutdownForLocalConclusion`·`GetOfflineForfeitReason`·`CommandStampServerRpc`), `NetworkGameManager`(`Attach/DetachDisconnectHandler`), `GameEndUI`, `NetworkLagOverlayUI`(정렬 210)·`NetworkLagBannerUI`(205), `DisconnectDiag`(`[DISC-DIAG]`, `DiagRevision`) |
+
+### 값 (모두 `const` — `[SerializeField]` 금지: 씬 값이 코드 값을 이기는 함정, 결과 화면 감시와 같은 이유)
+
+| 값 | 상수 | 뜻 |
+|---|---|---|
+| 신호 간격 0.5초 | `InGameLinkMonitor.HeartbeatIntervalSec` | 양쪽이 서로에게 보내는 하트비트 |
+| 지연 진입 1.0초 | `DelayEnterSilenceSec` | 마지막 상대 신호 뒤 무응답. 신호가 다시 오면 **즉시** 해제(`ExitBy=Signal`) |
+| RTT 지연 800ms·3.0초 연속 / 해제 500ms | `DelayEnterRttMs`·`DelayEnterRttHoldSec`·`DelayExitRttMs` | RTT 만 느린 지연은 **띠**(막지 않음), 끊김 구간 아님 |
+| 판정 15초 | `JudgeSilenceSec` | 마지막 상대 신호부터. 침묵은 **첫 신호 수신 뒤부터** 잰다 |
+| 확인 반복 4.0초 · 최소 쉼 1.0초 | `InGameLinkProbeSchedule.ProbeIntervalSec`·`ProbeMinGapSec` | 끊김 구간 동안 반복, 동시 2개 금지. 15초 판정 확인은 최소 쉼 예외 |
+| 확인 결과 대기 2.0초 | `InGameLinkBlockPolicy.PendingProbeBannerMaxSec` | Host 가 결과 없이 2초 넘기면 오버레이(`ProbeTimeout`) |
+| 앱 정지 감지 2.0초 | `FreezeDetectSec` | 2초 이상 정지 = **자기 원인 기록**(`MarkSelfPause`, 로그 `SelfFaultFromPause`, `Source=AppPause‖FrameGap`) |
+| 자기 패배 13초 | `SelfPauseDefeatSec` | 복귀한 기기가 `UtcNow` 차로 잰 정지가 13초 이상이면 스스로 패배(`SelfPauseDefeat`) |
+| 성 규칙 구간 3.0초 | `InGameLinkWatch.FaultCastleRuleMinSilenceSec` | 무응답 3.0초부터 문제 구간을 연다(BUG-2 지터 대책) |
+| 「연결 복구 중」 최소 0.5초 | `RecoveringMinShownSec` | 13초 미만 복귀 |
+
+### 규칙 (판정·차단·결론)
+
+- **판정:** 끊김 구간 중 확인이 **한 번이라도 실패**(`Unreachable`·`Skipped`·`Faulted`·시작 실패 모두 실패) **또는 2초 이상 앱 정지 기록**
+  → `SelfLeft`(내 이탈). 모두 성공 → `OpponentLeft`. 실패해도 즉시 결론 내지 않고 15초 판정 확인 뒤 결론. 판정 중 신호 회복은 **뒤집지 않는다**.
+  지연이 풀리면 구간이 끝나며 실패·정지 기록도 지운다(구간 뒤 도착한 결과는 `Stale=True` 로그만).
+- **차단 = 문제 쪽만**(`Decide`, 위에서부터 먼저 맞는 줄): 1 Recovering→오버레이 · 2 RTT만→띠 · 3 자기 원인 기록→오버레이(`SelfProbeFailed`)
+  · 4 Client(Host 신호 끊김)→오버레이(`HostLost`) · 5 Host 결과 전→🔴 **표시 없음**(`Mode=None Reason=PendingProbe`, 3차 —
+  종전 띠가 0.05초 깜빡여 「상대 탓」 오안내) · 5-보완 2초 초과→오버레이(`ProbeTimeout`) · 6 Host 확인 성공→띠(`PeerSide`).
+  조작 차단(월드 입력 `isWorldInputBlocked` 3곳 + 조작 입구 12곳 `TryBlockPlayerCommand`)은 **오버레이일 때만**. 막힌 조작은 버리고 재전송 안 함.
+- **끊긴 쪽 패배(3차, Host 기기에서만 판단):** 문제 구간 중 성이 무너지면 **누구 성이든 끊긴 쪽 패배** —
+  Host 자기 문제(`SelfProbeFailed`/`ProbeTimeout`) → Host 패배 `SelfFaultCastleVoided`, Client 쪽 문제(`PeerSide`) → Host 승리 `PeerFaultCastle`.
+  구간은 무응답 3.0초부터 연다(예외: 정지 기록이 있는 Host 자기 구간은 3초를 기다리지 않음 — 실제로는 Judging 진입 뒤에만 작동).
+  Client 기기에는 성 파괴 처리 코드가 없다(`!_isServer` 면 return) — Client 는 15초 판정으로 수렴.
+- **결론 순서:** 중복 깃발 → `OnGameEnd`(멀티 표시 켜진 채) → 사유 → 연결 종료 → 결과 화면 30초 → 로비.
+  결론 중복 방지 4겹: `Watch._concluded` · `EndCtl._announced/_localConclusionDone` · `NetworkLinkState.IsMatchResultDecided` · `GameEndUseCase.IsGameOver`(OnGameEnd 구독으로 잠금).
+- **미룬 연결 종료:** 성 파괴 결론은 `deferShutdown:true` → `_shutdownPending` → 다음 `Update` 의 「Ended면 return」보다 **앞**에서
+  `RunDeferredShutdown`(로그 `DeferredShutdown Found=True`), `OnDestroy` 에서도 보장. 「다음 Update」는 스크립트 순서에 따라 같은 프레임 뒤쪽 또는 다음 프레임.
+  성 파괴 이벤트(`OnBuildingDied`) 처리 **도중**에 연결을 내리지 않기 위한 것 — 상세 이유는 `NetworkGameEndController.PublishLocalConclusion` 의 `deferShutdown` 인자 주석이 단일 소스. 다른 결론 경로는 기본값 false(즉시 종료).
+- **연결 없는 포기:** `GetOfflineForfeitReason` — 오버레이 지연 또는 Judging 이면 서버 대답 없이 그 기기에서 `OfflineForfeit`. 띠 상태면 일반 `ForfeitServerRpc`(`ForfeitRoute`).
+- **혼자 진행 차단:** `NetworkCombatController.OnNetworkDespawn` 이 `!_matchEndObserved && IsNetworkActive` 이면
+  `NetworkContextResetDeferral.Defer(scene)` → 씬 언로드 때 Reset(`SoloModeBlocked`, `NetworkContextReset At=SceneUnload`), 재스폰 시 `CancelForRespawn`.
+  🔴 흩어진 싱글 분기(Plan X-3 기록 「218줄」, 코드 주석 「200곳 넘는」)를 하나씩 고치지 않고 **입구 하나만 막았다** — 분기는 싱글에서 종전대로 쓰인다.
+- **구독 누적 수정:** `NetworkGameManager.AttachDisconnectHandler` 는 **붙이기 전에 항상 먼저 뗀다**(인스턴스가 바뀌었으면 옛 소유자에서도 뗀다),
+  8곳 직접 `+=` 를 교체. 로그 `DisconnectCallbackSub` 정상 = 매 판 `Count=1`. `InGameLinkWatch.StartWatching` 도 `Unsubscribe()` 뒤 구독.
+- **조작 도장:** 기존 조작 RPC 인자를 바꾸지 않고 별도 `CommandStampServerRpc(seq, sentUtcMs)` 를 조작 RPC **직전**에 보낸다
+  (에디터 자체 검증 도구가 기존 RPC 인자·소스 줄에 의존하기 때문). 순서 「차단 검사 → 도장 → RPC」, 보낸 쪽 `CommandSent` ↔ Host `CommandApplied`
+  (`Seq`·`RecvSeq`·`DelayMs`·`Phase`·`Clock`, Host 자신은 `Clock=Local`). 두 RPC 도착 순서는 NGO 가정 — `RecvSeq` 로 대조. 관찰만, 동작 불변.
+- **비활성화(주석, 삭제 없음):** X-1 `ReconnectionHandler` 구독 4줄 · X-2 Reset 시점 · X-4 `ForceWin`(호출부 `WaitAndForceWin` 하나뿐) ·
+  X-5/X-6 2·3차 옛 줄. 최종 삭제는 사용자 승인 대기.
+
+### 진단 로그 — `[DISC-DIAG]`, `Diag=Disconnect, DiagRev=7` (2026-12-07 BUG 수정분; 3차=6, 2차=3)
+
+- 이번 회차만 보려면 `DiagRev=7`. 옛 값은 `DisconnectDiag.cs` 에 주석으로 남아 있다.
+- 이벤트: `LinkWatchStart`(+`FaultCastleRuleMinSilenceSec=3.0`·`SelfPauseRule=SelfCause`·`SelfFaultCastleRule=Voided`·`PeerFaultCastleRule=PeerLoses`·`PendingProbeBannerMaxSec`) ·
+  `LinkWatchStop` · `LinkBlockMode` · `LinkProbe` · `LinkVerdict`(+`SelfPause`·`SelfPauseSec`) · `LinkVerdictSkipped` · `LocalConclusion` ·
+  `SelfFaultEpisode`/`PeerFaultEpisode`(`Op=Begin‖End`, `EndBy=Recovered‖Verdict‖CastleVerdict‖PeerSideConfirmed‖SelfFaultDetected‖MatchEnd‖StopWatching`, +`MinSilenceSec`) ·
+  `CastleDestroyedDuringSelfFault`/`…PeerFault`(`DestroyedSide=Own‖Opponent`) · `SelfFaultFromPause`(신규, 구간당 1줄) · `DeferredShutdown` · `ResultShown` ·
+  `LagBannerShow` · `LinkFreezeIgnored` · `ShortDelayCount` · `ForfeitRoute` · `CommandSent`/`CommandApplied` · `SoloModeBlocked`/`NetworkContextReset` ·
+  `GraceDisabled` · `DisconnectCallbackSub`.
+- 🔴 함정: `PendingProbeBannerMaxSec` 는 `Sec()`(F1) 라 로그에 `2.0` 으로 찍힌다(문서의 `2.000` 아님). `SelfPauseSec` 는 `LinkWatchStart`(기준 13.0)와
+  `LinkVerdict`(기록값)에서 **같은 키 다른 뜻**. 정상: `Verdict=SelfLeft` 인데 `AnyFailed=False` 면 `SelfPause=True` 여야 한다. Client 기기의 구간·성 파괴 로그 0줄이 정상.
+
+### 🔴 Host 게임 정지를 보류한 이유 — 시계 혼용
+
+- 악용(끊긴 Host 쪽 게임만 계속 돈다)을 원천 차단하려면 「Host 가 끊기면 Host 게임도 멈춘다」가 가장 직접적이다. **하지 않았다.**
+- 게임이 **Unity 시간**(이동·생산·전투 틱)과 **NGO 서버 시계**(투사체·착탄 예약·파도)를 섞어 쓴다 — Plan 13-3 기록 「10개 파일 50줄」
+  (호출 세션 조사 수치, 이 메모리 작성 때 다시 세지 않음). 한쪽만 멈추면 두 시계가 어긋난다 → 「멈출 수 있는 게임 시계」 별도 task.
+- 🔴 미확인: NGO `ServerTime` 이 `Time.timeScale` 에 어떻게 반응하는지는 확인하지 않았다(호출 세션 전달 미확인 항목). 시계 task 착수 때 먼저 확인할 것.
+- 남는 이득: 성 파괴 없이 15초 안에 복구하면 끊긴 Host 가 그동안 자동 전투로 얻은 것은 남는다.
+
+### 측정 사실 (1차 측정 task 2026-11-26, 실기 로그 — 이것만은 실측이다)
+
+- 남은 쪽이 끊김을 아는 시각 = **모든 판 59.6~59.7초**(`Reason=ProtocolTimeout`, 전송 계층 `m_DisconnectTimeoutMS: 60000`). 더 일찍 알려진 판 0건.
+  남은 쪽 자신이 백그라운드였으면 복귀 뒤 60초. → 60초는 판정 시계가 아니라 **안전망**(U-12 유지 — 15초로 줄이면 결과 화면 30초 감시 전제와 충돌).
+- 앱 내리기 5.0~39.8초는 **모두 이어졌다**(복귀 때 순간 보정). 70초 이상은 상대가 이미 끊은 뒤라 복구 없음.
+- 와이파이 끔 약 6~10초는 복구, **약 11초·19초 표본은 복구되지 않았다** — 원인(주소 변경인지 중계 서버 시간 제한인지)은 로그로 판정 불가.
+- 🔴 문서와 실측의 차이: Unity 문서 「Relay 는 10초 무신호 클라이언트를 끊는다」는 **백그라운드 39.8초 판에서 일어나지 않았다.**
+- 재접속 시 NGO 는 **새 ClientId** 를 준다(문서) — 옛 `OnClientReconnected` 의 「같은 ClientId 면 취소」는 구조상 성립 불가였고, 측정에서도 재접속 취소 0건.
+- 1차 실기에서 와이파이 복구 뒤 15초 시점 단 한 번 확인이 성공해 **양쪽 「승리」** → 2차 「확인 여러 번」의 이유.
+
+### 남은 예외·미확인 (지우지 말 것)
+
+- 미확인: 3차·BUG-1/2 수정분 **Unity 컴파일**, 모든 멀티 TC 실기(1회차 S5~S8·S10·C1, 2회차 전부), NGO `ServerTime`·`timeScale` 관계,
+  BUG-1 실기 재현(Client 5초 백그라운드 + Host 성 파괴 → Client `SelfFaultFromPause` → `LinkVerdict SelfLeft SelfPause=True`),
+  정지 중 Host 정상 승자 발표를 복귀 뒤 받는지, 도장/조작 RPC 도착 순서, 1차 `UAS-SOLO` 66줄 원인(전용 진단 없음).
+- 설계상 남은 창: BUG-3 — 끊김 뒤 1.0~3.0초 사이 성 파괴는 정상 승패(Host 쪽 끊김이면 양쪽 승리, Client 쪽이면 양쪽 패배 가능) — 3.0 을 줄이면 BUG-2 와 맞바꿈, 사용자 판단 대기.
+  Relay 경로만 끊김 → 양쪽 승리 주장(2단계). 양쪽 동시 오프라인 → 양쪽 패배. Host 2~13초 정지 중 Client 가 실제로 나가면 Host 도 `SelfLeft`(억울한 패배).
+  첫 신호 전 정지는 `LinkFreezeIgnored` 로 기록 안 함(의도).
+- 🔴 되풀이할 교훈: **Testcase 기댓값은 구현 값과 실측(1차 확인 실패 57ms)을 대조해 적는다** — 2차 「띠가 먼저 뜨고 2초 안에 오버레이」는 구현과 다른 틀린 기댓값이었다.

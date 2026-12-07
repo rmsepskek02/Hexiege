@@ -56,6 +56,16 @@
 //   RTT 띠(RTT 만 느림)는 끊김 구간이 아니라 두 구간 모두 대상이 아니다. PendingProbe 창(첫 확인 결과 전)도 대상이 아니다.
 //   진단 로그 DiagRev=6: PeerFaultEpisode(Op=Begin/End) · CastleDestroyedDuringPeerFault 추가, SelfFaultEpisode End 에 EndBy=PeerSideConfirmed 추가.
 //
+// [2026-12-07 QA 수정 — qa-tester 정적 분석 BUG-1 · BUG-2, 사용자 승인 「추천대로 진행해」]
+//   BUG-1(양쪽 승리): 앱을 2~13초 백그라운드로 내렸다 돌아온 기기는 그 정지를 이번 끊김 구간의 「내 쪽 문제」로 기록한다
+//          (InGameLinkProbeSchedule.MarkSelfPause — 효과는 인터넷 확인 실패와 같다: 이 구간이 판정까지 가면 SelfLeft).
+//          신호가 정상으로 돌아와 구간이 끝나면 기록은 지워지고 경기는 계속된다. 역할 무관(Host · Client 같은 코드).
+//   BUG-2(지터로 승패 뒤집힘): 성 파괴 규칙 구간(자기 문제 · Client 쪽 문제 모두)은 상대 신호 무응답이
+//          FaultCastleRuleMinSilenceSec(3.0초) 이상일 때부터 연다. 그 전의 성 파괴는 정상 승패. 화면 표시 · 조작 차단 · 판정 규칙은 그대로다.
+//          단, 앱 정지 복귀 기록이 있는 구간의 자기 문제 구간은 이 조건 없이 연다(이미 2초 이상 멈춘 「확정된 내 쪽 문제」라 지터가 아니다).
+//   진단 로그 DiagRev=7: SelfFaultFromPause 추가, SelfFaultEpisode/PeerFaultEpisode Begin 에 MinSilenceSec · SelfPause 키,
+//          LinkVerdict · CastleDestroyedDuring* 에 SelfPause 키, LinkWatchStart 에 FaultCastleRuleMinSilenceSec 키를 더했다.
+//
 // Infrastructure 레이어 — Unity.Netcode 사용 허용.
 // ============================================================================
 
@@ -89,6 +99,22 @@ namespace Hexiege.Infrastructure
 
         /// <summary>LinkWatchStart 줄에 실제 전송 계층 끊김 시간을 남기기 위해 읽는 직렬화 필드 이름(읽기 전용).</summary>
         private const string DisconnectTimeoutField = "m_DisconnectTimeoutMS";
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-2] 성 파괴 규칙 구간(Host 자기 문제 구간 · Client 쪽 문제 구간)을 열기 위한 최소 무응답 시간(초).
+        /// <para>
+        /// [왜 필요한가 — 초급자용] 지연 표시는 상대 신호가 1.0초(DelayEnterSilenceSec)만 끊겨도 시작된다. 신호는 0.5초 간격이라
+        /// 모바일 · Relay 에서 1초 남짓 끊기는 「지터(잠깐 흔들림)」는 드물지 않다. 그런데 그 순간 Host 인터넷 확인이 성공하면
+        /// 곧바로 「Client 쪽 문제 구간」이 열려, 마침 그때 무너진 성이 정상 승패를 뒤집을 수 있었다(qa-tester BUG-2 —
+        /// 예: Host 성이 무너져 Client 가 이겨야 하는데 Host 승리).
+        /// 그래서 성 파괴를 「끊긴 쪽 패배」로 바꾸는 규칙은 무응답이 이 시간 이상 이어진 「진짜 끊김」에만 적용한다.
+        /// 이 시간 전의 성 파괴는 정상 승패다. 3.0초 = 지연 진입(1.0초) + Host 의 「확인 결과 기다리는 최대 시간」
+        /// (PendingProbeBannerMaxSec 2.0초) — 확인 결과가 정상 범위 안에 나오고도 끊김이 이어졌다는 뜻이다.
+        /// </para>
+        /// 덮개 · 띠 표시, 조작 차단, 15초 판정 규칙에는 쓰지 않는다(성 파괴 규칙 구간의 시작 시점에만 쓴다).
+        /// 임시값 — 실기 후 조정.
+        /// </summary>
+        private const double FaultCastleRuleMinSilenceSec = 3.0;
 
         // ====================================================================
         // 정적 — 현재 살아 있는 감시기 1개
@@ -406,7 +432,11 @@ namespace Hexiege.Infrastructure
                     // [2026-12-07 3차 추가분 — DiagRev=5] 이 빌드에 「Host 자기 문제 구간 중 성 파괴 = Host 패배」 규칙이 들어 있다는 표시.
                     + ", SelfFaultCastleRule=Voided"
                     // [2026-12-07 3차 추가분 2 — DiagRev=6] Client 쪽 문제 구간 중 성 파괴 = Client 패배(Host 승리) 규칙이 들어 있다는 표시.
-                    + ", PeerFaultCastleRule=PeerLoses"));
+                    + ", PeerFaultCastleRule=PeerLoses"
+                    // [2026-12-07 QA 수정 BUG-2 — DiagRev=7] 성 파괴 규칙 구간을 여는 최소 무응답 시간(정상 값 3.0).
+                    + ", FaultCastleRuleMinSilenceSec=" + Sec(FaultCastleRuleMinSilenceSec)
+                    // [2026-12-07 QA 수정 BUG-1 — DiagRev=7] 앱 정지 복귀를 「내 쪽 문제」로 기록하는 규칙이 들어 있다는 표시.
+                    + ", SelfPauseRule=SelfCause"));
         }
 
         /// <summary>구독을 풀고 상태를 정리한다. LinkWatchStop 을 남긴다.</summary>
@@ -819,6 +849,52 @@ namespace Hexiege.Infrastructure
                     DisconnectDiag.Keys("LinkRecovering", "PausedForSec=" + Sec(pausedSec) + ", Source=" + source));
             }
             Apply(change, Now());
+
+            // [2026-12-07 QA 수정 BUG-1] 앱 정지(2초 이상 13초 미만) 자체를 이번 끊김 구간의 「내 쪽 문제」로 적는다.
+            //   🔴 위 Apply → SyncAndPublish 가 끊김 구간을 먼저 열었다(「연결 복구 중」(Resume) · 판정 중은 모두 끊김 구간이다).
+            //   이미 판정 중이라 OnResumedShort 가 아무것도 바꾸지 않은 경우(같은 프레임에 끊김 통보가 먼저 처리됨)에도 그 구간에 적는다.
+            MarkSelfPause(pausedSec, source);
+        }
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-1] 앱 정지 복귀를 지금 끊김 구간에 「내 쪽 문제」로 기록하고(SelfFaultFromPause 1줄),
+        /// 차단 방식 · 성 파괴 규칙 구간을 곧바로 다시 맞춘다. 구간이 없거나 이미 결론이 났으면 아무것도 하지 않는다.
+        /// <para>
+        /// [초급자용] 앱이 멈춰 있던 동안에는 인터넷 확인을 할 수 없었다. 그 사이 상대 기기는 「이 기기 쪽 문제」로 결론을 냈을 수 있다
+        /// (예: Host 가 Client 쪽 문제 구간 중 성 파괴로 Host 승리 · 연결 종료). 돌아온 기기가 그 뒤 「내 인터넷 됨 → 내 승리」로
+        /// 판정하면 양쪽 모두 승리가 되므로, 멈춘 사실을 확인 실패와 같은 「내 쪽 문제」 기록으로 남긴다.
+        /// 신호가 정상으로 돌아와 구간이 끝나면 이 기록은 지워진다(경기 계속).
+        /// </para>
+        /// </summary>
+        /// <param name="pausedSec">앱이 멈춰 있던 시간(초).</param>
+        /// <param name="source">어디서 알아챘나(AppPause / FrameGap) — 로그용.</param>
+        private void MarkSelfPause(double pausedSec, string source)
+        {
+            if (_monitor == null || _probeSchedule == null || _concluded) return;
+            if (_monitor.Phase == InGameLinkPhase.Ended) return;
+            if (!_probeSchedule.EpisodeActive) return; // 구간이 없으면 적을 곳이 없다(구조상 Resume · 판정 중이면 늘 열려 있다)
+
+            bool newlyMarked = _probeSchedule.MarkSelfPause(pausedSec);
+            if (newlyMarked)
+            {
+                // SelfFaultFromPause — 앱 정지 복귀를 이 구간의 「내 쪽 문제」로 기록(DiagRev=7).
+                //   정상 값(Client 앱 5초 백그라운드): PausedForSec=5.0, Phase=Delayed, Trigger=Resume, EpisodeNo=이번 구간 번호.
+                //   이 구간이 판정까지 가면 LinkVerdict Verdict=SelfLeft SelfPause=True 가 나와야 한다.
+                //   신호가 돌아와 지연이 풀리면 LinkGapEpisode Op=End 와 함께 기록은 사라진다(경기 계속 — 로그 추가 없음).
+                GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " SelfFaultFromPause",
+                    DisconnectDiag.Keys("SelfFaultFromPause",
+                        "PausedForSec=" + Sec(pausedSec)
+                        + ", Source=" + source
+                        + ", EpisodeNo=" + _probeSchedule.EpisodeNo.ToString(CultureInfo.InvariantCulture)
+                        + ", Phase=" + _monitor.Phase
+                        + ", Trigger=" + _monitor.DelayTrigger
+                        + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
+                        + ", IsServer=" + (_isServer ? "True" : "False")));
+            }
+
+            // 기록이 판정 중 차단 이유(SelfProbeFailed)와 Host 자기 문제 구간에 곧바로 반영되게 한 번 더 맞춘다.
+            //   (「연결 복구 중」 동안은 이유가 Recovering 이라 바뀌는 것이 없다 — 규칙 표 순서 그대로.)
+            SyncAndPublish(Now());
         }
 
         // ====================================================================
@@ -914,7 +990,9 @@ namespace Hexiege.Infrastructure
             // ③ 결론 — 판정 시점 확인 결과가 나온 뒤에만(판정 시점 결과를 기다리는 구조 유지)
             if (judging && _probeSchedule.VerdictReady && !_concluded)
             {
-                bool selfLeft = _probeSchedule.AnyFailed;
+                // [2026-12-07 QA 수정 BUG-1] 옛 줄(기록용 — 인터넷 확인 실패만 봤다): bool selfLeft = _probeSchedule.AnyFailed;
+                //   앱 정지 복귀 기록(SelfPauseMarked)도 「내 쪽 문제」로 센다 — 정지 동안 상대가 이미 결론을 냈을 수 있다.
+                bool selfLeft = _probeSchedule.SelfCauseRecorded;
                 Conclude(selfLeft: selfLeft,
                          selfLeft ? MatchEndCause.SelfDisconnected : MatchEndCause.OpponentLeft,
                          _lastJudgeProbeText, now);
@@ -1023,7 +1101,10 @@ namespace Hexiege.Infrastructure
                 }
             }
 
-            bool anyFailed = _probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.AnyFailed;
+            // [2026-12-07 QA 수정 BUG-1] 옛 줄(기록용 — 인터넷 확인 실패만 봤다):
+            // bool anyFailed = _probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.AnyFailed;
+            //   앱 정지 복귀 기록도 확인 실패와 같은 효과(차단 이유 SelfProbeFailed — 「연결 복구 중」 동안은 Recovering 이 앞선다).
+            bool anyFailed = _probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.SelfCauseRecorded;
             int completed = _probeSchedule != null && _probeSchedule.EpisodeActive ? _probeSchedule.CompletedCount : 0;
             // [2026-11-26 2차 보완] 옛 호출(기록용 — 구간 경과 시간 없음):
             // InGameLinkBlockMode mode = InGameLinkBlockPolicy.Decide(_isServer, phase, _monitor.DelayTrigger,
@@ -1123,6 +1204,10 @@ namespace Hexiege.Infrastructure
         //            이후 확인이 실패해 이유가 SelfProbeFailed 로 바뀜(SelfFaultDetected — 곧바로 자기 문제 구간이 열린다).
         //     이 구간에 Host 기기에서 성이 무너지면 어느 쪽 성이든 Client 패배 = Host 승리(PeerFaultCastle).
         //   🔴 Client 기기에서는 구간을 열지 않는다(Client 쪽 성 파괴 처리는 원래 Host 가 하므로 Client 동작은 바꾸지 않는다).
+        //
+        //   [2026-12-07 QA 수정 BUG-2] 위 두 「시작」에는 조건이 하나 더 붙었다 — 상대 신호 무응답이 FaultCastleRuleMinSilenceSec(3.0초)
+        //   이상이어야 연다(1초 남짓의 지터로 정상 승패가 뒤집히지 않게). 이유가 먼저 바뀌어도 3.0초까지는 구간이 없으므로 그 사이 성 파괴는 정상 승패다.
+        //   예외: 앱 정지 복귀 기록(BUG-1)이 있는 구간의 자기 문제 구간은 기다리지 않고 연다(CanOpenFaultCastleEpisode 설명).
         // ====================================================================
 
         /// <summary>
@@ -1140,16 +1225,57 @@ namespace Hexiege.Infrastructure
             if (!_isServer || _concluded) return;
             if (_probeSchedule == null || !_probeSchedule.EpisodeActive) return;
 
+            // [2026-12-07 QA 수정 BUG-2] 구간을 「여는」 것은 무응답이 FaultCastleRuleMinSilenceSec(3.0초) 이상일 때부터다.
+            //   「닫는」 것(반대쪽 구간 정리)은 조건 없이 곧바로 한다 — 이유가 바뀌었는데 옛 구간이 남아 있으면 안 되기 때문이다.
+            //   조건이 아직 안 됐으면 다음 프레임의 SyncAndPublish 가 다시 본다(지연 · 판정 중에는 매 프레임 불린다).
+            //   단, 앱 정지 복귀 기록이 있는 구간의 자기 문제 구간은 기다리지 않는다(아래 CanOpenFaultCastleEpisode).
+            // 옛 본문(기록용 — 시작 조건 없음):
+            // if (reason == InGameLinkBlockReason.SelfProbeFailed || reason == InGameLinkBlockReason.ProbeTimeout)
+            // {
+            //     EndPeerFaultEpisode("SelfFaultDetected", now);
+            //     BeginSelfFaultEpisodeIfNeeded(reason, now);
+            // }
+            // else if (reason == InGameLinkBlockReason.PeerSide)
+            // {
+            //     EndSelfFaultEpisode("PeerSideConfirmed", now);
+            //     BeginPeerFaultEpisodeIfNeeded(now);
+            // }
             if (reason == InGameLinkBlockReason.SelfProbeFailed || reason == InGameLinkBlockReason.ProbeTimeout)
             {
                 EndPeerFaultEpisode("SelfFaultDetected", now);
-                BeginSelfFaultEpisodeIfNeeded(reason, now);
+                if (CanOpenFaultCastleEpisode(now, allowSelfPause: true))
+                {
+                    BeginSelfFaultEpisodeIfNeeded(reason, now);
+                }
             }
             else if (reason == InGameLinkBlockReason.PeerSide)
             {
                 EndSelfFaultEpisode("PeerSideConfirmed", now);
-                BeginPeerFaultEpisodeIfNeeded(now);
+                if (CanOpenFaultCastleEpisode(now, allowSelfPause: false))
+                {
+                    BeginPeerFaultEpisodeIfNeeded(now);
+                }
             }
+        }
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-2] 성 파괴 규칙 구간을 지금 열어도 되는가 — 상대 신호 무응답이 FaultCastleRuleMinSilenceSec(3.0초) 이상이면 true.
+        /// <para>
+        /// [앱 정지 복귀 예외 — BUG-1 기록과의 관계] <paramref name="allowSelfPause"/> 가 true(자기 문제 구간)이고 이 구간에 앱 정지 복귀 기록이
+        /// 있으면 무응답 시간과 상관없이 true. 이유: 돌아온 순간 「연결 복구 중」이 무응답 기준점을 지금으로 되돌리므로(InGameLinkMonitor.OnResumedShort)
+        /// 무응답 시간으로는 정지를 잴 수 없다. 그리고 2초 이상 멈춘 것은 이미 확인된 「내 쪽 문제」이지 지터가 아니다(BUG-2 의 걱정 대상이 아니다).
+        /// Client 쪽 문제 구간(PeerSide)에는 이 예외가 없다 — 앱 정지 기록이 있으면 차단 이유가 PeerSide 가 될 수도 없다(SelfProbeFailed 가 앞선다).
+        /// </para>
+        /// </summary>
+        /// <param name="now">현재 시각(초).</param>
+        /// <param name="allowSelfPause">앱 정지 복귀 기록이 있으면 무응답 조건 없이 열어도 되는가(자기 문제 구간만 true).</param>
+        /// <returns>열어도 되면 true.</returns>
+        private bool CanOpenFaultCastleEpisode(double now, bool allowSelfPause)
+        {
+            if (allowSelfPause && _probeSchedule != null && _probeSchedule.SelfPauseMarked) return true;
+            if (_monitor == null) return false;
+            double silence = _monitor.SilenceSeconds(now); // 첫 신호 전이면 NaN → 아래 비교가 false(열지 않는다)
+            return silence >= FaultCastleRuleMinSilenceSec;
         }
 
         /// <summary>
@@ -1168,6 +1294,7 @@ namespace Hexiege.Infrastructure
 
             // PeerFaultEpisode Op=Begin — Client 쪽 문제 구간 시작(DiagRev=6). 이 줄 이후 성이 무너지면 Client 패배(Host 승리)로 처리된다.
             //   정상 값(Client 와이파이 끔): Reason=PeerSide, AnyFailed=False, ProbeCompleted=1, EpisodeSec 0.1~1.0 근처(첫 확인 성공 시각).
+            //   [2026-12-07 QA 수정 BUG-2] 위 EpisodeSec 값은 수정 전 기준이다. 이제는 무응답 3.0초에 열리므로 SilenceSec≈3.0, EpisodeSec≈2.0 이 정상.
             GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " PeerFaultEpisode",
                 DisconnectDiag.Keys("PeerFaultEpisode",
                     "Op=Begin"
@@ -1178,7 +1305,10 @@ namespace Hexiege.Infrastructure
                     + ", Phase=" + _monitor.Phase
                     + ", ProbeCompleted=" + _probeSchedule.CompletedCount.ToString(CultureInfo.InvariantCulture)
                     + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
-                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))
+                    // [2026-12-07 QA 수정 BUG-2 — DiagRev=7] 구간을 연 최소 무응답 기준. 정상: SilenceSec >= MinSilenceSec(3.0).
+                    //   (그래서 EpisodeSec 은 이제 보통 2.0 근처다 — 지연 진입 1.0초 + 2.0초.)
+                    + ", MinSilenceSec=" + Sec(FaultCastleRuleMinSilenceSec)));
         }
 
         /// <summary>
@@ -1229,6 +1359,8 @@ namespace Hexiege.Infrastructure
 
             // SelfFaultEpisode Op=Begin — Host 자기 문제 구간 시작(DiagRev=5). 이 줄 이후 성이 무너지면 Host 패배로 처리된다.
             //   정상 값(Host 와이파이 끔): Reason=SelfProbeFailed, EpisodeSec 0.0~0.1 근처(확인이 곧바로 실패하므로).
+            //   [2026-12-07 QA 수정 BUG-2] 위 EpisodeSec 값은 수정 전 기준이다. 이제는 무응답 3.0초에 열리므로 SilenceSec≈3.0, EpisodeSec≈2.0,
+            //   SelfPause=False 가 정상. 앱 정지 복귀 기록 구간(SelfPause=True)이면 SilenceSec 이 3.0 미만이어도 곧바로 열린다.
             GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " SelfFaultEpisode",
                 DisconnectDiag.Keys("SelfFaultEpisode",
                     "Op=Begin"
@@ -1239,7 +1371,11 @@ namespace Hexiege.Infrastructure
                     + ", Phase=" + _monitor.Phase
                     + ", ProbeCompleted=" + _probeSchedule.CompletedCount.ToString(CultureInfo.InvariantCulture)
                     + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
-                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))
+                    // [2026-12-07 QA 수정 — DiagRev=7] MinSilenceSec = 구간을 여는 최소 무응답 기준(3.0, BUG-2).
+                    //   SelfPause=True 면 앱 정지 복귀 기록으로 연 구간이다(BUG-1 — 이때는 SilenceSec 이 3.0 미만일 수 있다).
+                    + ", MinSilenceSec=" + Sec(FaultCastleRuleMinSilenceSec)
+                    + ", SelfPause=" + (_probeSchedule.SelfPauseMarked ? "True" : "False")));
         }
 
         /// <summary>
@@ -1329,7 +1465,9 @@ namespace Hexiege.Infrastructure
                         + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
                         + ", Phase=" + _monitor.Phase
                         + ", AnyFailed=" + (_probeSchedule != null && _probeSchedule.AnyFailed ? "True" : "False")
-                        + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+                        + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))
+                        // [2026-12-07 QA 수정 BUG-1 — DiagRev=7] 앱 정지 복귀 기록이 있는 구간인가.
+                        + ", SelfPause=" + (_probeSchedule != null && _probeSchedule.SelfPauseMarked ? "True" : "False")));
 
                 // 결론: 내 이탈(Host 패배) — 결과(사유 기록 · OnGameEnd)는 지금 바로, 연결 종료는 감시기의 다음 Update(성 파괴 이벤트 처리 도중이므로 — 처리가 끝난 뒤에 한다).
                 Conclude(selfLeft: true, MatchEndCause.SelfFaultCastleVoided, DisconnectDiag.None, now, deferShutdown: true);
@@ -1372,7 +1510,9 @@ namespace Hexiege.Infrastructure
                     + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
                     + ", Phase=" + _monitor.Phase
                     + ", AnyFailed=" + (_probeSchedule != null && _probeSchedule.AnyFailed ? "True" : "False")
-                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))
+                    // [2026-12-07 QA 수정 BUG-2 — DiagRev=7] 정상: SilenceSec >= 3.0(구간이 그때부터 열리므로).
+                    + ", MinSilenceSec=" + Sec(FaultCastleRuleMinSilenceSec)));
 
             // 결론: 상대 이탈(Host 승리).
             Conclude(selfLeft: false, MatchEndCause.PeerFaultCastle, DisconnectDiag.None, now, deferShutdown: true);
@@ -1446,7 +1586,11 @@ namespace Hexiege.Infrastructure
                     + ", ProbeCompleted=" + (_probeSchedule != null ? _probeSchedule.CompletedCount : 0).ToString(CultureInfo.InvariantCulture)
                     + ", ProbeFailed=" + (_probeSchedule != null ? _probeSchedule.FailedCount : 0).ToString(CultureInfo.InvariantCulture)
                     + ", EpisodeNo=" + (_probeSchedule != null ? _probeSchedule.EpisodeNo : 0).ToString(CultureInfo.InvariantCulture)
-                    + ", Mode=" + _blockMode));
+                    + ", Mode=" + _blockMode
+                    // [2026-12-07 QA 수정 BUG-1 — DiagRev=7] 이 구간에 앱 정지 복귀 기록이 있는가 · 그 정지 시간(초, 없으면 0.0).
+                    //   Verdict=SelfLeft 인데 AnyFailed=False 면 SelfPause=True 여야 한다(확인은 성공했지만 앱 정지로 내 이탈).
+                    + ", SelfPause=" + (_probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.SelfPauseMarked ? "True" : "False")
+                    + ", SelfPauseSec=" + Sec(_probeSchedule != null && _probeSchedule.EpisodeActive ? _probeSchedule.SelfPauseSec : 0d)));
 
             TeamId myTeam = LocalPlayerTeam.Current;
             TeamId winner = selfLeft ? Opponent(myTeam) : myTeam;

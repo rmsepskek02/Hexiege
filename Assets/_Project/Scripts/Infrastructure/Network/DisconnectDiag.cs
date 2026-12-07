@@ -31,6 +31,8 @@
 //                     더하고, 결과 사유 값 SelfFaultCastleVoided 와 LinkWatchStart 의 SelfFaultCastleRule 키를 더했다. 기존 키는 그대로다.)
 //                    (2026-12-07 5→6: 3차 추가분 2(대칭 규칙) — PeerFaultEpisode(Op=Begin/End) · CastleDestroyedDuringPeerFault ·
 //                     결과 사유 값 PeerFaultCastle · LinkWatchStart 의 PeerFaultCastleRule 키를 더했고, SelfFaultEpisode End 에 EndBy=PeerSideConfirmed 가 생겼다.)
+//                    (2026-12-07 6→7: QA 수정 BUG-1 · BUG-2 — 앱 정지 복귀 「내 쪽 문제」 기록(SelfFaultFromPause · LinkVerdict SelfPause)과
+//                     성 파괴 규칙 구간 최소 무응답 3.0초(Begin 줄 MinSilenceSec · LinkWatchStart FaultCastleRuleMinSilenceSec).)
 //   Event=…          무슨 일이 일어났는지(MatchStart, PeerDisconnected …). 한 번 정하면 바꾸지 않는다.
 //   Role=Host|Client 이 기기의 역할. 경기 시작(MatchStart) 때 정해 둔 값. 경기 밖이면 `-`.
 //   UtcMs            기기 시계(1970-01-01 UTC 기준 ms). 🔴 두 기기를 비교할 때는 이 값의 차를 쓴다.
@@ -78,7 +80,12 @@ namespace Hexiege.Infrastructure
         // [2026-12-07 3차 추가분 2] 5 → 6 — 대칭 규칙: PeerFaultEpisode · CastleDestroyedDuringPeerFault 추가, Cause=PeerFaultCastle 추가,
         //   SelfFaultEpisode 의 뜻 변경(PeerSide 가 확인되면 EndBy=PeerSideConfirmed 로 닫힌다), LinkWatchStart 에 PeerFaultCastleRule 키.
         //   옛 줄: public const int DiagRevision = 5;
-        public const int DiagRevision = 6;
+        // [2026-12-07 QA 수정 BUG-1 · BUG-2] 6 → 7 — SelfFaultFromPause 추가, SelfFaultEpisode/PeerFaultEpisode Begin 에 MinSilenceSec(+ SelfPause),
+        //   LinkVerdict 에 SelfPause · SelfPauseSec, CastleDestroyedDuring* 에 SelfPause/MinSilenceSec, LinkWatchStart 에
+        //   FaultCastleRuleMinSilenceSec · SelfPauseRule 키를 더했다. 뜻 변경: 성 파괴 규칙 구간은 무응답 3.0초부터 열리고,
+        //   LinkVerdict Verdict=SelfLeft 가 AnyFailed=False 로도 나올 수 있다(앱 정지 복귀 기록). 기존 키 이름은 그대로다.
+        //   옛 줄: public const int DiagRevision = 6;
+        public const int DiagRevision = 7;
 
         /// <summary>자유 문장 값(DisconnectReason)을 자르는 최대 글자 수(Plan 2절 「값 표기」).</summary>
         private const int ReasonMaxLength = 120;

@@ -159,6 +159,50 @@ namespace Hexiege.Application
         public bool VerdictReady => EpisodeActive && JudgeProbeCompleted;
 
         // ====================================================================
+        // [2026-12-07 QA 수정 BUG-1] 「앱 정지(백그라운드) 복귀」 = 이 구간의 「자기 쪽 문제」 기록
+        //
+        // [초급자용 설명 — 왜 필요한가]
+        //   Client 가 앱을 5초쯤 백그라운드로 내린 동안 Host 에서 성이 무너지면, Host 는 「Client 쪽 문제 구간」 규칙으로
+        //   Host 승리(PeerFaultCastle)를 내고 연결을 내린다. 그런데 앱이 멈춰 있던 Client 는 그동안 인터넷 확인을 한 번도
+        //   하지 못했으므로(앱이 멈춰 있었으니까) 실패 기록이 없다. 돌아와서 판정하면 「내 인터넷 됨 → 상대가 나갔다 → 내 승리」
+        //   가 되어 **양쪽 모두 승리**가 났다(qa-tester 정적 분석 BUG-1).
+        //   그래서 앱이 FreezeDetectSec(2.0초) 이상 멈췄다가 돌아온 기기는 그 정지 자체를 「내 쪽 문제」로 이 구간에 적어 둔다.
+        //   효과는 「인터넷 확인 실패」와 같다 — 이 구간이 판정까지 가면 결론은 「내 이탈(SelfLeft)」.
+        //   신호가 정상으로 돌아와 구간이 끝나면 실패 기록과 똑같이 지워지고 경기는 계속된다(BeginEpisode 가 새 구간에서 지운다).
+        //   역할(Host/Client)과 무관하게 같은 규칙이다.
+        // ====================================================================
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-1] 이 끊김 구간에서 「앱 정지(2초 이상) 복귀」가 있었는가 — true 면 판정은 「내 이탈(SelfLeft)」.
+        /// 인터넷 확인 실패 수(<see cref="FailedCount"/>)와는 따로 센다(로그의 AnyFailed 는 확인 실패만 뜻하도록 그대로 둔다).
+        /// </summary>
+        public bool SelfPauseMarked { get; private set; }
+
+        /// <summary>[2026-12-07 QA 수정 BUG-1] 이 구간에 기록된 앱 정지 중 가장 길었던 시간(초). 기록이 없으면 0. 로그용.</summary>
+        public double SelfPauseSec { get; private set; }
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-1] 이 구간이 「내 쪽 문제」로 기록됐는가 = 인터넷 확인 실패(<see cref="AnyFailed"/>) 또는 앱 정지 복귀
+        /// (<see cref="SelfPauseMarked"/>). 🔴 판정(SelfLeft / OpponentLeft)과 차단 방식 결정은 이 값을 쓴다.
+        /// </summary>
+        public bool SelfCauseRecorded => AnyFailed || SelfPauseMarked;
+
+        /// <summary>
+        /// [2026-12-07 QA 수정 BUG-1] 지금 끊김 구간에 「앱 정지 복귀 — 내 쪽 문제」를 적는다. 구간 밖이면 아무것도 하지 않는다
+        /// (감시기가 구간을 먼저 연 뒤 부른다). 같은 구간에서 여러 번 불려도 기록은 하나이고, 시간은 가장 긴 값을 남긴다.
+        /// </summary>
+        /// <param name="pausedSec">앱이 멈춰 있던 시간(초).</param>
+        /// <returns>이번 호출로 기록이 새로 생겼으면 true(이미 있었거나 구간 밖이면 false).</returns>
+        public bool MarkSelfPause(double pausedSec)
+        {
+            if (!EpisodeActive) return false;
+            if (pausedSec > SelfPauseSec) SelfPauseSec = pausedSec;
+            if (SelfPauseMarked) return false;
+            SelfPauseMarked = true;
+            return true;
+        }
+
+        // ====================================================================
         // 구간
         // ====================================================================
 
@@ -178,6 +222,9 @@ namespace Hexiege.Application
             FailedCount = 0;
             JudgeProbeStarted = false;
             JudgeProbeCompleted = false;
+            // [2026-12-07 QA 수정 BUG-1] 앱 정지 기록도 구간마다 새로 센다(지난 구간에서 신호가 정상 복구됐다면 그 정지는 문제 삼지 않는다).
+            SelfPauseMarked = false;
+            SelfPauseSec = 0d;
             // 「직후 1회」 — 단, 직전 확인이 막 끝났다면 최소 간격만큼은 쉰다(요청 제한 보호).
             double earliest = _lastCompletedAt + ProbeMinGapSec;
             _nextProbeAt = now > earliest ? now : earliest;
