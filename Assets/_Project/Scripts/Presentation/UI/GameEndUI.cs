@@ -1220,7 +1220,11 @@ namespace Hexiege.Presentation
             // ----------------------------------------------------------------
             MatchEndCause endCause = isNetworkMatch ? NetworkLinkState.MatchEndCause : MatchEndCause.Normal;
             bool endedByLinkVerdict = endCause != MatchEndCause.Normal;
-            if (endCause == MatchEndCause.OpponentLeft)
+            // [2026-12-07 인게임 이탈 판정 3차 추가분 2] PeerFaultCastle(Client 가 끊겨 있는 동안 성이 무너져 Host 승리)도
+            //   「승리 + 상대방이 떠났습니다」 화면이다(사용자 결정 — OpponentLeft 화면 재사용). 사유 값만 달라 로그로 구분된다.
+            //   SelfFaultCastleVoided(Host 자기 문제 중 성 파괴)는 아래 끊긴 쪽 갈래(else if)로 간다.
+            // 옛 줄(기록용): if (endCause == MatchEndCause.OpponentLeft)
+            if (endCause == MatchEndCause.OpponentLeft || endCause == MatchEndCause.PeerFaultCastle)
             {
                 _opponentLeft = true;   // 상태 줄 문구(D-7 상대 이탈)와 다시하기 비활성(D-2)을 기존 깃발 그대로 쓴다
             }

@@ -38,6 +38,24 @@
 //   ⑥ 진단 로그 DiagRev=3 — LinkProbeStart/Result(Seq · Kind · AnyFailed), LinkBlockMode, LinkGapEpisode, LinkDelaySummary,
 //      LinkDelayEnter/Exit 의 깜빡임 관찰 키(DelayNo · SinceLastExitMs · SignalGapMs · ShownMs · ExitBy), CommandSent/CommandApplied.
 //
+// [2026-12-07 3차 추가분 — 사용자 결정 「② 규칙으로 대응」 (게임 시계 재설계는 보류 · 별도 task)]
+//   「Host 자기 문제 구간」= Host 기기의 끊김 구간에서 차단 이유가 SelfProbeFailed 또는 ProbeTimeout(덮개)이 된 순간부터
+//   그 끊김 구간이 끝날 때까지(신호 복귀로 지연 해제 · 판정 결론 · 경기 결과 확정). [추가분 2에서 바뀜] 중간에 이유가 PeerSide 로 내려가면(상대 쪽 문제 확인) 구간을 닫는다(EndBy=PeerSideConfirmed).
+//   이 구간 중 Host 기기에서 어느 쪽 성이든 무너지면(GameEndUseCase → NetworkLinkState.TryHandleCastleDestroyed → 이 감시기)
+//   정상 승패를 내지 않고 Host 패배(MatchEndCause.SelfFaultCastleVoided — 끊긴 쪽 결과 화면)로 결론을 낸다.
+//   Client 는 신호가 끊겨 있으므로 기존 15초 판정에서 OpponentLeft(승리)로 수렴한다(Client 코드 변경 없음).
+//   진단 로그 DiagRev=5: SelfFaultEpisode(Op=Begin/End) · CastleDestroyedDuringSelfFault · DeferredShutdown.
+//
+// [2026-12-07 3차 추가분 2 — 사용자 결정 「추천안대로」: 규칙을 대칭으로]
+//   「끊긴 쪽(자기 인터넷 확인이 실패한 쪽)이 끊겨 있는 동안 성이 무너지면, 누구 성이든 끊긴 쪽 패배」.
+//   ① Host 자기 문제 구간: 확인이 성공해 PeerSide(상대 쪽 문제)가 확인되면 닫는다(EndBy=PeerSideConfirmed).
+//      (위 「PeerSide 로 내려가도 이어진다」는 추가분 1의 사양을 이것으로 바꿨다 — ProbeTimeout 뒤 늦은 성공이면 닫힌다.)
+//   ② Client 쪽 문제 구간(Host 기기 기준) 신설: 끊김 구간에서 Host 차단 이유가 PeerSide 인 동안 Host 기기에서 성이 무너지면
+//      어느 쪽 성이든 Client 패배 = Host 승리(MatchEndCause.PeerFaultCastle — 결과 화면은 「승리 / 상대방이 떠났습니다」).
+//      Client 기기는 끊겨 있어 자기 확인이 실패했으므로 기존 판정에서 SelfLeft(패배)로 수렴한다(Client 코드 변경 없음).
+//   RTT 띠(RTT 만 느림)는 끊김 구간이 아니라 두 구간 모두 대상이 아니다. PendingProbe 창(첫 확인 결과 전)도 대상이 아니다.
+//   진단 로그 DiagRev=6: PeerFaultEpisode(Op=Begin/End) · CastleDestroyedDuringPeerFault 추가, SelfFaultEpisode End 에 EndBy=PeerSideConfirmed 추가.
+//
 // Infrastructure 레이어 — Unity.Netcode 사용 허용.
 // ============================================================================
 
@@ -122,6 +140,19 @@ namespace Hexiege.Infrastructure
         private double _maxDelaySec;                     // 가장 길었던 지연 표시(초)
         private int _bannerShownCount;                   // 차단 방식이 None/Overlay → Banner 로 바뀐 횟수
         private int _overlayShownCount;                  // 차단 방식이 None/Banner → Overlay 로 바뀐 횟수
+
+        // ── [2026-12-07 3차 추가분] Host 자기 문제 구간 · 그 구간 중 성 파괴 ─────────────
+        private bool _selfFaultActive;                   // [Host] 지금 「자기 문제 구간」인가(구간이 끝날 때까지 켜진 채 유지)
+        private double _selfFaultStartedAt;              // 그 구간이 시작된 시각(realtime 초)
+        private InGameLinkBlockReason _selfFaultFirstReason; // 구간을 시작시킨 이유(SelfProbeFailed | ProbeTimeout)
+        private int _selfFaultCount;                     // 이번 경기에서 자기 문제 구간이 시작된 횟수(로그 SelfFaultNo)
+        private bool _selfFaultCastleHandled;            // 이번 구간에서 성 파괴를 맡아 결론을 냈는가(End 로그용)
+        // ── [2026-12-07 3차 추가분 2] Client 쪽 문제 구간(Host 기기 기준 — PeerSide 가 확인된 끊김 구간) ─────────────
+        private bool _peerFaultActive;                   // [Host] 지금 「Client 쪽 문제 구간」인가
+        private double _peerFaultStartedAt;              // 그 구간이 시작된 시각(realtime 초)
+        private int _peerFaultCount;                     // 이번 경기에서 Client 쪽 문제 구간이 시작된 횟수(로그 PeerFaultNo)
+        private bool _peerFaultCastleHandled;            // 이번 구간에서 성 파괴를 맡아 결론을 냈는가(End 로그용)
+        private bool _shutdownPending;                   // 성 파괴 결론 뒤 「감시기 다음 Update 에서 연결 종료」가 남아 있는가
 
         // ── [2026-11-26 2차] 조작 처리 확인 진단(사양 ④) ────────────────────────
         private int _commandSentSeq;                     // 이 기기가 보낸 조작 번호(경기마다 1부터)
@@ -317,7 +348,25 @@ namespace Hexiege.Infrastructure
             _commandStamps.Clear();
             _commandRecvSeq.Clear();
 
+            // [2026-12-07 3차 추가분] 자기 문제 구간 상태를 새 경기 기준으로 비운다.
+            //   _shutdownPending 은 일부러 비우지 않는다 — 지난 경기에서 남은 연결 종료가 있다면(같은 프레임에 새 경기가
+            //   시작되는 일은 구조상 없지만) 그것은 지난 결론의 일부라서 그대로 하는 것이 맞다.
+            _selfFaultActive = false;
+            _selfFaultStartedAt = 0d;
+            _selfFaultFirstReason = InGameLinkBlockReason.None;
+            _selfFaultCount = 0;
+            _selfFaultCastleHandled = false;
+            // [2026-12-07 3차 추가분 2] Client 쪽 문제 구간도 새 경기 기준으로 비운다.
+            _peerFaultActive = false;
+            _peerFaultStartedAt = 0d;
+            _peerFaultCount = 0;
+            _peerFaultCastleHandled = false;
+
             NetworkLinkState.BeginMatch();
+
+            // [2026-12-07 3차 추가분] 「성이 무너지면 나한테 먼저 물어봐」 — GameEndUseCase 가 이 창구로 묻는다.
+            //   정적 함수를 넣고, 그 함수가 지금 살아 있는 감시기(s_current)에게 넘긴다(감시기가 바뀌어도 다시 넣을 필요가 없다).
+            NetworkLinkState.SetCastleDestroyedHandler(HandleCastleDestroyed);
 
             // 「결과가 정해졌다」 — 어떤 경로든(성 파괴 · 포기 · 이 감시기의 결론) 한 번 오면 감시를 끝낸다.
             //   🔴 블록 본문 람다: 안에 Dev 로그가 이어질 수 있으므로 식 본문으로 쓰지 않는다(LogRules §1.7).
@@ -353,7 +402,11 @@ namespace Hexiege.Infrastructure
                     + ", DelayRttMs=" + Ms(InGameLinkMonitor.DelayEnterRttMs)
                     + ", DelayRttHoldSec=" + Sec(InGameLinkMonitor.DelayEnterRttHoldSec)
                     + ", IsServer=" + (isServer ? "True" : "False")
-                    + ", DisconnectTimeoutMs=" + ReadDisconnectTimeoutText(networkManager)));
+                    + ", DisconnectTimeoutMs=" + ReadDisconnectTimeoutText(networkManager)
+                    // [2026-12-07 3차 추가분 — DiagRev=5] 이 빌드에 「Host 자기 문제 구간 중 성 파괴 = Host 패배」 규칙이 들어 있다는 표시.
+                    + ", SelfFaultCastleRule=Voided"
+                    // [2026-12-07 3차 추가분 2 — DiagRev=6] Client 쪽 문제 구간 중 성 파괴 = Client 패배(Host 승리) 규칙이 들어 있다는 표시.
+                    + ", PeerFaultCastleRule=PeerLoses"));
         }
 
         /// <summary>구독을 풀고 상태를 정리한다. LinkWatchStop 을 남긴다.</summary>
@@ -364,6 +417,9 @@ namespace Hexiege.Infrastructure
             {
                 if (_monitor != null)
                 {
+                    // [2026-12-07 3차 추가분] 자기 문제 구간이 열린 채 감시가 끝나면(씬 내려감 등) 그 구간도 닫는다.
+                    EndSelfFaultEpisode("StopWatching", Now());
+                    EndPeerFaultEpisode("StopWatching", Now()); // [2026-12-07 3차 추가분 2]
                     GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " LinkWatchStop",
                         DisconnectDiag.Keys("LinkWatchStop", "Reason=" + reason
                             + ", Phase=" + _monitor.Phase + ", Concluded=" + (_concluded ? "True" : "False")));
@@ -420,6 +476,13 @@ namespace Hexiege.Infrastructure
                 //    「마지막으로 살아 있던 기기 시각」 하나로 재므로 한 번만 처리된다.
                 CheckFreeze(nowUtc, "FrameGap");
                 _lastAliveUtcMs = nowUtc;
+
+                // [2026-12-07 3차 추가분] 성 파괴 결론(SelfFaultCastleVoided · 추가분 2의 PeerFaultCastle)이 미뤄 둔 연결 종료를 여기서 한다.
+                //   🔴 아래 「Ended 면 return」보다 앞이어야 한다 — 결론을 내면 감시 상태가 곧바로 Ended 가 되기 때문이다.
+                if (_shutdownPending)
+                {
+                    RunDeferredShutdown();
+                }
 
                 if (_monitor == null || _monitor.Phase == InGameLinkPhase.Ended) return;
                 double now = Now();
@@ -508,10 +571,17 @@ namespace Hexiege.Infrastructure
         private void OnDestroy()
         {
             StopWatching("SceneUnload");
+            // [2026-12-07 3차 추가분] 다음 Update 를 맞지 못하고 씬이 내려가는 경우에도 미뤄 둔 연결 종료는 반드시 한다.
+            if (_shutdownPending)
+            {
+                RunDeferredShutdown();
+            }
             if (s_current == this)
             {
                 s_current = null;
                 NetworkLinkState.EndMatch();
+                // [2026-12-07 3차 추가분] 성 파괴 창구를 비운다 — 싱글플레이 · 로비에서 성이 무너지면 종전 그대로 처리되게.
+                NetworkLinkState.SetCastleDestroyedHandler(null);
             }
         }
 
@@ -945,6 +1015,9 @@ namespace Hexiege.Infrastructure
                 else if (!gap && _probeSchedule.EpisodeActive && phase != InGameLinkPhase.Judging)
                 {
                     // 판정 중에는 끝내지 않는다(판정은 뒤집지 않는다). 여기 오는 것은 지연이 풀렸을 때뿐이다.
+                    // [2026-12-07 3차 추가분] 끊김 구간이 끝나면(신호 복귀) Host 자기 문제 구간도 함께 끝난다 — 이후 성 파괴는 정상 승패.
+                    EndSelfFaultEpisode("Recovered", now);
+                    EndPeerFaultEpisode("Recovered", now); // [2026-12-07 3차 추가분 2] Client 쪽 문제 구간도 함께 끝난다.
                     LogGapEpisode("End", now);
                     _probeSchedule.EndEpisode();
                 }
@@ -960,6 +1033,15 @@ namespace Hexiege.Infrastructure
             InGameLinkBlockMode mode = InGameLinkBlockPolicy.Decide(_isServer, phase, _monitor.DelayTrigger,
                 _monitor.IsRecovering, anyFailed, completed, episodeElapsed, out InGameLinkBlockReason reason);
 
+            // [2026-12-07 3차 추가분] 이유가 「내 쪽 문제(SelfProbeFailed · ProbeTimeout)」가 되는 순간 Host 자기 문제 구간을 연다.
+            // [2026-12-07 3차 추가분 2] 이유가 PeerSide 가 되면 반대로 자기 문제 구간을 닫고 Client 쪽 문제 구간을 연다(대칭 규칙).
+            // 옛 줄(추가분 1 — 자기 문제 구간만 열었다): BeginSelfFaultEpisodeIfNeeded(reason, now);
+            UpdateFaultEpisodes(reason, now);
+
+            // [2026-12-07 3차 — DiagRev=4] Host 의 「확인 결과 기다리는 중」은 이제 Mode=None, Reason=PendingProbe 다(띠 없음).
+            //   방식(None)은 평소와 같아도 이유가 바뀌므로 아래 조건(reason != _blockReason)으로 LinkBlockMode 1줄이 남는다 —
+            //   테스트에서 「확인 전 표시 없음」을 이 줄(Mode=None Reason=PendingProbe)로 확인한다.
+            //   결과가 나오면 다음 LinkBlockMode 줄의 PrevReason=PendingProbe · EpisodeSec 이 「표시 없이 기다린 시간」이다.
             if (mode != _blockMode || reason != _blockReason)
             {
                 LogBlockMode(mode, reason, now);
@@ -1019,6 +1101,306 @@ namespace Hexiege.Infrastructure
                     + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
         }
 
+        // ====================================================================
+        // [2026-12-07 3차 추가분 — 사용자 결정 「② 규칙으로 대응」] Host 자기 문제 구간 · 그 구간 중 성 파괴
+        //
+        // [초급자용 설명]
+        //   P2P 에서 게임을 돌리는 것은 Host 다. Host 가 자기 와이파이를 끄면 Client 화면은 멈추지만 Host 기기 안에서는
+        //   유닛이 계속 자동으로 싸운다. 그 사이 성이 무너지면 Host 는 정상 승리, Client 는 15초 뒤 「상대 이탈 승리」로
+        //   양쪽 모두 이기는 결과가 났다. 그래서 「Host 가 자기 쪽 문제라고 확인된 구간」 동안 Host 기기에서 성이 무너지면
+        //   그 성 파괴를 승패로 인정하지 않고 Host 패배(끊긴 쪽 결과)로 끝낸다. Client 쪽 결과(15초 판정 승리)와 맞아떨어진다.
+        //
+        //   구간 시작 = Host 이고, 끊김 구간 안에서 차단 이유가 SelfProbeFailed(내 인터넷 확인 실패) 또는
+        //              ProbeTimeout(2초 안에 확인 결과 없음)이 된 순간. (둘 다 Host 에 덮개가 뜨는 이유다.)
+        //   구간 끝   = 끊김 구간이 끝남(신호 복귀 — Recovered) · 판정 결론(Verdict / CastleVerdict) · 다른 경로의 결과(MatchEnd) · 감시 끝.
+        //   [2026-12-07 3차 추가분 2] 구간 안에서 이유가 PeerSide(띠)로 내려가면(확인 성공 — 상대 쪽 문제 확인) 이 구간을 닫고
+        //   Client 쪽 문제 구간을 연다(EndBy=PeerSideConfirmed). 추가분 1의 「PeerSide 로 내려가도 끝나지 않는다」를 사용자 결정으로 바꿨다 —
+        //   그대로 두면 Host 확인만 늦었고 실제로는 Client 가 끊긴 경우 성 파괴로 양쪽 모두 패배가 날 수 있었다.
+        //
+        //   [2026-12-07 3차 추가분 2] Client 쪽 문제 구간(Host 기기 기준):
+        //     시작 = Host 이고, 끊김 구간 안에서 차단 이유가 PeerSide(내 확인 성공 — 상대 쪽 문제)가 된 순간.
+        //     끝   = 끊김 구간 끝(Recovered) · 판정 결론(Verdict / CastleVerdict) · 다른 경로의 결과(MatchEnd) · 감시 끝 ·
+        //            이후 확인이 실패해 이유가 SelfProbeFailed 로 바뀜(SelfFaultDetected — 곧바로 자기 문제 구간이 열린다).
+        //     이 구간에 Host 기기에서 성이 무너지면 어느 쪽 성이든 Client 패배 = Host 승리(PeerFaultCastle).
+        //   🔴 Client 기기에서는 구간을 열지 않는다(Client 쪽 성 파괴 처리는 원래 Host 가 하므로 Client 동작은 바꾸지 않는다).
+        // ====================================================================
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 2] 이번에 정해진 차단 이유로 두 구간(자기 문제 · Client 쪽 문제)을 맞춘다. 두 구간은 동시에 열리지 않는다.
+        /// <list type="bullet">
+        ///   <item>SelfProbeFailed · ProbeTimeout → Client 쪽 문제 구간을 닫고(SelfFaultDetected) 자기 문제 구간을 연다.</item>
+        ///   <item>PeerSide → 자기 문제 구간을 닫고(PeerSideConfirmed) Client 쪽 문제 구간을 연다.</item>
+        ///   <item>그 밖(PendingProbe · Rtt · Recovering · None 등) → 바꾸지 않는다(구간의 끝은 끊김 구간 끝 · 결론이 정한다).</item>
+        /// </list>
+        /// </summary>
+        /// <param name="reason">이번에 정해진 차단 이유.</param>
+        /// <param name="now">현재 시각(초).</param>
+        private void UpdateFaultEpisodes(InGameLinkBlockReason reason, double now)
+        {
+            if (!_isServer || _concluded) return;
+            if (_probeSchedule == null || !_probeSchedule.EpisodeActive) return;
+
+            if (reason == InGameLinkBlockReason.SelfProbeFailed || reason == InGameLinkBlockReason.ProbeTimeout)
+            {
+                EndPeerFaultEpisode("SelfFaultDetected", now);
+                BeginSelfFaultEpisodeIfNeeded(reason, now);
+            }
+            else if (reason == InGameLinkBlockReason.PeerSide)
+            {
+                EndSelfFaultEpisode("PeerSideConfirmed", now);
+                BeginPeerFaultEpisodeIfNeeded(now);
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 2] Host 이고 PeerSide(상대 쪽 문제)가 확인되면 Client 쪽 문제 구간을 연다(이미 열려 있으면 아무것도 안 한다).
+        /// </summary>
+        /// <param name="now">현재 시각(초).</param>
+        private void BeginPeerFaultEpisodeIfNeeded(double now)
+        {
+            if (!_isServer || _peerFaultActive || _concluded) return;
+            if (_probeSchedule == null || !_probeSchedule.EpisodeActive) return;
+
+            _peerFaultActive = true;
+            _peerFaultStartedAt = now;
+            _peerFaultCastleHandled = false;
+            _peerFaultCount++;
+
+            // PeerFaultEpisode Op=Begin — Client 쪽 문제 구간 시작(DiagRev=6). 이 줄 이후 성이 무너지면 Client 패배(Host 승리)로 처리된다.
+            //   정상 값(Client 와이파이 끔): Reason=PeerSide, AnyFailed=False, ProbeCompleted=1, EpisodeSec 0.1~1.0 근처(첫 확인 성공 시각).
+            GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " PeerFaultEpisode",
+                DisconnectDiag.Keys("PeerFaultEpisode",
+                    "Op=Begin"
+                    + ", Reason=" + InGameLinkBlockReason.PeerSide
+                    + ", PeerFaultNo=" + _peerFaultCount.ToString(CultureInfo.InvariantCulture)
+                    + ", EpisodeNo=" + _probeSchedule.EpisodeNo.ToString(CultureInfo.InvariantCulture)
+                    + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
+                    + ", Phase=" + _monitor.Phase
+                    + ", ProbeCompleted=" + _probeSchedule.CompletedCount.ToString(CultureInfo.InvariantCulture)
+                    + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 2] Client 쪽 문제 구간을 닫는다(열려 있지 않으면 아무것도 안 한다).
+        /// </summary>
+        /// <param name="endBy">닫힌 계기(Recovered | SelfFaultDetected | Verdict | CastleVerdict | MatchEnd | StopWatching).</param>
+        /// <param name="now">현재 시각(초).</param>
+        private void EndPeerFaultEpisode(string endBy, double now)
+        {
+            if (!_peerFaultActive) return;
+            _peerFaultActive = false;
+            try
+            {
+                // PeerFaultEpisode Op=End — 구간 끝(DiagRev=6). CastleDestroyed=True 면 이 구간에서 성 파괴를 Client 패배로 처리했다.
+                GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " PeerFaultEpisode",
+                    DisconnectDiag.Keys("PeerFaultEpisode",
+                        "Op=End"
+                        + ", EndBy=" + endBy
+                        + ", Reason=" + _blockReason
+                        + ", PeerFaultNo=" + _peerFaultCount.ToString(CultureInfo.InvariantCulture)
+                        + ", DurationSec=" + Sec(now - _peerFaultStartedAt)
+                        + ", CastleDestroyed=" + (_peerFaultCastleHandled ? "True" : "False")
+                        + ", EpisodeNo=" + (_probeSchedule != null ? _probeSchedule.EpisodeNo : 0).ToString(CultureInfo.InvariantCulture)
+                        + ", Phase=" + (_monitor != null ? _monitor.Phase.ToString() : DisconnectDiag.None)));
+            }
+            catch (Exception)
+            {
+                // 로그 실패는 구간 닫기를 막지 않는다(깃발은 위에서 이미 내렸다).
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] 차단 이유가 「내 쪽 문제」가 되면 Host 자기 문제 구간을 연다(이미 열려 있으면 아무것도 안 한다).
+        /// </summary>
+        /// <param name="reason">이번에 정해진 차단 이유.</param>
+        /// <param name="now">현재 시각(초).</param>
+        private void BeginSelfFaultEpisodeIfNeeded(InGameLinkBlockReason reason, double now)
+        {
+            if (!_isServer || _selfFaultActive || _concluded) return;
+            if (_probeSchedule == null || !_probeSchedule.EpisodeActive) return;
+            if (reason != InGameLinkBlockReason.SelfProbeFailed && reason != InGameLinkBlockReason.ProbeTimeout) return;
+
+            _selfFaultActive = true;
+            _selfFaultStartedAt = now;
+            _selfFaultFirstReason = reason;
+            _selfFaultCastleHandled = false;
+            _selfFaultCount++;
+
+            // SelfFaultEpisode Op=Begin — Host 자기 문제 구간 시작(DiagRev=5). 이 줄 이후 성이 무너지면 Host 패배로 처리된다.
+            //   정상 값(Host 와이파이 끔): Reason=SelfProbeFailed, EpisodeSec 0.0~0.1 근처(확인이 곧바로 실패하므로).
+            GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " SelfFaultEpisode",
+                DisconnectDiag.Keys("SelfFaultEpisode",
+                    "Op=Begin"
+                    + ", Reason=" + reason
+                    + ", SelfFaultNo=" + _selfFaultCount.ToString(CultureInfo.InvariantCulture)
+                    + ", EpisodeNo=" + _probeSchedule.EpisodeNo.ToString(CultureInfo.InvariantCulture)
+                    + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
+                    + ", Phase=" + _monitor.Phase
+                    + ", ProbeCompleted=" + _probeSchedule.CompletedCount.ToString(CultureInfo.InvariantCulture)
+                    + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] Host 자기 문제 구간을 닫는다(열려 있지 않으면 아무것도 안 한다).
+        /// </summary>
+        /// <param name="endBy">닫힌 계기(Recovered | PeerSideConfirmed | Verdict | CastleVerdict | MatchEnd | StopWatching).</param>
+        /// <param name="now">현재 시각(초).</param>
+        private void EndSelfFaultEpisode(string endBy, double now)
+        {
+            if (!_selfFaultActive) return;
+            _selfFaultActive = false;
+            try
+            {
+                // SelfFaultEpisode Op=End — 구간 끝(DiagRev=5). CastleDestroyed=True 면 이 구간에서 성 파괴를 Host 패배로 처리했다.
+                GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " SelfFaultEpisode",
+                    DisconnectDiag.Keys("SelfFaultEpisode",
+                        "Op=End"
+                        + ", EndBy=" + endBy
+                        + ", FirstReason=" + _selfFaultFirstReason
+                        + ", Reason=" + _blockReason
+                        + ", SelfFaultNo=" + _selfFaultCount.ToString(CultureInfo.InvariantCulture)
+                        + ", DurationSec=" + Sec(now - _selfFaultStartedAt)
+                        + ", CastleDestroyed=" + (_selfFaultCastleHandled ? "True" : "False")
+                        + ", EpisodeNo=" + (_probeSchedule != null ? _probeSchedule.EpisodeNo : 0).ToString(CultureInfo.InvariantCulture)
+                        + ", Phase=" + (_monitor != null ? _monitor.Phase.ToString() : DisconnectDiag.None)));
+            }
+            catch (Exception)
+            {
+                // 로그 실패는 구간 닫기를 막지 않는다(깃발은 위에서 이미 내렸다).
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] [NetworkLinkState.TryHandleCastleDestroyed 가 부른다 — GameEndUseCase 성 파괴 직후]
+        /// 지금 살아 있는 감시기에게 넘긴다. 감시기가 없으면 false(종전 그대로 정상 승패).
+        /// </summary>
+        /// <param name="destroyedTeam">파괴된 성의 팀.</param>
+        /// <returns>감시기가 맡아 결론을 냈으면 true.</returns>
+        private static bool HandleCastleDestroyed(TeamId destroyedTeam)
+        {
+            InGameLinkWatch watch = s_current;
+            if (watch == null) return false;
+            return watch.OnCastleDestroyed(destroyedTeam);
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] Host 자기 문제 구간 중이면 이 성 파괴를 Host 패배(SelfFaultCastleVoided)로 결론 낸다.
+        /// [2026-12-07 3차 추가분 2] Client 쪽 문제 구간 중이면 Client 패배 = Host 승리(PeerFaultCastle)로 결론 낸다(OnPeerFaultCastleDestroyed).
+        /// 어느 구간도 아니면 false — 부른 쪽이 종전 그대로 정상 승패를 낸다. 예외를 밖으로 던지지 않는다.
+        /// </summary>
+        /// <param name="destroyedTeam">파괴된 성의 팀(어느 쪽이든 같은 처리 — 로그용).</param>
+        /// <returns>맡았으면 true.</returns>
+        private bool OnCastleDestroyed(TeamId destroyedTeam)
+        {
+            try
+            {
+                // [2026-12-07 3차 추가분 2] 옛 줄(추가분 1 — 자기 문제 구간만 봤다):
+                // if (_monitor == null || !_isServer || !_selfFaultActive || _concluded) return false;
+                if (_monitor == null || !_isServer || _concluded) return false;
+                if (_monitor.Phase == InGameLinkPhase.Ended) return false;
+                if (!_selfFaultActive)
+                {
+                    // 자기 문제 구간이 아니면 Client 쪽 문제 구간인지 본다(둘 다 아니면 false — 정상 승패).
+                    return _peerFaultActive && OnPeerFaultCastleDestroyed(destroyedTeam);
+                }
+
+                double now = Now();
+                _selfFaultCastleHandled = true;
+                TeamId myTeam = LocalPlayerTeam.Current;
+
+                // CastleDestroyedDuringSelfFault — Host 자기 문제 구간 중 성 파괴(DiagRev=5). 이 줄 다음 순서가 정상:
+                //   SelfFaultEpisode Op=End EndBy=CastleVerdict → LinkVerdict Verdict=SelfLeft Cause=SelfFaultCastleVoided
+                //   → LocalConclusion → LinkWatchStop Reason=MatchEnd → ResultShown IsWin=False Cause=SelfFaultCastleVoided
+                //   → (성 파괴 처리가 끝난 뒤 감시기의 다음 Update — 같은 프레임 뒤쪽 또는 다음 프레임) DeferredShutdown.
+                //   DestroyedSide = Own(Host 자기 성) | Opponent(Client 성) — 어느 쪽이든 결론은 같다.
+                GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " CastleDestroyedDuringSelfFault",
+                    DisconnectDiag.Keys("CastleDestroyedDuringSelfFault",
+                        "DestroyedTeam=" + destroyedTeam
+                        + ", LocalTeam=" + myTeam
+                        + ", DestroyedSide=" + (destroyedTeam == myTeam ? "Own" : "Opponent")
+                        + ", Verdict=SelfLeft"
+                        + ", Cause=" + MatchEndCause.SelfFaultCastleVoided
+                        + ", FirstReason=" + _selfFaultFirstReason
+                        + ", Reason=" + _blockReason
+                        + ", SelfFaultSec=" + Sec(now - _selfFaultStartedAt)
+                        + ", EpisodeNo=" + (_probeSchedule != null ? _probeSchedule.EpisodeNo : 0).ToString(CultureInfo.InvariantCulture)
+                        + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
+                        + ", Phase=" + _monitor.Phase
+                        + ", AnyFailed=" + (_probeSchedule != null && _probeSchedule.AnyFailed ? "True" : "False")
+                        + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+
+                // 결론: 내 이탈(Host 패배) — 결과(사유 기록 · OnGameEnd)는 지금 바로, 연결 종료는 감시기의 다음 Update(성 파괴 이벤트 처리 도중이므로 — 처리가 끝난 뒤에 한다).
+                Conclude(selfLeft: true, MatchEndCause.SelfFaultCastleVoided, DisconnectDiag.None, now, deferShutdown: true);
+                return true;
+            }
+            catch (Exception e)
+            {
+                SafeWarn("자기 문제 구간 성 파괴 처리 실패", "LinkWatchError", "Stage=CastleDestroyed, Exception=" + e.GetType().Name);
+                // 결론까지 갔다면(결과가 이미 났을 수 있다) 맡은 것으로 돌려줘 정상 승패가 한 번 더 나지 않게 한다.
+                return _concluded;
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 2] Client 쪽 문제 구간 중 성 파괴 → Client 패배 = Host 승리(PeerFaultCastle)로 결론 낸다.
+        /// 어느 쪽 성이든 같다. 결과(사유 · OnGameEnd)는 지금 바로, 연결 종료는 감시기의 다음 Update 로 미룬다(자기 문제 쪽과 같은 이유).
+        /// 부른 쪽(OnCastleDestroyed)의 try 안에서 불린다.
+        /// </summary>
+        /// <param name="destroyedTeam">파괴된 성의 팀.</param>
+        /// <returns>항상 true(맡았다).</returns>
+        private bool OnPeerFaultCastleDestroyed(TeamId destroyedTeam)
+        {
+            double now = Now();
+            _peerFaultCastleHandled = true;
+            TeamId myTeam = LocalPlayerTeam.Current;
+
+            // CastleDestroyedDuringPeerFault — Client 쪽 문제 구간 중 성 파괴(DiagRev=6). 이 줄 다음 순서가 정상:
+            //   PeerFaultEpisode Op=End EndBy=CastleVerdict → LinkVerdict Verdict=OpponentLeft Cause=PeerFaultCastle
+            //   → LocalConclusion → LinkWatchStop Reason=MatchEnd → ResultShown IsWin=True Cause=PeerFaultCastle → DeferredShutdown.
+            GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " CastleDestroyedDuringPeerFault",
+                DisconnectDiag.Keys("CastleDestroyedDuringPeerFault",
+                    "DestroyedTeam=" + destroyedTeam
+                    + ", LocalTeam=" + myTeam
+                    + ", DestroyedSide=" + (destroyedTeam == myTeam ? "Own" : "Opponent")
+                    + ", Verdict=OpponentLeft"
+                    + ", Cause=" + MatchEndCause.PeerFaultCastle
+                    + ", Reason=" + _blockReason
+                    + ", PeerFaultSec=" + Sec(now - _peerFaultStartedAt)
+                    + ", EpisodeNo=" + (_probeSchedule != null ? _probeSchedule.EpisodeNo : 0).ToString(CultureInfo.InvariantCulture)
+                    + ", EpisodeSec=" + Sec(EpisodeElapsedSec(now))
+                    + ", Phase=" + _monitor.Phase
+                    + ", AnyFailed=" + (_probeSchedule != null && _probeSchedule.AnyFailed ? "True" : "False")
+                    + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
+
+            // 결론: 상대 이탈(Host 승리).
+            Conclude(selfLeft: false, MatchEndCause.PeerFaultCastle, DisconnectDiag.None, now, deferShutdown: true);
+            return true;
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] 성 파괴 결론이 미뤄 둔 연결 종료를 한다(경기당 한 번). 예외를 밖으로 던지지 않는다.
+        /// </summary>
+        private void RunDeferredShutdown()
+        {
+            _shutdownPending = false;
+            NetworkGameManager ngm = null;
+            try
+            {
+                ngm = FindFirstObjectByType<NetworkGameManager>();
+                // DeferredShutdown — 성 파괴 결론 뒤 감시기 Update 에서 한 연결 종료(DiagRev=5, 6 에서 Cause=PeerFaultCastle 도 가능). Found=False 면 연결을 내리지 못했다(경고가 한 줄 더 남는다).
+                GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " DeferredShutdown",
+                    DisconnectDiag.Keys("DeferredShutdown",
+                        "Cause=" + NetworkLinkState.MatchEndCause + ", Found=" + (ngm != null ? "True" : "False")));
+            }
+            catch (Exception)
+            {
+                // 로그 실패는 연결 종료를 막지 않는다.
+            }
+            NetworkGameEndController.ShutdownForLocalConclusion(ngm);
+        }
+
         /// <summary>
         /// 결론을 낸다 — 내 승리(상대 이탈) 또는 내 이탈. 이미 결과가 정해졌으면 아무것도 하지 않는다(U-10).
         /// 🔴 판정은 뒤집지 않는다 — 경기당 한 번만 여기를 통과한다.
@@ -1027,10 +1409,20 @@ namespace Hexiege.Infrastructure
         /// <param name="cause">결과 화면 사유.</param>
         /// <param name="probeText">도달 확인 결과 글자(로그용). 확인하지 않았으면 "-".</param>
         /// <param name="now">현재 시각(초).</param>
-        private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now)
+        /// <param name="deferShutdown">
+        /// [2026-12-07 3차 추가분] true 면 연결 종료를 이 감시기의 다음 Update 로 미룬다(Unity 의 스크립트 Update 순서에 따라 같은 프레임 뒤쪽 또는 다음 프레임) — 성 파괴 이벤트 처리 도중에 결론을 낼 때만 쓴다
+        /// (NetworkGameEndController.PublishLocalConclusion 의 같은 인자 설명 참조). 기본값 false — 종전 경로는 그대로다.
+        /// </param>
+        // [2026-12-07 3차 추가분] 옛 선언(기록용): private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now)
+        private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now, bool deferShutdown = false)
         {
             if (_concluded) return;
             _concluded = true;
+
+            // [2026-12-07 3차 추가분] 판정 결론이 나면 Host 자기 문제 구간도 끝난다(성 파괴로 낸 결론이면 EndBy=CastleVerdict).
+            EndSelfFaultEpisode(cause == MatchEndCause.SelfFaultCastleVoided ? "CastleVerdict" : "Verdict", now);
+            // [2026-12-07 3차 추가분 2] Client 쪽 문제 구간도 같이 닫는다(성 파괴로 낸 결론이면 EndBy=CastleVerdict).
+            EndPeerFaultEpisode(cause == MatchEndCause.PeerFaultCastle ? "CastleVerdict" : "Verdict", now);
 
             if (NetworkLinkState.IsMatchResultDecided)
             {
@@ -1062,15 +1454,22 @@ namespace Hexiege.Infrastructure
             NetworkGameEndController controller = ResolveController();
             if (controller != null)
             {
-                controller.ConcludeMatchLocally(winner, cause);
+                // [2026-12-07 3차 추가분] 옛 줄(기록용): controller.ConcludeMatchLocally(winner, cause);
+                //   결과를 실제로 냈을 때만(true) 미뤄 둔 연결 종료를 예약한다 — 이미 다른 결과가 있었으면 연결은 그쪽 흐름이 맡는다.
+                bool published = controller.ConcludeMatchLocally(winner, cause, deferShutdown);
+                if (published && deferShutdown) _shutdownPending = true;
             }
             else
             {
                 // 컨트롤러가 이미 파괴됐다(연결 종료 때 씬 오브젝트가 지워지는 경우 — NGO 동작 미확인).
                 //   같은 순서(사유 → 결과 발행 → 연결 종료)를 정적 경로로 그대로 밟는다.
                 SafeWarn("NetworkGameEndController 없음 — 정적 경로로 결론을 낸다", "LinkWatchError", "Stage=Conclude");
+                // [2026-12-07 3차 추가분] 옛 줄(기록용):
+                // NetworkGameEndController.PublishLocalConclusion(winner, cause,
+                //     FindFirstObjectByType<NetworkGameManager>());
                 NetworkGameEndController.PublishLocalConclusion(winner, cause,
-                    FindFirstObjectByType<NetworkGameManager>());
+                    FindFirstObjectByType<NetworkGameManager>(), deferShutdown);
+                if (deferShutdown) _shutdownPending = true;
             }
         }
 
@@ -1083,6 +1482,9 @@ namespace Hexiege.Infrastructure
             {
                 NetworkLinkState.MarkMatchResultDecided();
                 if (_monitor == null) return;
+                // [2026-12-07 3차 추가분] 다른 경로(정상 성 파괴 · 포기)로 결과가 정해져도 자기 문제 구간은 닫는다(이미 닫혔으면 아무 일 없음).
+                EndSelfFaultEpisode("MatchEnd", Now());
+                EndPeerFaultEpisode("MatchEnd", Now()); // [2026-12-07 3차 추가분 2]
                 _monitor.MarkEnded();
                 if (!_matchEndLogged)
                 {

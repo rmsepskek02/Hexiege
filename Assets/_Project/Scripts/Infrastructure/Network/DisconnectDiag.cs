@@ -26,6 +26,11 @@
 //                    (2026-11-26 2→3: 같은 task 의 2차 수정이 LinkProbeStart · LinkBlockMode · LinkGapEpisode · LinkDelaySummary ·
 //                     LagBannerShow/Hide · CommandSent/CommandApplied 를 더하고, LinkProbeResult · LinkVerdict · LinkDelayEnter ·
 //                     LinkDelayExit · LinkWatchStart 에 키를 덧붙였다. 기존 키 이름 · 뜻은 그대로다 — 같은 Plan 「2차 수정」 절.)
+//                    (2026-12-07 3→4: 3차 — Host 의 「확인 결과 기다리는 중」이 LinkBlockMode Mode=None Reason=PendingProbe 로 바뀌었다.)
+//                    (2026-12-07 4→5: 3차 추가분 — SelfFaultEpisode(Op=Begin/End) · CastleDestroyedDuringSelfFault · DeferredShutdown 을
+//                     더하고, 결과 사유 값 SelfFaultCastleVoided 와 LinkWatchStart 의 SelfFaultCastleRule 키를 더했다. 기존 키는 그대로다.)
+//                    (2026-12-07 5→6: 3차 추가분 2(대칭 규칙) — PeerFaultEpisode(Op=Begin/End) · CastleDestroyedDuringPeerFault ·
+//                     결과 사유 값 PeerFaultCastle · LinkWatchStart 의 PeerFaultCastleRule 키를 더했고, SelfFaultEpisode End 에 EndBy=PeerSideConfirmed 가 생겼다.)
 //   Event=…          무슨 일이 일어났는지(MatchStart, PeerDisconnected …). 한 번 정하면 바꾸지 않는다.
 //   Role=Host|Client 이 기기의 역할. 경기 시작(MatchStart) 때 정해 둔 값. 경기 밖이면 `-`.
 //   UtcMs            기기 시계(1970-01-01 UTC 기준 ms). 🔴 두 기기를 비교할 때는 이 값의 차를 쓴다.
@@ -64,7 +69,16 @@ namespace Hexiege.Infrastructure
 
         /// <summary>진단 내용 버전(DiagRev). 키 이름이나 의미를 바꾸면 이 값을 올린다.</summary>
         // [2026-11-26] 1 → 2 (인게임 이탈 판정 task — 머리말 참조). 옛 줄: public const int DiagRevision = 2;
-        public const int DiagRevision = 3; // [2026-11-26 2차] 2 → 3 (인게임 이탈 판정 2차 수정 — 머리말 참조)
+        // [2026-12-07 3차] 3 → 4 — LinkBlockMode 의 Reason=PendingProbe 가 Mode=Banner 대신 Mode=None 으로 바뀌었다(키 의미 변경).
+        //   옛 줄: public const int DiagRevision = 3; // [2026-11-26 2차] 2 → 3 (인게임 이탈 판정 2차 수정 — 머리말 참조)
+        // [2026-12-07 3차 추가분] 4 → 5 — 새 이벤트(SelfFaultEpisode · CastleDestroyedDuringSelfFault · DeferredShutdown)와
+        //   새 결과 사유 값(ResultShown / LinkVerdict / LocalConclusion 의 Cause=SelfFaultCastleVoided)이 생겼다.
+        //   3차 B(4)와 같은 빌드에 들어가더라도, 「이 규칙이 들어간 빌드의 로그인가」를 숫자 하나로 가르기 위해 올린다.
+        //   옛 줄: public const int DiagRevision = 4;
+        // [2026-12-07 3차 추가분 2] 5 → 6 — 대칭 규칙: PeerFaultEpisode · CastleDestroyedDuringPeerFault 추가, Cause=PeerFaultCastle 추가,
+        //   SelfFaultEpisode 의 뜻 변경(PeerSide 가 확인되면 EndBy=PeerSideConfirmed 로 닫힌다), LinkWatchStart 에 PeerFaultCastleRule 키.
+        //   옛 줄: public const int DiagRevision = 5;
+        public const int DiagRevision = 6;
 
         /// <summary>자유 문장 값(DisconnectReason)을 자르는 최대 글자 수(Plan 2절 「값 표기」).</summary>
         private const int ReasonMaxLength = 120;
@@ -212,6 +226,8 @@ namespace Hexiege.Infrastructure
         /// <param name="cause">
         /// [2026-11-26 DiagRev=2 추가] 결과 사유(Normal / OpponentLeft / SelfDisconnected / SelfPauseDefeat /
         /// OfflineForfeit). 기존 호출(인자 2개)과 호환되도록 기본값 "Normal" 을 둔다.
+        /// [2026-12-07 DiagRev=5] SelfFaultCastleVoided(Host 자기 문제 구간 중 성 파괴 → Host 패배)가 더해졌다.
+        /// [2026-12-07 DiagRev=6] PeerFaultCastle(Client 쪽 문제 구간 중 성 파괴 → Host 승리)이 더해졌다.
         /// </param>
         /// <param name="countdownSeconds">
         /// [2026-11-26 DiagRev=2 추가] 결과 화면 자동 복귀 카운트다운 길이(초). 카운트다운이 없으면(싱글) -1 → "-" 로 남긴다.

@@ -278,7 +278,9 @@ namespace Hexiege.Application
     ///   <item>내가 Client 다(Host 신호가 끊김 — 양쪽 게임이 멈춤, 악용 대상 아님) → Overlay / HostLost</item>
     ///   <item>[2026-11-26 2차 보완] 내가 Host 이고 구간 시작 뒤 <see cref="PendingProbeBannerMaxSec"/>(2.0초)가 지났는데
     ///         아직 확인 결과가 하나도 없다 → Overlay / ProbeTimeout (「상대 쪽 문제」라는 확인 전에는 내 쪽 문제로 본다)</item>
-    ///   <item>내가 Host 이고 아직 확인 결과가 없다(구간 시작 뒤 2.0초 미만) → Banner / PendingProbe (실패하면 4번으로 바뀐다)</item>
+    ///   <item>내가 Host 이고 아직 확인 결과가 없다(구간 시작 뒤 2.0초 미만) → <b>None</b> / PendingProbe (실패하면 4번으로 바뀐다)
+    ///         [2026-12-07 3차] 종전 Banner → None. 누구 쪽 문제인지 모르는 동안에는 띠도 덮개도 띄우지 않는다(틀린 「상대 연결 지연」 깜빡임 방지).
+    ///         그래서 「지연 · 판정 중인데 None」이 나올 수 있는 유일한 경우가 이 줄이다.</item>
     ///   <item>내가 Host 이고 확인이 모두 성공 → Banner / PeerSide (상대 쪽 문제 — 내 게임은 계속 진행)</item>
     /// </list>
     /// 🔴 역할(Host/Client)로 갈리는 것은 「게임이 멈추는가」의 차이 때문이다(P2P — 게임을 돌리는 쪽이 Host).
@@ -299,6 +301,11 @@ namespace Hexiege.Application
         /// 정상 인터넷이면 확인은 보통 1초 안에 끝나므로(1차 실측 수백 ms) 피해 쪽 Host 는 2초 안에 띠(PeerSide)로 넘어간다.
         /// </para>
         /// RTT 만 느린 지연(Banner / Rtt)은 이 규칙의 대상이 아니다(신호는 오므로 끊김 구간이 아니다).
+        /// <para>
+        /// [2026-12-07 3차] 이 2.0초 동안 Host 화면은 이제 띠가 아니라 「표시 없음(None / PendingProbe)」이다.
+        /// 상수 이름에 Banner 가 남아 있는 것은 진단 로그 키(LinkWatchStart PendingProbeBannerMaxSec)를 지난 회차 로그와
+        /// 같은 이름으로 대조하기 위해서다 — 뜻은 「확인 결과를 기다리는 최대 시간」이다.
+        /// </para>
         /// </summary>
         public const double PendingProbeBannerMaxSec = 2.0;
 
@@ -360,8 +367,17 @@ namespace Hexiege.Application
                     reason = InGameLinkBlockReason.ProbeTimeout;
                     return InGameLinkBlockMode.Overlay;
                 }
+                // [2026-12-07 3차 — 사용자 승인 「그렇게 바꿔」] 확인 결과가 나오기 전에는 Host 에 아무것도 띄우지 않는다(None).
+                //   이유: Host 자기 와이파이가 꺼진 경우에도 확인 실패(약 0.05초 뒤)보다 먼저 「상대 연결 지연」 띠가 떠서
+                //   틀린 안내가 깜빡였다(로그 2026-12-07 07:06:27 — LagBannerShow ShownMs=52 → Overlay/SelfProbeFailed).
+                //   누구 쪽 문제인지 모르는 동안에는 「상대 쪽 문제」라고 말하지 않는다. 조작도 막지 않는다(띠일 때와 같은 범위).
+                //   Reason 은 PendingProbe 그대로 남겨 진단 로그(LinkBlockMode Mode=None Reason=PendingProbe)로 이 상태를 구분한다.
+                //   2.0초가 지나도 결과가 없으면 위 ProbeTimeout(덮개)로 바뀌는 규칙은 그대로다.
+                // 옛 줄(2차 보완 — 기록용, 확인 전에도 띠를 띄웠다):
+                // reason = InGameLinkBlockReason.PendingProbe;
+                // return InGameLinkBlockMode.Banner;
                 reason = InGameLinkBlockReason.PendingProbe;
-                return InGameLinkBlockMode.Banner;
+                return InGameLinkBlockMode.None;
             }
             reason = InGameLinkBlockReason.PeerSide;
             return InGameLinkBlockMode.Banner;
