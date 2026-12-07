@@ -313,6 +313,7 @@ namespace Hexiege.Presentation
         {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             // 관측 실패는 원래 이동 return/예외에 영향을 주지 않는다. Release에는 인자 계산도 없다.
+            bool rabbitWriterDue = BeginRabbitWriterObservation(fallbackIntentReason,out Vector3 rabbitBefore,out float rabbitYaw);
             UnitMovementAuthorityObserver.DirectionTraceToken directionTrace = default;
             Vector3 directionBefore = default, directionCandidate = default;
             float directionYawBefore = 0f;
@@ -1129,6 +1130,10 @@ namespace Hexiege.Presentation
             }
             finally
             {
+                if (rabbitWriterDue)
+                    EndRabbitWriterObservation(rabbitBefore,rabbitYaw,desiredTarget,candidatePosition,targetRotation,
+                        fallbackIntentReason,nextTrajectoryTarget,logicalCorridorPath,logicalCorridorWaypointIndex,
+                        directionCommitted,directionFaulted,directionVerdict);
                 if (directionTrace.IsActive)
                 {
                     try

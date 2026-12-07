@@ -96,7 +96,7 @@ VFX는 기존 pool·cache·증분 fixed-step이 이미 있고 이번 제한 조�
 | 전투 공간 후보 제한 | [UnitCombatUseCase:1716](../../../../Scripts/Application/UseCases/UnitCombatUseCase.cs) 1716/1744/1815/1839 | Q(U+B)→QK; 제거 가능 상한 Q(U+B−K) | K≈U+B이면0. Root/논리 tile·반경·순서 포함 안전성 미확정 | 3~4파일/중간 검증 부담 |
 | 힐 존재 early-exit | [UnitCombatUseCase:1558](../../../../Scripts/Application/UseCases/UnitCombatUseCase.cs) 1558~1578/1627 | true일 때 U→첫 적격 j; false는 U 유지 | 힐러0이면0. 실제 힐 target ranking 유지 | 1파일/작음 |
 | AI 팀 집계 병합 | [AIOpponentController:711](../../../../Scripts/Application/Services/AIOpponentController.cs) 711~712/894~897 | 두 전체 순회2U→U: 해당 집계 검사50% 감소 | Single 조건. AIConfig decision20/10/5초는 설정이며 예외 경로 포함 실제 빈도 미측정 | 1파일/작음 |
-| AI 배치 BFS scratch | [AIOpponentController:782](../../../../Scripts/Application/Services/AIOpponentController.cs) 782~799 | 시도마다 HashSet2+Queue1 생성식을 warm 재사용으로 회피 | 탐색량 그대로/retry10초 조건·high-water 용량 상주·재진입 검토 | 1파일/작음 |
+| AI 배치 BFS scratch — 2026-12-04 구현·개발 검증 및 제한 Unity 확인 완료 | [AIOpponentController](../../../../Scripts/Application/Services/AIOpponentController.cs) 배치 검색 + [HexGrid](../../../../Scripts/Domain/Hex/HexGrid.cs) 이웃 채우기 | 통제 입력 생성식235→초회4→warm0;35scenario/129checks 통과 | 탐색/조회 수 불변·high-water 상주·Clear 비용. 좌표/시간/GC byte/FPS 실측 아님 | 제품2파일, CountUnits 병합 제외 |
 | 혼잡 감쇠 key scratch | [CongestionMap:85](../../../../Scripts/Application/Services/CongestionMap.cs) 85~90 | empty guard/재사용으로 new List(keys) 생성식 회피; 5초 설정 기준 정상 약12회/분 가능 | 키 M복사와 M감쇠 유지·실제 빈도 별도. GameConfig CongestionDecayInterval5초 | 1파일/작음 |
 | UI 쿨다운 정수 cache | [SkillCooldownOverlay:71](../../../../Scripts/Presentation/UI/SkillCooldownOverlay.cs) 71~88 + [BuildingSkillPanelUI:362](../../../../Scripts/Presentation/UI/BuildingSkillPanelUI.cs) 362~378 | N회 format/text→정수 변화 K회; fill은 계속 갱신. 5slot·30fps·모두 cooldown·패널 열림 예150→약5회/초(해당 format만 약96.7%) | 패널 닫힘/쿨다운 없음 효과 축소·0. heap byte/FPS 개선율 아님 | 2파일/작음 |
 | 숨겨진 로비 preview camera gate | [Lobby.unity:751](../../../../Scenes/Lobby.unity) 751/764/798/813~821 + [LobbyRootView:144](../../../../Scripts/Presentation/UI/Views/Lobby/LobbyRootView.cs) 144~151/203~208 | Battle탭 밖 필요 없는 추가 camera-render1/frame→0 후보. 30fps예30회/초·512²×30=7,864,320 목표 RT pixel 환산 | 실제 GPU 실행/pixel shader 비용 아님·RT 상주 메모리 자동 해제 아님·전투 효과0. alpha탭·독립 root의 camera 생명주기 검증 | 중소 범위/확실한 불필요 반복 후보 |
@@ -114,3 +114,9 @@ VFX는 기존 pool·cache·증분 fixed-step이 이미 있고 이번 제한 조�
 발열/전력: 프로젝트 소스의 frame-rate writer는 확인되지 않았고 Quality vSync0/runInBackground0/URP Adaptive1은 실제 기기 열 대응 보장이 아니다. 과거32.2→33.5°C는 배터리 snapshot이며 post 지연·연속 열/전력 trace 부재 때문에 SoC throttling이나 몇%/몇°C 절감 가능량을 산정할 수 없다.
 
 판단: 숨겨진 로비 preview는 필요 없는 추가 GPU 반복과 작은 범위가 확인되는 후보지만 전투 성능에는 효과가 없다. 전투 공간 후보 제한은 잠재 규모가 큰 대신 포함·순서·수명 안전 설계 위험이 높다. 둘을 절대 ms1위로 비교할 근거는 아직 없다. 나머지도 발생 빈도와 기존 동작 보존 조건을 확인한 구체안을 공유한 뒤 구현 여부를 정한다.
+
+### AI 배치 scratch 후속 결과 — 2026-12-04
+
+사용자의 기존 문서 갱신 승인으로 위 후보를 현재 구현 상태로 정정했다. `.utmp/ai-placement-scratch-20261204/FinalVerificationReceipt.json`·`Fixture.Results.txt`를 직접 읽었다. 실제 배치 검색/이웃 source의35scenario·129checks를 통과했고 synthetic11×21 통제 입력에서 생성식235→초회4→warm0을 확인했다. 이는 HashSet2/Queue1/결과용 임시 List의 생성식 실행 수이며 총 heap 객체나 backing-array 수·탐색량 감소가 아니다. 정상 예제의 이웃 조회232회는 그대로다. 모델 building/provider 경계·통제 맵의 검증을 전체 AI 경제/건설 순서 수용으로 확대하지 않는다.
+
+SDK4구성 오류0·기존 경고27/30/34/0·이번2파일 경고0이다. Unity12/04 싱글 Spirit-Torrent 시나리오에서 첫 생산 유닛의 교전과 GameEnd까지 직접 진행해 생산 건물 배치가 작동하는 것을 확인했다. 정확 좌표·배치/탐색 시간·GC byte/FPS는 실측하지 않았다. Controller-local lazy 재사용·finally Clear·재진입 임시 컨테이너를 적용하며 high-water 용량 상주/추가 Clear 작업은 남는다. CountUnits2→1 후보는 이번 변경 범위가 아니다. 새 Task/계측·게임 규칙 변경을 뜻하지 않는다.

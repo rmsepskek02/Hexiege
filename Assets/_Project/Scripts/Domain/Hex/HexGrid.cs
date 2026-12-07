@@ -213,6 +213,14 @@ namespace Hexiege.Domain
         public List<HexTile> GetNeighbors(HexCoord coord)
         {
             var neighbors = new List<HexTile>(HexDirectionExtensions.Count);
+            GetNeighbors(coord, neighbors);
+            return neighbors;
+        }
+
+        /// <summary>호출자 소유 목록을 비우고 기존 6방향 순서로 모든 존재하는 이웃을 채운다.</summary>
+        public void GetNeighbors(HexCoord coord, List<HexTile> neighbors)
+        {
+            neighbors.Clear();
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
                 HexDirection dir = (HexDirection)i;
@@ -222,7 +230,6 @@ namespace Hexiege.Domain
                     neighbors.Add(tile);
                 }
             }
-            return neighbors;
         }
 
         /// <summary>
@@ -244,6 +251,17 @@ namespace Hexiege.Domain
         public List<HexCoord> GetWalkableNeighborCoords(HexCoord coord)
         {
             var result = new List<HexCoord>(HexDirectionExtensions.Count);
+            GetWalkableNeighborCoords(coord, result);
+            return result;
+        }
+
+        /// <summary>
+        /// 호출자가 소유한 임시 목록을 비운 뒤 기존 순서로 이동 가능한 이웃을 채운다.
+        /// 탐색 호출 안에서 재사용하며, 반환 경로나 다른 호출의 목록과 공유하지 않는다.
+        /// </summary>
+        public void GetWalkableNeighborCoords(HexCoord coord, List<HexCoord> result)
+        {
+            result.Clear();
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
                 HexDirection dir = (HexDirection)i;
@@ -253,7 +271,6 @@ namespace Hexiege.Domain
                     result.Add(neighborCoord);
                 }
             }
-            return result;
         }
     }
 }

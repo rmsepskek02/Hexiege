@@ -1055,7 +1055,14 @@ namespace Hexiege.Application
             => _combatCandidates?.UnitPoseChanging(unit, rootInstanceId);
         public void CombatPoseChanged(UnitData unit, int rootInstanceId, Vector3 worldPosition)
             => _combatCandidates?.UnitPoseChanged(unit, rootInstanceId, worldPosition);
-        public void ObserveCombatSpatialEnd() => _combatCandidates?.ObserveCombatIndexEnd();
+        public void ObserveCombatSpatialEnd()
+        {
+            _combatCandidates?.ObserveCombatIndexEnd();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // 같은 경기 종료 진입점만 재사용한다. 힐 진단은 공간 인덱스와 별도 scope/수치다.
+            ObserveHealPresenceEnd();
+#endif
+        }
 
 
         /// <summary>
@@ -1648,7 +1655,12 @@ namespace Hexiege.Application
         public bool HasInjuredAllyInHealRange(UnitData healer)
         {
             if (healer == null || !healer.IsAlive) return false;
-            return FindInjuredAllyToHeal(healer).HasValue;
+            // 이전 존재 판정: return FindInjuredAllyToHeal(healer).HasValue;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            return ObserveHealPresence(healer, default, false);
+#else
+            return FindInjuredAllyToHeal(healer, default, false, stopAtFirstMatch: true).HasValue;
+#endif
         }
 
         /// <summary>힐러의 아직 commit되지 않은 이동 candidate 기준 부상 아군 감지.</summary>
@@ -1665,11 +1677,85 @@ namespace Hexiege.Application
                 return false;
             }
 
-            return FindInjuredAllyToHeal(
-                healer,
-                healerCandidateWorldPosition,
-                usePositionOverride: true).HasValue;
+            // 이전 호출은 usePositionOverride: true만 넘겨 전체 순위 검색을 마쳤다.
+            // return FindInjuredAllyToHeal(healer, healerCandidateWorldPosition, usePositionOverride: true).HasValue;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            return ObserveHealPresence(healer, healerCandidateWorldPosition, true);
+#else
+            return FindInjuredAllyToHeal(healer, healerCandidateWorldPosition,
+                usePositionOverride: true, stopAtFirstMatch: true).HasValue;
+#endif
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private sealed class HealPresenceProbe { internal int Visits; }
+        private readonly HealPresenceProbe _healPresenceProbe = new HealPresenceProbe();
+        private readonly string _healPresenceScope = System.Guid.NewGuid().ToString("N");
+        private readonly int[] _healPresenceSamples = new int[4];
+        private bool _healPresenceBusy, _healPresenceEnded;
+        private long _healPresenceCalls, _healPresenceVisits, _healPresenceCandidateUpper, _healPresenceThrows;
+        private long _healSampleOptimizedVisits, _healSampleBaselineVisits;
+        private int _healCompared, _healMismatches, _healFaults, _healReentrySkipped;
+
+        // 실제 제품 조회는 정확히 한 번 실행한다. 추가 full-ranking 비교만 별도 try로 격리한다.
+        private bool ObserveHealPresence(UnitData healer, Vector3 position, bool overridden)
+        {
+            if (_healPresenceBusy)
+            {
+                _healReentrySkipped++;
+                return FindInjuredAllyToHeal(healer, position, overridden, true).HasValue;
+            }
+            _healPresenceBusy = true;
+            _healPresenceProbe.Visits = 0;
+            _healPresenceCalls++;
+            try
+            {
+                bool result = FindInjuredAllyToHeal(healer, position, overridden, true, _healPresenceProbe).HasValue;
+                int visits = _healPresenceProbe.Visits;
+                try
+                {
+                    _healPresenceVisits += visits;
+                    _healPresenceCandidateUpper += _unitSpawn.Units.Count; // 전체 후보수 상한, 절감량 아님.
+                    int category = (overridden ? 2 : 0) + (result ? 1 : 0);
+                    if (_healPresenceSamples[category] < 4)
+                    {
+                        bool first = _healPresenceSamples[category]++ == 0;
+                        _healPresenceProbe.Visits = 0;
+                        try
+                        {
+                            bool baseline = FindInjuredAllyToHeal(healer, position, overridden, false, _healPresenceProbe).HasValue;
+                            _healCompared++;
+                            _healSampleOptimizedVisits += visits;
+                            _healSampleBaselineVisits += _healPresenceProbe.Visits;
+                            if (result != baseline) _healMismatches++;
+                        }
+                        catch { _healFaults++; }
+                        if (first)
+                            GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[HEAL-QUERY] COVERAGE",
+                                $"Scope={_healPresenceScope}; Policy=heal-presence-v1; ScopeLifetime=UseCase; Category={category}; Override={overridden}; Found={result}; SampleOptimizedVisits={_healSampleOptimizedVisits}; SampleBaselineVisits={_healSampleBaselineVisits}; Compared={_healCompared}; Mismatches={_healMismatches}; Faults={_healFaults}; Build=ArchiveHeader; Evidence=ReadOnlySample");
+                    }
+                }
+                catch { _healFaults++; }
+                return result;
+            }
+            catch { _healPresenceThrows++; throw; } // 제품 provider/mapper 예외는 그대로 전달한다.
+            finally { _healPresenceBusy = false; }
+        }
+
+        private void ObserveHealPresenceEnd()
+        {
+            if (_healPresenceEnded) return;
+            _healPresenceEnded = true;
+            try
+            {
+                GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[HEAL-QUERY] SUMMARY",
+                    $"Scope={_healPresenceScope}; Policy=heal-presence-v1; ScopeLifetime=UseCase; Calls={_healPresenceCalls}; ProductVisits={_healPresenceVisits}; CandidateUpper={_healPresenceCandidateUpper}; PrimaryThrows={_healPresenceThrows}; " +
+                    $"SamplesOrdinaryFalseTrueOverrideFalseTrue={string.Join("|", _healPresenceSamples)}; Compared={_healCompared}; DiagnosticBaselineCalls={_healPresenceSamples[0] + _healPresenceSamples[1] + _healPresenceSamples[2] + _healPresenceSamples[3]}; Limit=16; SampleOptimizedVisits={_healSampleOptimizedVisits}; SampleBaselineVisits={_healSampleBaselineVisits}; " +
+                    $"Mismatches={_healMismatches}; Faults={_healFaults}; ReentrySkipped={_healReentrySkipped}; Coverage={(_healCompared > 0 ? "Observed" : "NotExercised")}; Metrics=InspectionsNotMsOrBytes");
+            }
+            catch { _healFaults++; }
+        }
+#endif
 
         /// <summary>
         /// 힐 사거리(DetectRange) 안에서 "가장 회복이 급한" 부상 아군 1명의 Id를 반환한다.
@@ -1694,7 +1780,12 @@ namespace Hexiege.Application
         private int? FindInjuredAllyToHeal(
             UnitData healer,
             Vector3 healerPositionOverride,
-            bool usePositionOverride)
+            bool usePositionOverride,
+            bool stopAtFirstMatch = false
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            , HealPresenceProbe probe = null
+#endif
+            )
         {
             if (healer == null || !healer.IsAlive) return null;
 
@@ -1716,6 +1807,9 @@ namespace Hexiege.Application
 
             foreach (var unit in _unitSpawn.Units.Values)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (probe != null) probe.Visits++;
+#endif
                 if (unit == null || !unit.IsAlive) continue;
                 if (unit.Team != healer.Team) continue;           // 아군만(적 제외)
                 if (unit.Hp >= unit.MaxHp) continue;              // 부상 아군만(풀피 제외)
@@ -1747,6 +1841,9 @@ namespace Hexiege.Application
                     bestLostRatio = lostRatio;
                     bestDist = dist;
                     best = unit;
+                    // 존재 여부는 첫 best 갱신에서 확정된다. NaN 거리/비정상 HP도
+                    // 위의 원래 better 판정을 통과해야 하며, 실제 치료 선택(false)은 계속 순회한다.
+                    if (stopAtFirstMatch) return unit.Id;
                 }
             }
 

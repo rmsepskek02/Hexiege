@@ -81,6 +81,8 @@ namespace Hexiege.Domain
 
             // BFS 큐 — 다음에 처리할 타일들이 대기하는 자리.
             var queue = new Queue<HexCoord>();
+            // seed를 모두 큐에 넣은 뒤 같은 호출의 BFS에서 목록을 재사용한다.
+            var neighbors = new List<HexCoord>(HexDirectionExtensions.Count);
 
             // 1) 시드(BFS 시작점) 결정.
             HexTile destTile = grid.GetTile(destination);
@@ -98,10 +100,11 @@ namespace Hexiege.Domain
                 // 목적지가 non-walkable인 경우(성/건물 등):
                 // 목적지의 walkable 인접 타일 전부를 시드로 사용하여
                 // "건물 앞 한 칸"까지 안내한다.
-                List<HexCoord> seeds = grid.GetWalkableNeighborCoords(destination);
-                for (int i = 0; i < seeds.Count; i++)
+                // List<HexCoord> seeds = grid.GetWalkableNeighborCoords(destination);
+                grid.GetWalkableNeighborCoords(destination, neighbors);
+                for (int i = 0; i < neighbors.Count; i++)
                 {
-                    HexCoord seed = seeds[i];
+                    HexCoord seed = neighbors[i];
                     if (!flow.ContainsKey(seed))
                     {
                         // 시드 타일도 자기 자신을 가리키도록 등록 — 무한 루프 방지(GetPath에서 종료 판정).
@@ -119,7 +122,8 @@ namespace Hexiege.Domain
                 HexCoord current = queue.Dequeue();
 
                 // walkable 이웃 6방향 (그리드 밖이거나 막힌 타일은 제외됨)
-                List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current);
+                // List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current);
+                grid.GetWalkableNeighborCoords(current, neighbors);
 
                 for (int i = 0; i < neighbors.Count; i++)
                 {
