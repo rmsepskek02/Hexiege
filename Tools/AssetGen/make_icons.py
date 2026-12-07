@@ -1,35 +1,41 @@
 # -*- coding: utf-8 -*-
 """
-make_icons.py — 스킬 아이콘 15장을 코드로 그린다.
-  - 2026-11-29 시험 3장: 메테오 · 공습 · 숲의 순풍
-  - 2026-12-02 추가 11장: 포격 지원 · EMP · 연막탄 · 전술 지령(인간) / 대지의 갑주 · 화염의 축복 · 서리 감옥 ·
-    물결의 가호(정령) / 숲의 포효 · 재생의 뿌리 · 신목의 각성(초월)
-  - 2026-12-02 추가 1장: 수액 늪(초월) — 처음엔 「쓰지 않는 스킬」이라 뺐다가 같은 날 사용자 결정 변경으로 추가
+make_icons.py — 스킬 아이콘 15장(효과 배지 포함 최종본)을 코드로 그린다.
+  - 그림: 2026-11-29 시험 3장(메테오 · 공습 · 숲의 순풍) + 2026-12-02 추가 12장, 이후 교체 3장
+      (수액 늪 = 부츠 + 수액 줄기 2차 그림 · EMP = 번개 맞는 방어탑 · 재생의 뿌리 = 뿌리가 감싼 하트, 2026-12-08).
+  - 배지: 2026-12-08 사용자 확정 「능력치 사전」 — badgelib.py(같은 폴더) 참조.
+      빨강(아군 강화) 칼↑ · 부츠↑ · 투구↑ · 하트↑ / 파랑(적 약화) 부츠↓ / 노랑(특수 효과) 방패 · 눈꽃 · 포탑+번개 · 구름.
+      배지 없음 = 순수 피해 스킬(포격 · 공습 · 메테오).
   출력: 1024×1024 RGBA PNG, 배경 알파 0.
-  (주석의 「BRIEF」 = 2026-11-29 시험 때 asset-prompt-crafter 가 준 표현 사양 브리프. 브리프 원본은 저장소에 없고,
-   핵심 사양은 Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md 4-1절에 있다.
-   2026-12-02 추가 11장의 사양 = 같은 방식의 2026-12-02 브리프(저장소 밖) — 대상 · 규격은
-   Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 4절.)
+  (주석의 「BRIEF」 = asset-prompt-crafter 가 준 표현 사양 브리프. 원본은 저장소에 없고(scratchpad), 대상 · 규격 · 결정은
+   Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md 4-1절,
+   Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 4절과 그 뒤 결과 절에 남긴다.)
 
-그리는 순서(모든 아이콘 공통, 레이어처럼 뒤에 칠한 것이 위에 온다):
-  1) 모든 부품을 합친 실루엣을 22px 팽창 → 검정으로 칠함 = 굵은 바깥 외곽선
-  2) 부품을 뒤(먼 것) → 앞(가까운 것) 순서로:
-       (앞 부품은) 12px 팽창 모양을 검정으로 = 부품 사이 안쪽 경계선
-       기본색 → 그림자 띠(셀 셰이딩) → 하이라이트 띠/호
-  3) 반짝이(✦) · 하이라이트 점
-  4) 1024 로 축소 + 완만한 세로 그라데이션 (iconlib.Canvas.finish)
+한 장을 만드는 순서:
+  [A] 그림(pic_<이름> 함수 → 4096 캔버스). 모든 그림 공통, 레이어처럼 뒤에 칠한 것이 위에 온다:
+      1) 모든 부품을 합친 실루엣을 outer_w 만큼 팽창 → 검정으로 칠함 = 굵은 바깥 외곽선
+      2) 부품을 뒤(먼 것) → 앞(가까운 것) 순서로: (앞 부품은) 12px 팽창 모양을 검정으로 = 부품 사이 안쪽 경계선
+         → 기본색 → 그림자 띠(셀 셰이딩) → 하이라이트 띠/호
+      3) deco=True 일 때만 1차 사양의 종족 표식 반짝이(✦) · + — 최종 15장은 모두 deco=False(그리지 않음)
+  [B] 크기 · 위치 맞추기(build_icon): 외곽선이 최종 26px 이 되도록 두 번 그린 뒤
+      - 배지 없음: 장변 900 안팎으로 줄여 가운데 정렬
+      - 배지 있음: 장변 820~880 으로 줄여 왼쪽 아래 정렬(필요하면 좌우 반전) + 오른쪽 위에 배지 디스크 합성
+      그리고 「그림이 차지한 위~아래」 기준의 완만한 세로 그라데이션, 바깥 1px 알파 0.
 
 실행 방법 (Windows 는 `python`, macOS/Linux 는 환경에 따라 `python3`):
-  python Tools/AssetGen/make_icons.py                         → 현재 폴더의 ./assetgen_out/ 에 15장 모두
-  python Tools/AssetGen/make_icons.py --out D:/tmp/icons      → 지정한 폴더에 15장 모두
-  python Tools/AssetGen/make_icons.py --out D:/tmp/icons meteor wind   → 고른 아이콘만
-  고를 수 있는 이름(아래 DRAWERS 표): meteor · airstrike · wind ·
-    bombardment · emp · smokebomb · tacticalorder · eartharmor · flameblessing · frostprison · tideblessing ·
-    forestroar · rootsofregeneration · sacredtreeawakening · sapswamp
-  (15장 전부 그리는 데 약 1분 — 4096 캔버스에서 흐림(팽창) 계산을 여러 번 하기 때문)
+  python Tools/AssetGen/make_icons.py                           → 현재 폴더의 ./assetgen_out/ 에 15장 모두
+  python Tools/AssetGen/make_icons.py --out D:/tmp/icons        → 지정한 폴더에 15장 모두
+  python Tools/AssetGen/make_icons.py --out D:/tmp/icons emp sapswamp   → 고른 아이콘만
+  고를 수 있는 이름(아래 ICONS 표, 파일 이름 ui_icon_skill_<이름>.png 와 같음):
+    bombardment · airstrike · emp · smokebomb · tacticalorder (인간)
+    meteor · frostprison · flameblessing · eartharmor · tideblessing (정령)
+    sapswamp · rootsofregeneration · sacredtreeawakening · forestroar · foresttailwind (초월)
+    (예전 이름 wind 는 foresttailwind 로 받아 준다)
+  15장 전부 약 2분 반 — 4096 캔버스에서 흐림(팽창) 계산을 여러 번 하고, 외곽선 맞추려 그림마다 두 번 그리기 때문.
+  저장소에 __pycache__ 가 생기지 않게 `python -B` 로 실행하기를 권한다.
 
 의존성: Python 3.9 이상 · Pillow · numpy   (설치: python -m pip install pillow numpy)
-  같은 폴더의 iconlib.py 를 불러 쓴다(두 파일을 떨어뜨리면 안 됨).
+  같은 폴더의 iconlib.py(그리기 도우미) · badgelib.py(배지)를 불러 쓴다(세 파일을 떨어뜨리면 안 됨).
 
 출력 폴더 주의:
   - 기본값은 「명령을 실행한 현재 폴더」 아래 assetgen_out/ 이다. 저장소 Assets/ 에 바로 쓰지 않도록 일부러 이렇게 정했다.
@@ -38,21 +44,29 @@ make_icons.py — 스킬 아이콘 15장을 코드로 그린다.
   - 저장소 루트에서 실행하면 루트에 assetgen_out/ 이 생기고 git status 에 '추적 안 됨'으로 보인다. 다 쓰면 지운다.
 
 재현성: 난수를 쓰지 않으므로 같은 코드 · 같은 라이브러리 버전이면 매번 같은 그림이 나온다.
-  2026-11-29 확인: Python 3.13 · Pillow 13.0.0 · numpy 2.5.3 에서 커밋 ce1cd2f 의 아이콘 3장과 sha256 까지 같았다.
-  2026-12-02 확인: 11장 추가(iconlib.py 에는 새 도우미를 「추가만」) 뒤에도 같은 환경에서 기존 3장 sha256 이 그대로였고,
-    새 11장과 수액 늪 1장은 두 번 생성해 sha256 이 같았다(저장소 Assets/_Project/Sprites/UI/Icons/ 의 PNG 와도 같음).
+  2026-12-08 확인(Python 3.13 · Pillow 13.0.0 · numpy 2.5.3, Linux): 이 스크립트의 15장이 시안 단계 스크립트로 만든 최종 시안과
+    PNG 바이트까지 같았고, 그 15장이 저장소 Assets/_Project/Sprites/UI/Icons/ 에 들어갔다.
+  (2026-11-29 · 12-02 의 「배지 없는 1 · 2차 아이콘」 sha256 재현 기록은 그 아이콘들이 교체되어 더는 해당하지 않는다.)
   다른 버전/OS 에서는 픽셀이나 PNG 압축 바이트가 조금 다를 수 있다(확인 안 함).
 """
 import argparse
 import math
 from pathlib import Path
 import numpy as np
+from PIL import Image, ImageOps
 from iconlib import (hexc, Canvas, poly_mask, ellipse_mask, union, inter, sub, shift, dilate, erode, rim,
                      rot, ellipse_pts, catmull_rom, stroke_mask, arc_band_mask, sparkle_pts, subject_bbox, WHITE,
-                     regular_poly_pts, round_rect_pts, star_pts, plus_pts)   # 2026-12-02 추가 도우미 4개
+                     regular_poly_pts, round_rect_pts, star_pts)
+import badgelib
 
 OUTER_W = 24    # 바깥 외곽선 두께(1024 px) — BRIEF 20~24. (최종) 22 → 24: 48px 미리보기에서 외곽선이 1px 로 흐려져 상한으로 올림
 INNER_W = 12    # 부품 사이 안쪽 경계선 두께
+
+# 그림 함수(pic_<이름>) 공통 인자 — 모두 4096 캔버스(iconlib.Canvas)를 돌려준다(축소 · 저장은 build_icon 이 한다):
+#   outer_w : 바깥 외곽선 두께(1024 기준 px). build_icon 이 「최종 26px」 이 되도록 26 ÷ 그림 배율 로 넘긴다.
+#   deco    : True 면 1차 사양의 종족 표식 반짝이(✦) · 「+」 장식까지 그린다. 최종 15장은 모두 False 로 그린다
+#             (배지 아이콘은 배지 기호와 헷갈려서 · 배지 없는 3장은 사용자 결정 2026-12-08 「불필요한 장식」).
+#             True 는 1차 그림을 다시 볼 때만 쓴다. 반짝이가 없는 그림도 인자를 맞추려고 받기만 한다.
 
 
 # ═════════════════════════ 1) 메테오 ═════════════════════════
@@ -90,7 +104,7 @@ def flame_mask(hx, hy, R, scale_len, tongues):
     return union(*ms)
 
 
-def draw_meteor(path):
+def pic_meteor(outer_w=OUTER_W, deco=True):
     """
     불꽃 꼬리를 단 운석: 머리(돌) 왼쪽 아래 중심 (390,650) 반지름 190, 꼬리 끝 오른쪽 위 (860,180).
     불꽃 3겹(바깥 주황 #FF5A1F / 중간 #FF9A1F / 코어 노랑 #FFE14A), 혀 3개.
@@ -127,7 +141,7 @@ def draw_meteor(path):
     sp = poly_mask(sparkle_pts(SPX, SPY, SPR, r_ratio=0.24, rot_deg=0))
 
     # ① 바깥 외곽선
-    c.outline(union(outer, rock, sp), OUTER_W)
+    c.outline(union(outer, rock, *([sp] if deco else [])), outer_w)
     # ② 불꽃 3겹 (경계선 없이 색 띠만 — 불꽃의 셀 셰이딩)
     c.paint(outer, hexc("#FF5A1F"))
     c.paint(mid, hexc("#FF9A1F"))
@@ -148,11 +162,10 @@ def draw_meteor(path):
     # 하이라이트 점: 호의 위쪽 끝에서 조금 떨어진 곳(1차는 호와 겹쳤음)
     c.paint(ellipse_mask(hx - 40, hy - 152, 17), hexc("#FFF3B0"))
     # ④ 반짝이
-    c.paint(sp, hexc("#8FE3FF"))
-    c.paint(poly_mask(sparkle_pts(SPX, SPY, SPR * 0.45, r_ratio=0.3)), WHITE)   # 가운데 흰 심(빛나는 느낌)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(sp, hexc("#8FE3FF"))
+        c.paint(poly_mask(sparkle_pts(SPX, SPY, SPR * 0.45, r_ratio=0.3)), WHITE)   # 가운데 흰 심(빛나는 느낌)
+    return c
 
 
 # ═════════════════════════ 2) 공습 ═════════════════════════
@@ -225,7 +238,7 @@ def bomb_parts(bx, by, ang):
     return {"fins": P(fins), "body": b, "band": inter(P(band), b), "tip": inter(P(tip), b)}
 
 
-def draw_airstrike(path):
+def pic_airstrike(outer_w=OUTER_W, deco=True):
     """
     폭격기(위) + 아래로 떨어지는 폭탄 3발(아래). 위·아래 2단 구성이 64px 에서도 보이게 한다.
     기체 #8499AD / 그림자 #4C6074 / 하이라이트 #C9D6E2, 폭탄 #3B4652 / 띠 #FFC93C / 끝 #E8431A. 순청색 금지(팀색).
@@ -237,7 +250,7 @@ def draw_airstrike(path):
     bombs = [bomb_parts(x, y, PLANE_ANG) for x, y in BOMB_POS]
     bombs_all = union(*[union(*b.values()) for b in bombs])
 
-    c.outline(union(plane_all, bombs_all), OUTER_W)
+    c.outline(union(plane_all, bombs_all), outer_w)
 
     # ── 폭탄 (기체보다 뒤에 있으므로 먼저 칠함)
     bomb_dark = (38, 46, 56)            # 폭탄 그림자: #3B4652 를 어둡게 한 파생색(팔레트 외 — 보고에 명시)
@@ -271,10 +284,9 @@ def draw_airstrike(path):
     c.paint(rim(plane["cockpit"], 12, 12), body_c)
     # 반짝이: 왼쪽 날개 위(지역 좌표 (-205, 18) 을 회전해서 실제 위치 계산 — 1차는 회전을 빠뜨려 기수 옆에 어긋나 찍혔음)
     (sx, sy), = to_world([(-205, 18)], PLANE_ANG, px, py)
-    c.paint(poly_mask(sparkle_pts(sx, sy, 34, r_ratio=0.25)), WHITE)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(poly_mask(sparkle_pts(sx, sy, 34, r_ratio=0.25)), WHITE)
+    return c
 
 # ═════════════════════════ 3) 숲의 순풍 ═════════════════════════
 
@@ -345,7 +357,7 @@ def leaf_parts(cx, cy, length, width, ang):
     return {"leaf": lm, "upper": inter(P(upper), lm), "vein": inter(P(vein), lm), "stem": P(stem)}
 
 
-def draw_foresttailwind(path):
+def pic_foresttailwind(outer_w=OUTER_W, deco=True):
     """
     굵은 바람 리본 2줄(연한 민트 #EAFBF2, 그림자 #A8E6C8) + 잎 3장(#5BC236 / 밝음 #A6E65A / 그림자 #2F8F3A,
     잎맥·줄기 #8A5A33). 연한 리본도 검정 외곽선으로 배경과 분리한다.
@@ -361,7 +373,7 @@ def draw_foresttailwind(path):
     #   (최종) 48px 미리보기에서 빈 구석의 ✦ 가 '먼지 점' 처럼 보여 위쪽 잎 표면으로 옮김(외곽선 없는 흰 반짝이)
     sp = poly_mask(sparkle_pts(282, 214, 34, r_ratio=0.24))
 
-    c.outline(union(ra, rb, leaf_all), OUTER_W)
+    c.outline(union(ra, rb, leaf_all), outer_w)
     # 리본: 뒤(아래 리본) → 앞(위 리본). 기본색 → 아래쪽 그림자 띠 → 위쪽 흰 하이라이트 띠
     for m in (rb, ra):
         c.outline(m, INNER_W)
@@ -381,10 +393,9 @@ def draw_foresttailwind(path):
     # 위쪽 잎의 하이라이트 호(잎 왼쪽 위 가장자리 안쪽) + 반짝이(흰 ✦)
     top_leaf = leaves[0]["leaf"]
     c.paint(inter(rim(top_leaf, -16, -16), erode(top_leaf, 4)), (226, 248, 190))
-    c.paint(sp, WHITE)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(sp, WHITE)
+    return c
 
 # ═════════════════════════ 2026-12-02 추가: 스킬 아이콘 11장 공통 도우미 ═════════════════════════
 # 사양 = 2026-12-02 asset-prompt-crafter 브리프(저장소 밖 scratchpad 파일). 핵심 사양은
@@ -430,7 +441,7 @@ def line_pts(x0, y0, x1, y1, n=24):
 
 # ═════════════════════════ 4) 포격 지원 (인간) ═════════════════════════
 
-def draw_bombardment(path):
+def pic_bombardment(outer_w=OUTER_W, deco=True):
     """
     포격 지원: 「대포 한 문 + 포구 화염」. 공습(떨어지는 폭탄)과 소재를 일부러 다르게 했다(브리프 ①).
       - 포신: 좌하 → 우상(약 −30°) 굵은 사다리꼴(뒤 150 → 앞 120), 황동 띠 #D9A441 가 포구 쪽에.
@@ -479,7 +490,7 @@ def draw_bombardment(path):
     # 불티 2(지름 ≥ 60). (2차) 1차는 둘 다 화염 위에 있어 「왕관 구슬」 처럼 보였음 → 왼쪽 위 · 오른쪽 아래로 흩어 놓음
     embers = [ellipse_mask(FX - 168, FY - 112, 34), ellipse_mask(FX + 100, FY + 150, 32)]
 
-    c.outline(union(barrel, lip, band, trail, wheel, flash, *embers), OUTER_W)
+    c.outline(union(barrel, lip, band, trail, wheel, flash, *embers), outer_w)
     # 받침(가장 뒤) → 바퀴 → 포신(가장 앞, 바퀴 위에 얹힘) → 화염
     cel(c, trail, "#8A5A33", "#5E3B20", "#B07A44", sh=(0, 22), hl=(0, -16))
     c.outline(wheel, INNER_W)
@@ -505,55 +516,81 @@ def draw_bombardment(path):
         c.paint(rim(e, 12, 12), hexc("#F28A1E"))
     # 인간 표식 반짝이(흰 ✦): 포신 위(공습의 날개 위 반짝이와 같은 문법)
     (sx, sy), = to_world([(150, -12)], ANG, BX, BY)
-    c.paint(white_sparkle(sx, sy, 34), WHITE)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(white_sparkle(sx, sy, 34), WHITE)
+    return c
 
 
 # ═════════════════════════ 5) EMP (인간) ═════════════════════════
 
-def draw_emp(path):
-    """
-    EMP: 「마이크로칩(회로 부품) 위의 노란 번개」 — 전자기기를 끈다. 링 펄스는 서리 감옥(원형)과 겹쳐서 쓰지 않는다.
-      - 칩: 둥근 정사각 560×560(모서리 반경 60), 사방에 핀 3개씩(70×90, 칩 밖으로 90px).
-      - 번개: 칩 가운데를 덮는 굵은 지그재그(폭 ≥ 150), 노랑 #FFE14A / 밝음 #FFF8C0 / 그림자 #F0A81E.
-      - 우상단 모서리 밖 작은 번개 불똥 1 + 흰 ✦.
-    """
-    c = Canvas()
-    X0, Y0, X1, Y1 = 232, 232, 792, 792
-    chip = poly_mask(round_rect_pts(X0, Y0, X1, Y1, 60))
-    pins = []
-    for off in (-140, 0, 140):
-        p = 512 + off
-        pins += [poly_mask(round_rect_pts(p - 35, Y0 - 90, p + 35, Y0 + 20, 14)),    # 위
-                 poly_mask(round_rect_pts(p - 35, Y1 - 20, p + 35, Y1 + 90, 14)),    # 아래
-                 poly_mask(round_rect_pts(X0 - 90, p - 35, X0 + 20, p + 35, 14)),    # 왼쪽
-                 poly_mask(round_rect_pts(X1 - 20, p - 35, X1 + 90, p + 35, 14))]    # 오른쪽
-    # 칩 위 안쪽 사각(다이) — 칩이 「전자 부품」으로 읽히게 하는 한 단 낮은 면
-    die = poly_mask(round_rect_pts(312, 312, 712, 712, 36))
-    bolt = poly_mask([(578, 262), (392, 548), (500, 548), (430, 770), (650, 450), (540, 450), (636, 262)])
-    spark = poly_mask([(822, 150), (766, 228), (806, 228), (776, 300), (864, 206), (822, 206), (856, 150)])
+def widths_line(pts, ws, n=12):
+    """꺾은선 pts 를 구간마다 n 등분해 촘촘한 점 목록으로 만들고, 점마다 굵기를 ws(꼭짓점별 굵기)에서 선형 보간한다."""
+    out_p, out_w = [], []
+    for (x0, y0), (x1, y1), w0, w1 in zip(pts[:-1], pts[1:], ws[:-1], ws[1:]):
+        for i in range(n):
+            t = i / n
+            out_p.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+            out_w.append(w0 + (w1 - w0) * t)
+    out_p.append(pts[-1])
+    out_w.append(ws[-1])
+    return out_p, out_w
 
-    c.outline(union(chip, *pins, bolt, spark), OUTER_W)
-    for pm in pins:                                           # 핀(뒤) → 칩(앞)
-        cel(c, pm, "#C9D6E2", "#8499AD", None, sh=(14, 14))
-    cel(c, chip, "#5C6E80", "#3B4652", "#8499AD", sh=(28, 28), hl=(-22, -22))
-    c.paint(die, hexc("#3B4652"))                             # 다이(칩 그림자색과 같은 톤 — 색 수를 늘리지 않음)
-    c.paint(inter(rim(die, -18, -18), die), hexc("#2C343D"))  # 다이 안쪽 위 · 왼쪽 그림자(움푹한 면, #3B4652 파생색)
-    # 하이라이트 호(연한 크림, 굵기 28): 칩 왼쪽 위 모서리 둥근 부분을 따라
-    c.paint(inter(arc_band_mask(X0 + 60, Y0 + 60, 32, 28, 95, 175), chip), hexc("#F4F0DC"))
-    cel(c, bolt, "#FFE14A", "#F0A81E", "#FFF8C0", sh=(22, 18), hl=(-16, -12))
-    cel(c, spark, "#FFE14A", "#F0A81E", None, sh=(12, 10))
-    c.paint(white_sparkle(436, 384, 34), WHITE)               # 인간 표식 흰 ✦ — 칩 다이 왼쪽 위(번개와 겹치지 않게)
-    img = c.finish()
-    img.save(path)
-    return img
+
+def spark_piece(x, y, s=1.0):
+    """작은 번개 조각(약 70×96) — 탑 옆으로 튀는 불똥."""
+    pts = [(14, -48), (-22, 6), (2, 6), (-14, 48), (24, -10), (0, -10), (20, -48)]
+    return poly_mask([(x + px * s, y + py * s) for px, py in pts])
+
+
+def pic_emp(outer_w=OUTER_W, deco=True):
+    """
+    EMP(2026-12-08 교체): 「하늘에서 번개가 방어탑 꼭대기에 내리꽂히는 순간」 + 탑 몸통을 휘감는 전류 띠.
+      종전 「마이크로칩 + 번개」 는 서리 감옥(육각판)과 실루엣이 비슷하고 「탑 무력화」 의미가 약해 폐기.
+      - 탑(강철): 성가퀴 3 · 몸통 · 받침 · 화살 구멍 · 리벳 4. 몸통 #8499AD / 밝은 띠(왼쪽 40) #C9D6E2 / 그림자(오른쪽 40) #4C6074.
+      - 번개(노랑 #FFE14A / 밝음 #FFF8C0 / 그림자 #F0A81E): 왼쪽 위에서 비스듬히 내려와 가운데 성가퀴에 닿는다(폭 110 → 70).
+        배지 디스크가 오른쪽 위를 덮으므로 브리프 7절 좌표의 x 를 1024 − x 로 뒤집었다(11-4). 탑은 좌우 대칭이라 그대로.
+      - 충격 섬광(✦ 모양, 그림의 일부): 번개 끝 (512,300).
+    deco 는 다른 그림과 인자를 맞추려고 받기만 한다(이 그림에는 표식 반짝이가 없음).
+    """
+    X = lambda x: 1024 - x
+    c = Canvas()
+    merlons = [poly_mask([(x0, 300), (x0 + 100, 300), (x0 + 100, 392), (x0, 392)]) for x0 in (310, 462, 614)]
+    body = poly_mask([(320, 380), (704, 380), (704, 850), (320, 850)])
+    base = poly_mask([(270, 850), (754, 850), (754, 930), (270, 930)])
+    slit = poly_mask([(484, 460), (540, 460), (540, 580), (484, 580)])
+    rivets = [ellipse_mask(x, y, 18) for x, y in ((360, 420), (664, 420), (360, 830), (664, 830))]
+    bpts, bws = widths_line([(X(700), 50), (X(610), 150), (X(655), 172), (X(545), 252), (X(578), 270), (512, 318)],
+                            [110, 104, 96, 90, 84, 70])
+    bolt = stroke_mask(bpts, bws)
+    flash = poly_mask(sparkle_pts(512, 300, 100, r_ratio=0.28))
+    flash_core = poly_mask(sparkle_pts(512, 300, 45, r_ratio=0.3))
+    wpts = catmull_rom([(X(262), 560), (X(374), 520), (X(450), 592), (X(560), 528), (X(644), 598), (X(762), 548)],
+                       samples=10)
+    wrap = stroke_mask(wpts, [52] * len(wpts))
+    sparks = [spark_piece(X(205), 430), spark_piece(X(815), 640)]
+    tower = union(*merlons, body, base)
+    c.outline(union(tower, bolt, flash, wrap, *sparks), outer_w)
+    # 탑(강철): 받침 → 몸통 → 성가퀴
+    cel(c, base, "#71828F", "#4C6074", None, sh=(0, 20))          # 받침 = 몸통 #8499AD × 0.85
+    cel(c, body, "#8499AD", "#4C6074", "#C9D6E2", sh=(40, 0), hl=(-40, 0))
+    for m in merlons:
+        cel(c, m, "#8499AD", "#4C6074", "#C9D6E2", sh=(26, 0), hl=(-26, 0))
+    c.paint(slit, hexc("#1F2A36"))
+    for r in rivets:
+        c.paint(r, hexc("#C9D6E2"))
+    # 감김 띠(몸통 앞) → 불똥 → 내리꽂는 번개 → 섬광
+    cel(c, wrap, "#FFE14A", "#F0A81E", "#FFF8C0", sh=(0, 16), hl=(0, -14))
+    for sp in sparks:
+        cel(c, sp, "#FFE14A", "#F0A81E", None, sh=(10, 10))
+    cel(c, bolt, "#FFE14A", "#F0A81E", "#FFF8C0", sh=(22, 0), hl=(-24, 0))
+    c.paint(flash, hexc("#FFF8C0"))
+    c.paint(flash_core, WHITE)
+    return c
 
 
 # ═════════════════════════ 6) 연막탄 (인간) ═════════════════════════
 
-def draw_smokebomb(path):
+def pic_smokebomb(outer_w=OUTER_W, deco=True):
     """
     연막탄: 「좌하 연막통에서 피어오르는 큰 회백 구름 덩어리(우상)」. 구름이 면적의 대부분.
       - 구름 = 원 6개 합집합(반지름 차 ≥ 20 → 윤곽에 오목한 물결). 연기 #E6E9EE / 밝음 #F7F8FA / 그림자 #A9B1BC.
@@ -578,7 +615,7 @@ def draw_smokebomb(path):
     ring_i = P(ellipse_pts(-70, -246, 22, 22, 40))                  # 안지름 44(≥ 40)
     ring = sub(ring_o, ring_i)
 
-    c.outline(union(cloud, can, cap, lever, ring_o), OUTER_W)
+    c.outline(union(cloud, can, cap, lever, ring_o), outer_w)
     c.paint(ring_i, hexc("#0A0A0A"))                                # 고리 안 구멍은 외곽선 안쪽이라 검정으로 남긴다
     # 구름(가장 뒤): 큰 원마다 안쪽 경계 없이 한 덩어리로, 그림자 띠는 오른쪽 아래
     c.paint(cloud, hexc("#E6E9EE"))
@@ -594,15 +631,14 @@ def draw_smokebomb(path):
     cel(c, lever, "#C9D6E2", "#8499AD", None, sh=(10, 14))
     cel(c, ring, "#C9D6E2", "#8499AD", None, sh=(10, 10))
     (sx, sy), = to_world([(-50, -88)], CA, CX, CY)
-    c.paint(white_sparkle(sx, sy, 30), WHITE)                       # 인간 표식 흰 ✦ — 통 몸 위
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(white_sparkle(sx, sy, 30), WHITE)                   # 인간 표식 흰 ✦ — 통 몸 위
+    return c
 
 
 # ═════════════════════════ 7) 전술 지령 (인간) ═════════════════════════
 
-def draw_tacticalorder(path):
+def pic_tacticalorder(outer_w=OUTER_W, deco=True):
     """
     전술 지령: 「지령 깃발 + 깃발 안 위쪽 쉐브론 2단(↑↑ 강화)」. 유일한 세로형 실루엣.
       - 깃대: 약간 기운 막대(폭 70) + 꼭대기 금색 구슬 + 밑둥 납작한 받침돌.
@@ -623,7 +659,7 @@ def draw_tacticalorder(path):
                    for ay in (272, 402)])
     chev = inter(chev, erode(flag, 10))
 
-    c.outline(union(pole, knob, base, flag), OUTER_W)
+    c.outline(union(pole, knob, base, flag), outer_w)
     cel(c, base, "#4C6074", "#2F3A46", "#8499AD", sh=(0, 14), hl=(0, -10))
     cel(c, flag, "#F28A1E", "#C9560F", "#FFC27A", sh=(0, 34), hl=(0, -22))
     cel(c, pole, "#8499AD", "#4C6074", "#C9D6E2", sh=(20, 0), hl=(-16, 0))
@@ -633,15 +669,14 @@ def draw_tacticalorder(path):
     # 하이라이트 호(연한 크림, 굵기 26): 깃발 왼쪽 위 — 위 물결 변 안쪽을 따라
     hl_line = catmull_rom([(432, 268), (470, 254), (508, 248)], samples=10)   # (2차) 쉐브론 꼭짓점과 겹쳐 왼쪽으로 짧게
     c.paint(inter(stroke_mask(hl_line, [26] * len(hl_line)), flag), hexc("#FFF7E4"))
-    c.paint(white_sparkle(394, 160, 26), WHITE)              # 인간 표식 흰 ✦ — 금색 구슬 위(빛 받는 점)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(white_sparkle(394, 160, 26), WHITE)          # 인간 표식 흰 ✦ — 금색 구슬 위(빛 받는 점)
+    return c
 
 
 # ═════════════════════════ 8) 대지의 갑주 (정령) ═════════════════════════
 
-def draw_eartharmor(path):
+def pic_eartharmor(outer_w=OUTER_W, deco=True):
     """
     대지의 갑주: 「황토색 돌 방패 + 가운데 청백 육각 수정」.
       - 방패: 위 변 평평, 옆 변 곧게 내려오다 아래로 모여 뾰족. 왼쪽 절반 #E0B050 · 오른쪽 절반 #C48A34(입체감),
@@ -660,7 +695,7 @@ def draw_eartharmor(path):
     bolts = [ellipse_mask(340, 300, 40), ellipse_mask(684, 300, 40)]
     sp_x, sp_y, sp_r = 600, 420, 56
 
-    c.outline(union(shield, spirit_sparkle(sp_x, sp_y, sp_r)), OUTER_W)
+    c.outline(union(shield, *([spirit_sparkle(sp_x, sp_y, sp_r)] if deco else [])), outer_w)
     c.paint(shield, hexc("#7A4E22"))                          # 테두리 띠(짙은 흙색)
     c.outline(face, INNER_W)
     c.paint(face, hexc("#C48A34"))
@@ -677,15 +712,14 @@ def draw_eartharmor(path):
     c.paint(gem, hexc("#8FE3FF"))
     c.paint(gem_l, hexc("#BFF3FF"))
     c.paint(rim(gem, 0, 26), hexc("#5DB6D0"))
-    paint_spirit_sparkle(c, sp_x, sp_y, sp_r)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        paint_spirit_sparkle(c, sp_x, sp_y, sp_r)
+    return c
 
 
 # ═════════════════════════ 9) 화염의 축복 (정령) ═════════════════════════
 
-def draw_flameblessing(path):
+def pic_flameblessing(outer_w=OUTER_W, deco=True):
     """
     화염의 축복: 「똑바로 선 불꽃 한 송이(혀 3갈래) + 바닥의 금빛 축복 원판」.
       메테오(비스듬한 혜성 + 보라 암석)와 구분: 세로 · 암석 없음 · 바깥 불꽃을 더 붉게(#E8392B).
@@ -702,7 +736,7 @@ def draw_flameblessing(path):
     disk = ellipse_mask(512, 838, 310, 56)
     sparks = [(196, 316, 56), (822, 262, 50)]
 
-    c.outline(union(outer, disk, *[spirit_sparkle(*s) for s in sparks]), OUTER_W)
+    c.outline(union(outer, disk, *([spirit_sparkle(*s) for s in sparks] if deco else [])), outer_w)
     cel(c, disk, "#FFB02E", "#D9741A", None, sh=(0, 22))
     c.outline(outer, INNER_W)
     c.paint(outer, hexc("#E8392B"))
@@ -710,16 +744,14 @@ def draw_flameblessing(path):
     c.paint(core, hexc("#FFE14A"))
     # 하이라이트 호(#FFF3B0, 굵기 28): 불꽃 몸통 왼쪽 위 — 바깥 불꽃 안쪽 가장자리를 따라
     c.paint(inter(arc_band_mask(HX, HY, R - 50, 28, 140, 195), outer), hexc("#FFF3B0"))
-    for s in sparks:
+    for s in (sparks if deco else []):
         paint_spirit_sparkle(c, *s)
-    img = c.finish()
-    img.save(path)
-    return img
+    return c
 
 
 # ═════════════════════════ 10) 서리 감옥 (정령) ═════════════════════════
 
-def draw_frostprison(path):
+def pic_frostprison(outer_w=OUTER_W, deco=True):
     """
     서리 감옥: 「FlatTop 육각 얼음판(= 갇히는 구역) + 굵은 6방사 눈꽃」. 유일한 육각 실루엣.
       판 #B5C6EE / 밝음 #DCE8FA / 그림자 #8A9EDB, 눈꽃 흰색 #FFFFFF / #EAF8FF / 그림자 #9DB4F0.
@@ -743,7 +775,7 @@ def draw_frostprison(path):
     gem = poly_mask(regular_poly_pts(CX, CY, 78, 6, rot_deg=30))
     sp = (726, 262, 46)
 
-    c.outline(plate, OUTER_W)
+    c.outline(plate, outer_w)
     c.paint(plate, hexc("#8A9EDB"))                 # 테두리 띠 = 그림자색
     c.paint(inter(rim(plate, -26, -26), plate), hexc("#DCE8FA"))
     c.outline(plate_in, INNER_W)
@@ -753,47 +785,44 @@ def draw_frostprison(path):
     c.paint(inter(stroke_mask(line_pts(252, 300, 380, 222, 8), [26] * 9), plate_in), WHITE)
     cel(c, flake, "#FFFFFF", "#9DB4F0", None, sh=(14, 14))
     cel(c, gem, "#EAF8FF", "#9DB4F0", "#FFFFFF", sh=(0, 18), hl=(0, -14))
-    c.paint(white_sparkle(*sp), WHITE)              # 브리프: 이 아이콘만 청백 대신 흰 ✦(얼음 판 위)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(white_sparkle(*sp), WHITE)          # 브리프: 이 아이콘만 청백 대신 흰 ✦(얼음 판 위)
+    return c
 
 
 # ═════════════════════════ 11) 물결의 가호 (정령) ═════════════════════════
 
-def draw_tideblessing(path):
+def pic_tideblessing(outer_w=OUTER_W, deco=True):
     """
     물결의 가호: 「평평한 밑변의 큰 파도 덩어리 + 오른쪽 위로 솟아 왼쪽으로 말리는 크레스트 + 물방울 2 + 정령 반짝이」.
       물 #1FA9C9 / 밝음 #6FD6EC / 그림자 #137FA3, 거품 #F2FEFF. 순풍(얇은 리본 2줄)과 다르게 면이 큰 단일 덩어리.
     말림 만드는 법: 큰 원(크레스트 덩어리)에서 ① 안쪽 원(속 구멍)과 ② 왼쪽 아래 쐐기(구멍이 앞쪽으로 열리는 입구)를
       빼면, 원의 왼쪽 위 부분이 아래로 휘어 내려오는 「입술(lip)」 로 남는다 → 말려 올라가는 파도.
     (1차) 얇은 고리(두께 84)로 만들었더니 거품 띠가 고리를 다 덮어 흰 「?」 갈고리처럼 보였음 → 덩어리 원 방식으로 교체.
+    (2026-12-08) 최종 아이콘은 배지 때문에 좌우 반전해 쓴다(크레스트가 왼쪽 위 — build_icon 의 mirror).
     """
     c = Canvas()
     CX, CY, R = 654, 372, 212            # 크레스트 덩어리 원(위 끝 160)
-    HX, HY, HR = 608, 424, 72            # 속 구멍(지름 144 ≥ 120). (2차) 1차 반지름 96 · 원과 거의 같은 중심이라
-    #                                      입술이 얇은 고리가 되어 「?」 갈고리처럼 보였음 → 구멍을 작게 · 왼쪽 아래로 옮겨 위쪽 덩어리를 두껍게
+    HX, HY, HR = 608, 424, 72            # 속 구멍(지름 144 ≥ 120). (2차) 구멍을 작게 · 왼쪽 아래로 옮겨 위쪽 덩어리를 두껍게
     # 몸통: 밑변 y 850 평평, 왼쪽 낮게(높이 ≈ 220) → 오른쪽으로 갈수록 솟아 크레스트 원 아래에 붙는다
     top_edge = catmull_rom([(132, 630), (290, 610), (420, 590), (530, 574), (620, 560)], samples=14)
-    # 오른쪽 변은 크레스트 원의 오른쪽 끝(x 866)까지 매끄럽게 올라가 이어 붙인다((2차) 1차는 이음매에 움푹한 홈이 생겼음)
     right_edge = catmull_rom([(866, 372), (880, 470), (892, 620), (892, 850)], samples=10)
     body = poly_mask([(132, 850)] + top_edge + [(760, 540)] + right_edge)
     disc = ellipse_mask(CX, CY, R)
     hole = ellipse_mask(HX, HY, HR)
-    # 입구 쐐기: 구멍 중심에서 수학 각도 196° ~ 250°(왼쪽 아래) 방향 부채꼴
+    # 입구 쐐기: 구멍 중심에서 수학 각도 200° ~ 253°(왼쪽 아래) 방향 부채꼴
     wedge = poly_mask([(HX, HY)] + [(HX + 300 * math.cos(math.radians(a)), HY - 300 * math.sin(math.radians(a)))
                                     for a in range(200, 256, 3)])
     crest = sub(disc, union(hole, wedge))
     water = union(body, crest)
-    # 입술 끝을 둥글게: 쐐기 위쪽 경계(196°)가 원과 만나는 곳 근처에 작은 원을 더한다
     lip_r = 52                           # 입술 끝 둥근 마개 반지름
     lx = HX + (HR + lip_r) * math.cos(math.radians(200))
     ly = HY - (HR + lip_r) * math.sin(math.radians(200))
     water = union(water, ellipse_mask(lx, ly, lip_r * 0.92))
-    # 거품 띠: 크레스트 원 바깥 가장자리 안쪽 폭 54, 위쪽 절반(수학 각도 −10° ~ 196°)에만
+    # 거품 띠: 크레스트 원 바깥 가장자리 안쪽 폭 44, 위쪽 절반(수학 각도 −10° ~ 196°)에만
     top_half = poly_mask([(CX, CY)] + [(CX + 400 * math.cos(math.radians(a)), CY - 400 * math.sin(math.radians(a)))
                                        for a in range(-10, 200, 3)])
-    foam = inter(inter(sub(disc, ellipse_mask(CX, CY, R - 44)), top_half), water)   # (2차) 폭 54 → 44
+    foam = inter(inter(sub(disc, ellipse_mask(CX, CY, R - 44)), top_half), water)
 
     def drop(x, y, w, h):
         """물방울: 위가 뾰족한 눈물 모양(아래 원 + 위 끝점)."""
@@ -804,7 +833,7 @@ def draw_tideblessing(path):
     drops = [drop(852, 192, 84, 122), drop(206, 500, 86, 124)]
     sp = (214, 300, 54)
 
-    c.outline(union(water, *drops, spirit_sparkle(*sp)), OUTER_W)
+    c.outline(union(water, *drops, *([spirit_sparkle(*sp)] if deco else [])), outer_w)
     c.paint(water, hexc("#1FA9C9"))
     c.paint(rim(water, 0, 34), hexc("#137FA3"))
     c.paint(inter(rim(hole, 0, -30), crest), hexc("#137FA3"))        # 구멍 안쪽 윗벽 = 그늘(말림 속이 깊어 보이게)
@@ -816,15 +845,14 @@ def draw_tideblessing(path):
     c.paint(inter(stroke_mask(hl, [26] * len(hl)), body), hexc("#BFF3FF"))
     for d in drops:
         cel(c, d, "#6FD6EC", "#1FA9C9", None, sh=(14, 14))
-    paint_spirit_sparkle(c, *sp)
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        paint_spirit_sparkle(c, *sp)
+    return c
 
 
 # ═════════════════════════ 12) 숲의 포효 (초월) ═════════════════════════
 
-def draw_forestroar(path):
+def pic_forestroar(outer_w=OUTER_W, deco=True):
     """
     숲의 포효: 「잎 갈기를 두른 맹수가 정면에서 입을 크게 벌린 얼굴」(사자풍 — 동물 종은 브리프 제안값).
       갈기 = 잎 10장 방사(#5BC236 / #2F8F3A 번갈아), 얼굴 #C9E64A / 밝음 #E4F58A / 그림자 #8FB82A,
@@ -851,7 +879,7 @@ def draw_forestroar(path):
     tongue = inter(ellipse_mask(CX, 708, 80, 44), mouth)
 
     mane = union(*[p["leaf"] for p in petals])
-    c.outline(union(mane, face), OUTER_W)
+    c.outline(union(mane, face), outer_w)
     for i, p in enumerate(petals):                     # 짝수 · 홀수 잎 색을 번갈아 → 갈기 톱니가 보임
         base = "#5BC236" if i % 2 == 0 else "#2F8F3A"
         c.outline(p["leaf"], INNER_W)
@@ -872,69 +900,77 @@ def draw_forestroar(path):
     c.paint(tongue, hexc("#E0556A"))
     for f in fangs:
         c.paint(inter(f, mouth), hexc("#FFF8E0"))
-    c.paint(white_sparkle(744, 236, 32), WHITE)        # 초월 표식 흰 ✦ — 갈기 오른쪽 위 잎 위
-    img = c.finish()
-    img.save(path)
-    return img
+    if deco:
+        c.paint(white_sparkle(744, 236, 32), WHITE)    # 초월 표식 흰 ✦ — 갈기 오른쪽 위 잎 위
+    return c
 
 
 # ═════════════════════════ 13) 재생의 뿌리 (초월) ═════════════════════════
 
-def draw_rootsofregeneration(path):
+def tapered(pts, w0, w1, samples=10):
+    """조절점을 지나는 매끄러운 곡선(catmull) 위에 굵기가 w0 → w1 로 일정하게 변하는 띠를 만든다(뿌리 줄기)."""
+    line = catmull_rom(pts, samples=samples)
+    n = len(line)
+    return stroke_mask(line, [w0 + (w1 - w0) * i / (n - 1) for i in range(n)])
+
+
+def leaf_toward(bx, by, tx, ty, L, W):
+    """잎: 밑동 (bx,by) 에서 끝 (tx,ty) 방향으로 뻗은 길이 L · 폭 W 의 잎(leaf_parts 재사용)."""
+    ang = math.degrees(math.atan2(ty - by, tx - bx))
+    a = math.radians(ang)
+    return leaf_parts(bx + math.cos(a) * L / 2, by + math.sin(a) * L / 2, L, W, ang)
+
+
+def lobe_hull(cx, cy, r, ax, ay):
+    """원(cx,cy,r) 과 점(ax,ay) 를 감싸는 볼록 껍질 = 원 ∪ (그 점과 원의 두 접선점이 만드는 삼각형)."""
+    dx, dy = cx - ax, cy - ay
+    d = math.hypot(dx, dy)
+    base = math.atan2(dy, dx)
+    off = math.asin(r / d)
+    L = math.sqrt(d * d - r * r)
+    pts = [(ax + L * math.cos(base + s * off), ay + L * math.sin(base + s * off)) for s in (1, -1)]
+    return union(ellipse_mask(cx, cy, r), poly_mask([(ax, ay)] + pts))
+
+
+ROOT_SEP_W = 26 * 0.93   # 뿌리 · 잎 둘레 분리선 폭(그릴 때). 최종 아이콘에서 약 26 이 되도록(그림 배율 ≈ 1.08) 정한 값
+
+
+def pic_rootsofregeneration(outer_w=OUTER_W, deco=True):
     """
-    재생의 뿌리: 「위 = 새싹 잎 2장(비대칭), 아래 = 갈색 뿌리 4갈래」 + 회복 십자(+) 2.
-      잎 #5BC236 / 밝음 #A6E65A / 그림자 #2F8F3A, 뿌리 #8A5A33 / #B07A44 / #5E3B20, 십자 #EAFBF2.
-    브리프의 뿌리 끝 y 890 · 오른쪽 십자 x 850 은 외곽선 포함 범위(924)를 넘어 안쪽으로 당겼다.
+    재생의 뿌리(2026-12-08 교체, 사용자 선택 「C」): 「생명색 초록 하트를 나무뿌리 두 줄이 X 자로 감싸 안음」.
+      종전 「새싹 + 퍼지는 뿌리 + 회복 십자」 는 사용자가 다른 그림을 요청해 폐기(대안 A 그루터기 새순과 비교 후 C 선택).
+      - 하트: 원 2개(r150, 중심 (315,430)·(545,430)) 각각과 아래 꼭짓점 (430,810) 의 볼록 껍질을 합친 것.
+        (브리프는 「셋 전체의 볼록 껍질」 이었으나 그러면 두 로브 사이 오목이 메워져 하트가 아니게 되어 로브별로 감쌌다)
+        기본 #A6E65A / 그림자 #5BC236 / 하이라이트 호 #EAFBF2.
+      - 뿌리 2줄(폭 76 → 56): B(오른쪽 아래 → 왼쪽 위)가 아래, A(왼쪽 아래 → 오른쪽 위)가 위. #8A5A33 / #B07A44 / #5E3B20.
+        뿌리 A 끝은 배지 디스크와 닿지 않게 (670,360) → (640,390) 으로 내렸다(브리프 12-3 제안).
+      - 뿌리 위 작은 잎 2(생명 표시). 반짝이 · 십자 없음(deco 는 인자만 받음).
     """
     c = Canvas()
-    SX, SY = 512, 486                                  # 줄기 위 끝(잎이 붙는 곳)
-    stem = stroke_mask(line_pts(512, 640, SX, SY, 8), [80] * 9)
-
-    def leaf_at(length, width, tip_x, tip_y):
-        """줄기 끝에서 (tip_x, tip_y) 쪽으로 뻗는 잎 — leaf_parts(숲의 순풍 잎)를 재사용."""
-        ang = math.degrees(math.atan2(tip_y - SY, tip_x - SX))
-        a = math.radians(ang)
-        return leaf_parts(SX + math.cos(a) * length / 2, SY + math.sin(a) * length / 2, length, width, ang)
-
-    leaf_l = leaf_at(300, 150, 300, 276)
-    leaf_r = leaf_at(380, 184, 760, 180)
-    roots = []
-    for pts in ([(512, 640), (420, 690), (300, 730), (196, 820)],
-                [(512, 650), (470, 740), (392, 790), (360, 858)],
-                [(512, 650), (560, 740), (640, 780), (664, 858)],
-                [(512, 640), (610, 680), (740, 700), (830, 772)]):
-        line = catmull_rom(pts, samples=12)
-        n = len(line)
-        roots.append(stroke_mask(line, [100 - 36 * i / (n - 1) for i in range(n)]))   # 시작 100 → 끝 64
-    crown = ellipse_mask(512, 650, 96, 50)                                           # 뿌리가 모이는 흙 덩이
-    root_all = union(*roots, crown)
-    crosses = [poly_mask(plus_pts(222, 260, 140, 64)), poly_mask(plus_pts(816, 430, 124, 64))]
-    leaves = [leaf_l, leaf_r]
-
-    c.outline(union(root_all, stem, *[l["leaf"] for l in leaves], *crosses), OUTER_W)
-    c.outline(root_all, INNER_W)
-    c.paint(root_all, hexc("#8A5A33"))
-    c.paint(rim(root_all, 0, 22), hexc("#5E3B20"))
-    c.paint(inter(rim(root_all, 0, -16), root_all), hexc("#B07A44"))
-    cel(c, stem, "#5BC236", "#2F8F3A", None, sh=(18, 0))
+    heart = union(lobe_hull(315, 430, 150, 430, 810), lobe_hull(545, 430, 150, 430, 810))
+    rootA = tapered([(120, 880), (190, 780), (280, 690), (400, 610), (520, 540), (620, 450), (640, 390)], 76, 56)
+    rootB = tapered([(760, 890), (690, 790), (590, 710), (470, 630), (350, 550), (250, 460), (200, 380)], 76, 56)
+    leaves = [leaf_toward(250, 700, 160, 640, 120, 70), leaf_toward(610, 700, 710, 630, 120, 70)]
+    c.outline(union(heart, rootA, rootB, *[lf["leaf"] for lf in leaves]), outer_w)
+    c.paint(heart, hexc("#A6E65A"))
+    c.paint(inter(rim(heart, 36, 36), heart), hexc("#5BC236"))
+    c.paint(inter(arc_band_mask(315, 430, 112, 28, 100, 165), heart), hexc("#EAFBF2"))
+    for r in (rootB, rootA):                                     # B(아래) → A(위) — 둘레 분리선이 교차를 보여 줌
+        c.outline(r, ROOT_SEP_W)
+        c.paint(r, hexc("#8A5A33"))
+        c.paint(inter(rim(r, 0, -24), r), hexc("#B07A44"))
+        c.paint(inter(rim(r, 0, 20), r), hexc("#5E3B20"))
     for lf in leaves:
-        c.outline(lf["leaf"], INNER_W)
+        c.outline(lf["leaf"], ROOT_SEP_W)
         c.paint(lf["leaf"], hexc("#5BC236"))
         c.paint(lf["upper"], hexc("#A6E65A"))
-        c.paint(rim(lf["leaf"], 18, 18), hexc("#2F8F3A"))
-    # 하이라이트 호(연한 크림, 굵기 24): 오른쪽 큰 잎 왼쪽 위 가장자리(숲의 순풍 잎과 같은 방식)
-    c.paint(inter(rim(leaf_r["leaf"], -16, -16), erode(leaf_r["leaf"], 4)), (226, 248, 190))
-    for cr in crosses:
-        cel(c, cr, "#EAFBF2", "#A8E6C8", None, sh=(14, 14))
-    c.paint(white_sparkle(640, 330, 32), WHITE)        # 초월 표식 흰 ✦ — 오른쪽 잎 위
-    img = c.finish()
-    img.save(path)
-    return img
+        c.paint(rim(lf["leaf"], 12, 12), hexc("#2F8F3A"))
+    return c
 
 
 # ═════════════════════════ 14) 신목의 각성 (초월) ═════════════════════════
 
-def draw_sacredtreeawakening(path):
+def pic_sacredtreeawakening(outer_w=OUTER_W, deco=True):
     """
     신목의 각성: 「금빛 보호 돔(= 쉴드) 안의 큰 나무(= 신목) + 흙 바닥」 + 금빛 흰 반짝이 2(= 각성).
       돔 #FFF4C2 / 밝음 #FFFAE0 / 아래 띠 #F5CF5A, 수관 #2FBF71 / #7EE3A0 / #1E8F55, 줄기 #8A5A33 계열, 바닥 #3E9E4F / #2A7A39.
@@ -952,7 +988,7 @@ def draw_sacredtreeawakening(path):
                   ellipse_mask(512, 540, 118))
     sparks = [(300, 360, 44), (726, 330, 44)]
 
-    c.outline(union(dome, ground), OUTER_W)
+    c.outline(union(dome, ground), outer_w)
     c.paint(dome, hexc("#F5CF5A"))                                  # 테두리 띠 = 금색
     c.paint(inter(rim(dome, -24, -24), dome), hexc("#FFFAE0"))
     c.outline(dome_in, INNER_W)
@@ -965,121 +1001,281 @@ def draw_sacredtreeawakening(path):
     hl = [(DX + (DRX - 22) * math.cos(math.radians(a)), DY - (DRY - 22) * math.sin(math.radians(a))) for a in range(118, 146, 2)]
     c.paint(inter(stroke_mask(hl, [28] * len(hl)), dome), WHITE)
     # (1차) 흰 ✦ 가 크림색 돔 위에서 사라져 → 금색 ✦ + 흰 심(「금빛 흰 십자」)으로, 외곽선을 둘러 분리
-    for s in sparks:
+    for s in (sparks if deco else []):
         c.outline(white_sparkle(*s), 8)
         c.paint(white_sparkle(*s), hexc("#F5CF5A"))
         c.paint(poly_mask(sparkle_pts(s[0], s[1], s[2] * 0.45, r_ratio=0.3)), WHITE)
-    img = c.finish()
-    img.save(path)
-    return img
+    return c
 
 
 # ═════════════════════════ 15) 수액 늪 (초월) ═════════════════════════
 # 2026-12-02 추가 — 사용자 결정 변경(「수액의늪이 맞는거같고 그거 사용할거야 그것도 제작해서 적용하자」, 종전 「제외」 철회).
 # 사양 = 같은 날 브리프 ⑫(저장소 밖).
 
-def draw_sapswamp(path):
+# 수액 늪 팔레트 — 1차 그림(2026-12-02 「통나무 + 흐르는 수액」 4차)의 최종값을 이어 씀: 웅덩이 #FFB800 / 그림자 #9A4E0A / 밝음 #FFD36A
+SAP_BASE, SAP_SHADE, SAP_LIGHT, SAP_HL = "#FFB800", "#9A4E0A", "#FFD36A", "#FFF3C4"
+SAP_STEM_SHADE = "#EDA11F"
+BOOT_BASE, BOOT_LIGHT, BOOT_SHADE = "#7A6A62", "#A08C80", "#52443D"
+BOOT_ROT = (-8.0, 480, 350)
+
+
+def _boot_pts(pts):
+    # iconlib.rot 은 점을 「회전 중심 기준 상대 좌표」로 받는다 → 중심을 빼서 넘긴다
+    a, cx, cy = BOOT_ROT
+    return rot([(x - cx, y - cy) for x, y in pts], a, cx, cy)
+
+
+def _sole_bottom_y(x):
+    """기울인 부츠 밑창 아래 선(원래 y=585~590)의 x 위치에서 y — 줄기 위 끝을 밑창에 붙이려고 쓴다."""
+    a = math.radians(BOOT_ROT[0])
+    # 원래 선 y=588 위의 점 (u,588) 을 회전 → x 를 맞추는 u 를 1차식으로 푼다
+    cx, cy = BOOT_ROT[1], BOOT_ROT[2]
+    c, s = math.cos(a), math.sin(a)
+    dy = 588 - cy
+    u = (x - cx + dy * s) / c + cx
+    return cy + (u - cx) * s + dy * c
+
+
+def hourglass(top, waist, bot, n=12):
+    """모래시계 줄기: (y, x0, x1) 세 단면을 지나는 매끈한 좌우 가장자리로 다각형."""
+    left = catmull_rom([(top[1], top[0]), (waist[1], waist[0]), (bot[1], bot[0])], samples=n)
+    right = catmull_rom([(top[2], top[0]), (waist[2], waist[0]), (bot[2], bot[0])], samples=n)
+    return poly_mask(left + right[::-1])
+
+
+def pic_sapswamp(outer_w=OUTER_W, deco=True, stem_overlap=18, stem_ext=40):
     """
-    수액 늪: 「나무 껍질 조각에서 굵은 수액 줄기가 흘러내려(중간에 큰 방울) 납작한 호박색 웅덩이에 닿는 그림」 = 끈적한 바닥.
-      수액 #EDA11F / 밝음 #FFD36A / 그림자 #B8650E, 껍질 #8A5A33 / #B07A44 / #5E3B20, 기포 #FFE7A3,
-      하이라이트 호 #FFF3C4(웅덩이 왼쪽 위). 초록은 쓰지 않는다 — 초월의 초록 · 민트 4장과 색으로 갈라지게 하려는 것.
-    48px 에서 「넓고 납작한 노란 웅덩이 + 위에서 떨어지는 굵은 줄기 · 방울」 이 읽히게 한다(줄기 폭 ≥ 90, 기포 지름 ≥ 75).
+    수액 늪(2026-12-02 2차 그림): 「호박색 수액 웅덩이 + 모래시계 줄기 2개에 붙잡힌 회갈색 부츠(−8° 기울임)」.
+      = 적의 발이 끈적한 수액에 붙잡혀 느려짐. 종전 1차(통나무에서 흐르는 수액)는 「느려짐」 이 읽히지 않아 교체.
+      초록은 쓰지 않는다(초월의 초록 · 민트 그림들과 색으로 갈라지게). 반짝이 없음(deco 는 인자만 받음).
+      stem_overlap: 줄기 위 끝이 밑창 아래 선보다 위로 파고드는 양 / stem_ext: 줄기 아래 끝이 웅덩이 안으로 들어가는 양.
     """
     c = Canvas()
-    # 웅덩이: 중심 (510,760), 가로 반지름 390 · 세로 반지름 130 의 타원 가장자리를 sin(3θ) 로 살짝 출렁이게(물결 3곳)
-    pud_pts = []
+    # 웅덩이: 중심 (500,790), 가로 반지름 350 · 세로 120, 가장자리 물결 3곳(sin 3θ)
+    pud = []
     for i in range(180):
         t = 2 * math.pi * i / 180
-        k = 1 + 0.05 * math.sin(3 * t + 0.4)
-        pud_pts.append((510 + 370 * k * math.cos(t), 760 + 130 * k * math.sin(t)))
-    # ↑ (2차) 가로 반지름 390 → 370: 1차는 물결 때문에 오른쪽 끝이 외곽선 포함 933px 로 범위(924)를 넘었음
-    puddle = poly_mask(pud_pts)
-    # 수액 줄기: 껍질 아래 (400,300) → 웅덩이 (400,660), 굵기 90 → 120 으로 점점 굵어짐(끈적하게 처지는 느낌)
-    stream_line = line_pts(400, 300, 400, 660, 24)
-    stream = stroke_mask(stream_line, [90 + 30 * i / 24 for i in range(25)])
-    # 줄기 중간의 큰 방울(지름 190, 위가 뾰족한 눈물꼴): 아래 원 중심 (400,520)
-    # (2차) 반지름 95 → 108, 뾰족 끝 380 → 352: 1차는 줄기의 「혹」 정도로만 보여 방울로 읽히지 않았음
-    drop_pts = [(400 + 108 * math.cos(math.radians(a)), 522 + 108 * math.sin(math.radians(a))) for a in range(-30, 211, 5)]
-    drop = poly_mask(drop_pts + [(400, 352)])
-    sap_fall = union(stream, drop)
-    # 껍질 조각 → (2차) 「잘린 통나무 토막」: 1차의 갈색 둥근 사각은 수도꼭지 · 파이프처럼 보였음 →
-    #   왼쪽 끝에 밝은 나이테 단면(타원)을 붙여 「나무」 로 읽히게. 오른쪽 아래 혹 = 수액이 새어 나오는 자리.
-    bark = union(poly_mask(round_rect_pts(196, 158, 480, 318, 40)), ellipse_mask(430, 318, 58))
-    log_end = ellipse_mask(196, 238, 58, 82)              # 통나무 단면(밝은 나무색)
-    log_ring = ellipse_mask(196, 238, 26, 40)             # 나이테 심(지름 52 × 80 — 가는 선 대신 면으로)
-    bubbles = [ellipse_mask(650, 724, 50), ellipse_mask(752, 794, 38)]   # 지름 100 · 76(≥ 75)
+        k = 1 + 0.045 * math.sin(3 * t + 0.4)
+        pud.append((500 + 350 * k * math.cos(t), 790 + 120 * k * math.sin(t)))
+    puddle = poly_mask(pud)
+    # 줄기 위 끝은 기울어진 밑창 아래 선보다 stem_overlap 만큼 위(밑창 앞을 수액이 감싸 붙은 모양)
+    # 아래 끝은 웅덩이 안쪽으로 stem_ext 만큼 더 내려 합집합 시 이음매가 생기지 않게
+    yA = _sole_bottom_y(360) - stem_overlap
+    yB = _sole_bottom_y(630) - stem_overlap
+    stemA = hourglass((yA, 300, 420), (640, 330, 390), (700, 270, 450))
+    stemB = hourglass((yB, 560, 700), (648, 600, 656), (705, 540, 720))
+    stemA = union(stemA, poly_mask([(270, 700), (450, 700), (470, 700 + stem_ext), (250, 700 + stem_ext)]))
+    stemB = union(stemB, poly_mask([(540, 705), (720, 705), (740, 705 + stem_ext), (520, 705 + stem_ext)]))
+    # (시안 2회차) 줄기 위 끝에 밑창 가장자리를 감싸는 납작한 수액 덩어리 — 1회차는 줄기가 밑창 밑에 꽂힌
+    #   「깔때기 · 꽃병」 처럼 보여 「발에 들러붙어 당긴다」 가 약했음. 덩어리는 밑창 기울기(−8°)를 따라 눕힌 타원.
+    def glob(x, w, h):
+        y = _sole_bottom_y(x) - 6
+        pts = [(x + w / 2 * math.cos(2 * math.pi * i / 60), y + h / 2 * math.sin(2 * math.pi * i / 60)) for i in range(60)]
+        return poly_mask(rot([(px - x, py - y) for px, py in pts], BOOT_ROT[0], x, y))
+    stemA = union(stemA, glob(360, 170, 54))
+    stemB = union(stemB, glob(630, 190, 54))
+    sap = union(puddle, stemA, stemB)
+    stems_only = sub(union(stemA, stemB), puddle)
+    bubbles = [ellipse_mask(690, 800, 45), ellipse_mask(780, 850, 35)]
 
-    c.outline(union(puddle, sap_fall, bark, log_end), OUTER_W)
-    # 웅덩이 → 줄기(웅덩이와 같은 재료라 사이 경계선 없이 이어지게) → 기포 → 껍질(가장 앞)
-    # (3차) 브리프 ⑫ 「선택 대안」 적용: 대지의 갑주(황토 방패)와 주색 ΔE 가 20 으로 판정 2번(≥ 25, 따뜻한 색 5장)에
-    #   못 미쳐 웅덩이 그림자 띠를 #B8650E → #9A4E0A 로 깊게, 떨어지는 줄기 · 방울을 밝은 #FFD36A 로 바꿨다.
-    # (4차) 그래도 면적이 가장 큰 웅덩이 기본색이 그대로라 측정 주색 ΔE 가 16 에 머물렀음 → 웅덩이 기본색을
-    #   브리프 #EDA11F(색상각 38°) → #FFB800(43°, 더 밝은 꿀색)으로. ΔE: 방패 황토 28.6 · 깃발 / 대포 화염 26.5 ·
-    #   불꽃 66.7 · 포효 연두 46.2 — 모두 ≥ 25. 브리프 HEX 와 다른 값이라 보고에 명시(되돌리려면 이 한 값만 바꾸면 됨).
-    cel(c, puddle, "#FFB800", "#9A4E0A", "#FFD36A", sh=(0, 30), hl=(0, -20))
-    # (4차) 줄기를 웅덩이 밖에만 칠한다 — 웅덩이 안까지 밝은 색으로 덮으면 웅덩이 속에 연한 얼룩이 떠 보였음
-    c.paint(sub(sap_fall, puddle), hexc("#FFD36A"))
-    c.paint(inter(rim(sap_fall, 26, 0), sub(sap_fall, puddle)), hexc("#EDA11F"))      # 줄기 오른쪽 그림자 띠(밝은 줄기의 한 단 어두운 색)
-    c.paint(inter(rim(sap_fall, -20, 0), sub(sap_fall, puddle)), hexc("#FFF3C4"))     # 줄기 왼쪽 밝은 띠
+    # 부츠(기울이기 전 좌표 → −8° 회전). 볼록 모서리 반경 ≈ 24
+    boot_poly = [(250, 200), (455, 200), (462, 400), (560, 420), (690, 470), (745, 540), (735, 585), (235, 585), (240, 400)]
+    boot = poly_mask(_boot_pts(boot_poly))
+    boot = dilate(erode(boot, 24), 24)
+    cuff = inter(boot, poly_mask(_boot_pts([(200, 150), (500, 150), (500, 255), (200, 255)])))
+    sole = inter(boot, poly_mask(_boot_pts([(200, 535), (800, 535), (800, 640), (200, 640)])))
+    upper = sub(boot, union(cuff, sole))
+
+    c.outline(union(sap, boot), outer_w)
+    # 부츠(뒤) → 수액(앞: 밑창 아래를 감싸 붙음)
+    cel(c, upper, BOOT_BASE, BOOT_SHADE, BOOT_LIGHT, sh=(22, 22), hl=(-16, -16), inner=0)
+    cel(c, cuff, BOOT_LIGHT, BOOT_BASE, None, sh=(0, 16))
+    cel(c, sole, BOOT_SHADE, None, None)
+    # 수액: 웅덩이 + 줄기 합집합에 한 번만 안쪽 경계선(부츠와 맞닿는 곳만 선이 보인다)
+    c.outline(sap, INNER_W)
+    c.paint(sap, hexc(SAP_BASE))
+    c.paint(inter(rim(puddle, 0, 30), puddle), hexc(SAP_SHADE))
+    c.paint(inter(rim(puddle, 0, -20), sub(puddle, dilate(stems_only, 6))), hexc(SAP_LIGHT))
+    # 줄기: 밝은 꿀색 몸 + 오른쪽 한 단 어두운 띠 + 왼쪽 밝은 띠(폭 24)
+    c.paint(stems_only, hexc(SAP_LIGHT))
+    c.paint(inter(rim(union(stemA, stemB), 24, 0), stems_only), hexc(SAP_STEM_SHADE))
+    c.paint(inter(rim(union(stemA, stemB), -24, 0), stems_only), hexc(SAP_HL))
     for b in bubbles:
         c.outline(b, INNER_W)
         c.paint(b, hexc("#FFE7A3"))
-        c.paint(rim(b, 10, 12), hexc("#EDA11F"))           # 기포 안쪽 아래 그늘(웅덩이보다 한 단 어두운 호박)
-    cel(c, bark, "#8A5A33", "#5E3B20", "#B07A44", sh=(0, 28), hl=(0, -20))
-    c.outline(log_end, INNER_W)
-    c.paint(log_end, hexc("#B07A44"))
-    c.paint(log_ring, hexc("#8A5A33"))
-    # 하이라이트 호(#FFF3C4, 굵기 26): 웅덩이 왼쪽 위 가장자리 안쪽
-    hl = catmull_rom([(190, 744), (232, 696), (300, 664)], samples=10)
-    c.paint(inter(stroke_mask(hl, [26] * len(hl)), puddle), hexc("#FFF3C4"))
-    c.paint(white_sparkle(330, 214, 32), WHITE)        # 초월 표식 흰 ✦ — 통나무 껍질 위
-    img = c.finish()
-    img.save(path)
-    return img
+        c.paint(rim(b, 10, 12), hexc(SAP_STEM_SHADE))
+    hl = catmull_rom([(200, 790), (236, 748), (300, 722)], samples=10)
+    c.paint(inter(stroke_mask(hl, [26] * len(hl)), puddle), hexc(SAP_HL))
+    return c
 
 
-DRAWERS = {"meteor": ("ui_icon_skill_meteor.png", draw_meteor),
-           "airstrike": ("ui_icon_skill_airstrike.png", draw_airstrike),
-           "wind": ("ui_icon_skill_foresttailwind.png", draw_foresttailwind),
-           # ── 2026-12-02 추가 11장(키 = 파일 이름 토큰과 같음) ──
-           "bombardment": ("ui_icon_skill_bombardment.png", draw_bombardment),
-           "emp": ("ui_icon_skill_emp.png", draw_emp),
-           "smokebomb": ("ui_icon_skill_smokebomb.png", draw_smokebomb),
-           "tacticalorder": ("ui_icon_skill_tacticalorder.png", draw_tacticalorder),
-           "eartharmor": ("ui_icon_skill_eartharmor.png", draw_eartharmor),
-           "flameblessing": ("ui_icon_skill_flameblessing.png", draw_flameblessing),
-           "frostprison": ("ui_icon_skill_frostprison.png", draw_frostprison),
-           "tideblessing": ("ui_icon_skill_tideblessing.png", draw_tideblessing),
-           "forestroar": ("ui_icon_skill_forestroar.png", draw_forestroar),
-           "rootsofregeneration": ("ui_icon_skill_rootsofregeneration.png", draw_rootsofregeneration),
-           "sacredtreeawakening": ("ui_icon_skill_sacredtreeawakening.png", draw_sacredtreeawakening),
-           # ── 2026-12-02 추가(사용자 결정 변경 — 수액 늪 사용) ──
-           "sapswamp": ("ui_icon_skill_sapswamp.png", draw_sapswamp)}
+# ═════════════════════════ 최종 합성: 그림 레이어 + 효과 배지 (2026-12-08) ═════════════════════════
+# 규칙(사양 = asset-prompt-crafter 브리프 BRIEF_v4_dictionary 6 · 11 · 12절, 저장소 밖):
+#   - 배지 없는 아이콘(순수 피해: 포격 · 공습 · 메테오): 그림 장변 900(허용 890~910), bbox 중심 (512,512).
+#       표식 반짝이 · + 는 처음엔 남겼다가 사용자 결정(2026-12-08 「불필요한거같으니까 없애자」)으로 이 3장도 뺀다.
+#   - 배지 아이콘 12장: 그림 장변 860(허용 820~880), 그림 bbox 왼쪽 아래 모서리를 (51,973) 에 맞춤.
+#       배지 디스크(badgelib, 지름 380 · 중심 (783,241))가 오른쪽 위를 덮는다 → 전체 bbox ≈ (51,51)~(973,973).
+#       그림과 디스크가 겹쳐도 된다(면적 ≤ 25%, 그림의 「이름을 말하는 부분」은 가리지 않음). 작은 반짝이 · + 는 빼고 그린다.
+#   - 방향 의미가 없는 그림은 좌우 반전해 핵심부를 디스크에서 비켜 놓는다(전술 지령 · 물결의 가호 · 연막탄).
+#   - 외곽선은 최종 26px 이 되도록 「그림 배율」 을 먼저 재고 외곽선 두께를 26 ÷ 배율 로 다시 그린다(2회 그리기).
+#   - 15장 불투명 면적이 평균 ±20% 안에 들도록 일부 장변을 허용 범위 안에서 조정(LONG 열 주석).
+
+FINAL_OUTER = 26        # 최종(1024) 바깥 외곽선 목표 폭
+ALPHA_THR = 16          # bbox · 면적 측정 때 「그림이 있다」 로 칠 알파 하한
+BADGE_OVERLAP_MAX = 0.25
+
+# 아이콘 이름 → (그림 함수, 배지 종류 | None, 좌우 반전, 그림 장변). 순서 = 종족별(인간 · 정령 · 초월), 패널 칸 순서와 같다.
+ICONS = {
+    # 인간
+    "bombardment": (pic_bombardment, None, False, 910),           # 900 → 910: 가늘고 흩어진 그림이라 면적이 작음
+    "airstrike": (pic_airstrike, None, False, 910),               # 〃
+    "emp": (pic_emp, "emp", False, 860),                          # 그림 자체가 반전 좌표로 그려져 있음
+    "smokebomb": (pic_smokebomb, "smoke", True, 860),             # 구름이 디스크 밑에 깔리지 않게 반전
+    "tacticalorder": (pic_tacticalorder, "atk_up", True, 880),    # 깃발(쉐브론)을 디스크에서 비킴 · 홀쭉해 880
+    # 정령
+    "meteor": (pic_meteor, None, False, 900),
+    "frostprison": (pic_frostprison, "freeze", False, 860),
+    "flameblessing": (pic_flameblessing, "atk_up", False, 860),
+    "eartharmor": (pic_eartharmor, "def_up", False, 860),
+    "tideblessing": (pic_tideblessing, "heal_up", True, 840),     # 크레스트를 왼쪽 위로 · 면이 커서 840
+    # 초월
+    "sapswamp": (pic_sapswamp, "spd_down", False, 860),
+    "rootsofregeneration": (pic_rootsofregeneration, "heal_up", False, 820),   # 하트 오른쪽 로브와 배지 겹침을 줄이려 820(사용자 결정)
+    "sacredtreeawakening": (pic_sacredtreeawakening, "shield", False, 840),   # 돔 면적이 커서 840
+    "forestroar": (pic_forestroar, "atk_up", False, 860),
+    "foresttailwind": (pic_foresttailwind, "spd_up", False, 860),
+}
+ALIASES = {"wind": "foresttailwind"}   # 2026-11-29 시험 때 쓰던 명령줄 이름
+
+
+def file_name(key):
+    """아이콘 이름 → 저장 파일 이름(Unity 쪽 스프라이트 이름과 같음)."""
+    return f"ui_icon_skill_{key}.png"
+
+
+def alpha_bbox(img):
+    """알파 > 16 인 픽셀의 경계 상자 (x0, y0, x1, y1) — 끝점 포함."""
+    return subject_bbox(img, ALPHA_THR)
+
+
+def gradient(img, y_top, y_bottom, g0=1.06, g1=0.93):
+    """
+    위가 살짝 밝고 아래가 살짝 어두운 세로 그라데이션(Canvas.finish 와 같은 배율 1.06 → 0.93).
+    finish 는 고정 범위(100~924)였지만, 여기서는 「그림이 실제로 차지한 위~아래」 에 맞춘다(그림 크기 · 위치가 아이콘마다 달라서).
+    """
+    a = np.asarray(img).astype(np.float32)
+    y = np.arange(a.shape[0], dtype=np.float32)
+    k = np.clip((y - y_top) / max(1, (y_bottom - y_top)), 0, 1)
+    f = g0 + (g1 - g0) * k
+    a[:, :, :3] *= f[:, None, None]
+    return Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8), "RGBA")
+
+
+def clear_border(img):
+    """맨 바깥 1px 테두리의 알파를 0 으로(배경 투명 보장 — Canvas.finish 와 같은 처리)."""
+    a = np.asarray(img).copy()
+    a[0, :, 3] = a[-1, :, 3] = a[:, 0, 3] = a[:, -1, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+def long_side(c):
+    """4096 캔버스를 1024 로 줄였을 때 그림 bbox 의 긴 변(px)."""
+    x0, y0, x1, y1 = alpha_bbox(c.im.resize((1024, 1024), Image.LANCZOS))
+    return max(x1 - x0 + 1, y1 - y0 + 1)
+
+
+def draw_two_pass(pic, target_long, deco):
+    """
+    외곽선이 최종 26px 이 되도록 그림을 두 번 그린다.
+      1회차: 기본 외곽선(24)으로 그려 1024 기준 장변 L 을 잰다 → 배율 f = target_long / L.
+      2회차: 외곽선을 26 / f 로 다시 그린다(그림을 f 배로 줄이거나 키우면 외곽선도 같이 바뀌기 때문).
+    반환: (4096 Canvas, 2회차 외곽선 두께).
+    """
+    c = pic(OUTER_W, deco)
+    f = target_long / long_side(c)
+    ow = FINAL_OUTER / f
+    return pic(ow, deco), ow
+
+
+def fit_center(c, long):
+    """배지 없는 아이콘: 4096 그림을 장변 long 으로 한 번에 줄이고 bbox 중심을 (512,512) 에 맞춘 1024 레이어 + 배율."""
+    L = long_side(c)
+    n = round(1024 * long / L)
+    small = c.im.resize((n, n), Image.LANCZOS)
+    sx0, sy0, sx1, sy1 = alpha_bbox(small)
+    layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    layer.paste(small, (round(512 - (sx0 + sx1) / 2), round(512 - (sy0 + sy1) / 2)))
+    bx = alpha_bbox(layer)
+    return gradient(layer, bx[1], bx[3]), long / L
+
+
+def place_bottom_left(c, mirror, long):
+    """배지 아이콘의 그림 레이어: (필요하면 좌우 반전 후) 장변 long 으로 줄여 bbox 왼쪽 아래를 (51,973) 에 맞춤 + 배율."""
+    im = ImageOps.mirror(c.im) if mirror else c.im
+    x0, y0, x1, y1 = alpha_bbox(im.resize((1024, 1024), Image.LANCZOS))
+    L = max(x1 - x0 + 1, y1 - y0 + 1)
+    n = round(1024 * long / L)
+    small = im.resize((n, n), Image.LANCZOS)
+    sx0, sy0, sx1, sy1 = alpha_bbox(small)
+    layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    layer.paste(small, (51 - sx0, 973 - sy1))
+    bx = alpha_bbox(layer)
+    return gradient(layer, bx[1], bx[3]), long / L
+
+
+def overlap_ratio(layer, center):
+    """그림 레이어 중 배지 디스크가 덮는 비율(그림 면적 기준)."""
+    pic = np.asarray(layer)[:, :, 3] > ALPHA_THR
+    return float((pic & badgelib.disc_mask(center)).sum() / pic.sum())
+
+
+def build_icon(key):
+    """
+    아이콘 한 장을 완성한다. 반환: (1024 RGBA 이미지, 정보 dict).
+    배지 아이콘은 겹침이 25% 를 넘으면 브리프 조정 순서대로 다시 시도한다: 장변 840 → 820 → 배지를 (793,231)(오른쪽 위로 10px).
+    """
+    pic, badge, mirror, long = ICONS[key]
+    if badge is None:
+        c, ow = draw_two_pass(pic, long, False)          # 반짝이 없이 그린 뒤 장변 · 중심을 다시 맞춘다
+        layer, f = fit_center(c, long)
+        return clear_border(layer), dict(scale=f, outer=ow * f, long=long, mirror=False, center=None, overlap=0.0)
+    tries = [(L, badgelib.DISC_CENTER) for L in (long, 840, 820) if L <= long]
+    tries.append((820, (badgelib.DISC_CENTER[0] + 10, badgelib.DISC_CENTER[1] - 10)))
+    for L, center in tries:
+        c, ow = draw_two_pass(pic, L, False)
+        layer, f = place_bottom_left(c, mirror, L)
+        ov = overlap_ratio(layer, center)
+        if ov <= BADGE_OVERLAP_MAX:
+            img = Image.alpha_composite(layer, badgelib.badge_layer(badge, center))
+            return clear_border(img), dict(scale=f, outer=ow * f, long=L, mirror=mirror, center=center, overlap=ov)
+    raise RuntimeError(f"{key}: 배지 겹침이 {BADGE_OVERLAP_MAX:.0%} 를 넘는다 — 그림 사양을 확인할 것")
 
 
 def main():
-    """명령줄 인자를 읽어 고른 아이콘을 그리고, 저장된 그림의 기본 검사값(크기 · 주체 범위 · 테두리 알파)을 출력한다."""
-    ap = argparse.ArgumentParser(description="스킬 아이콘 PNG(1024×1024 RGBA)를 코드로 그린다.")
+    """명령줄 인자를 읽어 고른 아이콘을 완성해 저장하고, 검사값(bbox · 중심 · 배율 · 외곽선 · 겹침 · 불투명 면적)을 출력한다."""
+    ap = argparse.ArgumentParser(description="스킬 아이콘 PNG(1024×1024 RGBA, 효과 배지 포함)를 코드로 그린다.")
     # choices= 를 nargs="*" 와 같이 쓰면 일부 파이썬 버전에서 「인자 없음」이 오류가 나므로, 이름 검사는 아래에서 직접 한다.
     ap.add_argument("icons", nargs="*", metavar="ICON",
-                    help=f"그릴 아이콘 이름({' · '.join(DRAWERS)}). 생략하면 전부.")
+                    help=f"그릴 아이콘 이름({' · '.join(ICONS)}). 생략하면 전부.")
     ap.add_argument("--out", "-o", type=Path, default=Path("assetgen_out"),
                     help="출력 폴더(기본: 현재 폴더 기준 ./assetgen_out). 없으면 만든다.")
     args = ap.parse_args()
-    unknown = [k for k in args.icons if k not in DRAWERS]
+    which = [ALIASES.get(k, k) for k in args.icons] or list(ICONS)
+    unknown = [k for k in which if k not in ICONS]
     if unknown:
-        ap.error(f"모르는 아이콘 이름 {unknown} — 가능한 이름: {list(DRAWERS)}")
+        ap.error(f"모르는 아이콘 이름 {unknown} — 가능한 이름: {list(ICONS)}")
     outdir = args.out.resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     print(f"출력 폴더: {outdir}")
-    which = args.icons or list(DRAWERS)
     for key in which:
-        name, fn = DRAWERS[key]
-        img = fn(outdir / name)
-        a = np.asarray(img)
-        print(f"{name}: size={img.size} mode={img.mode} bbox={subject_bbox(img)} "
-              f"corner_alpha={[int(a[y, x, 3]) for y, x in ((0, 0), (0, 1023), (1023, 0), (1023, 1023))]} "
-              f"border_alpha_max={int(max(a[0,:,3].max(), a[-1,:,3].max(), a[:,0,3].max(), a[:,-1,3].max()))}")
+        img, info = build_icon(key)
+        img.save(outdir / file_name(key))
+        x0, y0, x1, y1 = alpha_bbox(img)
+        area = float((np.asarray(img)[:, :, 3] > ALPHA_THR).mean())
+        print(f"{file_name(key)}: bbox=({x0},{y0},{x1},{y1}) long={max(x1 - x0, y1 - y0) + 1} "
+              f"center=({(x0 + x1) / 2:.1f},{(y0 + y1) / 2:.1f}) scale={info['scale']:.3f} outer={info['outer']:.1f} "
+              f"picLong={info['long']} mirror={info['mirror']} badge={ICONS[key][1]} overlap={info['overlap']:.4f} "
+              f"area={area:.3f}")
 
 
 if __name__ == "__main__":
