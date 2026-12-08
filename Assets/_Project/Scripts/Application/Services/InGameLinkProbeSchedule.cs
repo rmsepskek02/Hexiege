@@ -356,10 +356,7 @@ namespace Hexiege.Application
         /// </summary>
         public const double PendingProbeBannerMaxSec = 2.0;
 
-        // [2026-11-26 2차 보완] 옛 메서드(구간 경과 시간 인자 없음 — 기록용). 새 메서드는 바로 아래.
-        //   ProbeTimeout 규칙(PendingProbeBannerMaxSec)을 넣기 위해 인자 episodeElapsedSec 를 추가했다.
-        // public static InGameLinkBlockMode Decide(bool isHost, InGameLinkPhase phase, InGameLinkDelayTrigger trigger,
-        //     bool isRecovering, bool anyProbeFailed, int completedProbes, out InGameLinkBlockReason reason)
+        // [2026-11-26 2차 보완] ProbeTimeout 규칙(PendingProbeBannerMaxSec)을 넣기 위해 인자 episodeElapsedSec 를 추가했다.
 
         /// <summary>지금 화면을 막는 방식을 고른다.</summary>
         /// <param name="isHost">이 기기가 Host 인가.</param>
@@ -403,12 +400,13 @@ namespace Hexiege.Application
                 reason = InGameLinkBlockReason.HostLost;
                 return InGameLinkBlockMode.Overlay;
             }
-            // [2026-11-26 2차 보완] 옛 줄(기록용 — 확인 결과가 없는 동안 시간 제한 없이 띠):
-            // reason = completedProbes <= 0 ? InGameLinkBlockReason.PendingProbe : InGameLinkBlockReason.PeerSide;
+            // [2026-11-26 2차 보완] 종전에는 확인 결과가 없는 동안 시간 제한 없이 기다렸다(아래 2.0초 제한 추가).
             if (completedProbes <= 0)
             {
-                // 아직 확인 결과가 하나도 없다. 2.0초까지는 띠로 기다리고(정상 인터넷이면 이 안에 성공 결과가 온다),
-                // 그 뒤에도 없으면 「내 쪽 문제」로 보고 덮개로 막는다(악용 방지 — PendingProbeBannerMaxSec 설명).
+                // 아직 확인 결과가 하나도 없다. 2.0초까지는 아무것도 띄우지 않고 기다리고(None / PendingProbe — 아래 3차 설명,
+                // 정상 인터넷이면 이 안에 성공 결과가 온다), 2.0초가 넘어도 없으면 「내 쪽 문제」로 보고
+                // 덮개로 막는다(Overlay / ProbeTimeout — 악용 방지, PendingProbeBannerMaxSec 설명).
+                // [2026-12-08 설명 정정] 종전 문구 「2.0초까지는 띠로 기다리고」는 2차 보완 때 동작이었다. 3차(2026-12-07)부터는 띠를 띄우지 않는다.
                 if (episodeElapsedSec >= PendingProbeBannerMaxSec)
                 {
                     reason = InGameLinkBlockReason.ProbeTimeout;
@@ -420,9 +418,7 @@ namespace Hexiege.Application
                 //   누구 쪽 문제인지 모르는 동안에는 「상대 쪽 문제」라고 말하지 않는다. 조작도 막지 않는다(띠일 때와 같은 범위).
                 //   Reason 은 PendingProbe 그대로 남겨 진단 로그(LinkBlockMode Mode=None Reason=PendingProbe)로 이 상태를 구분한다.
                 //   2.0초가 지나도 결과가 없으면 위 ProbeTimeout(덮개)로 바뀌는 규칙은 그대로다.
-                // 옛 줄(2차 보완 — 기록용, 확인 전에도 띠를 띄웠다):
-                // reason = InGameLinkBlockReason.PendingProbe;
-                // return InGameLinkBlockMode.Banner;
+                //   (2차 보완 때는 확인 전에도 띠(Banner)를 띄웠다.)
                 reason = InGameLinkBlockReason.PendingProbe;
                 return InGameLinkBlockMode.None;
             }

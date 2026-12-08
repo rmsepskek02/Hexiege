@@ -635,9 +635,7 @@ namespace Hexiege.Infrastructure
             // 🔴 정상 경로는 종전과 같은 시점이다 — 결과가 난 뒤의 디스폰(결과 화면 → 로비 · 재경기 · 판정 뒤 연결 종료)은
             //    _matchEndObserved 가 true 라 곧바로 Reset 한다.
             // 🔴 「미룬 사실」과 「실행한 사실」은 진단 로그 SoloModeBlocked / NetworkContextReset 으로 남는다(Plan 6절 T-8).
-            //   옛 줄(기록용 — 아래 else 갈래가 같은 한 줄을 그대로 실행한다):
-            // // 연결 해제 시 NetworkContext를 싱글플레이 기본값으로 초기화
-            // NetworkContext.Reset();
+            //   (종전에는 조건 없이 NetworkContext.Reset() 한 줄이었다 — 지금은 아래 else 갈래가 같은 한 줄을 실행한다.)
             // ----------------------------------------------------------------
             _matchEndObservedSubscription?.Dispose();
             _matchEndObservedSubscription = null;

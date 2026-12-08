@@ -34,7 +34,7 @@ HUD의 설정 버튼을 탭하면 인게임 설정 메뉴가 열린다.
 포기 플레이어는 패배 처리된다.
 싱글플레이: 로컬 플레이어인 Blue 팀이 패배하고 Red 팀이 승리한다. 포기 플레이어 패배 원칙은 동일하다. 이전 팀 색상 사본은 [이전 원문](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-round2-rules-settingsui-01)다.
 멀티플레이: 포기를 요청한 클라이언트의 팀이 패배.
-연결이 없는 상태(경기 중 연결 지연 덮개·판정 중·연결 없음)의 포기는 서버 대답을 기다리지 않고 그 기기에서 즉시 처리한다 — 결과는 같은 포기한 쪽 패배다(2026-11-26 확정 · 2026-12-07 반영, [Network](GameSystemRules_Network.md) 규칙2 확정 I, 화면은 [MatchFlowUI](GameSystemRules_MatchFlowUI.md) 「인게임 연결 상태 UI」 C-6).
+연결이 없는 상태(경기 중 연결 지연 덮개·판정 중·연결 없음)의 포기는 서버 대답을 기다리지 않고 그 기기에서 즉시 처리한다 — 결과는 같은 포기한 쪽 패배다(2026-11-26 확정 · 2026-12-07 반영, [Network](GameSystemRules_Network.md) 규칙2 확정 I, 화면은 [MatchFlowUI](GameSystemRules_MatchFlowUI.md) 「공통 UI 규칙」 규칙 C-6 — 「인게임 연결 상태 UI」).
 
 **규칙 5. 재경기**
 포기 후 재경기는 일반 게임 종료와 동일하게 처리된다.

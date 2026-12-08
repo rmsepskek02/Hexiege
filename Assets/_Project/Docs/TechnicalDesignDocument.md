@@ -1152,6 +1152,14 @@ Build Settings:
 - Split Application Binary: ✅ (100MB+)
 ```
 
+### 에디터 멀티 테스트 — Multiplayer Play Mode (2026-12-08 도입 중)
+
+빌드 없이 에디터 한 대에서 멀티 경기를 반복하려고 Unity Multiplayer Play Mode(MPPM, `com.unity.multiplayer.playmode` 2.0.2)를 쓴다. 메인 에디터 1 + 가상 플레이어(별도 프로세스) 최대 3이다.
+
+- **가상 플레이어 판별 · 분리 (에디터 전용):** `Infrastructure/Auth/MppmPlayerProfile`이 MPPM API(리플렉션) → 명령줄 `-name` 순으로 판별한다. `Player1`이나 판별 불가는 메인 에디터다. 가상 플레이어만 UGS 프로필(이름 = 플레이어 이름, 예 `Player2`)과 에디터 로그 파일 `RuntimeLog.<이름>.txt`를 따로 쓴다 — 같은 PlayerId로 들어가 양쪽이 Host로 판정되는 것과 로그 파일 충돌을 막기 위해서다. 두 UGS 초기화 지점(`UgsAuthenticationService` · `UnityServicesInitializer`)이 같은 진입점을 쓴다. 빌드와 메인 에디터는 종전과 같다. 로그 파일 규칙은 [LogRules](LogRules.md) §1.10.
+- **대신할 수 없는 것:** 같은 PC · 같은 인터넷이라 인터넷 끊김 · 앱 백그라운드 · 고지연 · Google 로그인(Android 전용)은 실기 테스트로 남는다.
+- **상태:** 코드 작성만 됐고 Unity 실행 · 사용자 테스트 전이다. 사용 절차와 아래 강제 실패 플래그(EditorPrefs — PC 전체 공유라 메인 · 가상 중 먼저 닿은 쪽이 소비할 수 있다)의 주의는 현재 [MPPM Task Plan](_Tasks/2026-12-08/04_25_mppm-adoption/Plan.md) §6에 있고, 상시 문서 위치는 테스트 뒤 정한다.
+
 ### 개발용 강제 실패 플래그 (에디터 전용) — 2026-09-24 신설
 
 에디터에서 다음 경기의 실패 경로를 예약해 재경기·최초 경기·싱글 실패 화면을 확인하는 도구다. 화면 동작은 [MatchFlowUI](GameSystemRules/GameSystemRules_MatchFlowUI.md), 실패 사유는 [RandomMap](GameSystemRules/GameSystemRules_RandomMap.md)을 따른다.

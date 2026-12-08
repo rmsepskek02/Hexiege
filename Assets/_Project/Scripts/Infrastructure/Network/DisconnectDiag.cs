@@ -70,21 +70,18 @@ namespace Hexiege.Infrastructure
         public const string MessagePrefix = "[DISC-DIAG]";
 
         /// <summary>진단 내용 버전(DiagRev). 키 이름이나 의미를 바꾸면 이 값을 올린다.</summary>
-        // [2026-11-26] 1 → 2 (인게임 이탈 판정 task — 머리말 참조). 옛 줄: public const int DiagRevision = 2;
+        // [2026-11-26] 1 → 2 (인게임 이탈 판정 task — 머리말 참조).
+        // [2026-11-26 2차] 2 → 3 (인게임 이탈 판정 2차 수정 — 머리말 참조).
         // [2026-12-07 3차] 3 → 4 — LinkBlockMode 의 Reason=PendingProbe 가 Mode=Banner 대신 Mode=None 으로 바뀌었다(키 의미 변경).
-        //   옛 줄: public const int DiagRevision = 3; // [2026-11-26 2차] 2 → 3 (인게임 이탈 판정 2차 수정 — 머리말 참조)
         // [2026-12-07 3차 추가분] 4 → 5 — 새 이벤트(SelfFaultEpisode · CastleDestroyedDuringSelfFault · DeferredShutdown)와
         //   새 결과 사유 값(ResultShown / LinkVerdict / LocalConclusion 의 Cause=SelfFaultCastleVoided)이 생겼다.
         //   3차 B(4)와 같은 빌드에 들어가더라도, 「이 규칙이 들어간 빌드의 로그인가」를 숫자 하나로 가르기 위해 올린다.
-        //   옛 줄: public const int DiagRevision = 4;
         // [2026-12-07 3차 추가분 2] 5 → 6 — 대칭 규칙: PeerFaultEpisode · CastleDestroyedDuringPeerFault 추가, Cause=PeerFaultCastle 추가,
         //   SelfFaultEpisode 의 뜻 변경(PeerSide 가 확인되면 EndBy=PeerSideConfirmed 로 닫힌다), LinkWatchStart 에 PeerFaultCastleRule 키.
-        //   옛 줄: public const int DiagRevision = 5;
         // [2026-12-07 QA 수정 BUG-1 · BUG-2] 6 → 7 — SelfFaultFromPause 추가, SelfFaultEpisode/PeerFaultEpisode Begin 에 MinSilenceSec(+ SelfPause),
         //   LinkVerdict 에 SelfPause · SelfPauseSec, CastleDestroyedDuring* 에 SelfPause/MinSilenceSec, LinkWatchStart 에
         //   FaultCastleRuleMinSilenceSec · SelfPauseRule 키를 더했다. 뜻 변경: 성 파괴 규칙 구간은 무응답 3.0초부터 열리고,
         //   LinkVerdict Verdict=SelfLeft 가 AnyFailed=False 로도 나올 수 있다(앱 정지 복귀 기록). 기존 키 이름은 그대로다.
-        //   옛 줄: public const int DiagRevision = 6;
         public const int DiagRevision = 7;
 
         /// <summary>자유 문장 값(DisconnectReason)을 자르는 최대 글자 수(Plan 2절 「값 표기」).</summary>

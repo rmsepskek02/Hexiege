@@ -81,7 +81,12 @@ namespace Hexiege.Infrastructure
                     // GameLog 가 [System/Class] 카테고리를 앞에 붙여 주므로 남기면 이중 표기가 된다
                     // (LogRules.md 1.4 형식).
                     GameLog.Dev.Info("Network", nameof(UnityServicesInitializer), "UGS 초기화 시작");
-                    await UnityServices.InitializeAsync();
+
+                    // [2026-12-08 — MPPM 도입] 종전: await UnityServices.InitializeAsync();
+                    //   MPPM 가상 플레이어(에디터 전용)는 자기 UGS 프로필로 초기화해야 서로 다른 PlayerId 를 받는다.
+                    //   UgsAuthenticationService 와 "같은 헬퍼" 를 써서, 어느 쪽이 먼저 초기화해도 같은 프로필이 된다.
+                    //   빌드·메인 에디터에서는 헬퍼가 종전과 똑같이 옵션 없는 호출을 한다.
+                    await MppmPlayerProfile.InitializeUnityServicesAsync("Network", nameof(UnityServicesInitializer));
 
                     // [로그 이관] LogAudit.md §3-5:78 — 축 A=Info / 축 B=개발.
                     // 성공 통보다. 실패했다면 아래 catch 의 운영 로그가 남는다.
@@ -92,6 +97,11 @@ namespace Hexiege.Infrastructure
                     // [로그 이관] LogAudit.md §3-5:82 — 축 A=Info / 축 B=개발.
                     // 재호출을 그냥 흘려보내는 의도된 멱등 경로다.
                     GameLog.Dev.Info("Network", nameof(UnityServicesInitializer), "UGS 이미 초기화됨 — 스킵");
+
+                    // [2026-12-08 — MPPM 도입] 이미 초기화돼 있으면 프로필을 바꾸지 않는다(멱등).
+                    //   먼저 초기화한 지점이 같은 헬퍼로 이미 같은 프로필을 적용해 두었다.
+                    //   그 사실을 진단 로그(MppmProfileApply, Result=Skipped)로만 남긴다 — 에디터 전용, 빌드는 아무것도 안 한다.
+                    MppmPlayerProfile.ReportInitializeSkipped("Network", nameof(UnityServicesInitializer));
                 }
 
                 IsInitialized = true;

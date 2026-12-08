@@ -1423,12 +1423,15 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
 - **조작 도장:** 기존 조작 RPC 인자를 바꾸지 않고 별도 `CommandStampServerRpc(seq, sentUtcMs)` 를 조작 RPC **직전**에 보낸다
   (에디터 자체 검증 도구가 기존 RPC 인자·소스 줄에 의존하기 때문). 순서 「차단 검사 → 도장 → RPC」, 보낸 쪽 `CommandSent` ↔ Host `CommandApplied`
   (`Seq`·`RecvSeq`·`DelayMs`·`Phase`·`Clock`, Host 자신은 `Clock=Local`). 두 RPC 도착 순서는 NGO 가정 — `RecvSeq` 로 대조. 관찰만, 동작 불변.
-- **비활성화(주석, 삭제 없음):** X-1 `ReconnectionHandler` 구독 4줄 · X-2 Reset 시점 · X-4 `ForceWin`(호출부 `WaitAndForceWin` 하나뿐) ·
-  X-5/X-6 2·3차 옛 줄. 최종 삭제는 사용자 승인 대기.
+- **옛 코드 정리 (2026-12-08 삭제 완료, 사용자 지시):** X-1/X-2/X-5/X-6/X-7 의 주석 보존 옛 줄을 12개 파일에서 지웠다(실행 코드 차이 0).
+  호환 코드도 삭제 — `NetworkLinkState.SetPhase`(상태 변경 창구는 이제 `SetLinkState` 하나), `NetworkLinkStateChangedEvent` 2인자 생성자,
+  `LegacyBlockMode`, `InGameLinkMonitor.BlocksPlayerCommands`(읽는 곳 없던 「지연·판정 중인가」). 🔴 조작 차단은 **`NetworkLinkState.BlocksPlayerCommands`**
+  (남아 있음, 오버레이일 때만 true) — 이름이 같았던 감시기 쪽은 없다. **유지(2단계까지):** `ReconnectionHandler` 클래스·컴포넌트·미사용 대기 코드,
+  X-4 `ForceWin`(호출부 0). Plan 최상단 「[2026-12-08]」 안내. *(2026-12-08 — was 「비활성화(주석, 삭제 없음) … 최종 삭제는 사용자 승인 대기」.)*
 
 ### 진단 로그 — `[DISC-DIAG]`, `Diag=Disconnect, DiagRev=7` (2026-12-07 BUG 수정분; 3차=6, 2차=3)
 
-- 이번 회차만 보려면 `DiagRev=7`. 옛 값은 `DisconnectDiag.cs` 에 주석으로 남아 있다.
+- 이번 회차만 보려면 `DiagRev=7`. 옛 값 이력은 `DisconnectDiag.cs` 의 날짜 주석 한 줄씩만 남아 있다 *(2026-12-08 — 「옛 줄: DiagRevision = N」 주석은 삭제)*.
 - 이벤트: `LinkWatchStart`(+`FaultCastleRuleMinSilenceSec=3.0`·`SelfPauseRule=SelfCause`·`SelfFaultCastleRule=Voided`·`PeerFaultCastleRule=PeerLoses`·`PendingProbeBannerMaxSec`) ·
   `LinkWatchStop` · `LinkBlockMode` · `LinkProbe` · `LinkVerdict`(+`SelfPause`·`SelfPauseSec`) · `LinkVerdictSkipped` · `LocalConclusion` ·
   `SelfFaultEpisode`/`PeerFaultEpisode`(`Op=Begin‖End`, `EndBy=Recovered‖Verdict‖CastleVerdict‖PeerSideConfirmed‖SelfFaultDetected‖MatchEnd‖StopWatching`, +`MinSilenceSec`) ·

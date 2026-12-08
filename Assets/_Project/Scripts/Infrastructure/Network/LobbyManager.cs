@@ -110,6 +110,7 @@ namespace Hexiege.Infrastructure
 
                 GameLog.Dev.Info("Network", nameof(LobbyManager), "Lobby 생성 완료",
                                  $"Name={CurrentLobby.Name}, Code={CurrentLobby.LobbyCode}, LobbyId={CurrentLobby.Id}");
+                LogMppmLobbyRole("Create");
 
                 return CurrentLobby;
             }
@@ -273,6 +274,26 @@ namespace Hexiege.Infrastructure
         }
 
         /// <summary>
+        /// [진단 — Diag=mppm-adoption, DiagRev=1 · 축 B=개발] 커스텀 방 생성·참가 직후 "내가 Host 로 판정됐는가" 1줄.
+        ///
+        /// 왜 필요한가:
+        ///   MPPM(에디터 한 대에서 여러 플레이어) 테스트에서 두 플레이어가 같은 UGS 계정(PlayerId)으로 들어가면
+        ///   방에 참가한 쪽도 HostId == 내 PlayerId 가 되어 둘 다 Host 로 판정된다.
+        ///   기존 「Lobby 생성 완료」·「Lobby 참가 완료 (코드)」 로그에는 HostId·IsHost 가 없어
+        ///   이 상황을 로그로 판정할 수 없었다(Plan §5 「한쪽만 Host」).
+        /// 판정식(IsHost)은 바꾸지 않고 읽기만 한다. PlayerId·HostId 는 해시로만 남긴다(LogRules 1.6).
+        /// </summary>
+        /// <param name="path">어느 경로에서 확정됐는지(Create / JoinByCode).</param>
+        private void LogMppmLobbyRole(string path)
+        {
+            string myPlayerId = AuthenticationService.Instance?.PlayerId;
+            GameLog.Dev.Info("Network", nameof(LobbyManager), "MppmLobbyRole — 방 역할 판정",
+                             $"{MppmPlayerProfile.DiagPrefix}, Event=MppmLobbyRole, Path={path}, " +
+                             $"Player={MppmPlayerProfile.VirtualPlayerName ?? "Main"}, " +
+                             $"PlayerIdHash={GameLog.HashId(myPlayerId)}, HostIdHash={GameLog.HashId(CurrentLobby?.HostId)}, IsHost={IsHost}");
+        }
+
+        /// <summary>
         /// Lobby 코드로 방에 참가.
         /// </summary>
         /// <param name="lobbyCode">호스트가 공유한 로비 참가 코드.</param>
@@ -284,6 +305,7 @@ namespace Hexiege.Infrastructure
                 CurrentLobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode);
                 GameLog.Dev.Info("Network", nameof(LobbyManager), "Lobby 참가 완료 (코드)",
                                  $"Name={CurrentLobby.Name}");
+                LogMppmLobbyRole("JoinByCode");
                 return CurrentLobby;
             }
             catch (LobbyServiceException e)

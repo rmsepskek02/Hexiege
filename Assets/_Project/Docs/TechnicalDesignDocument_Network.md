@@ -567,9 +567,9 @@ NetworkStatusUI의 씬/프리팹 미배치·RTT 미사용은 과거 감사 관�
 | 구성 요소 | 계층 · 위치 | 역할 |
 |---|---|---|
 | `InGameLinkWatch` | Infrastructure/Network · **일반 MonoBehaviour**(NetworkObject 아닌 빈 GameObject, 경기마다 생성·Game 씬과 함께 소멸) | 신호 송수신 타이밍, 상태기계 구동, 인터넷 확인 실행, 앱 정지 감지, 끊긴 쪽 성 파괴 구간 판단, 결론 요청. 연결이 끊기면 NGO가 NetworkBehaviour를 디스폰하므로 판정이 가장 필요한 순간에 멈추지 않도록 NetworkBehaviour 밖에 둔다. `#if` 개발 블록 밖 — 릴리스에서도 동작 |
-| `InGameLinkMonitor` | Application/Services · 순수 C# | 상태기계(대기 → 정상 → 지연 → 판정 중 → 종료). 시간을 밖에서 넣어 시험할 수 있다. 신호 0.5초 · 지연 진입 무응답 1.0초 · RTT 800ms 3.0초 · 판정 15초 · 스스로 패배 13초 · 앱 정지 감지 2.0초 |
+| `InGameLinkMonitor` | Application/Services · 순수 C# | 상태기계(대기 → 정상 → 지연 → 판정 중 → 종료). 시간을 밖에서 넣어 시험할 수 있다. 신호 0.5초 · 지연 진입 무응답 1.0초 · RTT 800ms 3.0초 · 판정 15초 · 스스로 패배 13초 · 앱 정지 감지 2.0초. 조작 차단 여부는 이 클래스가 아니라 `NetworkLinkState.BlocksPlayerCommands`를 읽는다 *(2026-12-08 — 읽는 곳이 없던 같은 이름의 감시기 속성 `BlocksPlayerCommands`(「지연 · 판정 중인가」)는 삭제)* |
 | `InGameLinkProbeSchedule` · `InGameLinkBlockPolicy` | Application/Services · 순수 C# | 끊김 구간마다 인터넷 확인 일정(진입 직후 · 직전 확인 끝 4.0초 뒤 · 판정 시점, 최소 간격 1.0초, 동시에 하나)과 「내 쪽 문제 기록」(확인 실패 또는 앱 정지 복귀 — `SelfCauseRecorded`). `Decide`가 덮개/띠/없음과 이유를 고른다(Host 확인 결과 대기 최대 2.0초) |
-| `NetworkLinkState` | Application · 정적 홀더 | 현재 상태 · 차단 방식 · `BlocksPlayerCommands` · 경기 종료 사유(`MatchEndCause`)를 UI·조작 입구·`GameEndUseCase`에 알린다. 성 파괴 창구(`SetCastleDestroyedHandler` / `TryHandleCastleDestroyed`)로 Application이 Infrastructure를 직접 참조하지 않게 의존을 뒤집는다 |
+| `NetworkLinkState` | Application · 정적 홀더 | 현재 상태 · 차단 방식 · `BlocksPlayerCommands`(조작 차단의 유일한 판단 — 덮개일 때만 true) · 경기 종료 사유(`MatchEndCause`)를 UI·조작 입구·`GameEndUseCase`에 알린다. 상태를 바꾸는 창구는 `SetLinkState` 하나다 *(2026-12-08 — 1차 호환 `SetPhase`, `NetworkLinkStateChangedEvent` 2인자 생성자, `LegacyBlockMode`는 부르는 곳이 없어 삭제)*. 성 파괴 창구(`SetCastleDestroyedHandler` / `TryHandleCastleDestroyed`)로 Application이 Infrastructure를 직접 참조하지 않게 의존을 뒤집는다 |
 | `NetworkGameEndController` | Infrastructure/Network · NetworkBehaviour | 경기 중 전용 신호 RPC(`PresenceHeartbeatServerRpc` / `PresenceHeartbeatClientRpc` — 결과 화면 신호와 별개), 역할 무관 로컬 결론(`ConcludeMatchLocally`), 포기 경로 분기(연결 없으면 로컬 결론), 미룬 연결 종료 |
 | `NetworkLagOverlayUI` · `NetworkLagBannerUI` | Presentation/UI · 씬 배치 | 덮개(정렬 210, 입력 차단)와 띠(205, 입력 통과). 씬에 없어도 판정·차단은 그대로 돌고 경고만 남긴다 |
 
@@ -585,7 +585,7 @@ NetworkStatusUI의 씬/프리팹 미배치·RTT 미사용은 과거 감사 관�
 **함께 바뀐 것:**
 
 - **혼자 진행 차단:** 경기 중 예상 밖 디스폰 때 `NetworkContext.Reset()`을 씬이 내려갈 때로 미룬다(`NetworkContextResetDeferral`). 그래서 끊긴 Client가 싱글 분기로 들어가 혼자 계속 진행하지 않는다. 정상 경로(결과 화면 → 로비, 재경기)는 종전 시점에 Reset.
-- **30초 유예 비활성화:** `ReconnectionHandler`의 끊김·재연결 구독을 주석으로 껐다(클래스·씬 오브젝트·직렬화 값은 남김). `ForceWin` 호출부는 그 대기 하나뿐이라 호출되지 않는다.
+- **30초 유예 비활성화:** `ReconnectionHandler`의 끊김·재연결 구독을 없앴다(클래스·씬 오브젝트·직렬화 값은 남김 — 2단계까지 유지). `ForceWin` 호출부는 그 대기 하나뿐이라 호출되지 않으며 `ForceWin`도 2단계까지 둔다. *(2026-12-08 — 종전 「구독을 주석으로 껐다」. 주석으로 남겼던 옛 구독 줄을 이 날 다른 1단계 옛 코드와 함께 삭제했다.)*
 - **끊김 처리기 구독 누적 수정:** `NetworkGameManager`의 `OnClientDisconnectCallback` 구독을 `AttachDisconnectHandler`(붙이기 전에 먼저 뗌) / `DetachDisconnectHandler`로 모았다.
 - **전송 계층 60초:** 판정 시계가 아니라 안전망으로 유지한다. 15초로 줄이면 결과 화면 30초 감시보다 먼저 끊는다.
 - **결과 화면 감시와의 관계:** 결과 화면 전용 하트비트·30초 감시(위 절)는 그대로이며, 인게임 침묵 시간을 이어받지 않는다. 같은 인터넷 확인기를 공유하지만 인게임은 도달 불가여도 기다리지 않고, 결과 화면은 도달 불가면 연결을 끊지 않고 기다린다.

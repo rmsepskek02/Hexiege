@@ -517,15 +517,7 @@ namespace Hexiege.Infrastructure
                 if (_monitor == null || _monitor.Phase == InGameLinkPhase.Ended) return;
                 double now = Now();
 
-                // [2026-11-26 2차] 1차 구조(기록용 — 판정 중에만 도달 확인을 보던 갈래):
-                // if (_monitor.Phase == InGameLinkPhase.Judging)
-                // {
-                //     PollProbe(now);
-                // }
-                // else
-                // {
-                //     ... (아래 ② · ③ 과 같음)
-                // }
+                // [2026-11-26 2차] 1차는 판정 중에만 도달 확인을 봤다.
                 //   2차는 인터넷 확인이 「지연 진입 직후 · 일정 간격 · 판정 시점」에 모두 일어나므로(사양 ①),
                 //   확인 처리(④ PumpProbes)를 상태와 무관하게 매 프레임 돌린다.
                 if (_monitor.Phase != InGameLinkPhase.Judging)
@@ -792,12 +784,10 @@ namespace Hexiege.Infrastructure
                         + ", HasFirstSignal=" + (_monitor.HasFirstSignal ? "True" : "False")));
                 WarnIfOverlayMissing();
                 // [2026-11-26 2차] 확인 시작은 PumpProbes 가 맡는다(판정 시점 확인 Kind=Judge — 다른 확인이 돌고 있으면 끝난 뒤 순차로).
-                // 옛 줄(1차): StartProbe(now);
             }
 
             // [2026-11-26 2차] 상태 반영을 SyncAndPublish 로 옮겼다 — 끊김 구간 시작/끝 · 차단 방식(덮개/띠)까지 함께 정한다.
             //   신호 수신 · 끊김 콜백처럼 Update 밖에서 불려도 곧바로 반영돼, 신호가 돌아오면 그 순간 화면이 풀린다(사양 ③).
-            // 옛 줄(1차): NetworkLinkState.SetPhase(_monitor.Phase, _monitor.IsRecovering);
             SyncAndPublish(now);
         }
 
@@ -902,61 +892,12 @@ namespace Hexiege.Infrastructure
         // ====================================================================
 
         // --------------------------------------------------------------------
-        // [2026-11-26 2차 — 사양 ①] 1차의 「판정 시점 1회 확인」 두 메서드를 주석으로 비활성화한다(삭제 금지 규칙).
+        // [2026-11-26 2차 — 사양 ①] 1차의 「판정 시점 1회 확인」 두 메서드(StartProbe / PollProbe)는 없앴다
+        //   (주석으로 남겨 두었던 옛 메서드는 2026-12-08 사용자 지시로 최종 삭제).
         //   이유: 1차 실기 (가) — 와이파이를 껐다 켠 기기가 판정 시점에만 확인해 「내 인터넷 됨 → 내 승리」로 판정,
         //   상대도 승리로 판정해 양쪽 모두 승리가 났다. 2차는 끊김 동안 여러 번 확인하고 한 번이라도 실패하면 내 이탈로 본다.
         //   대신하는 코드: 아래 PumpProbes / StartProbeTask / HandleProbeCompleted (+ 순수 C# InGameLinkProbeSchedule).
         // --------------------------------------------------------------------
-        /*
-        /// <summary>인터넷 도달 확인을 시작한다(최대 10초 — 확인기 내부 한도).</summary>
-        private void StartProbe(double now)
-        {
-            if (_probeTask != null) return;
-            try
-            {
-                if (_probe == null) _probe = new InternetReachabilityProbe();
-                _probeStartedAt = now;
-                _probeTask = _probe.CheckAsync();
-            }
-            catch (Exception e)
-            {
-                // 확인기를 시작조차 못 했다 → 「확인 실패」와 같게 다룬다(U-3 · Plan 2-3 4번).
-                SafeWarn("도달 확인 시작 실패 — 확인 실패로 본다", "LinkWatchError", "Stage=ProbeStart, Exception=" + e.GetType().Name);
-                _probeTask = Task.FromResult(InternetReachabilityResult.Unreachable);
-            }
-        }
-
-        /// <summary>도달 확인이 끝났는지 본다. 끝났으면 결론을 낸다.</summary>
-        private void PollProbe(double now)
-        {
-            if (_probeTask == null) { StartProbe(now); return; }
-            if (!_probeTask.IsCompleted) return;
-
-            string probeText;
-            bool reachable;
-            if (_probeTask.IsFaulted || _probeTask.IsCanceled)
-            {
-                probeText = "Faulted";   // Plan 2-3 4번 — 예외는 도달 불가와 같게
-                reachable = false;
-            }
-            else
-            {
-                InternetReachabilityResult result = _probeTask.Result;
-                probeText = result.ToString(); // Reachable / Unreachable / Skipped
-                reachable = result == InternetReachabilityResult.Reachable; // Skipped 는 도달 불가(U-13)
-            }
-            _probeTask = null;
-
-            // LinkProbeResult — 도달 확인 끝(T-5). ProbeMs 는 확인에 걸린 시간.
-            GameLog.Dev.Info(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " LinkProbeResult",
-                DisconnectDiag.Keys("LinkProbeResult",
-                    "Probe=" + probeText + ", ProbeMs=" + Ms((now - _probeStartedAt) * 1000d)));
-
-            Conclude(selfLeft: !reachable,
-                     reachable ? MatchEndCause.OpponentLeft : MatchEndCause.SelfDisconnected,
-                     probeText, now);
-        }
-        */
 
         // ====================================================================
         // [2026-11-26 2차 — 사양 ①] 인터넷 확인 반복 — 끊김 구간 동안 「진입 직후 · 간격 · 판정 시점」
@@ -990,7 +931,7 @@ namespace Hexiege.Infrastructure
             // ③ 결론 — 판정 시점 확인 결과가 나온 뒤에만(판정 시점 결과를 기다리는 구조 유지)
             if (judging && _probeSchedule.VerdictReady && !_concluded)
             {
-                // [2026-12-07 QA 수정 BUG-1] 옛 줄(기록용 — 인터넷 확인 실패만 봤다): bool selfLeft = _probeSchedule.AnyFailed;
+                // [2026-12-07 QA 수정 BUG-1] 종전에는 인터넷 확인 실패(AnyFailed)만 봤다.
                 //   앱 정지 복귀 기록(SelfPauseMarked)도 「내 쪽 문제」로 센다 — 정지 동안 상대가 이미 결론을 냈을 수 있다.
                 bool selfLeft = _probeSchedule.SelfCauseRecorded;
                 Conclude(selfLeft: selfLeft,
@@ -1101,22 +1042,17 @@ namespace Hexiege.Infrastructure
                 }
             }
 
-            // [2026-12-07 QA 수정 BUG-1] 옛 줄(기록용 — 인터넷 확인 실패만 봤다):
-            // bool anyFailed = _probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.AnyFailed;
+            // [2026-12-07 QA 수정 BUG-1] 종전에는 인터넷 확인 실패(AnyFailed)만 봤다.
             //   앱 정지 복귀 기록도 확인 실패와 같은 효과(차단 이유 SelfProbeFailed — 「연결 복구 중」 동안은 Recovering 이 앞선다).
             bool anyFailed = _probeSchedule != null && _probeSchedule.EpisodeActive && _probeSchedule.SelfCauseRecorded;
             int completed = _probeSchedule != null && _probeSchedule.EpisodeActive ? _probeSchedule.CompletedCount : 0;
-            // [2026-11-26 2차 보완] 옛 호출(기록용 — 구간 경과 시간 없음):
-            // InGameLinkBlockMode mode = InGameLinkBlockPolicy.Decide(_isServer, phase, _monitor.DelayTrigger,
-            //     _monitor.IsRecovering, anyFailed, completed, out InGameLinkBlockReason reason);
-            //   Host 가 「확인 결과 없음」 띠를 2.0초 넘게 보이지 않도록(ProbeTimeout — 악용 방지) 구간 경과 시간을 함께 넘긴다.
+            // [2026-11-26 2차 보완] Host 가 「확인 결과 없음」 띠를 2.0초 넘게 보이지 않도록(ProbeTimeout — 악용 방지) 구간 경과 시간을 함께 넘긴다.
             double episodeElapsed = EpisodeElapsedSec(now);
             InGameLinkBlockMode mode = InGameLinkBlockPolicy.Decide(_isServer, phase, _monitor.DelayTrigger,
                 _monitor.IsRecovering, anyFailed, completed, episodeElapsed, out InGameLinkBlockReason reason);
 
             // [2026-12-07 3차 추가분] 이유가 「내 쪽 문제(SelfProbeFailed · ProbeTimeout)」가 되는 순간 Host 자기 문제 구간을 연다.
             // [2026-12-07 3차 추가분 2] 이유가 PeerSide 가 되면 반대로 자기 문제 구간을 닫고 Client 쪽 문제 구간을 연다(대칭 규칙).
-            // 옛 줄(추가분 1 — 자기 문제 구간만 열었다): BeginSelfFaultEpisodeIfNeeded(reason, now);
             UpdateFaultEpisodes(reason, now);
 
             // [2026-12-07 3차 — DiagRev=4] Host 의 「확인 결과 기다리는 중」은 이제 Mode=None, Reason=PendingProbe 다(띠 없음).
@@ -1229,17 +1165,6 @@ namespace Hexiege.Infrastructure
             //   「닫는」 것(반대쪽 구간 정리)은 조건 없이 곧바로 한다 — 이유가 바뀌었는데 옛 구간이 남아 있으면 안 되기 때문이다.
             //   조건이 아직 안 됐으면 다음 프레임의 SyncAndPublish 가 다시 본다(지연 · 판정 중에는 매 프레임 불린다).
             //   단, 앱 정지 복귀 기록이 있는 구간의 자기 문제 구간은 기다리지 않는다(아래 CanOpenFaultCastleEpisode).
-            // 옛 본문(기록용 — 시작 조건 없음):
-            // if (reason == InGameLinkBlockReason.SelfProbeFailed || reason == InGameLinkBlockReason.ProbeTimeout)
-            // {
-            //     EndPeerFaultEpisode("SelfFaultDetected", now);
-            //     BeginSelfFaultEpisodeIfNeeded(reason, now);
-            // }
-            // else if (reason == InGameLinkBlockReason.PeerSide)
-            // {
-            //     EndSelfFaultEpisode("PeerSideConfirmed", now);
-            //     BeginPeerFaultEpisodeIfNeeded(now);
-            // }
             if (reason == InGameLinkBlockReason.SelfProbeFailed || reason == InGameLinkBlockReason.ProbeTimeout)
             {
                 EndPeerFaultEpisode("SelfFaultDetected", now);
@@ -1432,8 +1357,7 @@ namespace Hexiege.Infrastructure
         {
             try
             {
-                // [2026-12-07 3차 추가분 2] 옛 줄(추가분 1 — 자기 문제 구간만 봤다):
-                // if (_monitor == null || !_isServer || !_selfFaultActive || _concluded) return false;
+                // [2026-12-07 3차 추가분 2] 추가분 1 때는 자기 문제 구간이 아니면 여기서 바로 false 였다 — 이제 아래에서 Client 쪽 문제 구간도 본다.
                 if (_monitor == null || !_isServer || _concluded) return false;
                 if (_monitor.Phase == InGameLinkPhase.Ended) return false;
                 if (!_selfFaultActive)
@@ -1553,7 +1477,6 @@ namespace Hexiege.Infrastructure
         /// [2026-12-07 3차 추가분] true 면 연결 종료를 이 감시기의 다음 Update 로 미룬다(Unity 의 스크립트 Update 순서에 따라 같은 프레임 뒤쪽 또는 다음 프레임) — 성 파괴 이벤트 처리 도중에 결론을 낼 때만 쓴다
         /// (NetworkGameEndController.PublishLocalConclusion 의 같은 인자 설명 참조). 기본값 false — 종전 경로는 그대로다.
         /// </param>
-        // [2026-12-07 3차 추가분] 옛 선언(기록용): private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now)
         private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now, bool deferShutdown = false)
         {
             if (_concluded) return;
@@ -1598,8 +1521,7 @@ namespace Hexiege.Infrastructure
             NetworkGameEndController controller = ResolveController();
             if (controller != null)
             {
-                // [2026-12-07 3차 추가분] 옛 줄(기록용): controller.ConcludeMatchLocally(winner, cause);
-                //   결과를 실제로 냈을 때만(true) 미뤄 둔 연결 종료를 예약한다 — 이미 다른 결과가 있었으면 연결은 그쪽 흐름이 맡는다.
+                // [2026-12-07 3차 추가분] 결과를 실제로 냈을 때만(true) 미뤄 둔 연결 종료를 예약한다 — 이미 다른 결과가 있었으면 연결은 그쪽 흐름이 맡는다.
                 bool published = controller.ConcludeMatchLocally(winner, cause, deferShutdown);
                 if (published && deferShutdown) _shutdownPending = true;
             }
@@ -1608,9 +1530,7 @@ namespace Hexiege.Infrastructure
                 // 컨트롤러가 이미 파괴됐다(연결 종료 때 씬 오브젝트가 지워지는 경우 — NGO 동작 미확인).
                 //   같은 순서(사유 → 결과 발행 → 연결 종료)를 정적 경로로 그대로 밟는다.
                 SafeWarn("NetworkGameEndController 없음 — 정적 경로로 결론을 낸다", "LinkWatchError", "Stage=Conclude");
-                // [2026-12-07 3차 추가분] 옛 줄(기록용):
-                // NetworkGameEndController.PublishLocalConclusion(winner, cause,
-                //     FindFirstObjectByType<NetworkGameManager>());
+                // [2026-12-07 3차 추가분] 연결 종료 미루기 인자(deferShutdown)를 함께 넘긴다.
                 NetworkGameEndController.PublishLocalConclusion(winner, cause,
                     FindFirstObjectByType<NetworkGameManager>(), deferShutdown);
                 if (deferShutdown) _shutdownPending = true;
@@ -1638,7 +1558,7 @@ namespace Hexiege.Infrastructure
                         DisconnectDiag.Keys("LinkWatchStop", "Reason=MatchEnd, Concluded=" + (_concluded ? "True" : "False")
                             + ", Cause=" + NetworkLinkState.MatchEndCause));
                 }
-                // [2026-11-26 2차] 차단 방식까지 함께 내린다. 옛 줄: NetworkLinkState.SetPhase(InGameLinkPhase.Ended, false);
+                // [2026-11-26 2차] 차단 방식까지 함께 내린다(종전에는 상태만 Ended 로 내렸다).
                 _blockMode = InGameLinkBlockMode.None;
                 _blockReason = InGameLinkBlockReason.None;
                 NetworkLinkState.SetLinkState(InGameLinkPhase.Ended, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);

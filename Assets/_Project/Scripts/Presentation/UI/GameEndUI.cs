@@ -806,7 +806,6 @@ namespace Hexiege.Presentation
         // ⚠️ [2026-11-26 인게임 이탈 판정 — Plan 3절 9단계] 「멀티 경기 씬」 판별을 하나 더 OR 로 붙였다.
         //   연결이 끊겨 NetworkContext 의 「네트워크 활성」이 이미 꺼진 뒤에 결과가 나도 카운트다운이 돌아야 하기 때문이다
         //   (NetworkLinkState.IsMultiplayerMatch 는 Game 씬이 내려갈 때까지 유지된다). 싱글은 둘 다 false 라 종전과 같다.
-        //   옛 줄(기록용): private bool ShouldStartAutoReturnCountdown => NetworkContext.IsNetworkActive;
         private bool ShouldStartAutoReturnCountdown => NetworkContext.IsNetworkActive || NetworkLinkState.IsMultiplayerMatch;
 
         /// <summary>
@@ -1204,7 +1203,6 @@ namespace Hexiege.Presentation
             // 멀티플레이면 LocalPlayerTeam.Current(자신의 팀)과 비교, 싱글이면 Blue 기본.
             // ⚠️ [2026-11-26] 판별에 NetworkLinkState.IsMultiplayerMatch 를 OR 로 붙였다 — 연결이 끊긴 뒤의 결과에서도
             //    내 팀을 멀티 방식으로 읽게 하기 위함이다(위 ShouldStartAutoReturnCountdown 과 같은 이유).
-            //   옛 줄(기록용): TeamId localTeam = NetworkContext.IsNetworkActive ? LocalPlayerTeam.Current : TeamId.Blue;
             bool isNetworkMatch = NetworkContext.IsNetworkActive || NetworkLinkState.IsMultiplayerMatch;
             TeamId localTeam = isNetworkMatch ? LocalPlayerTeam.Current : TeamId.Blue;
             bool isWin = (e.Winner == localTeam);
@@ -1223,7 +1221,6 @@ namespace Hexiege.Presentation
             // [2026-12-07 인게임 이탈 판정 3차 추가분 2] PeerFaultCastle(Client 가 끊겨 있는 동안 성이 무너져 Host 승리)도
             //   「승리 + 상대방이 떠났습니다」 화면이다(사용자 결정 — OpponentLeft 화면 재사용). 사유 값만 달라 로그로 구분된다.
             //   SelfFaultCastleVoided(Host 자기 문제 중 성 파괴)는 아래 끊긴 쪽 갈래(else if)로 간다.
-            // 옛 줄(기록용): if (endCause == MatchEndCause.OpponentLeft)
             if (endCause == MatchEndCause.OpponentLeft || endCause == MatchEndCause.PeerFaultCastle)
             {
                 _opponentLeft = true;   // 상태 줄 문구(D-7 상대 이탈)와 다시하기 비활성(D-2)을 기존 깃발 그대로 쓴다
@@ -1282,7 +1279,6 @@ namespace Hexiege.Presentation
             if (ShouldStartAutoReturnCountdown)
             {
                 // [2026-11-26] 연결 판정 결과 화면은 처음부터 30초(U-8 · 개정안 D-4). 그 밖은 종전 그대로(전체 길이).
-                //   옛 줄(기록용): _countdownCoroutine = StartCoroutine(CountdownCoroutine(_autoReturnSeconds));
                 _countdownCoroutine = StartCoroutine(CountdownCoroutine(countdownSeconds));
             }
             else
@@ -1509,7 +1505,6 @@ namespace Hexiege.Presentation
             //   연결이 끊겨 「네트워크 활성」이 꺼진 뒤에도 BackToLobby 의 정리(Lobby 퇴장 · 맵 인계 홀더(MapHandoff) 비우기 ·
             //   맵 전송 상태 비우기 · 끊김 처리기 해제)를 건너뛰지 않게 하기 위함이다(Research 2-5 「끊긴 뒤 로비 정리」).
             //   BackToLobby 는 연결이 이미 내려가 있어도 안전하다 — 퇴장 통보와 Shutdown 은 IsListening 을 보고 건너뛴다.
-            //   옛 줄(기록용): if (NetworkContext.IsNetworkActive && _networkGameManager != null)
             if ((NetworkContext.IsNetworkActive || NetworkLinkState.IsMultiplayerMatch) && _networkGameManager != null)
             {
                 _networkGameManager.BackToLobby("Lobby");
@@ -2554,7 +2549,6 @@ namespace Hexiege.Presentation
             //       거절·맵 실패 통보가 이탈 통보보다 늦게 도착하는 경우가 실제로 있다.
             // ⚠️ [2026-11-26 인게임 이탈 판정] 「끊긴 쪽」(_selfDisconnected)을 AND 로 하나 더 좁혔다 — 연결이 없으니
             //    재경기를 요청할 상대도 통로도 없다(개정안 D-2 「내가 끊김」 추가). 기존 두 항은 그대로다.
-            //   옛 줄(기록용): _restartButton.interactable = !_opponentLeft && !IsRematchFailedByOpponentDisconnected;
             if (_restartButton != null)
                 _restartButton.interactable = !_opponentLeft && !_selfDisconnected && !IsRematchFailedByOpponentDisconnected;
 

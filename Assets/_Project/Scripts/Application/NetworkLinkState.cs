@@ -173,19 +173,12 @@ namespace Hexiege.Application
         /// <summary>「연결 복구 중」 문구를 보여야 하는가(13초 미만으로 앱이 돌아온 직후).</summary>
         public readonly bool IsRecovering;
 
-        /// <summary>이벤트 데이터를 만든다.</summary>
-        /// <param name="phase">새 감시 상태.</param>
-        /// <param name="isRecovering">「연결 복구 중」 표시 여부.</param>
-        public NetworkLinkStateChangedEvent(InGameLinkPhase phase, bool isRecovering)
-            : this(phase, isRecovering, LegacyBlockMode(phase), InGameLinkBlockReason.None)
-        {
-            // [2026-11-26 2차] 1차 생성자(인자 2개)는 그대로 둔다. 차단 방식은 1차 규칙(지연 · 판정 중 = 덮개)으로 채운다.
-            // 옛 본문(기록용):
-            // Phase = phase;
-            // IsRecovering = isRecovering;
-        }
-
         /// <summary>[2026-11-26 2차] 차단 방식(BlockMode)까지 담는 이벤트 데이터를 만든다.</summary>
+        /// <remarks>
+        /// [2026-12-08 정리 — 사용자 승인 「추천대로」] 1차 호환용 2인자 생성자(차단 방식을 1차 규칙 「지연 · 판정 중 = 덮개」로
+        /// 채우던 것)와 그 규칙 함수 LegacyBlockMode 를 지웠다. 부르는 곳이 하나도 없었고, 지금 차단 방식은 감시기가
+        /// 3차 규칙(InGameLinkProbeSchedule)으로 직접 정해 이 생성자에 넘긴다 — 생성자는 이제 이것 하나뿐이다.
+        /// </remarks>
         /// <param name="phase">새 감시 상태.</param>
         /// <param name="isRecovering">「연결 복구 중」 표시 여부.</param>
         /// <param name="blockMode">화면을 막는 방식(덮개 · 알림 띠 · 없음).</param>
@@ -204,11 +197,6 @@ namespace Hexiege.Application
 
         /// <summary>[2026-11-26 2차] 그 방식을 고른 이유.</summary>
         public readonly InGameLinkBlockReason BlockReason;
-
-        /// <summary>1차 규칙 — 지연 · 판정 중이면 덮개, 아니면 없음.</summary>
-        internal static InGameLinkBlockMode LegacyBlockMode(InGameLinkPhase phase)
-            => phase == InGameLinkPhase.Delayed || phase == InGameLinkPhase.Judging
-                ? InGameLinkBlockMode.Overlay : InGameLinkBlockMode.None;
     }
 
     /// <summary>
@@ -259,11 +247,8 @@ namespace Hexiege.Application
         /// <remarks>
         /// [2026-11-26 2차 — 사양 ②] 「Overlay(덮개) 방식일 때만」 막는다. Banner(알림 띠)는 막지 않는다 —
         /// 상대 쪽 문제로 지연이 보이는 Host 의 조작을 막으면 일부러 끊는 쪽이 상대 조작을 묶어 둘 수 있기 때문이다(악용 방지).
-        /// 옛 식(1차 — 지연 · 판정 중이면 무조건 막음, 기록용):
-        /// <code>IsMultiplayerMatch &amp;&amp; (Phase == InGameLinkPhase.Delayed || Phase == InGameLinkPhase.Judging)</code>
+        /// (1차는 지연 · 판정 중이면 차단 방식과 무관하게 무조건 막았다.)
         /// </remarks>
-        // public static bool BlocksPlayerCommands =>
-        //     IsMultiplayerMatch && (Phase == InGameLinkPhase.Delayed || Phase == InGameLinkPhase.Judging);
         public static bool BlocksPlayerCommands =>
             IsMultiplayerMatch && BlockMode == InGameLinkBlockMode.Overlay;
 
@@ -340,7 +325,7 @@ namespace Hexiege.Application
             IsMultiplayerMatch = true;
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
-            // [2026-11-26 2차] 차단 방식까지 함께 비운다. 옛 줄: SetPhase(InGameLinkPhase.Waiting, false);
+            // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Waiting 으로 바꿨다).
             SetLinkState(InGameLinkPhase.Waiting, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);
         }
 
@@ -352,27 +337,8 @@ namespace Hexiege.Application
             IsMultiplayerMatch = false;
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
-            // [2026-11-26 2차] 차단 방식까지 함께 비운다. 옛 줄: SetPhase(InGameLinkPhase.Inactive, false);
+            // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Inactive 로 바꿨다).
             SetLinkState(InGameLinkPhase.Inactive, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);
-        }
-
-        /// <summary>
-        /// 감시 상태를 바꾼다. 실제로 바뀌었을 때만 GameEvents.OnNetworkLinkStateChanged 를 발행한다.
-        /// </summary>
-        /// <param name="phase">새 감시 상태.</param>
-        /// <param name="isRecovering">「연결 복구 중」 문구 표시 여부.</param>
-        /// <remarks>
-        /// [2026-11-26 2차] 1차 호환용으로 남긴다 — 차단 방식은 1차 규칙(지연 · 판정 중 = 덮개)으로 채운다.
-        /// 2차의 감시기는 이 메서드 대신 <see cref="SetLinkState"/> 를 부른다.
-        /// </remarks>
-        public static void SetPhase(InGameLinkPhase phase, bool isRecovering)
-        {
-            // 옛 본문(1차 — 기록용):
-            // if (Phase == phase && IsRecovering == isRecovering) return;
-            // Phase = phase;
-            // IsRecovering = isRecovering;
-            // GameEvents.OnNetworkLinkStateChanged.OnNext(new NetworkLinkStateChangedEvent(phase, isRecovering));
-            SetLinkState(phase, isRecovering, NetworkLinkStateChangedEvent.LegacyBlockMode(phase), InGameLinkBlockReason.None);
         }
 
         /// <summary>
@@ -383,6 +349,10 @@ namespace Hexiege.Application
         /// <param name="isRecovering">「연결 복구 중」 문구 표시 여부.</param>
         /// <param name="blockMode">화면을 막는 방식.</param>
         /// <param name="blockReason">그 방식을 고른 이유.</param>
+        /// <remarks>
+        /// [2026-12-08 정리] 상태를 바꾸는 창구는 이제 이 메서드 하나다. 1차 호환 래퍼 SetPhase(상태 + 복구 표시만 받고
+        /// 차단 방식은 1차 규칙으로 채우던 것)는 부르는 곳이 없어 지웠다(감시기 InGameLinkWatch 와 EndMatch 모두 이 메서드를 부른다).
+        /// </remarks>
         public static void SetLinkState(InGameLinkPhase phase, bool isRecovering,
             InGameLinkBlockMode blockMode, InGameLinkBlockReason blockReason)
         {
