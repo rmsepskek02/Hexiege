@@ -232,7 +232,7 @@
 | Icons — 공통 기능 | 설정/종료 아이콘 | ui_icon_settings, ui_icon_quit |
 | Icons — TabBar | 로비 탭 바 아이콘 | ui_icon_tab_battle, ui_icon_tab_shop, ui_icon_tab_profile, ui_icon_tab_ranking |
 | Icons — 로비 버튼 | 로비 패널 버튼 아이콘 | ui_icon_singleplay, ui_icon_randommatch, ui_icon_customgame, ui_icon_createroom, ui_icon_joinbycode, ui_icon_email, ui_icon_logout, ui_icon_back, ui_icon_cancel |
-| Icons — 스킬 | 스킬 버튼 아이콘 — **보유 · 미연결**(스킬 자산 `_icon` 칸 비어 있음). Claude 코드 제작(2026-11-29, `ce1cd2f`), 사용자 1차 판정 「조금 단순한 느낌은 있지만 이정도면 괜찮을거같아」. 나머지 스킬 아이콘은 제작 예정 — [코드 생성 에셋 시험 Plan 13절](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result) *(2026-11-30 추가)* | ui_icon_skill_meteor, ui_icon_skill_airstrike, ui_icon_skill_foresttailwind |
+| Icons — 스킬 | 스킬 버튼 아이콘 15장(세 종족 5칸 전부) — **스킬 자산 `_icon` 칸에 연결 · 사용자 수용**(2026-12-09 「우선 이대로 써볼게」 — 사용하며 조정 가능). Claude 코드 제작(`Tools/AssetGen/make_icons.py` · `badgelib.py`), 「이름 그림 + 오른쪽 위 효과 배지」 — 배지 사전은 [UIAssetGuide](UIAssetGuide.md#skill-icon-badge), 스킬별 매치는 [스킬 아이콘 Task Plan 16절](../_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md#16-result) *(2026-12-09 갱신 — 직전 「3장 보유 · 미연결, 나머지 제작 예정」(2026-11-30, `ce1cd2f`))* | 인간: ui_icon_skill_bombardment, ui_icon_skill_airstrike, ui_icon_skill_emp, ui_icon_skill_smokebomb, ui_icon_skill_tacticalorder / 정령: ui_icon_skill_meteor, ui_icon_skill_frostprison, ui_icon_skill_flameblessing, ui_icon_skill_eartharmor, ui_icon_skill_tideblessing / 초월: ui_icon_skill_sapswamp, ui_icon_skill_rootsofregeneration, ui_icon_skill_sacredtreeawakening, ui_icon_skill_forestroar, ui_icon_skill_foresttailwind |
 | Panels | 배경 패널 | ui_panel_dark, ui_panel_light |
 | Slots | 슬롯 배경 | ui_slot_bar, ui_slot_icon_dark, ui_slot_icon_light, ui_slot_queue |
 | Spinners | 로딩/매칭 대기 스피너 | ui_spinner_hexorb |

@@ -305,6 +305,33 @@ session found the cause in **our prompt**, not the user's work. Lessons for any 
   **`vfx_meteor_fall` derivative** (copy, remove Meteor_Core · Meteor_Fire · Meteor_Smoke) as a separate task; the code-made
   `vfx_meteor_warning` is kept unused (「우선 삭제하지말구 놔둬보자」).
 
+## Skill icon effect badges — dictionary and legibility (2026-12-02~09, `_Tasks/2026-12-02/04_14_skill-icons-batch/` Plan §15 · §16)
+
+> **Standing source:** `Assets/_Project/Docs/Assets/UIAssetGuide.md` 「Claude 코드 제작」 (anchor `skill-icon-badge`). It wins.
+
+- **Principle (user, verbatim):** 「스킬의 이름과 효과를 정확히 직관적으로 표현하는게 중요해」 — the picture keeps the skill's
+  name/race meaning (「각 종족의 특성을 담은 이름의 의미도 어느정도 포함되면좋겠어」), a top-right badge states the effect.
+  Picture and badge may share a motif.
+- **Grammar:** arrow = stat change; disc colour = **who benefits** (red `#C22F3C` ally buff · blue `#1A5FB4` enemy debuff),
+  white symbol. No arrow = special effect, yellow `#F2B90F` disc + dark-brown `#2B1A0C` symbol (white on yellow is 1.8:1).
+  No badge = pure damage (bombardment · air strike · meteor).
+- **Fixed dictionary:** sword = attack · boots = move speed · helmet = defence · heart = heal / yellow: shield = barrier ·
+  snowflake = freeze · tower + bolt = EMP · cloud = smoke. Same effect = same badge. A new effect needs a user-approved symbol.
+- **What failed (so don't repeat):** (1) badge bottom-left — user wanted top-right. (2) colour by arrow direction
+  (up red / down blue) — replaced by "who benefits", so 「damage taken ↓」 became helmet ↑ red. (3) bespoke per-skill badges
+  (chevron for speed vs ↓ for slow) — user: 「수액의늪과 숲의순풍은 서로 반대되는 효과일텐데 배지아이콘도 서로 다르고 일관성이나
+  직관성이 너무 떨어지는거같아」 → opposite effects must share the symbol and differ only by arrow/colour. (4) abstract badges for
+  smoke etc. — 「배지가 무슨의미인지 사실 파악하기 어려운거같아」 → depict the thing (cloud without canister).
+  (5) decorative sparkles on no-badge icons — removed 「불필요한거같으니까 없애자」.
+- **Legibility sizes:** 48/64/128 px checks are screening only; the real slot shows the icon at ~175 px (1080 wide) / 117 px
+  (720), badge ~65 / 43 px (edit-mode render capture, not Play mode). Answer 「too small?」 questions with these, and say
+  plainly whether a capture was Play mode or not (the main session once had to correct that).
+- **Sizes that shipped:** disc Ø380 at (783,241) of 1024; badged picture long side ≈ 860 bottom-left (roots-of-regeneration
+  820, 5.2% overlap accepted), unbadged 900~910 centred; outline 26 px; no sparkles. Area balance outside ±20% on 4 icons
+  (bombardment · air strike · sacred-tree awakening · tide blessing) accepted.
+- Show 1~2 drafts first, then the set; the user also asked for a dictionary sheet (each symbol × ↑red/↓blue at real size)
+  before the 15-icon pass — do that again for any future badge change.
+
 ## Unity AI VFX prompt lessons — ground height above the tile top, billboard height (2026-11-09)
 
 > **Standing rule source:** `Assets/_Project/Docs/Assets/VFXSFXGuide.md` 「Unity AI 프롬프트 작성 규칙 — 코드 계약」 item 10

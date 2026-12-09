@@ -422,3 +422,11 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/` P
     repo got exactly 14 × 1 line. Re-running `SupportSkillLoadoutSetup.Run` in batchmode afterwards left the Skills folder
     byte-identical and its 「교체 후」 lines print `아이콘 ui_icon_skill_…`. Sync the Skills folder into the copy first — the
     merge had re-serialised 14 assets and added TideBlessing.
+  **[🔴 2026-12-09 correction — original kept: the batch above was redrawn in round 2 (`a94df01f` · `fc34768a`); the
+  「sha256 of the 3 trial icons」 check and `draw_<x>`/`DRAWERS` structure no longer apply.]** Current structure: `make_icons.py`
+  = `pic_<x>` picture functions + `ICONS` table + `build_icon` (two-pass draw so the final outline is 26 px; no-badge picture long
+  side 900~910 centred, badged picture ≈ 860 bottom-left, optional mirror) + `badgelib.py` (new — badge disc Ø380 incl. 26 px
+  outline at (783,241), drawn at ×4 then LANCZOS). All 15 use `deco=False`. Reproducibility: the script's 15 PNGs matched the
+  final drafts byte-for-byte (header comment, 2026-12-08). Replace PNGs in place so `.meta`/GUID and skill `_icon` lines stay.
+  Badge dictionary and sizes: `Docs/Assets/UIAssetGuide.md` 「Claude 코드 제작」 (anchor `skill-icon-badge`). Layout trap of the
+  slot that shows them: [ui-system.md](ui-system.md) 「Skill-slot icon trap」.

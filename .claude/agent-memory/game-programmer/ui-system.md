@@ -220,6 +220,17 @@ SO 300 → LoadingIndicator 독립 Canvas
 ### IgnoreLayout 배지 (Lock Icon 등)
 - Slot GO에 HorizontalLayoutGroup 있으면 배지가 가로로 나란히 배치됨 → `LayoutElement.ignoreLayout=true` 필수
 
+### Skill-slot icon trap — a sprite's preferred width (1024) breaks the flexible split (2026-12-02~09, `_Tasks/2026-12-02/04_14_skill-icons-batch/` Plan §15 · §16)
+- Skill panel `Slot1~5` = HorizontalLayoutGroup (padding L/R 60 · T/B 20 · spacing 6) with `IconImage` (LayoutElement flexibleWidth 6, preserveAspect) + `CostContainer` (flexibleWidth 4).
+  With **no sprite** the 6:4 flexible split holds. **With a sprite**, Image's preferred width becomes the texture width (1024); the preferred sum (1424) exceeded the available 157.7,
+  so Unity ignored flexible weights and lerped between min and preferred (t = 0.0824) → icon cell 84.4 px, centre −39.7 px left. Any Image in a layout group whose sprite arrives at runtime can do this.
+- `CostContainer` at `CanvasGroup.alpha=0` is invisible **but still takes layout space** (UI rule 5 pattern keeps space by design) — invisible siblings count.
+- Fix used: `IconImage` LayoutElement `ignoreLayout=1` + anchors (0.1,0.1)~(0.9,0.9), offsets 0 → 174.8 px square, centre offset 0 (UI rules 2 · 3). Only 5 objects × 3 YAML lines changed;
+  same-named `Slot*`/`IconImage` exist in other panels — target by fileID (GameObjects 892474444 · 1085594719 · 1215832907 · 1155477272 · 1875237783).
+- Scene edit method that kept the diff clean: change and save in the scratchpad Unity copy, then **port the copy's diff to the repo as a patch** (repo `git diff` = exactly the 15 lines), instead of saving the repo scene from Unity.
+- Verification was an **edit-mode render capture** of the copy under Xvfb (not Play mode): 1080 wide → icon 175 px · badge 65 px; 720 → 117 · 43. Exact capture commands were not handed to the document manager — record them here when next used.
+- Future: if `CostContainer` becomes a cooldown-text cell, move it — the icon now covers 80% of the slot and they overlap.
+
 ---
 
 ## ConfirmPopup / 팝업

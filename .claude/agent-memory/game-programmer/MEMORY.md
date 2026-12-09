@@ -112,8 +112,8 @@
 - [ui-system.md](ui-system.md) — UIManager, BlockingOverlay, SceneLoader, LoadingIndicator,
   Canvas SortingOrder, CanvasGroup/레이아웃/팝업/ToastUI 패턴, 생산·연구·건물 패널 실측 구조,
   알림 팝업 프리팹 전제 조건, 그리고 **결과 화면**의 회차별 상세(상대 이탈 반영 · 재경기 준비/실패 ·
-  진단 로그 · 싱글 맵 준비·투영 실패 안내).
-  🔴 **결과 화면 · 팝업 · 상태 줄 문구 작업은 여기부터 읽는다.**
+  진단 로그 · 싱글 맵 준비·투영 실패 안내), 「레이아웃 패턴」의 **Skill-slot icon trap**(2026-12-09 — runtime sprite in a layout group, invisible CanvasGroup sibling keeps space, scene diff ported as a patch).
+  🔴 **결과 화면 · 팝업 · 상태 줄 문구 작업은 여기부터 읽는다. Layout-group Image/slot work: read 「Skill-slot icon trap」 first.**
   🔴 **주석 사본 함정의 상세와 「코드 본문 SHA-256 으로 동작 무변경을 증명하는 절차」도 이 파일에 있다** —
   회차별 항목과 정정 블록 목록은 그 파일 맨 앞의 「이 파일이 담는 것」 목차가 단일 소스다.
 - [unit-building.md](unit-building.md) — 유닛 이동/전투 V3, 회전, 혼잡도, 다중히트, 건물 배치/철거/업그레이드/환불,
@@ -141,7 +141,8 @@
   (§14, 2026-11-29) code-built particle prefabs: Horizontal Billboard shows Start Size ÷ √2 (use ×1.414 — software-render probe, device unconfirmed),
   Limit Velocity drag `Multiply by Velocity` OFF = constant vs ON ≈ speed², scratchpad-copy build method, scripts in `Tools/AssetGen/`;
   (2026-12-02) code-made UI icon batch: append-only `iconlib.py`, outline-inclusive bbox 100~924, `.meta` = meteor template + Unity-made GUID,
-  IoU/ΔE overlap check. 🔴 **Read §14 before adding icons with `Tools/AssetGen/make_icons.py`.**
+  IoU/ΔE overlap check; (2026-12-09) round 2 = `pic_<x>`/`ICONS`/`build_icon` + new `badgelib.py` badge disc, 15 icons redrawn.
+  🔴 **Read §14 before adding icons with `Tools/AssetGen/make_icons.py` / `badgelib.py`.**
   🔴 **Read before touching `VfxPoolItem*` / `EffectManager` / status or tower VFX / projectile presentation.**
 - [audio-sfx.md](audio-sfx.md) — SFX playback (2026-11-02~03): `PlaySfxClip(clip, volume, SfxPriority)` entry, `SoundConfig.attackIsPriority`
   / `IsUnitAttackPriority`, same-clip 3 · 0.05 s · global 16 · priority eviction with per-play id, Inspector knobs
