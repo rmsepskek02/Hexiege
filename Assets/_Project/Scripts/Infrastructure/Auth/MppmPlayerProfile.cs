@@ -53,6 +53,10 @@ using Hexiege.Application;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Unity.Services.Authentication;
+// 별칭이 필요한 이유: 우리 프로젝트(Hexiege.Application)에도 같은 이름의 IAuthenticationService 가 있어
+// 두 using 을 함께 쓰면 컴파일러가 어느 쪽인지 몰라 CS0104(모호한 참조) 오류를 낸다.
+// 이 파일에서 쓰는 것은 전부 UGS SDK 쪽이므로, 그쪽을 UgsAuthService 라는 별명으로 분명히 가리킨다.
+using UgsAuthService = Unity.Services.Authentication.IAuthenticationService;
 #endif
 
 namespace Hexiege.Infrastructure
@@ -459,7 +463,7 @@ namespace Hexiege.Infrastructure
             failure = null;
             try
             {
-                MethodInfo method = typeof(IAuthenticationService).GetMethod("SwitchProfile", new[] { typeof(string) });
+                MethodInfo method = typeof(UgsAuthService).GetMethod("SwitchProfile", new[] { typeof(string) });
                 if (method == null)
                 {
                     failure = "ProfileApiNotFound";
@@ -486,7 +490,7 @@ namespace Hexiege.Infrastructure
             if (_signedInHooked) return;
             try
             {
-                IAuthenticationService auth = AuthenticationService.Instance;
+                UgsAuthService auth = AuthenticationService.Instance;
                 if (auth == null) return;
 
                 // -= 후 += : 혹시 이전 플레이의 핸들러가 남아 있어도 한 번만 붙게 한다(중복 로그 방지).
@@ -505,7 +509,7 @@ namespace Hexiege.Infrastructure
         {
             try
             {
-                IAuthenticationService auth = AuthenticationService.Instance;
+                UgsAuthService auth = AuthenticationService.Instance;
                 GameLog.Dev.Info(LogSystem, nameof(MppmPlayerProfile), "MppmProfileSignedIn — UGS 로그인 완료",
                                  $"{DiagPrefix}, Event=MppmProfileSignedIn, Player={_playerLabel}, " +
                                  $"Profile={(_virtualPlayerName ?? DefaultProfileLabel)}, SdkProfile={ReadSdkProfile(auth)}, " +
@@ -521,11 +525,11 @@ namespace Hexiege.Infrastructure
         /// SDK 가 실제로 쓰고 있는 프로필 이름(IAuthenticationService.Profile)을 리플렉션으로 읽는다.
         /// 프로필이 정말 적용됐는지 로그로 확인하기 위한 값이다. 읽지 못하면 "Unknown".
         /// </summary>
-        private static string ReadSdkProfile(IAuthenticationService auth)
+        private static string ReadSdkProfile(UgsAuthService auth)
         {
             try
             {
-                PropertyInfo property = typeof(IAuthenticationService).GetProperty("Profile");
+                PropertyInfo property = typeof(UgsAuthService).GetProperty("Profile");
                 object value = property?.GetValue(auth);
                 string text = value as string;
                 // SDK 기본 프로필 이름은 그대로 싣되, 규칙 밖 문자가 섞이면 형식이 깨지므로 걸러 낸다.
