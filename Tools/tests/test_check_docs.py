@@ -92,6 +92,34 @@ class CheckerTests(unittest.TestCase):
         self.assertTrue(checker.expand_identifiers("3~")[2])
         self.assertTrue(checker.expand_identifiers("NET-A-001~U-A-002")[2])
 
+    # ── C 계열(MatchFlowUI 「인게임 연결 상태 UI」 C-1~C-7) — 2026-12-08 MPPM 도입 작업 ──
+    def test_c_family_definitions_are_registered_and_counted(self):
+        self.rule("A", "## 공통 UI 규칙\n### 인게임 연결 상태 UI\n**규칙 C-1. 연결**\n본문\n"
+                  "**규칙 C-2. 덮개**\n본문\n**규칙 C-3. 백그라운드**\n본문\n")
+        docs, problems, stats = self.inspect()
+        self.assertEqual([r.identifier for r in docs["GameSystemRules_A.md"]["rules"]], ["C-1", "C-2", "C-3"])
+        self.assertEqual(stats["C"], 3)
+        self.assertFalse(problems)
+
+    def test_c_family_lists_and_ranges_expand(self):
+        self.assertEqual(checker.expand_identifiers("C-1~3")[0], ["C-1", "C-2", "C-3"])
+        self.assertEqual(checker.expand_identifiers("C-1~C-3")[0], ["C-1", "C-2", "C-3"])
+        self.assertEqual(checker.expand_identifiers("C-2·4")[0], ["C-2", "C-4"])
+        self.assertTrue(checker.expand_identifiers("C-3~1")[2])
+
+    def test_c_family_references_resolve_and_missing_one_fails(self):
+        self.rule("A", "**규칙 C-1. 연결**\n**규칙 C-2. 덮개**\n**규칙 C-3. 백그라운드**")
+        self.write("Refs.md", "GameSystemRules_A.md 규칙 C-1~3\nGameSystemRules_A.md 규칙 C-2\n")
+        self.assertFalse(self.inspect()[1])
+        self.write("Refs.md", "GameSystemRules_A.md 규칙 C-9\n")
+        self.assertIn("없는 규칙 C-9", self.messages())
+
+    def test_bare_c_identifiers_are_not_checked_globally(self):
+        # 접두 없는 맨 C-n 은 다른 문서에서 다른 뜻으로도 쓰여 전역 ID로 검사하지 않는다(Plan D8).
+        self.rule("A", "**규칙 C-1. 연결**")
+        self.write("Refs.md", "GameSystemRules_A.md 의 C-9 와 `C-9`, 표의 C-42 열\n")
+        self.assertFalse(self.inspect()[1])
+
     def test_forwarding_partial_number_set_and_broken_target(self):
         self.rule("A", "**규칙 1. 하나**\n원본 본문\n**규칙 2. 둘**\n본문 원본: [GameSystemRules_B.md](GameSystemRules_B.md). 기존 위치 안내.\n### 빈 호환 제목")
         self.rule("B", "**규칙 2. 둘**\n원본 본문\n**규칙 1. 하나**\n본문 원본: [GameSystemRules_A.md](GameSystemRules_A.md). 기존 위치 안내.")

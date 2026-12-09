@@ -121,16 +121,26 @@ namespace Hexiege.Infrastructure
                 // 폴더가 아직 없다면 만들어 준다. (중간 경로까지 모두 생성됨)
                 Directory.CreateDirectory(folderPath);
 
-                // 파일명은 항상 "RuntimeLog.txt" 하나다. 역할(host/client)을 파일명에 넣지 않는다.
+                // 파일명은 기본 "RuntimeLog.txt" 이고, MPPM 가상 플레이어만 "RuntimeLog.<PlayerN>.txt" 를 쓴다.
+                // 역할(host/client)은 파일명에 넣지 않는다.
                 //
                 // 왜 역할별로 파일을 나누지 않는가 (LogRules.md 1.10):
                 //   이 클래스의 파일 쓰기 코드는 전부 #if UNITY_EDITOR 안에 있어
                 //   개발 Android는 이 경로 대신 앱 전용 고유 run 폴더를 사용한다.
-                //   이 에디터 경로를 쓰는 프로세스는 에디터 1개뿐이라 파일이 서로 충돌할 수 없고,
-                //   파일명을 나눌 이유가 없다.
                 //   역할은 파일명이 아니라 로그 라인의 "Role=host" 같은 key=value 필드로 남긴다.
+                //
+                // 왜 "프로세스(플레이어)" 별로는 나누는가:
+                //   MPPM(Multiplayer Play Mode)의 가상 플레이어는 메인 에디터와 다른 프로세스다.
+                //   두 프로세스가 같은 파일을 열면, 먼저 연 쪽이 FileShare.Read(읽기만 공유)로 잡고 있어
+                //   두 번째 쪽은 열기에 실패하고 그 플레이어의 로그가 통째로 사라진다.
+                //   그래서 가상 플레이어는 자기 이름이 붙은 파일을 쓴다. 메인 에디터는 종전 이름 그대로다.
+                //   (판별은 MppmPlayerProfile 하나가 한다 — UGS 프로필과 같은 판별 결과를 쓴다.)
+                //
+                // [2026-12-08 이전 전제 — MPPM 도입으로 사실이 아니게 됨]
+                //   「이 에디터 경로를 쓰는 프로세스는 에디터 1개뿐이라 파일이 서로 충돌할 수 없고,
+                //    파일명을 나눌 이유가 없다.」 / 「파일명은 항상 "RuntimeLog.txt" 하나다.」
                 const string FileName = "RuntimeLog.txt";
-                string fullPath = Path.Combine(folderPath, FileName);
+                string fullPath = Path.Combine(folderPath, ResolveEditorLogFileName(FileName));
 
                 // append: true  → 기존 파일이 있으면 이어쓰기(기록 보존)
                 // autoFlush: true → 매 줄 작성 직후 디스크에 즉시 기록.
@@ -163,6 +173,28 @@ namespace Hexiege.Infrastructure
             }
 #endif
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 에디터 로그 파일 이름을 정한다.
+        /// MPPM 가상 플레이어면 "RuntimeLog.{플레이어 이름}.txt"(예: RuntimeLog.Player2.txt),
+        /// 메인 에디터면 기본 이름(defaultFileName)을 그대로 돌려준다.
+        ///
+        /// 플레이어 이름은 MppmPlayerProfile 이 UGS 프로필 규칙(영문·숫자·-·_ 30자 이내)으로 이미 걸러 둔 값이라
+        /// 파일 이름에 넣어도 안전하다.
+        /// </summary>
+        /// <param name="defaultFileName">메인 에디터가 쓰는 기본 파일 이름("RuntimeLog.txt").</param>
+        /// <returns>이번 프로세스가 쓸 파일 이름.</returns>
+        private static string ResolveEditorLogFileName(string defaultFileName)
+        {
+            string player = MppmPlayerProfile.VirtualPlayerName;
+            if (string.IsNullOrEmpty(player)) return defaultFileName;
+
+            string stem = Path.GetFileNameWithoutExtension(defaultFileName); // "RuntimeLog"
+            string extension = Path.GetExtension(defaultFileName);            // ".txt"
+            return $"{stem}.{player}{extension}";
+        }
+#endif
 
         /// <summary>
         /// 로그 한 줄을 기록한다.

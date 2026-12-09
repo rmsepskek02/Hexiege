@@ -30,6 +30,14 @@
 //   방식을 정하는 규칙은 순수 C# 정책 InGameLinkBlockPolicy 가 갖고, 감시기가 그 결과를 여기에 적는다.
 //   🔴 BlocksPlayerCommands(조작 차단 — 월드 입력 · 12개 조작 입구가 읽는다)는 이제 「Overlay 일 때만」 true 다.
 //
+// [2026-12-07 3차 추가분 — 사용자 결정 「② 규칙으로 대응」]
+//   Host 가 자기 네트워크를 끊어 Client 만 손 못 쓰게 한 채 자동 전투로 성을 부숴 이기는 악용을 막는다.
+//   「Host 자기 문제 구간」(덮개 SelfProbeFailed · ProbeTimeout 이 걸린 끊김 구간) 동안 Host 기기에서 성이 무너지면
+//   정상 승패 대신 Host 패배(MatchEndCause.SelfFaultCastleVoided)로 끝낸다. 구간 판단은 감시기가 하고,
+//   성 파괴를 감시기에 묻는 창구(SetCastleDestroyedHandler · TryHandleCastleDestroyed)가 이 파일에 있다.
+//   [2026-12-07 3차 추가분 2 — 대칭 규칙] 「끊긴 쪽이 끊겨 있는 동안 성이 무너지면 누구 성이든 끊긴 쪽 패배」.
+//   Host 기기 기준 Client 쪽 문제 구간(PeerSide) 중 성 파괴는 Client 패배 = Host 승리(MatchEndCause.PeerFaultCastle)다.
+//
 // task: Assets/_Project/Docs/_Tasks/2026-11-26/10_31_ingame-leave-judgment/Plan.md 3절 1·4단계 (+ 같은 Plan 「2차 수정」 절)
 // Application 레이어 — 순수 C# + UniRx(GameEvents). Unity.Netcode 참조 없음.
 // ============================================================================
@@ -95,6 +103,8 @@ namespace Hexiege.Application
         /// <summary>
         /// 내가 Host 이고 아직 첫 인터넷 확인 결과가 없다 → 알림 띠로 시작(실패하면 덮개로 바뀐다).
         /// [2026-11-26 2차 보완] 끊김 구간 시작 뒤 2.0초까지만 — 그 뒤에도 결과가 없으면 <see cref="ProbeTimeout"/>.
+        /// [2026-12-07 3차] 이 이유일 때 차단 방식은 Banner 가 아니라 None 이다(띠도 덮개도 없음, 조작도 막지 않음) —
+        /// 확인 전에 「상대 연결 지연」을 띄우면 Host 자기 쪽 문제일 때 틀린 안내가 깜빡이기 때문이다.
         /// </summary>
         PendingProbe = 4,
 
@@ -131,7 +141,25 @@ namespace Hexiege.Application
         SelfPauseDefeat = 3,
 
         /// <summary>연결이 없는 상태(지연 중 포함)에서 포기했다 → 그 기기에서 즉시 처리.</summary>
-        OfflineForfeit = 4
+        OfflineForfeit = 4,
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 — 사용자 결정 「② 규칙으로 대응」] Host 자기 문제 구간(덮개 SelfProbeFailed · ProbeTimeout 이
+        /// 한 번이라도 걸린 끊김 구간) 동안 Host 기기에서 성이 파괴됐다 → 그 성 파괴를 승패로 인정하지 않고 Host 패배(끊긴 쪽 결과)로 끝낸다.
+        /// 결과 화면은 끊긴 쪽 화면(승패 글자 없음 · 「연결이 끊겼습니다」)이다 — GameEndUI 가 Normal · OpponentLeft 가 아닌 사유를
+        /// 모두 끊긴 쪽으로 그리므로 화면 코드는 바꾸지 않았다. SelfDisconnected 를 다시 쓰지 않고 새 값으로 둔 이유:
+        /// 진단 로그 ResultShown Cause= 만 보고도 「15초 판정으로 끊김」과 「성 파괴를 무효로 처리」를 가를 수 있게 하기 위함이다.
+        /// </summary>
+        SelfFaultCastleVoided = 5,
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분 2 — 사용자 결정 「추천안대로」(대칭 규칙)] Host 기기 기준 「Client 쪽 문제 구간」
+        /// (끊김 구간에서 Host 인터넷 확인이 성공해 상대 쪽 문제로 확인된 동안 — 차단 이유 PeerSide)에 Host 기기에서 성이 무너졌다
+        /// → 어느 쪽 성이든 끊긴 쪽(Client) 패배 = Host 승리로 끝낸다. 결과 화면은 OpponentLeft 와 같은 「승리 / 상대방이 떠났습니다」다
+        /// (GameEndUI 가 이 값을 OpponentLeft 와 같은 갈래로 그린다). OpponentLeft 를 다시 쓰지 않은 이유: 진단 로그 ResultShown Cause= 로
+        /// 「15초 판정 승리」와 「Client 끊김 중 성 파괴 승리」를 가르기 위함이다.
+        /// </summary>
+        PeerFaultCastle = 6
     }
 
     /// <summary>
@@ -145,19 +173,12 @@ namespace Hexiege.Application
         /// <summary>「연결 복구 중」 문구를 보여야 하는가(13초 미만으로 앱이 돌아온 직후).</summary>
         public readonly bool IsRecovering;
 
-        /// <summary>이벤트 데이터를 만든다.</summary>
-        /// <param name="phase">새 감시 상태.</param>
-        /// <param name="isRecovering">「연결 복구 중」 표시 여부.</param>
-        public NetworkLinkStateChangedEvent(InGameLinkPhase phase, bool isRecovering)
-            : this(phase, isRecovering, LegacyBlockMode(phase), InGameLinkBlockReason.None)
-        {
-            // [2026-11-26 2차] 1차 생성자(인자 2개)는 그대로 둔다. 차단 방식은 1차 규칙(지연 · 판정 중 = 덮개)으로 채운다.
-            // 옛 본문(기록용):
-            // Phase = phase;
-            // IsRecovering = isRecovering;
-        }
-
         /// <summary>[2026-11-26 2차] 차단 방식(BlockMode)까지 담는 이벤트 데이터를 만든다.</summary>
+        /// <remarks>
+        /// [2026-12-08 정리 — 사용자 승인 「추천대로」] 1차 호환용 2인자 생성자(차단 방식을 1차 규칙 「지연 · 판정 중 = 덮개」로
+        /// 채우던 것)와 그 규칙 함수 LegacyBlockMode 를 지웠다. 부르는 곳이 하나도 없었고, 지금 차단 방식은 감시기가
+        /// 3차 규칙(InGameLinkProbeSchedule)으로 직접 정해 이 생성자에 넘긴다 — 생성자는 이제 이것 하나뿐이다.
+        /// </remarks>
         /// <param name="phase">새 감시 상태.</param>
         /// <param name="isRecovering">「연결 복구 중」 표시 여부.</param>
         /// <param name="blockMode">화면을 막는 방식(덮개 · 알림 띠 · 없음).</param>
@@ -176,11 +197,6 @@ namespace Hexiege.Application
 
         /// <summary>[2026-11-26 2차] 그 방식을 고른 이유.</summary>
         public readonly InGameLinkBlockReason BlockReason;
-
-        /// <summary>1차 규칙 — 지연 · 판정 중이면 덮개, 아니면 없음.</summary>
-        internal static InGameLinkBlockMode LegacyBlockMode(InGameLinkPhase phase)
-            => phase == InGameLinkPhase.Delayed || phase == InGameLinkPhase.Judging
-                ? InGameLinkBlockMode.Overlay : InGameLinkBlockMode.None;
     }
 
     /// <summary>
@@ -231,11 +247,8 @@ namespace Hexiege.Application
         /// <remarks>
         /// [2026-11-26 2차 — 사양 ②] 「Overlay(덮개) 방식일 때만」 막는다. Banner(알림 띠)는 막지 않는다 —
         /// 상대 쪽 문제로 지연이 보이는 Host 의 조작을 막으면 일부러 끊는 쪽이 상대 조작을 묶어 둘 수 있기 때문이다(악용 방지).
-        /// 옛 식(1차 — 지연 · 판정 중이면 무조건 막음, 기록용):
-        /// <code>IsMultiplayerMatch &amp;&amp; (Phase == InGameLinkPhase.Delayed || Phase == InGameLinkPhase.Judging)</code>
+        /// (1차는 지연 · 판정 중이면 차단 방식과 무관하게 무조건 막았다.)
         /// </remarks>
-        // public static bool BlocksPlayerCommands =>
-        //     IsMultiplayerMatch && (Phase == InGameLinkPhase.Delayed || Phase == InGameLinkPhase.Judging);
         public static bool BlocksPlayerCommands =>
             IsMultiplayerMatch && BlockMode == InGameLinkBlockMode.Overlay;
 
@@ -261,6 +274,46 @@ namespace Hexiege.Application
         private static int s_lagBannerCount;
 
         // ====================================================================
+        // [2026-12-07 3차 추가분] Host 자기 문제 구간 중 성 파괴 — 처리 창구
+        //
+        // [초급자용 설명] 왜 「처리 함수를 등록하는 칸」이 Application 에 있나
+        //   성 파괴로 승패를 내는 곳은 Application 의 GameEndUseCase 이고, 「지금 Host 자기 문제 구간인가」를 아는 곳은
+        //   Infrastructure 의 감시기(InGameLinkWatch)다. Application 은 Infrastructure 를 직접 부를 수 없으므로(레이어 규칙),
+        //   감시기가 경기 시작 때 「성이 무너지면 나한테 먼저 물어봐」라는 함수를 이 칸에 넣어 두고,
+        //   GameEndUseCase 는 이 칸을 통해서만 묻는다(의존성 역전 — 감시기가 없으면 칸이 비어 있어 종전 그대로 동작한다).
+        // ====================================================================
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] 성 파괴를 먼저 물어볼 함수(감시기가 넣는다). 인자 = 파괴된 성의 팀,
+        /// 돌려주는 값 = true 면 「감시기가 이 성 파괴를 맡아 결론을 냈다 → 정상 승패를 내지 마라」.
+        /// </summary>
+        private static System.Func<Hexiege.Domain.TeamId, bool> s_castleDestroyedHandler;
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] 성 파괴 처리 함수를 넣는다(감시기 전용). null 을 넣으면 비운다.
+        /// </summary>
+        /// <param name="handler">성 파괴를 먼저 맡을 함수. 맡았으면 true 를 돌려준다.</param>
+        public static void SetCastleDestroyedHandler(System.Func<Hexiege.Domain.TeamId, bool> handler)
+        {
+            s_castleDestroyedHandler = handler;
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] [GameEndUseCase 가 성 파괴 직후 부른다] 「Host 자기 문제 구간 중 성 파괴」인지 감시기에 묻는다.
+        /// 감시기가 맡아 결론(Host 패배 · SelfFaultCastleVoided)을 냈으면 true — 부른 쪽은 정상 승패(OnGameEnd)를 발행하지 않는다.
+        /// [2026-12-07 3차 추가분 2] 「Client 쪽 문제 구간 중 성 파괴」도 감시기가 맡는다(Client 패배 = Host 승리 · PeerFaultCastle).
+        /// 감시기가 없거나(싱글플레이 · 로비) 구간이 아니면 false — 종전 그대로 정상 승패를 낸다.
+        /// </summary>
+        /// <param name="destroyedTeam">파괴된 성의 팀(어느 쪽 성이든 같은 규칙 — 로그용).</param>
+        /// <returns>감시기가 맡았으면 true.</returns>
+        public static bool TryHandleCastleDestroyed(Hexiege.Domain.TeamId destroyedTeam)
+        {
+            System.Func<Hexiege.Domain.TeamId, bool> handler = s_castleDestroyedHandler;
+            if (handler == null) return false;
+            return handler(destroyedTeam);
+        }
+
+        // ====================================================================
         // 쓰기 — 감시기(InGameLinkWatch) 전용
         // ====================================================================
 
@@ -272,7 +325,7 @@ namespace Hexiege.Application
             IsMultiplayerMatch = true;
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
-            // [2026-11-26 2차] 차단 방식까지 함께 비운다. 옛 줄: SetPhase(InGameLinkPhase.Waiting, false);
+            // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Waiting 으로 바꿨다).
             SetLinkState(InGameLinkPhase.Waiting, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);
         }
 
@@ -284,27 +337,8 @@ namespace Hexiege.Application
             IsMultiplayerMatch = false;
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
-            // [2026-11-26 2차] 차단 방식까지 함께 비운다. 옛 줄: SetPhase(InGameLinkPhase.Inactive, false);
+            // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Inactive 로 바꿨다).
             SetLinkState(InGameLinkPhase.Inactive, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);
-        }
-
-        /// <summary>
-        /// 감시 상태를 바꾼다. 실제로 바뀌었을 때만 GameEvents.OnNetworkLinkStateChanged 를 발행한다.
-        /// </summary>
-        /// <param name="phase">새 감시 상태.</param>
-        /// <param name="isRecovering">「연결 복구 중」 문구 표시 여부.</param>
-        /// <remarks>
-        /// [2026-11-26 2차] 1차 호환용으로 남긴다 — 차단 방식은 1차 규칙(지연 · 판정 중 = 덮개)으로 채운다.
-        /// 2차의 감시기는 이 메서드 대신 <see cref="SetLinkState"/> 를 부른다.
-        /// </remarks>
-        public static void SetPhase(InGameLinkPhase phase, bool isRecovering)
-        {
-            // 옛 본문(1차 — 기록용):
-            // if (Phase == phase && IsRecovering == isRecovering) return;
-            // Phase = phase;
-            // IsRecovering = isRecovering;
-            // GameEvents.OnNetworkLinkStateChanged.OnNext(new NetworkLinkStateChangedEvent(phase, isRecovering));
-            SetLinkState(phase, isRecovering, NetworkLinkStateChangedEvent.LegacyBlockMode(phase), InGameLinkBlockReason.None);
         }
 
         /// <summary>
@@ -315,6 +349,10 @@ namespace Hexiege.Application
         /// <param name="isRecovering">「연결 복구 중」 문구 표시 여부.</param>
         /// <param name="blockMode">화면을 막는 방식.</param>
         /// <param name="blockReason">그 방식을 고른 이유.</param>
+        /// <remarks>
+        /// [2026-12-08 정리] 상태를 바꾸는 창구는 이제 이 메서드 하나다. 1차 호환 래퍼 SetPhase(상태 + 복구 표시만 받고
+        /// 차단 방식은 1차 규칙으로 채우던 것)는 부르는 곳이 없어 지웠다(감시기 InGameLinkWatch 와 EndMatch 모두 이 메서드를 부른다).
+        /// </remarks>
         public static void SetLinkState(InGameLinkPhase phase, bool isRecovering,
             InGameLinkBlockMode blockMode, InGameLinkBlockReason blockReason)
         {
@@ -369,6 +407,7 @@ namespace Hexiege.Application
             MatchEndCause = MatchEndCause.Normal;
             s_lagOverlayCount = 0;
             s_lagBannerCount = 0;                       // [2026-11-26 2차]
+            s_castleDestroyedHandler = null;            // [2026-12-07 3차 추가분]
             Phase = InGameLinkPhase.Inactive;
             IsRecovering = false;
             BlockMode = InGameLinkBlockMode.None;       // [2026-11-26 2차]

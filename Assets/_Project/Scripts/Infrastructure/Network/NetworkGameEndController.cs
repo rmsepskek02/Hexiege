@@ -508,10 +508,10 @@ namespace Hexiege.Infrastructure
         /// </summary>
         /// <param name="winnerTeamIndex">강제 승리할 팀의 TeamId 정수값 (Blue=1, Red=2)</param>
         // ⚠️ [2026-11-26 Plan X-4 — 호출되지 않게 됨, 메서드는 남김]
-        //   유일한 호출부였던 ReconnectionHandler 의 30초 유예가 X-1 로 꺼져(구독 주석 처리) 이 메서드를 부르는 곳이
+        //   유일한 호출부였던 ReconnectionHandler 의 30초 유예가 X-1 로 꺼져(구독 줄 제거 — 주석으로 남겼던 옛 줄도 2026-12-08 최종 삭제) 이 메서드를 부르는 곳이
         //   없어졌다(스크립트 · Editor 전체 grep 으로 확인: 호출부는 ReconnectionHandler.WaitAndForceWin 한 곳뿐이었다).
         //   같은 역할(상대 끊김 → 남은 쪽 승리)은 이제 역할 무관 로컬 결론 ConcludeMatchLocally 가 맡는다.
-        //   최종 삭제는 사용자 테스트 통과 뒤 승인을 받아 한다(WORKFLOW [4] 기존 로직 제거 규칙).
+        //   이 메서드 자체의 삭제 여부는 사용자 결정 사항이다(ReconnectionHandler 컴포넌트 정리와 함께 정한다).
         public void ForceWin(int winnerTeamIndex)
         {
             if (!IsServer) return;
@@ -642,8 +642,7 @@ namespace Hexiege.Infrastructure
         {
             if (NetworkLinkState.IsMultiplayerMatch)
             {
-                // [2026-11-26 2차 보완] 옛 줄(기록용 — 지연 중이면 띠 상태라도 연결 없는 포기):
-                // if (NetworkLinkState.Phase == InGameLinkPhase.Delayed) return "Delay";
+                // [2026-11-26 2차 보완] 종전에는 지연 중이면 띠 상태라도 연결 없는 포기로 봤다.
                 //   2차에서 지연 중 화면이 덮개(조작 차단)와 띠(조작 가능 — 연결 정상)로 나뉘었으므로, 덮개일 때만 「연결 없음」으로 본다.
                 if (NetworkLinkState.Phase == InGameLinkPhase.Delayed
                     && NetworkLinkState.BlockMode == InGameLinkBlockMode.Overlay) return "Delay";
@@ -2041,8 +2040,13 @@ namespace Hexiege.Infrastructure
         /// </summary>
         /// <param name="winner">승리 팀(내 승리면 내 팀, 내 이탈이면 상대 팀).</param>
         /// <param name="cause">결과 화면 사유.</param>
+        /// <param name="deferShutdown">
+        /// [2026-12-07 3차 추가분] true 면 마지막 단계(연결 종료)를 하지 않는다 — 부른 쪽(감시기)이 자기 다음 Update 에서 직접 한다.
+        /// 성 파괴 이벤트(OnBuildingDied)를 처리하는 도중에 불릴 때만 true 다(아래 PublishLocalConclusion 의 같은 인자 설명 참조).
+        /// 기본값 false — 종전 호출(15초 판정 · 앱 정지 패배 · 연결 없는 포기)은 동작이 그대로다.
+        /// </param>
         /// <returns>이번 호출로 결과를 냈으면 true.</returns>
-        public bool ConcludeMatchLocally(TeamId winner, MatchEndCause cause)
+        public bool ConcludeMatchLocally(TeamId winner, MatchEndCause cause, bool deferShutdown = false)
         {
             // 1. 중복 깃발 — 세 겹이다.
             //    _announced            : Host 가 이미 정상 종료·포기를 발표했다(서버에서만 세워진다).
@@ -2070,7 +2074,7 @@ namespace Hexiege.Infrastructure
                 DisconnectDiag.MessagePrefix + " LocalConclusion",
                 DisconnectDiag.Keys("LocalConclusion", $"WinnerTeam={winner}, LocalTeam={LocalPlayerTeam.Current}, Cause={cause}"));
 
-            PublishLocalConclusion(winner, cause, ResolveNetworkGameManager());
+            PublishLocalConclusion(winner, cause, ResolveNetworkGameManager(), deferShutdown);
             return true;
         }
 
@@ -2082,8 +2086,15 @@ namespace Hexiege.Infrastructure
         /// <param name="winner">승리 팀.</param>
         /// <param name="cause">결과 화면 사유.</param>
         /// <param name="ngm">연결을 내릴 NetworkGameManager(없으면 연결 종료를 건너뛴다).</param>
+        /// <param name="deferShutdown">
+        /// [2026-12-07 3차 추가분] true 면 4번(연결 종료)을 여기서 하지 않는다 — 부른 쪽이 성 파괴 이벤트 처리가 끝난 뒤(감시기 다음 Update) <see cref="ShutdownForLocalConclusion"/> 을 부른다.
+        /// 이유: 「Host 자기 문제 구간 중 성 파괴」 결론은 성 파괴 이벤트(GameEvents.OnBuildingDied)를 나눠 주는 <b>도중</b>에 난다.
+        /// 그 자리에서 연결을 내리면, 같은 이벤트를 뒤이어 받는 다른 구독자(건물 디스폰 · 전투 컨트롤러 등 10곳 넘음)가
+        /// 이미 내려간 네트워크를 만지다 예외가 날 수 있다(UniRx 는 구독자 예외를 발행한 쪽으로 올려 보낸다 — 전투 틱이 끊긴다).
+        /// 결과(사유 기록 · OnGameEnd)는 그 자리에서 바로 내므로 결과 화면이 늦게 뜨지는 않는다(정상 성 파괴 경로도 같은 자리에서 OnGameEnd 를 낸다).
+        /// </param>
         internal static void PublishLocalConclusion(TeamId winner, MatchEndCause cause,
-            Hexiege.Infrastructure.NetworkGameManager ngm)
+            Hexiege.Infrastructure.NetworkGameManager ngm, bool deferShutdown = false)
         {
             // 2. 사유 — OnGameEnd 를 받는 결과 화면이 이 값을 읽는다(반드시 발행 전).
             NetworkLinkState.SetMatchEndCause(cause);
@@ -2102,6 +2113,20 @@ namespace Hexiege.Infrastructure
             }
 
             // 4. 연결 종료 — 판정 결과를 확정하는 일이다(남겨 두면 「나갔다고 표시했는데 신호가 뒤늦게 오는」 상태가 생긴다).
+            // [2026-12-07 3차 추가분] 본문을 ShutdownForLocalConclusion 으로 옮겼다(감시기가 나중 Update 에서 같은 처리를 부르기 위함).
+            //   미루라는 요청(deferShutdown)이면 여기서는 하지 않는다 — 부른 쪽이 나중에(감시기 다음 Update) 그 메서드를 부른다.
+            if (deferShutdown) return;
+            ShutdownForLocalConclusion(ngm);
+        }
+
+        /// <summary>
+        /// [2026-12-07 3차 추가분] 로컬 결론의 마지막 단계 — 연결 종료(NetworkGameManager.ShutdownNetwork).
+        /// 종전 <see cref="PublishLocalConclusion"/> 의 4번 본문을 그대로 옮긴 것이다. 감시기가 「연결 종료 미루기」로 결론을 낸 뒤
+        /// 자기 다음 Update 에서 이 메서드를 부른다. 예외를 밖으로 던지지 않는다.
+        /// </summary>
+        /// <param name="ngm">연결을 내릴 NetworkGameManager(없으면 경고만 남기고 건너뛴다).</param>
+        internal static void ShutdownForLocalConclusion(Hexiege.Infrastructure.NetworkGameManager ngm)
+        {
             if (ngm == null)
             {
                 GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),

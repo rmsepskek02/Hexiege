@@ -201,7 +201,7 @@ namespace Hexiege.EditorTools
 
             try
             {
-                // [2026-11-26 2차] 옛 줄(1차): return BuildOverlay(scene, report);
+                // [2026-11-26 2차] 1차는 덮개(BuildOverlay)만 만들었다 — 이제 만들 대상을 인자(build)로 받는다.
                 return build(scene, report);
             }
             finally

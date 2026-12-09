@@ -217,13 +217,22 @@ namespace Hexiege.Infrastructure
             //      이 프로젝트의 멀티 테스트 구성은 "에디터 1개 + 실기기 빌드 1개"이고,
             //      어느 쪽이 host 가 될지는 정해져 있지 않다.
             //   ② 이 FileSink 경로는 #if UNITY_EDITOR 안에 있다. 개발 Android 파일은 앱 전용 run 폴더다.
-            //      이 에디터 경로의 작성 프로세스는 에디터 1개뿐이라 역할별 파일이 충돌하지 않는다.
-            //   → 그래서 파일은 RuntimeLog.txt 하나이고,
+            //      에디터 프로세스가 여러 개인 경우(MPPM 가상 플레이어)는 역할이 아니라
+            //      프로세스(플레이어)별로 파일이 갈린다 — 메인 RuntimeLog.txt, 가상 RuntimeLog.<PlayerN>.txt.
+            //   → 그래서 파일 이름에 역할은 들어가지 않고,
             //     역할은 NetworkCombatController.OnNetworkSpawn 이 역할 확정 시점에
             //     "Role=host / Role=client" 로그 한 줄로 남긴다(LogRules.md 1.4 / 1.10).
+            //   [2026-12-08 이전 전제 — MPPM 도입으로 사실이 아니게 됨]
+            //     「이 에디터 경로의 작성 프로세스는 에디터 1개뿐이라 역할별 파일이 충돌하지 않는다.」
+            //     「그래서 파일은 RuntimeLog.txt 하나이고,」
             _logFileSink.BeginSession();
 
             Hexiege.Application.GameLog.AddSink(_logFileSink);
+
+            // [2026-12-08 — MPPM 도입] sink 를 등록한 "직후" 에 어떤 파일을 열었는지 진단 로그를 남긴다.
+            //   BeginSession 안에서는 sink 가 아직 등록되기 전이라 그 줄이 파일에 들어가지 않기 때문이다.
+            //   (Diag=mppm-adoption — MppmLogFile / MppmProfile)
+            _logFileSink.ReportSessionFile();
 #else
             // ── 빌드(실기기): 콘솔 sink 하나만 등록한다 ──
             //   Development Android만 아래에서 파일 보존을 먼저 켠다. 나머지 빌드는 기존 Logcat 경로다.

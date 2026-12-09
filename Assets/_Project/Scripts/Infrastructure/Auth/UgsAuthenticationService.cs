@@ -2,6 +2,12 @@
 // UgsAuthenticationService.cs
 // LoginUseCase가 요청한 UGS 작업을 SDK에 전달하는 상태 없는 어댑터.
 // SDK 인스턴스를 캐시하거나 생성 시 초기화하지 않으며, 로그인 정책·로그·예외 처리를 추가하지 않는다.
+//
+// [2026-12-08 — MPPM 도입] 예외 하나: SDK 초기화만 MppmPlayerProfile 을 거친다.
+//   MPPM 가상 플레이어(에디터 전용)가 자기 UGS 프로필로 초기화되게 하기 위해서다.
+//   빌드·메인 에디터에서는 종전과 똑같이 옵션 없는 UnityServices.InitializeAsync() 가 호출된다.
+//   이 경로가 남기는 진단 로그(MppmProfileApply)는 에디터 전용이며 헬퍼 안에 있다.
+//   (종전 전제 「로그를 추가하지 않는다」는 에디터 진단 로그 1종에 한해 예외가 됐다.)
 // ============================================================================
 
 using System;
@@ -27,8 +33,14 @@ namespace Hexiege.Infrastructure
         /// <summary>현재 SDK 인증 인스턴스의 PlayerId를 조회한다.</summary>
         public string PlayerId => AuthenticationService.Instance.PlayerId;
 
-        /// <summary>SDK 초기화 Task를 그대로 반환한다. 별도 로그인이나 실패 처리를 수행하지 않는다.</summary>
-        public Task InitializeAsync() => UnityServices.InitializeAsync();
+        /// <summary>
+        /// SDK 초기화 Task를 그대로 반환한다. 별도 로그인이나 실패 처리를 수행하지 않는다.
+        /// 에디터의 MPPM 가상 플레이어만 자기 UGS 프로필로 초기화된다(MppmPlayerProfile 참조).
+        /// </summary>
+        // [2026-12-08 이전] public Task InitializeAsync() => UnityServices.InitializeAsync();
+        //   MppmPlayerProfile 은 빌드·메인 에디터에서 위와 같은 호출을 그대로 수행한다.
+        public Task InitializeAsync() =>
+            MppmPlayerProfile.InitializeUnityServicesAsync("Auth", nameof(UgsAuthenticationService));
 
         /// <summary>SDK의 매개변수 없는 로그아웃을 호출하여 기본 자격 보존 동작을 유지한다.</summary>
         public void SignOut() => AuthenticationService.Instance.SignOut();

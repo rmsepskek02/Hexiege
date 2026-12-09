@@ -72,6 +72,8 @@
 
 이탈을 확정하면 연결도 종료해 늦은 응답으로 화면 상태가 뒤집히지 않게 한다. 전송 계층 연결 timeout은 이 자체 이탈 판정보다 길어야 하며 설정값은 [네트워크 TDD](../TechnicalDesignDocument_Network.md)가 담당한다. UI는 [MatchFlowUI](GameSystemRules_MatchFlowUI.md), 승패는 [Network](GameSystemRules_Network.md) 규칙1을 따른다.
 
+인게임 연결 감시의 침묵 시간은 결과 화면 감시로 이어받지 않는다 — 두 감시는 서로 다른 시계다(2026-11-26 확정 · 2026-12-07 반영, 인게임 판정은 [Network](GameSystemRules_Network.md) 규칙2 확정 E).
+
 #### ① 판정 주체 — Host 와 Client 가 **각자 자기 쪽에서** 판정한다 (서버 전용 금지)
 
 양쪽이 같은 자체 감시를 돌린다. 서버만 판정해 RPC로 알리면 Host 사망 때 남은 Client에는 감시·통보 주체가 함께 사라져 [네트워크 최상위 원칙](GameSystemRules_Network.md)을 위반한다. 정상 퇴장 즉시 통보는 자체 감시가 대신하지 않으며 두 경로는 보완 관계다.

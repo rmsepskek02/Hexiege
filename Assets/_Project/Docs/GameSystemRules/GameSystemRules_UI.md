@@ -8,7 +8,7 @@
 
 | 담당 범위 | 규칙 원본 |
 |---|---|
-| 경기 준비 실패·결과·재경기 화면 | [GameSystemRules_MatchFlowUI.md](GameSystemRules_MatchFlowUI.md) |
+| 경기 준비 실패·경기 중 연결 상태(지연 덮개·띠)·결과·재경기 화면 | [GameSystemRules_MatchFlowUI.md](GameSystemRules_MatchFlowUI.md) |
 | 생산·MistShrine·건물 배치 패널 | [GameSystemRules_BuildingPanelsUI.md](GameSystemRules_BuildingPanelsUI.md) |
 | 인게임·로비 설정·프로필 | [GameSystemRules_SettingsUI.md](GameSystemRules_SettingsUI.md) |
 

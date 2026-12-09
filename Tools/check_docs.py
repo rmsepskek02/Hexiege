@@ -41,7 +41,9 @@ Hexiege 문서 정합성 검사기
 `GameSystemRules/` 가 없어지거나 정의를 하나도 해석하지 못하면 범위 오류다.
 정의 탐색 수·해석 수·형식별 ID·원본/이전 위치 안내 수를 매 실행에 출력한다.
 
-숫자·소번호(20-1·8-1-a·30-A), M/D/L, R, NET-/U-* ID를 구분한다.
+숫자·소번호(20-1·8-1-a·30-A), M/D/L/C, R, NET-/U-* ID를 구분한다.
+C 계열은 정의(`**규칙 C-1. 제목**`)와 `규칙 C-n` 참조만 검사한다 —
+접두 없는 맨 `C-n` 은 다른 문서에서 다른 뜻으로도 쓰여 전역 ID로 검사하지 않는다.
 숫자는 굵은 `규칙 ID. 제목`, R은 `### 규칙 R1 — 제목`, NET/U는
 `### NET-AUTH-001. 제목` 형식을 지원한다. 부모가 있는 굵은 소조항도 등록한다.
 정확한 문서·필요한 H2 섹션·전체 ID의 존재, 숫자 결번과 동일 영역 중복,
@@ -820,7 +822,7 @@ def update_baseline(memory_root, memory, reason=None, today=None):
 
 # ── 현행 문서 판정 ──────────────────────────────────────────
 # 전체 ID를 문자열로 보관한다. 20-1은 범위가 아니며 30-A도 30과 다르다.
-RULE_ID = r"(?:\d+(?:-[A-Za-z0-9]+)*|[MDL]-\d+|R\d+|(?:NET|U)-[A-Z0-9]+(?:-[A-Z0-9]+)*)"
+RULE_ID = r"(?:\d+(?:-[A-Za-z0-9]+)*|[MDLC]-\d+|R\d+|(?:NET|U)-[A-Z0-9]+(?:-[A-Z0-9]+)*)"
 RE_DEFINITION = re.compile(
     rf"^(?:\*\*규칙\s+({RULE_ID})[.\s]+(.+?)\*\*|"
     rf"###\s+(?:규칙\s+({RULE_ID})|((?:NET|U)-[A-Z0-9]+(?:-[A-Z0-9]+)*))(?:[.\s—–]+(.+))?$)")
@@ -994,7 +996,7 @@ def expand_identifiers(expression):
                 error = "범위 끝 ID 없음"
             break
         value = following.group()
-        if value.isdigit() and previous.startswith(("NET-", "U-", "M-", "D-", "L-")):
+        if value.isdigit() and previous.startswith(("NET-", "U-", "M-", "D-", "L-", "C-")):
             value = re.sub(r"\d+$", value, previous)
         if separator.group(1) in "~～":
             left = re.fullmatch(r"(.*?)(\d+)", previous)
@@ -1249,7 +1251,7 @@ def run_document_checks(args, files, claude_root):
     print("[검사 범위] 규칙·참조·Markdown 링크/앵커")
     print(f"  규칙 문서 탐색 {len(docs)}개 / 정의 해석 {sum(bool(d['rules']) for d in docs.values())}개")
     print(f"  원본 {stats['원본']}개 / 이전 위치 안내 {stats['안내']}개 / 정의 없는 시나리오 {stats['정의없는문서']}개")
-    print(f"  형식별 정의: {dict((k, v) for k, v in sorted(stats.items()) if k in ('숫자', '소번호', 'M', 'D', 'L', 'NET', 'U') or k.startswith('R'))}")
+    print(f"  형식별 정의: {dict((k, v) for k, v in sorted(stats.items()) if k in ('숫자', '소번호', 'M', 'D', 'L', 'C', 'NET', 'U') or k.startswith('R'))}")
     print(f"  참조 검색 대상 {len(files)}개 .md / .claude {len(collect_claude_files(claude_root)) if claude_root else 0}개")
     if not claude_root:
         print("  .claude 참조 검색은 --no-claude-docs 로 제외됨")

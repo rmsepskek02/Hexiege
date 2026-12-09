@@ -42,10 +42,14 @@ UI의 성격에 따라 아래 대역을 사용한다. 같은 성격의 UI는 같
 | 0 | HUD | 각 씬의 메인 UI 루트 (HUD, 로비 UI, 로그인 UI 등) |
 | 100 | UIManager Canvas | 전역 공통 UI 루트. BlockingOverlay(패널 뒤 반투명 배경), ConfirmPopup/LoadingIndicator/BlockingOverlay 소속 |
 | 200 | 패널 | 일반 패널 본체 (인게임 설정, 건물/생산 팝업, 게임 종료 패널 등). Canvas Override로 부여 |
+| 205 | 연결 지연 알림 띠 | Game 씬 `NetworkLagBanner` — 패널 위·덮개 아래. 터치를 받지 않는다(입력 통과) |
+| 210 | 연결 지연 덮개 | Game 씬 `NetworkLagOverlay` — 패널(200) 위라서 덮개 전에 열려 있던 패널 입력도 막는다 |
+| 211 · 212 | 덮개 위 설정 | 덮개가 떠 있는 **동안에만** 설정 여는 버튼(평소 HUD 0)을 211, 설정 창(평소 200)을 212로 올리고 덮개가 내려가면 되돌린다(코드 상수 — 씬 값은 평소 값 그대로) |
 | 250 | 모달 팝업 | 패널 위에 떠야 하는 모달(ConfirmPopup 등). Canvas Override로 부여 |
 | 300 | 로딩 인디케이터 | 모든 UI보다 위에 떠야 하는 최상위 로딩 화면 |
 
 - 대역 간 우선순위: HUD(0) < UIManager(100) < 패널(200) < 모달(250) < 로딩(300)
+- 인게임 연결 상태 UI(2026-12-07 추가): 패널(200) < 띠(205) < 덮개(210) < 덮개 중 설정 버튼(211) < 덮개 중 설정 창(212) < 모달(250). 띠와 덮개는 동시에 뜨지 않는다. 포기 확인 팝업(250)·로딩(300)은 원래 덮개 위라 손대지 않고, 결과 화면(200)은 결과가 나면 덮개를 내리므로 겹치지 않는다. 화면 동작은 [MatchFlowUI](GameSystemRules_MatchFlowUI.md) 「인게임 연결 상태 UI」.
 - BlockingOverlay는 SO=100이므로 패널(200)·모달(250)보다 항상 뒤에 그려진다.
   → 반투명 배경이 패널이나 팝업 본체를 덮지 않는다.
 
@@ -80,6 +84,8 @@ UI의 성격에 따라 아래 대역을 사용한다. 같은 성격의 UI는 같
 | MistShrinePanel | 200 | true | MistShrine(물안개 힐) 전용 패널 — BuildingActionPanel 복제로 생성되어 SO 200을 승계 |
 | ProductionPopup | 200 | true | 유닛 생산 팝업 |
 | GameEndPanel | 200 | true | 게임 종료 패널 |
+| NetworkLagBanner (`[UI]/SafeAreaContainer` 아래) | 205 | true | 연결 지연 알림 띠. **GraphicRaycaster 없음** — 누를 것이 없고 터치를 뒤로 통과시키기 위한 의도된 구성(규칙 1은 버튼·입력이 있는 Canvas가 대상) |
+| NetworkLagOverlay (`[UI]` 아래) | 210 | true | 연결 지연 덮개. GraphicRaycaster 포함 |
 
 ---
 

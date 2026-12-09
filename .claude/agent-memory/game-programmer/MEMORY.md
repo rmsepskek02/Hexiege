@@ -99,7 +99,8 @@
   그 파일 맨 앞의 「이 파일이 담는 것」 목차에 있다.
 - [network-infra.md](network-infra.md) — NGO 컨트롤러 구조와 스폰 레이스, 종료(Shutdown) 시점 뒷정리
   관례, UGS · 동기화 · 팀 할당 · 승패 Phase 1~8, 무작위 맵 전송(3단계 B~I)과 재경기 맵,
-  맵 테스트 모드 삭제, 경기 종료 후 이탈 통보·자체 감시, 개발용 강제 실패 플래그들.
+  맵 테스트 모드 삭제, 경기 종료 후 이탈 통보·자체 감시, 개발용 강제 실패 플래그들,
+  **인게임 이탈 판정 1단계(2026-12-07, 맨 끝 절 — 정적 QA·시뮬레이션만, 컴파일·실기 미실행)**.
   🔴 **네트워크 작업은 여기부터 읽는다** — 회차별 세부 항목과 🔴 **Phase 7 머리의 정정 블록**까지
   그 파일 맨 앞의 「이 파일이 담는 것」 목차가 안내한다.
 
@@ -183,7 +184,7 @@
 
 ### 세부 보조 자료
 
-- [network-todo.md](network-todo.md) — 네트워크 미완성 항목
+- [network-todo.md](network-todo.md) — 네트워크 미완성 항목 (+ 인게임 이탈 판정 1단계 이후 남은 것, 2026-12-07)
 - [random-matching-bugfix.md](random-matching-bugfix.md) — 2026-03-16 랜덤 매칭 버그
 - [unit-stats-and-combat.md](unit-stats-and-combat.md) — 스탯, IEntityPositionProvider, 쿨다운, 클라 시각 동기화
 - [combat-fixes.md](combat-fixes.md) — ClaimedTile 공격 위치 보정, UnitView 회전
@@ -307,7 +308,7 @@
   - 실패 2: "코루틴이라 위험" → 본문에 `yield return` 이 하나도 없어 한 프레임에 끝났다.
   - 실패 3: `grep` 으로 "구독 해제를 안 한다" → 헬퍼 메서드로 하고 있었다.
   - (`ReconnectionHandler.WaitAndForceWin` 은 30초 코루틴이지만 `OnNetworkDespawn` 이
-    `StopCoroutine` 으로 정리하므로 구멍이 아니다.)
+    `StopCoroutine` 으로 정리하므로 구멍이 아니다.) *(2026-12-07: 구독이 주석으로 꺼져 이제 호출되지 않는다 — network-infra.md Phase 8)*
 - **한 파일에서 한 핸들러만 고치면 같은 버그가 다른 경로로 재발한다.** 구독 목록을 전수로 훑는다.
 - 🔴 **「증상 0건」은 「정상」이 아니다 — 결함 두 개가 서로를 가릴 수 있다(2026-10-01 실측 확인).**
   상쇄 관계인 둘을 찾았으면 **어느 쪽을 먼저 넣어야 중간 상태가 안전한가**부터 정한다(한쪽만 고치면 터진다).

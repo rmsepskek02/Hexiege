@@ -745,10 +745,7 @@ namespace Hexiege.Bootstrap
             //      「설정 버튼만 오버레이 위에 남겨 사용 가능」). 그래서 판정 함수를 둘로 나눴다.
             //   🔴 NetworkLinkState.BlocksPlayerCommands 는 멀티 경기 씬의 지연·판정 중에만 true 다 — 싱글은 늘 false 라
             //      종전 동작 그대로다.
-            //   옛 줄(기록용 — 세 입력 경로가 아래 isWorldInputBlocked 를 받기 전):
-            //   _inputHandler?.SetGameplayInputGate(isGameplayBlocked);
-            //   _skillAimController?.SetGameplayInputGate(isGameplayBlocked);
-            //   _cameraController?.SetGameplayInputGate(isGameplayBlocked);
+            //   (종전에는 세 입력 경로에 isGameplayBlocked 를 그대로 넘겼다.)
             // ----------------------------------------------------------------
             System.Func<bool> isWorldInputBlocked = () => isGameplayBlocked() || NetworkLinkState.BlocksPlayerCommands;
             _inputHandler?.SetGameplayInputGate(isWorldInputBlocked);

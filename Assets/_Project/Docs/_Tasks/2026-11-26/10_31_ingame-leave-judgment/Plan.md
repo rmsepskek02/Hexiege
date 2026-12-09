@@ -4,13 +4,17 @@
 
 이번 작업은 아래 기존 동작을 **지우지 않고 끄거나(주석 처리) 시점을 바꿉니다.** 최종 삭제는 [6] 사용자 테스트 통과 뒤, [7] 문서/메모리 업데이트 전에 사용자 승인을 받아 합니다.
 
+> **[2026-12-08] 주석으로 남긴 옛 코드 삭제 완료** — 사용자 지시(메인 세션 전달, 「추천대로 진행해」)로 X-1·X-2·X-5·X-6·X-7의 주석 보존 옛 줄과, 부르는 곳이 없던 1차 호환 코드(`NetworkLinkState.SetPhase`, `NetworkLinkStateChangedEvent` 2인자 생성자, `LegacyBlockMode`, `InGameLinkMonitor.BlocksPlayerCommands`)를 12개 파일에서 지웠다. 실행 코드 차이는 0이다(주석·미사용 코드만). **`ReconnectionHandler`의 미사용 코드(클래스·컴포넌트·대기 메서드)와 X-4 `ForceWin`은 2단계까지 유지한다.** 조작 차단 여부는 `NetworkLinkState.BlocksPlayerCommands`(삭제되지 않음)가 계속 정한다. 각 행의 「삭제 완료」 표시가 이 처리를 가리킨다. 아래 표의 「주석으로 비활성화」 문구는 당시 방식 기록이다.
+
 | # | 대상 | 방식 | 안전 근거 |
 |---|---|---|---|
-| X-1 | `Scripts/Infrastructure/Network/ReconnectionHandler.cs` — `OnNetworkSpawn`의 `OnClientDisconnectCallback += OnClientDisconnected`, `OnClientConnectedCallback += OnClientReconnected` 두 구독과, `OnNetworkDespawn`의 해제 두 줄 | **주석으로 비활성화.** 클래스·컴포넌트·`Game.unity`의 오브젝트와 직렬화 값(`_reconnectWaitSeconds: 30`)은 그대로 둔다. 비활성화를 알리는 `GraceDisabled` 진단 줄 1개 추가 | ① 사용자 결정 U-11(30초 유예 제거). ② 측정에서 재접속 취소가 0건이었고(직전 Research 8-4), 이 30초가 남은 Host 패배(문제 1)의 시간창이었다. ③ 같은 역할(상대 끊김 → 승리)은 새 감시기 `InGameLinkWatch`가 역할 무관으로 대신한다. ④ 구독만 끄므로 컴포넌트를 지울 때 생기는 씬 참조 깨짐이 없다 |
-| X-2 | `Scripts/Infrastructure/Network/NetworkCombatController.cs` `OnNetworkDespawn`의 `NetworkContext.Reset()` | **경기 중 예상 밖 디스폰일 때만** 실행을 Game 씬이 내려갈 때로 **미룬다.** 정상 경로(결과 화면 → 로비, 재경기)는 종전과 같은 시점에 `Reset` | ① 혼자 진행 모드(문제 2)의 직접 원인(Research 2-1). ② 미루는 동안의 처리는 판정 경로가 결과 화면 → 로비로 끝낸다. ③ 씬 전환 때 반드시 `Reset`되므로 다음 경기·싱글에 「멀티 표시」가 남지 않는다 — 이 점을 `SoloModeBlocked`·`LinkWatchStop` 줄로 확인 |
-| X-3 | 혼자 진행 분기 — `Bootstrap/GameBootstrapper.cs` `Update`의 싱글 분기, `Application/UseCases/GameEndUseCase.cs` `OnBuildingDied`의 싱글 발행, `Presentation/Unit/UnitView.*` 싱글 경로 | **코드 분기는 고치지 않는다.** X-2로 「멀티 표시」가 경기 중 꺼지지 않게 해서 이 분기들로 들어가지 않게 막는다. 추가로 `GameEndUseCase`는 `OnGameEnd`를 받으면 `IsGameOver`를 잠근다(결과 확정 뒤 로컬 재판정 방지) | ① 분기가 218줄에 걸쳐 있어 하나씩 바꾸면 놓칠 위험이 크다(Research 2-1). ② 들어가는 입구 하나(X-2)만 막으면 분기 자체는 싱글에서 종전대로 쓰인다 |
-| X-4 | `Scripts/Infrastructure/Network/NetworkGameEndController.cs` `ForceWin`(Host 전용 강제 승리) | 호출하던 곳(X-1)이 꺼져 **호출되지 않게 된다.** 메서드 자체는 남긴다. 새 「로컬 결론」 메서드가 같은 역할을 역할 무관으로 맡는다 | X-1과 같음. 다른 호출부가 있는지는 game-programmer가 확인해 보고(11절) |
-| X-5 **[2026-11-26 2차 추가]** | 2차 수정 비활성화 — `InGameLinkWatch`·`NetworkLinkState`·`InGameLinkMonitor`·`DisconnectDiag`·`NetworkLagOverlaySetup`의 옛 줄. 상세는 [12-9](#12-9-2차-비활성화-2026-11-26-game-programmer-2차-보고--주석-처리-삭제-없음) | **주석으로 비활성화**(삭제 없음). **[2026-11-26 2차 보완 포함]** `InGameLinkBlockPolicy` 옛 `Decide` 시그니처·`PendingProbe`/`PeerSide` 한 줄, `InGameLinkWatch.SyncAndPublish`의 옛 `Decide` 호출, `NetworkGameEndController.GetOfflineForfeitReason`의 지연 단계 한 줄(12-9) | ① 동작은 2차 새 로직(12-2~12-6)으로 대체된다. 보완분은 2초 확인 대기 규칙·포기 경로 분기(12-3·12-7)로 대체된다. ② 옛 줄은 주석으로 보존한다. ③ 최종 삭제는 사용자 테스트 통과 뒤 사용자 승인으로 한다 |
+| X-1 | `Scripts/Infrastructure/Network/ReconnectionHandler.cs` — `OnNetworkSpawn`의 `OnClientDisconnectCallback += OnClientDisconnected`, `OnClientConnectedCallback += OnClientReconnected` 두 구독과, `OnNetworkDespawn`의 해제 두 줄 | **주석으로 비활성화.** 클래스·컴포넌트·`Game.unity`의 오브젝트와 직렬화 값(`_reconnectWaitSeconds: 30`)은 그대로 둔다. 비활성화를 알리는 `GraceDisabled` 진단 줄 1개 추가. **삭제 완료(2026-12-08)** — 주석으로 남긴 옛 구독·해제·「재접속 감시 시작」 로그 줄 삭제. 클래스·컴포넌트·씬 직렬화 값은 2단계까지 유지 | ① 사용자 결정 U-11(30초 유예 제거). ② 측정에서 재접속 취소가 0건이었고(직전 Research 8-4), 이 30초가 남은 Host 패배(문제 1)의 시간창이었다. ③ 같은 역할(상대 끊김 → 승리)은 새 감시기 `InGameLinkWatch`가 역할 무관으로 대신한다. ④ 구독만 끄므로 컴포넌트를 지울 때 생기는 씬 참조 깨짐이 없다 |
+| X-2 | `Scripts/Infrastructure/Network/NetworkCombatController.cs` `OnNetworkDespawn`의 `NetworkContext.Reset()` | **경기 중 예상 밖 디스폰일 때만** 실행을 Game 씬이 내려갈 때로 **미룬다.** 정상 경로(결과 화면 → 로비, 재경기)는 종전과 같은 시점에 `Reset`. **삭제 완료(2026-12-08)** — 주석으로 남긴 옛 `Reset()` 줄 삭제 | ① 혼자 진행 모드(문제 2)의 직접 원인(Research 2-1). ② 미루는 동안의 처리는 판정 경로가 결과 화면 → 로비로 끝낸다. ③ 씬 전환 때 반드시 `Reset`되므로 다음 경기·싱글에 「멀티 표시」가 남지 않는다 — 이 점을 `SoloModeBlocked`·`LinkWatchStop` 줄로 확인 |
+| X-3 | 혼자 진행 분기 — `Bootstrap/GameBootstrapper.cs` `Update`의 싱글 분기, `Application/UseCases/GameEndUseCase.cs` `OnBuildingDied`의 싱글 발행, `Presentation/Unit/UnitView.*` 싱글 경로 | **삭제 대상 없음(2026-12-08 확인)** — 주석 보존 옛 줄을 만들지 않은 항목이다. **코드 분기는 고치지 않는다.** X-2로 「멀티 표시」가 경기 중 꺼지지 않게 해서 이 분기들로 들어가지 않게 막는다. 추가로 `GameEndUseCase`는 `OnGameEnd`를 받으면 `IsGameOver`를 잠근다(결과 확정 뒤 로컬 재판정 방지) | ① 분기가 218줄에 걸쳐 있어 하나씩 바꾸면 놓칠 위험이 크다(Research 2-1). ② 들어가는 입구 하나(X-2)만 막으면 분기 자체는 싱글에서 종전대로 쓰인다 |
+| X-4 | `Scripts/Infrastructure/Network/NetworkGameEndController.cs` `ForceWin`(Host 전용 강제 승리) | 호출하던 곳(X-1)이 꺼져 **호출되지 않게 된다.** 메서드 자체는 남긴다. 새 「로컬 결론」 메서드가 같은 역할을 역할 무관으로 맡는다. **2026-12-08 옛 코드 정리에서도 유지 — 2단계까지 둔다**(삭제 여부는 `ReconnectionHandler` 정리와 함께 사용자 결정) | X-1과 같음. 다른 호출부가 있는지는 game-programmer가 확인해 보고(11절) |
+| X-5 **[2026-11-26 2차 추가]** | 2차 수정 비활성화 — `InGameLinkWatch`·`NetworkLinkState`·`InGameLinkMonitor`·`DisconnectDiag`·`NetworkLagOverlaySetup`의 옛 줄. 상세는 [12-9](#12-9-2차-비활성화-2026-11-26-game-programmer-2차-보고--주석-처리-삭제-없음) | **주석으로 비활성화**(삭제 없음). **[2026-11-26 2차 보완 포함]** `InGameLinkBlockPolicy` 옛 `Decide` 시그니처·`PendingProbe`/`PeerSide` 한 줄, `InGameLinkWatch.SyncAndPublish`의 옛 `Decide` 호출, `NetworkGameEndController.GetOfflineForfeitReason`의 지연 단계 한 줄(12-9). **삭제 완료(2026-12-08)** — 주석 옛 줄과 1차 호환 코드(`SetPhase`·2인자 생성자·`LegacyBlockMode`·`InGameLinkMonitor.BlocksPlayerCommands`) 삭제 | ① 동작은 2차 새 로직(12-2~12-6)으로 대체된다. 보완분은 2초 확인 대기 규칙·포기 경로 분기(12-3·12-7)로 대체된다. ② 옛 줄은 주석으로 보존한다. ③ 최종 삭제는 사용자 테스트 통과 뒤 사용자 승인으로 한다 |
+| X-6 **[2026-12-07 3차 추가]** | 3차 수정 비활성화 — `Decide`(`InGameLinkProbeSchedule.cs`)의 `Banner/PendingProbe` 줄, `DisconnectDiag`의 `DiagRevision` 3·4·5 옛 줄, `NetworkGameEndController`의 `Conclude`·`ConcludeMatchLocally`·`PublishLocalConclusion` 옛 선언·호출·연결 종료 본문, `GameEndUI`의 옛 `OpponentLeft` 조건, `BeginSelfFaultEpisodeIfNeeded` 옛 호출·`OnCastleDestroyed` 옛 가드. 상세는 [13-5](#13-5-구현-2026-12-07-game-programmer-3차-보고) | **주석으로 비활성화**(삭제 없음). **삭제 완료(2026-12-08)** — 주석 옛 줄 삭제 | ① 동작은 3차 새 로직(13절 — 확인 결과 전 표시 없음, 끊긴 쪽 성 파괴 규칙, 미룬 연결 종료)으로 대체된다. ② 옛 줄은 주석으로 보존한다. ③ 최종 삭제는 사용자 테스트 통과 뒤 사용자 승인으로 한다 |
+| X-7 **[2026-12-07 QA 수정 추가]** | QA 수정(BUG-1·2) 비활성화 — `InGameLinkWatch`의 판정 두 곳 `selfLeft = _probeSchedule.AnyFailed`(인터넷 확인 실패만 보던 줄), `DisconnectDiag`의 `DiagRevision = 6` 옛 줄. 상세는 [14-2](#14-2-bug-1--bug-2-수정-사용자-승인-추천대로-진행해) | **주석으로 비활성화**(삭제 없음 — 작업 트리 `git diff`의 「옛 줄」 주석으로 확인). **삭제 완료(2026-12-08)** — 주석 옛 줄 삭제 | ① 판정은 「내 쪽 문제 기록」(확인 실패 또는 앱 정지 복귀)으로 대체된다. ② 옛 줄은 주석으로 보존한다. ③ 최종 삭제 조건은 X-1~X-6과 같다 — 실기 미실행으로 마무리했으므로 삭제 시점은 사용자 결정(14-4) |
 
 ---
 
@@ -24,6 +28,10 @@
 - 연결이 없는 상태에서 포기하면 서버 대답을 기다리지 않고 그 자리에서 끝냅니다.
 
 > **2026-11-26 2차 수정:** 1차 실기는 기대대로 동작했지만(Research 9절), 사용자 우려에 따라 세 가지를 바꿉니다 — ① 끊긴 동안 인터넷을 여러 번 실제로 확인하고 한 번이라도 실패하면 「내 이탈」, ② 조작은 **문제가 생긴 쪽만** 막고 피해 쪽 Host는 막지 않는 상단 알림 띠만 보여 줌, ③ 덮개를 더 빨리 띄우고 신호가 돌아오면 바로 걷음. 위 첫 줄(「양쪽 화면을 덮고 조작을 막는다」)은 이 수정으로 바뀝니다. 상세는 [12절](#12-2차-수정-2026-11-26).
+
+> **2026-12-07 3차 수정:** ① Host가 자기 인터넷 확인 결과를 기다리는 동안에는 아무것도 띄우지 않습니다(종전에는 「상대 연결 지연」 띠가 잠깐 깜빡여 틀린 안내가 됐음). ② **끊긴 쪽(자기 인터넷 확인이 실패한 쪽)이 끊겨 있는 동안 성이 무너지면, 누구 성이든 끊긴 쪽이 집니다** — Host가 일부러 끊고 멈춘 Client의 성을 부수는 악용을 막기 위함입니다. 상세는 [13절](#13-3차-수정-2026-12-07).
+
+> **2026-12-07 QA 수정·마무리:** 코드 정적 QA가 찾은 두 결함을 고쳤습니다 — ① 앱을 2~13초 내렸다 돌아온 기기는 그 정지를 「내 쪽 문제」로 기록해, 그 끊김이 판정까지 가면 내 이탈이 됩니다(양쪽 모두 「승리」가 나오던 경로). ② 「끊긴 쪽 패배」 성 파괴 규칙은 상대 신호가 3.0초 이상 끊긴 뒤부터 적용합니다(잠깐 흔들린 순간의 성 파괴가 승패를 뒤집던 경로). 사용자 결정 「코드상으로 qa 시켜서 검증하고 넘어가」에 따라 3차·QA 수정분은 실기 없이 1단계를 닫았고, 남은 한계는 2단계(서버 결과 확정)로 넘깁니다. 상세는 [14절](#14-qa-수정마무리-2026-12-07).
 
 직전 측정 task(`05_28_ingame-disconnect-measure` Research 8절)에서 드러난 문제 1~4(남은 Host가 짐, Client 혼자 진행, 끊긴 뒤 포기 불가, 오래 내렸다 돌아오면 멈춤)를 이것으로 고칩니다. 조사 내용은 [Research](Research.md)에 있습니다. **전적 기록(서버 검증)은 다음 task**입니다.
 
@@ -79,7 +87,7 @@
 | 종료 | 판정 결과·스스로 패배·연결 없는 포기·정상 경기 종료 | 결과 화면 | — |
 
 - **경기 시작 직후 오판 방지:** 침묵은 「첫 신호를 받은 뒤부터」 잰다(Research 7절). 대기 상태가 길게 이어질 때(첫 신호가 오지 않을 때)의 처리는 game-programmer가 정해 보고한다(11절) — 끊김 통보가 오면 그때 판정 중으로 가는 것은 같다.
-- **정상 경기 종료가 우선:** 지연·판정 중에 성이 파괴되어 정상 결과가 나면 그 결과를 쓴다. 판정은 결과를 덮어쓰지 않는다(U-10). 중복 깃발 하나로 먼저 난 결론만 쓴다.
+- **정상 경기 종료가 우선:** 지연·판정 중에 성이 파괴되어 정상 결과가 나면 그 결과를 쓴다. 판정은 결과를 덮어쓰지 않는다(U-10). 중복 깃발 하나로 먼저 난 결론만 쓴다. **[2026-12-07 3차: 예외 신설 — 끊긴 쪽(자기 인터넷 확인 실패 쪽)이 끊겨 있는 동안 성이 무너지면 누구 성이든 끊긴 쪽 패배. RTT 띠·확인 결과 전(최대 2초) 구간의 성 파괴는 종전대로 정상 결과 — 13-2 C]** **[2026-12-07 QA 수정 — DOC-1 · BUG-2: 정확한 창은 「확인 결과 전」만이 아니었다. 수정 전에는 끊김 시작 + 무응답 1.0초 + 첫 확인 결과까지(약 1.0~1.1초, 느리면 약 3초), QA 수정 뒤에는 **상대 신호 무응답 3.0초 전까지**(임시값)의 성 파괴가 정상 승패다. 예외: 앱 정지 복귀 기록이 있는 Host 자기 문제 구간은 3초를 기다리지 않는다 — 14-2]**
 
 ### 2-3. 판정 (규칙 1 「이탈 판정 절차」 + U-3 · U-13)
 
@@ -176,7 +184,7 @@ game-programmer가 아래 순서로 진행하고 단계마다 컴파일 확인. 
 - 결과 화면 이탈 감시(규칙 17)의 동작 변경.
 - 재접속(끊긴 기기가 같은 경기로 다시 들어오는 기능).
 - 게임 일시정지(U-2).
-- 규칙 문서 수정 — 9절 개정안으로만 두고 테스트 후 [11]에서 반영.
+- 규칙 문서 수정 — 9절 개정안으로만 두고 테스트 후 [11]에서 반영. **[2026-12-07: 반영함 — 실기 대신 정적 QA로 마무리(사용자 결정), 14-5]**
 
 ---
 
@@ -287,8 +295,8 @@ game-programmer가 아래 순서로 진행하고 단계마다 컴파일 확인. 
 | S2 | 5초 백그라운드 | 복귀 때 「연결 복구 중」 → 이어서 진행 | 오버레이 → 신호가 오면 바로 사라지고 이어짐 |
 | S3 | 10초 백그라운드 | S2와 같음 | S2와 같음 |
 | S4 | 20초 백그라운드 | 복귀 즉시 「연결이 끊겼습니다」 → 로비 | 오버레이 → 15초 판정 「승리」 → 로비 |
-| S5 | 와이파이·데이터 끄고 5초 뒤 켬 | 인터넷 확인 실패 → **오버레이** **[2026-11-26 2차 보완: 띠로 시작해 2초 안에 오버레이 — 확인 실패가 먼저 오면 `SelfProbeFailed`, 2초가 먼저 지나면 `ProbeTimeout` 뒤 `SelfProbeFailed`]**. 켠 뒤 신호가 오면 사라지고 이어짐. 🔴 1차 S5 첫 시도처럼 게임 연결이 돌아오지 않으면 끊긴 동안 확인이 실패했으므로 「승리」가 아니라 「연결이 끊겼습니다」여야 한다 | 오버레이 → 사라지고 이어짐(연결이 안 돌아오면 15초 판정 「승리」) |
-| S6 | 와이파이·데이터 끄고 30초 | 오버레이 **[2026-11-26 2차 보완: 띠 → 2초 안에 오버레이, S5와 같음]** → 「연결이 끊겼습니다」 → 로비 | 오버레이 → 15초 판정 「승리」 → 로비 |
+| S5 | 와이파이·데이터 끄고 5초 뒤 켬 | 인터넷 확인 실패 → **오버레이** **[2026-11-26 2차 보완: 띠로 시작해 2초 안에 오버레이 — 확인 실패가 먼저 오면 `SelfProbeFailed`, 2초가 먼저 지나면 `ProbeTimeout` 뒤 `SelfProbeFailed`]** **[2026-12-07 3차: 띠 없이 곧바로 오버레이 — 확인 결과 전에는 아무 표시도 없고(보통 약 0.05초), 실패 결과가 오면 `SelfProbeFailed`, 2초가 먼저 지나면 `ProbeTimeout` — 13-2 A]**. 켠 뒤 신호가 오면 사라지고 이어짐. 🔴 1차 S5 첫 시도처럼 게임 연결이 돌아오지 않으면 끊긴 동안 확인이 실패했으므로 「승리」가 아니라 「연결이 끊겼습니다」여야 한다 | 오버레이 → 사라지고 이어짐(연결이 안 돌아오면 15초 판정 「승리」) |
+| S6 | 와이파이·데이터 끄고 30초 | 오버레이 **[2026-11-26 2차 보완: 띠 → 2초 안에 오버레이, S5와 같음]** **[2026-12-07 3차: 띠 없이 곧바로 오버레이, S5와 같음]** → 「연결이 끊겼습니다」 → 로비 | 오버레이 → 15초 판정 「승리」 → 로비 |
 | S7 | 와이파이·데이터 끄고 오버레이에서 설정 → 포기 → 확인 | 즉시 「연결이 끊겼습니다」 → 로비 | 오버레이 → 15초 판정 「승리」 |
 | S8 | 와이파이·데이터 끄고 오버레이 상태에서 건물·생산 조작 시도 후 5초 안에 켬 | 오버레이가 터치를 막음, 조작이 반영되지 않음 | — |
 | S10 | 끊기기 **직전 1초 안에** 조작(건설·생산 등)을 하고 바로 와이파이·데이터를 끈 뒤 5초 뒤 켬 | **확인 대상** — 그 조작이 늦게라도 처리되는지, 언제 처리되는지(`CommandSent`·`CommandApplied` 시각 차) | 같은 조작이 화면에 반영되는지 |
@@ -309,7 +317,7 @@ game-programmer가 아래 순서로 진행하고 단계마다 컴파일 확인. 
 | S10 | 1회차 S10과 같음 | 1회차 S10과 같음 | 실기기 조작이 늦게라도 Host에서 처리되는지(`CommandApplied`) |
 
 - 표의 「약 1초」는 12-4 값(무응답 1.0초)에서 나온 기대치다. 실측은 `LinkDelayEnter`로 본다.
-- **[2026-11-26 2차 보고 반영]** 1회차 S5·S6처럼 **Host가 자기 인터넷을 잃은 경우**, 첫 인터넷 확인 결과가 나오기 전까지는 Host 화면도 막지 않는 띠(`Banner/PendingProbe`)로 시작하고, 확인이 실패하면 오버레이(`Overlay/SelfProbeFailed`)로 바뀐다. **[2026-11-26 2차 보완: 띠는 최대 2.0초까지만 — 2초 안에 확인 결과가 없으면 오버레이(`Overlay/ProbeTimeout`)로 막고, 실패 결과가 오면 `SelfProbeFailed`, 성공 결과가 오면 띠(`PeerSide`)로 풀린다. 그래서 Host 조작이 막히지 않는 시간은 최대 약 2초다(12-3, 12-10 한계 1 해결). 종전 「그 사이에는 Host 조작이 막히지 않는다」는 2초 한도로 바뀌었다]**
+- **[2026-11-26 2차 보고 반영]** 1회차 S5·S6처럼 **Host가 자기 인터넷을 잃은 경우**, 첫 인터넷 확인 결과가 나오기 전까지는 Host 화면도 막지 않는 띠(`Banner/PendingProbe`)로 시작하고, 확인이 실패하면 오버레이(`Overlay/SelfProbeFailed`)로 바뀐다. **[2026-11-26 2차 보완: 띠는 최대 2.0초까지만 — 2초 안에 확인 결과가 없으면 오버레이(`Overlay/ProbeTimeout`)로 막고, 실패 결과가 오면 `SelfProbeFailed`, 성공 결과가 오면 띠(`PeerSide`)로 풀린다. 그래서 Host 조작이 막히지 않는 시간은 최대 약 2초다(12-3, 12-10 한계 1 해결). 종전 「그 사이에는 Host 조작이 막히지 않는다」는 2초 한도로 바뀌었다]** **[2026-12-07 3차: 확인 결과 전에는 띠도 띄우지 않는다(`Mode=None Reason=PendingProbe`). 끊긴 것이 Host 자신일 수 있는데 「상대 연결 지연」이라고 안내하면 틀린 안내이기 때문(1회차 S5 실기에서 0.05초 깜빡임). 조작도 막지 않는다. 결과가 실패면 오버레이, 성공이면 띠(`PeerSide`), 2초 넘게 결과가 없으면 오버레이(`ProbeTimeout`) — 13-2 A]**
 - **[2026-11-26 2차 보고 반영]** 로그로 보는 정상 값은 12-7 표에 있다(T-17·T-19·T-20, 1차 기준 변경 T-3·T-4·T-10).
 - S10은 정답을 정해 둔 시나리오가 아니라 **실제로 어떻게 되는지 보는 시나리오**다. 결과를 보고 사용자가 정한다.
 - 1차에서 원인을 찾지 못한 S4 판 결과 화면 직후 `UAS-SOLO` 66줄(Research 9-4)은 2차 로그에서도 다시 본다.
@@ -328,7 +336,7 @@ game-programmer가 아래 순서로 진행하고 단계마다 컴파일 확인. 
 
 ## 9. 규칙 개정안 (테스트 후 WORKFLOW [11]에서 반영)
 
-game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 않습니다.** 테스트 결과로 값·문구가 바뀌면 그에 맞춰 고친 뒤 반영합니다.
+game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 않습니다.** 테스트 결과로 값·문구가 바뀌면 그에 맞춰 고친 뒤 반영합니다. **[2026-12-07: 2차·3차·QA 수정을 더한 최종본으로 규칙 문서에 반영했다 — 반영 위치는 14-5. 아래 개정안 원문은 그대로 둔다]**
 
 ### 9-1. `GameSystemRules_Network.md`
 
@@ -338,13 +346,14 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
   - 「60초」 → **N = 15초(마지막 상대 신호부터)**. 「인게임60초는 전송 계층이 끊김을 통보하는 시점과 같은 시계」 문장은 「전송 계층 60초는 안전망이며 판정 시계가 아니다」로.
   - 표 재편: **포기**(포기한 쪽 패배·상대 승리) / **끊김**(회선·앱 내림·강제 종료 — 15초 판정) / **연결 없는 상태의 포기**(그 기기에서 즉시 패배, 상대는 15초 판정으로 승리). 「로비 버튼/앱 정상 종료」 행 삭제(경기 중 로비 버튼 없음, 스와이프 종료 시 `OnApplicationQuit` 미호출).
   - 이탈 판정 절차에 「인게임은 도달 불가여도 기다리지 않는다」 「판정 뒤 뒤집지 않는다」 「확인하지 못한 경우(`Skipped`)는 도달 불가로 본다」.
-  - 「대기(지연·판정 중) 중 성이 파괴되면 게임 결과를 그대로 인정한다」 예외.
+  - 「대기(지연·판정 중) 중 성이 파괴되면 게임 결과를 그대로 인정한다」 예외. **[2026-12-07 3차: 이 예외에 단서 추가 — 「끊긴 쪽(자기 인터넷 확인이 실패한 쪽)이 끊겨 있는 동안 성이 무너지면, 누구 성이든 끊긴 쪽 패배」. 역할과 무관(대칭). 그대로 인정하는 것은 RTT 띠·확인 결과 전 구간(최대 2초)의 성 파괴뿐 — 13-2 C, 13-4]**
+  - **[2026-12-07 3차 추가] 「끊긴 쪽 패배」 원칙 한 줄:** 15초 미복구·13초 이상 백그라운드·강제 종료·연결 없는 포기·끊긴 동안 성 파괴는 모두 끊긴 쪽 패배(Host·Client 같음). 남는 예외(확인 결과 전 창, Relay 경로만 끊김, 양쪽 동시 오프라인, 성 파괴 없이 15초 안에 복구한 경우의 자동 전투 이득)는 13-4·13-7에 적고, 마지막 것은 「게임 시계 재설계」 별도 task로 넘긴다.
   - 「판정 결과는 전적 task의 입력이다」.
   - 남은 한계: 양쪽 패배·양쪽 승리 주장은 전적 task(서버 대조)에서 다룬다.
 - **규칙 2:**
   - 확정 D에 「Client 혼자 진행 금지」.
   - 확정 E 제목을 「인게임 판정 시점은 마지막 상대 신호로부터 t=N(15초)이며 30초 유예는 없앤다」로. 재접속 미지원 명시. N=15의 대가(백그라운드 15초 초과 시 패배) 명시.
-  - 신규 **확정 F** 지연 중에도 게임은 진행, 지연 중 조작 미반영·재전송 없음, 양쪽 표시. **[2026-11-26 2차: 「지연 중 조작 미반영」 → 「문제가 생긴 쪽만 조작 차단」. 내 인터넷 확인 실패 쪽과 Host 신호가 끊긴 Client(양쪽 게임이 멈춤)는 오버레이·차단, 내 인터넷이 정상인 Host는 막지 않는 띠. RTT 지연만으로는 차단하지 않음 — 12-3]** **[2026-11-26 2차 보완: Host의 「확인 결과 전 띠」는 최대 2초 — 그 안에 결과가 없으면 차단, 성공 결과가 오면 해제. 와이파이는 붙었지만 인터넷이 안 되는 Host가 그동안 혼자 조작하는 것을 막기 위함 — 12-3]**
+  - 신규 **확정 F** 지연 중에도 게임은 진행, 지연 중 조작 미반영·재전송 없음, 양쪽 표시. **[2026-11-26 2차: 「지연 중 조작 미반영」 → 「문제가 생긴 쪽만 조작 차단」. 내 인터넷 확인 실패 쪽과 Host 신호가 끊긴 Client(양쪽 게임이 멈춤)는 오버레이·차단, 내 인터넷이 정상인 Host는 막지 않는 띠. RTT 지연만으로는 차단하지 않음 — 12-3]** **[2026-11-26 2차 보완: Host의 「확인 결과 전 띠」는 최대 2초 — 그 안에 결과가 없으면 차단, 성공 결과가 오면 해제. 와이파이는 붙었지만 인터넷이 안 되는 Host가 그동안 혼자 조작하는 것을 막기 위함 — 12-3]** **[2026-12-07 3차: 「확인 결과 전 띠」 → 「확인 결과 전 표시 없음(조작도 막지 않음)」. 2초 규칙은 그대로 — 13-2 A]**
   - **[2026-11-26 2차 추가] 「🔴 최상위 원칙」 해석:** 승패·판정·결과 화면은 역할과 무관하게 같다. 지연 중 화면(오버레이인가 띠인가)은 역할이 아니라 **문제가 어느 쪽에 있는가와 게임이 멈췄는가**에 따른다 — 사용자 우려(12-1) 원문 근거. **확정 G** 돌아온 기기 자기 판정(정지 13초 이상 → 스스로 패배). **확정 H** Host 백그라운드 정지 수용(P2P 한계, 악의 없음 전제). **확정 I** 연결 없는 상태의 포기.
 
 ### 9-2. `GameSystemRules_MatchFlowUI.md` — 신규 절 「인게임 연결 상태 UI」
@@ -354,7 +363,7 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 | C-1 | 지연 표시 조건(2-1 값)과 모양 — 반투명 오버레이 + 가운데 「네트워크 지연」 **[2026-11-26 2차: 신호 0.5초 간격, 무응답 1.0초에 표시, 신호가 다시 오면 즉시 해제 — 12-4]** |
 | C-2 | 설정 버튼만 오버레이 위, 그 밖의 게임 조작 입력 차단 **[2026-11-26 2차: 오버레이·차단은 문제가 생긴 쪽(내 인터넷 확인 실패, Host 신호가 끊긴 Client)에만 — 12-3]** |
 | C-3 | 「연결 복구 중」(13초 미만 복귀, 최소 0.5초) **[2026-11-26 2차: 2차 수치(12-4)와의 관계는 game-programmer 구현 보고 후 맞춘다]** **[2026-11-26 2차 보고로 정정: 「연결 복구 중」은 1차 그대로 — 최소 0.5초, 1초 안정, 오버레이(`ExitBy=ResumeHold`). 무응답·RTT 지연의 최소 표시만 없앴다 — 12-4]** |
-| C-7 **[2026-11-26 2차 신설]** | 피해 쪽 Host(내 인터넷 정상)와 RTT 지연만 있는 경우: 화면 위쪽에 조작을 막지 않는 알림 띠 「상대 연결 지연」. 첫 인터넷 확인 결과가 나오기 전의 Host도 띠로 시작 — 12-3 **[2026-11-26 2차 보완: 단, 띠는 최대 2초 — 2초 안에 확인 결과가 없으면 오버레이·차단, 이후 성공 결과면 띠로 돌아감. RTT 지연 띠는 해당 없음 — 12-3]** |
+| C-7 **[2026-11-26 2차 신설]** | 피해 쪽 Host(내 인터넷 정상)와 RTT 지연만 있는 경우: 화면 위쪽에 조작을 막지 않는 알림 띠 「상대 연결 지연」. 첫 인터넷 확인 결과가 나오기 전의 Host도 띠로 시작 — 12-3 **[2026-11-26 2차 보완: 단, 띠는 최대 2초 — 2초 안에 확인 결과가 없으면 오버레이·차단, 이후 성공 결과면 띠로 돌아감. RTT 지연 띠는 해당 없음 — 12-3]** **[2026-12-07 3차: 첫 확인 결과 전의 Host는 띠도 없음(표시 없음, 조작 가능). 띠는 확인 성공(`PeerSide`)과 RTT 지연에만 — 13-2 A]** |
 | C-4 | 판정 결과 화면 — 남은 쪽: 「승리」 + 「상대방이 떠났습니다」 |
 | C-5 | 끊긴 쪽: 승패 없이 「연결이 끊겼습니다」 + 「n초 뒤 로비로 이동합니다」 |
 | C-6 | 연결 없는 포기 흐름 |
@@ -391,6 +400,9 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 | **[2026-11-26 1차 실기]** 결과 화면 직후 `UAS-SOLO` 66줄 | S4 판, 경기 종료 후 0.05초 동안. 원인 미확인(Research 9-4) | 2차 로그에서 재관찰(7-4) |
 | **[2026-11-26 1차 실기]** 표시 순서 | 오버레이가 게임 정지보다 1.4~2초 늦게 뜨고, 재개보다 1.2~1.8초 늦게 사라짐 | 12-4 ③ |
 | **[2026-11-26 2차 보고]** 2차 알려진 한계·미확인 7개 **[2026-11-26 2차 보완: 8개 — 1번 해결, 5번 부분 해결, 8번 신규]** | Host 자기 인터넷 상실 시 첫 확인 전 띠(조작 안 막힘) **[2026-11-26 2차 보완: 2초 규칙으로 해결]** · 도장/조작 RPC 도착 순서 가정 · Cloud Save 요청 제한 미확인 · 띠 위치 계산 미확인 · 띠 상태 포기 문구 「연결이 끊겼습니다」(범위 밖) · 짧은 지연 표시 잦음 가능 · `UAS-SOLO` 진단 미추가 | [12-10](#12-10-2차-알려진-한계미확인-2026-11-26-game-programmer-2차-보고) |
+| **[2026-12-07 3차]** 게임 시계 재설계 보류 | Host 게임 정지(①)를 하지 않아, 성 파괴 없이 15초 안에 복구하면 끊긴 Host가 그동안 자동 전투로 얻은 이득이 남는다. 게임이 Unity 시간(이동·생산·전투 틱)과 네트워크 공용 시계(투사체·착탄 예약·파도 — 10개 파일 50줄)를 섞어 써서 한쪽만 멈추면 어긋난다 | 별도 task(「멈출 수 있는 게임 시계」) — [13-3](#13-3-host-게임-정지를-하지-않는-이유--게임-시계-재설계-보류) |
+| **[2026-12-07 3차]** 3차 남은 예외 | 확인 결과 전 창(최대 2초, 보통 0.05초)의 성 파괴는 정상 승패 **[2026-12-07 QA 수정 — DOC-1 · BUG-2: 정확한 창은 「확인 결과 전」만이 아니었다. 수정 전에는 끊김 시작 + 무응답 1.0초 + 첫 확인 결과까지(약 1.0~1.1초, 느리면 약 3초), QA 수정 뒤에는 **상대 신호 무응답 3.0초 전까지**(임시값)의 성 파괴가 정상 승패다. 예외: 앱 정지 복귀 기록이 있는 Host 자기 문제 구간은 3초를 기다리지 않는다 — 14-2]** · Relay 경로만 끊김은 양쪽 승리 주장 · 양쪽 동시 오프라인은 양쪽 패배 | [13-7](#13-7-3차-한계남은-예외) |
+| **[2026-12-07 QA 수정]** 남은 한계 | BUG-3(끊긴 지 1~3초 사이 성 파괴 → 두 기기 결과 엇갈림 가능, 사용자 승인) · Host 2~13초 정지 중 Client도 끊기면 양쪽 패배 가능 · 실기 미실행 | [14-3](#14-3-bug-3--알려진-한계-사용자-승인) · [14-4](#14-4-마무리-결정과-검증-수준) |
 
 ---
 
@@ -457,7 +469,7 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 | 내 인터넷 확인 실패(역할 무관) | 반투명 오버레이 + 「네트워크 지연」 | **차단**(설정만 허용) |
 | Client이고 Host 신호가 끊김 — 양쪽 게임이 함께 멈추는 경우 | 오버레이 유지 | 차단(설정만 허용) |
 | Host이고 내 인터넷 정상 — 상대 쪽 문제 | 화면 위쪽의 알림 띠 「상대 연결 지연」 | **막지 않음** |
-| Host이고 첫 인터넷 확인 결과가 아직 없음 | 막지 않는 띠로 시작 **[2026-11-26 2차 보완: 2.0초까지만. 그 뒤에도 결과가 없으면 오버레이]** | 막지 않음 **[2026-11-26 2차 보완: 2.0초 뒤 결과가 없으면 차단]** |
+| Host이고 첫 인터넷 확인 결과가 아직 없음 | 막지 않는 띠로 시작 **[2026-11-26 2차 보완: 2.0초까지만. 그 뒤에도 결과가 없으면 오버레이]** **[2026-12-07 3차: 띠도 없음 — 표시 없이 기다린다(2.0초 규칙은 그대로) — 13-2 A]** | 막지 않음 **[2026-11-26 2차 보완: 2.0초 뒤 결과가 없으면 차단]** |
 | RTT 지연만 있음(신호는 옴) | 막지 않는 띠 | 막지 않음 |
 
 - 근거: 「🔴 최상위 원칙」 — 승패·판정·결과 화면은 역할과 무관하게 같다. **지연 중 화면은 역할이 아니라 문제가 어느 쪽에 있는가, 게임이 멈췄는가에 따른다**(9-1 해석 추가). Network 확정 F 개정안도 이에 맞춰 바꾼다(9-1 날짜 조각).
@@ -472,7 +484,7 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 | 2 | RTT만 느린 지연 | 띠 | `Rtt` |
 | 3 | 끊김 구간 중 인터넷 확인이 한 번이라도 실패 | 오버레이 | `SelfProbeFailed` |
 | 4 | Client(Host 신호가 끊김) | 오버레이 | `HostLost` |
-| 5 | Host, 확인 결과가 아직 없음 **[2026-11-26 2차 보완: 띠가 된 지 2.0초 미만일 때만]** | 띠 | `PendingProbe` |
+| 5 | Host, 확인 결과가 아직 없음 **[2026-11-26 2차 보완: 띠가 된 지 2.0초 미만일 때만]** | 띠 **[2026-12-07 3차: 없음(`Mode=None`) — 띠·오버레이 모두 띄우지 않고 조작도 막지 않음. 옛 `Banner/PendingProbe` 줄은 주석 보존(X-6) — 13-2 A]** | `PendingProbe` |
 | 5-보완 **[2026-11-26 2차 보완]** | Host, `PendingProbe` 띠로 **2.0초**(`PendingProbeBannerMaxSec`)가 지났는데 이번 끊김 구간의 확인 결과가 아직 없음 | **오버레이**(조작 차단) | `ProbeTimeout` |
 | 6 | Host, 확인이 모두 성공 | 띠 | `PeerSide` |
 
@@ -520,7 +532,7 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 
 | Event | 주요 키 | 확인하려는 것 |
 |---|---|---|
-| `LinkWatchStart` | `HeartbeatSec=0.5`, `DelaySilenceSec=1.0`, `JudgeSec=15.0`, `SelfPauseSec=13.0`, `ProbeIntervalSec=4.0`, `ProbeMinGapSec=1.0`, `FreezeDetectSec=2.0`, `DelayRttMs=800`, `DelayRttHoldSec=3.0` **[2026-11-26 2차 보완: + `PendingProbeBannerMaxSec=2.000`]** | 2차 값으로 돌고 있는지 |
+| `LinkWatchStart` | `HeartbeatSec=0.5`, `DelaySilenceSec=1.0`, `JudgeSec=15.0`, `SelfPauseSec=13.0`, `ProbeIntervalSec=4.0`, `ProbeMinGapSec=1.0`, `FreezeDetectSec=2.0`, `DelayRttMs=800`, `DelayRttHoldSec=3.0` **[2026-11-26 2차 보완: + `PendingProbeBannerMaxSec=2.000`]** **[2026-12-07 QA DOC-3: 실제 로그 표기는 소수 한 자리 `2.0`]** | 2차 값으로 돌고 있는지 |
 | `LinkDelayEnter` | `SilenceSec`(1.0~1.1 예상), `DelayNo`, `SinceLastExitMs` | ③ 무응답 1초에 바로 떴는지, 직전 해제와의 간격 |
 | `LinkDelayExit` | `ExitBy=Signal`(또는 `RttRecovered`·`ResumeHold`), `SignalGapMs`, `ShownMs`, `Mode` | ③ 신호가 오자마자 해제됐는지 |
 | `LinkDelaySummary` | `ShortDelayCount` 등 | 짧은 지연이 자주 깜빡이는지 관찰(12-10 한계 6) |
@@ -552,8 +564,8 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 | 테스트 항목 | 로그 이름 | 정상 판정 값 |
 |---|---|---|
 | T-16 인터넷 확인 반복 | `LinkProbeStart`, `LinkProbeResult`, `LinkVerdict` | 끊김 구간 1회에 `Kind=Entry` → `Periodic`(4초 간격) → `Judge` 순으로 여러 줄, `Seq` 증가. 실패가 있으면 `AnyFailed=True` → `LinkVerdict Verdict=SelfLeft`. 구간이 끝난 뒤 온 결과는 `Stale=True` |
-| T-17 문제 쪽만 차단 | `LinkBlockMode` | 1회차: 실기기 Host(와이파이 끔) `Mode=Banner Reason=PendingProbe` → `Mode=Overlay Reason=SelfProbeFailed`, 에디터 Client `Mode=Overlay Reason=HostLost`. 2회차: 에디터 Host `Mode=Banner Reason=PendingProbe` → `Mode=Banner Reason=PeerSide`, 에디터 Host에 Overlay **0줄**. **[2026-11-26 2차 보완 — 정상 값 3가지:]** ⓐ Host 무인터넷(확인이 늦는 경우): `PendingProbe` → 약 2.0초 뒤 `Mode=Overlay Reason=ProbeTimeout`(`EpisodeSec` 2.0~2.1, 그 시점 `ProbeCompleted=0`) → `Reason=SelfProbeFailed`. 확인 실패가 2초 전에 오면 `ProbeTimeout` 없이 바로 `SelfProbeFailed`. ⓑ Host 인터넷 정상: `PendingProbe` → `PeerSide`, Overlay **0줄**. ⓒ 확인이 2초를 넘긴 뒤 성공: `PendingProbe` → `ProbeTimeout` → `PeerSide`(12-10 한계 8) |
-| T-18 띠 표시 | `LagBannerShow` / `LagBannerHide` | 2회차 에디터(Host)에 표시·숨김 짝, `BlocksInput=False`. 1회차는 실기기 Host가 첫 확인 전 잠깐 띠를 보일 수 있다(T-17 1회차) **[2026-11-26 2차 보완: 그 띠는 최대 약 2초 — 2초가 지나면 `LagBannerHide` 뒤 오버레이(`ProbeTimeout`). 2회차 에디터 Host도 확인이 2초를 넘기면 같은 전환이 생길 수 있다(T-17 ⓒ)]** |
+| T-17 문제 쪽만 차단 | `LinkBlockMode` | 1회차: 실기기 Host(와이파이 끔) `Mode=Banner Reason=PendingProbe` → `Mode=Overlay Reason=SelfProbeFailed`, 에디터 Client `Mode=Overlay Reason=HostLost`. 2회차: 에디터 Host `Mode=Banner Reason=PendingProbe` → `Mode=Banner Reason=PeerSide`, 에디터 Host에 Overlay **0줄**. **[2026-11-26 2차 보완 — 정상 값 3가지:]** ⓐ Host 무인터넷(확인이 늦는 경우): `PendingProbe` → 약 2.0초 뒤 `Mode=Overlay Reason=ProbeTimeout`(`EpisodeSec` 2.0~2.1, 그 시점 `ProbeCompleted=0`) → `Reason=SelfProbeFailed`. 확인 실패가 2초 전에 오면 `ProbeTimeout` 없이 바로 `SelfProbeFailed`. ⓑ Host 인터넷 정상: `PendingProbe` → `PeerSide`, Overlay **0줄**. ⓒ 확인이 2초를 넘긴 뒤 성공: `PendingProbe` → `ProbeTimeout` → `PeerSide`(12-10 한계 8) **[2026-12-07 3차: `PendingProbe` 줄은 모두 `Mode=None Reason=PendingProbe`로 읽는다(띠 아님). ⓒ에서는 `ProbeTimeout` 때 `SelfFaultEpisode Begin`, `PeerSide` 확인 때 `End EndBy=PeerSideConfirmed` 뒤 `PeerFaultEpisode Begin` — 13-6 경우 F]** |
+| T-18 띠 표시 | `LagBannerShow` / `LagBannerHide` | 2회차 에디터(Host)에 표시·숨김 짝, `BlocksInput=False`. 1회차는 실기기 Host가 첫 확인 전 잠깐 띠를 보일 수 있다(T-17 1회차) **[2026-11-26 2차 보완: 그 띠는 최대 약 2초 — 2초가 지나면 `LagBannerHide` 뒤 오버레이(`ProbeTimeout`). 2회차 에디터 Host도 확인이 2초를 넘기면 같은 전환이 생길 수 있다(T-17 ⓒ)]** **[2026-12-07 3차: 1회차 실기기 Host(와이파이 끔)의 `LagBannerShow`는 **0줄**이 정상 — 확인 결과 전에는 띠를 띄우지 않는다. 2회차 에디터 Host의 띠는 확인 성공(`PeerSide`) 뒤에만 뜬다 — 13-6]** |
 | T-11 보완 — 포기 경로 **[2026-11-26 2차 보완 신규]** | `ForfeitRoute`, `OfflineForfeit`, `ResultShown` | 띠 상태에서 포기: `ForfeitRoute Route=ServerRpc Why=Connected BlockMode=Banner`, `OfflineForfeit` **0줄** → 결과 화면 일반 패배. 덮개 상태에서 포기: `ForfeitRoute Route=Offline Why=Delay` → `OfflineForfeit Reason=Delay`. 판정 중 포기: 종전대로 `Route=Offline Why=Judging`(아래 「포기 경로」) |
 | T-19 피해 쪽 Host 조작 처리 (S9) | `CommandSent` / `CommandApplied`, `CommandBlocked` | 에디터 Host에서 `Phase=Delayed\|Judging`, `Mode=Banner`인 `CommandSent` 다음에 같은 `Seq`의 `CommandApplied`(`Clock=Local`). `CommandBlocked` **0줄** |
 | T-20 끊기기 직전 조작 (S10) | `CommandSent` / `CommandApplied` | 정답 미정 — `Seq`·`RecvSeq`·`DelayMs`·`Phase`를 기록해 사용자가 판단 |
@@ -592,7 +604,7 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 
 ### 12-9. 2차 비활성화 (2026-11-26 game-programmer 2차 보고 — 주석 처리, 삭제 없음)
 
-1차 최상단 표(X-1~X-4)와 같은 원칙으로, 2차에서 바뀐 옛 코드는 지우지 않고 주석으로 껐다. 최종 삭제는 테스트 통과 뒤 사용자 승인으로 한다.
+1차 최상단 표(X-1~X-4)와 같은 원칙으로, 2차에서 바뀐 옛 코드는 지우지 않고 주석으로 껐다. 최종 삭제는 테스트 통과 뒤 사용자 승인으로 한다. **[2026-12-08] 아래 표의 주석 옛 줄과 `SetPhase` 등 1차 호환 코드는 삭제 완료(최상단 안내). 표는 당시 비활성화 기록이다.**
 
 | 대상 | 끈 부분 |
 |---|---|
@@ -609,13 +621,201 @@ game-design-lead 개정안 요지입니다. **이번에는 문서를 고치지 �
 
 ### 12-10. 2차 알려진 한계·미확인 (2026-11-26 game-programmer 2차 보고)
 
-1. **Host가 자기 인터넷을 잃은 경우**, 첫 확인 결과(최대 10초)가 나오기 전까지 Host 화면은 막지 않는 띠다 — 그동안 Host 조작이 막히지 않는다. 1차 S6에서 와이파이를 끈 경우 확인 실패는 57ms로 빨랐지만, 「와이파이는 붙었는데 인터넷이 안 되는」 경우는 느릴 수 있다. ~~개선 여부는 메인 세션이 사용자에게 확인 중.~~ **[2026-11-26 2차 보완: 해결 — 사용자 승인 「둘다 고치고」. 띠는 최대 2.0초, 그 안에 결과가 없으면 오버레이(`ProbeTimeout`) — 12-3 5-보완 줄. 남는 대가는 한계 8]**
+1. **Host가 자기 인터넷을 잃은 경우**, 첫 확인 결과(최대 10초)가 나오기 전까지 Host 화면은 막지 않는 띠다 — 그동안 Host 조작이 막히지 않는다. 1차 S6에서 와이파이를 끈 경우 확인 실패는 57ms로 빨랐지만, 「와이파이는 붙었는데 인터넷이 안 되는」 경우는 느릴 수 있다. ~~개선 여부는 메인 세션이 사용자에게 확인 중.~~ **[2026-11-26 2차 보완: 해결 — 사용자 승인 「둘다 고치고」. 띠는 최대 2.0초, 그 안에 결과가 없으면 오버레이(`ProbeTimeout`) — 12-3 5-보완 줄. 남는 대가는 한계 8]** **[2026-12-07 3차: 결과 전 띠 자체를 없앴다(표시 없음). 결과 전 최대 2초 동안 Host 조작이 막히지 않는 점은 같고, 그 창의 성 파괴는 정상 승패로 남는다 — 13-7]**
 2. 도장 RPC와 조작 RPC의 도착 순서는 NGO 동작에 기댄 가정이다(`RecvSeq`로 대조).
 3. Cloud Save 요청 제한 수치는 확인하지 못했다(최소 쉼 1.0초로 완화).
 4. 띠 위치 계산(에디터 additive 씬)은 확인하지 못했다.
 5. 포기 때 띠 상태(Host 연결은 정상)여도 「연결 없는 포기」로 처리돼 문구가 「연결이 끊겼습니다」가 된다(결과는 같음) — **범위 밖 발견**. **[2026-11-26 2차 보완: 부분 해결 — 지연 중 띠 상태 포기는 일반 `ServerRpc` 포기로 간다(`ForfeitRoute`). 남은 사례: Host 판정 중 + 띠 상태 포기는 그대로 「연결이 끊겼습니다」(판정 중은 최대 약 10초 뒤 끝나므로 유지, 미확인·관찰 항목) — 12-7 「포기 경로」]**
 6. 신호 0.5초 간격·무응답 1초 기준이라 짧은 지연 표시가 잦을 수 있다(`ShortDelayCount`로 관찰).
 7. `UAS-SOLO` 66줄을 가려낼 진단은 이번에 추가하지 않았다.
-8. **[2026-11-26 2차 보완 신규]** 2초 규칙의 대가: 인터넷은 정상이지만 느려서 확인이 2초를 넘기면, 피해 쪽 Host도 잠깐 오버레이로 막혔다가 성공 결과가 오면 띠로 풀린다(T-17 ⓒ `PendingProbe` → `ProbeTimeout` → `PeerSide`).
+8. **[2026-11-26 2차 보완 신규]** 2초 규칙의 대가: 인터넷은 정상이지만 느려서 확인이 2초를 넘기면, 피해 쪽 Host도 잠깐 오버레이로 막혔다가 성공 결과가 오면 띠로 풀린다(T-17 ⓒ `PendingProbe` → `ProbeTimeout` → `PeerSide`). **[2026-12-07 3차: 대가 유지. 추가로 `ProbeTimeout` 동안은 Host 자기 문제 구간(`SelfFaultEpisode`)으로 세므로, 그 사이 성이 무너지면 Host 패배가 될 수 있다. 확인이 늦게 성공하면 구간을 닫는다(`EndBy=PeerSideConfirmed`) — 13-6 경우 F]**
 
 - 보고에서는 이 7개 **[2026-11-26 2차 보완: 8번은 보완 보고에서 추가]** 를 「10절 위험에 추가」로 분류했다. 이번 반영 범위가 12·7-4·9-3절이라 10절 표에는 아직 넣지 않았다. **[2026-11-26 정정: 10절 표에 이 절을 가리키는 행을 추가했다]**
+
+---
+
+## 13. 3차 수정 (2026-12-07)
+
+### 13-1. 왜 다시 고치나요
+
+두 가지가 드러났습니다.
+
+1. **틀린 안내 — 1회차 S5 실기**(로그 `2026-12-07_07_07_ingame-leave-judgment_02`, 빌드 `16a5bd6a`): Host 실기기가 자기 와이파이를 끄자, 인터넷 확인 결과가 나오기 전 「상대 연결 지연」 띠가 0.05초(`ShownMs=52`) 깜빡인 뒤 오버레이로 바뀌었습니다. 끊긴 것은 Host 자신인데 「상대」 탓으로 안내한 것입니다. 또 2차 Testcase 1회차 S5~S8·S10의 기댓값 「띠가 먼저 뜨고 2초 안에 오버레이」는 구현과 다르게 적혀 있었습니다 — 메인 세션 검토 누락(1차 로그의 확인 실패 57ms를 대조하지 않음).
+2. **악용 — 사용자 지적:** Host가 유리할 때 자기 와이파이를 끄면 Host 기기에서는 게임이 계속 진행되고(유닛 자동 전투) Client는 화면이 멈춰 대응할 수 없습니다. 15초 판정 전에 Client 성이 무너지면 2차까지의 규칙(2-2 「정상 경기 종료가 우선」)으로는 Host 승리가 됩니다.
+
+### 13-2. 결정 (사용자 결정 2026-12-07 — 「그렇게바꿔 테스트케이스도 바꾸고」, 「추천안대로 진행하자」)
+
+**A. 확인 결과 전에는 Host에 아무것도 띄우지 않는다.**
+
+| Host 상황 | 화면 | 조작 | `LinkBlockMode` |
+|---|---|---|---|
+| 첫 인터넷 확인 결과 전(`PendingProbe`) | **표시 없음** | 막지 않음 | `Mode=None Reason=PendingProbe` |
+| 결과 실패 | 오버레이 | 차단 | `Mode=Overlay Reason=SelfProbeFailed` |
+| 결과 성공 | 띠 「상대 연결 지연」 | 막지 않음 | `Mode=Banner Reason=PeerSide` |
+| 2초 넘게 결과 없음 | 오버레이 | 차단 | `Mode=Overlay Reason=ProbeTimeout` |
+
+- Client(Host 신호가 끊김)는 종전대로 **바로 오버레이**(`HostLost`).
+- 12-3 차단 규칙 표의 5번 줄만 바뀐다(띠 → 없음). 나머지 줄과 2초 규칙(5-보완)은 그대로.
+
+**B. Host 게임 정지(①)는 구현하지 않는다.** 이유는 13-3.
+
+**C. 「끊긴 쪽 패배」 규칙(②, 역할 대칭): 끊긴 쪽(자기 인터넷 확인이 실패한 쪽)이 끊겨 있는 동안 성이 무너지면, 누구 성이든 끊긴 쪽이 진다.**
+
+| 구간 (Host 기기에서 판단) | 그 동안 성이 무너지면 | Host 화면 | Client 화면 |
+|---|---|---|---|
+| **Host 자기 문제 구간** — `SelfProbeFailed` 또는 `ProbeTimeout` | **Host 패배**(`Cause=SelfFaultCastleVoided`) | 승패 글자 없이 「연결이 끊겼습니다」 | 15초 판정 `OpponentLeft` → 「승리」 |
+| **Client 쪽 문제 구간** — Host 기기에서 `PeerSide` | **Client 패배 = Host 승리**(`Cause=PeerFaultCastle`) | 「승리」 + 「상대방이 떠났습니다」 | `SelfLeft`(`AnyFailed`) → 「연결이 끊겼습니다」 |
+| RTT 띠 · `PendingProbe` 창(최대 2초, 보통 0.05초) **[2026-12-07 QA 수정 — DOC-1 · BUG-2: 정확한 창은 「확인 결과 전」만이 아니었다. 수정 전에는 끊김 시작 + 무응답 1.0초 + 첫 확인 결과까지(약 1.0~1.1초, 느리면 약 3초), QA 수정 뒤에는 **상대 신호 무응답 3.0초 전까지**(임시값)의 성 파괴가 정상 승패다. 예외: 앱 정지 복귀 기록이 있는 Host 자기 문제 구간은 3초를 기다리지 않는다 — 14-2]** | 정상 승패 | 평소 결과 화면 | 평소 결과 화면 |
+
+- 확인이 늦게 성공해 `PeerSide`가 확인되면 Host 자기 문제 구간을 닫는다(`EndBy=PeerSideConfirmed`).
+- 근거: 「🔴 최상위 원칙」(역할과 무관) + 규칙 1(나간 쪽 패배). 9-1 개정안에 이 규칙을 추가했다.
+
+### 13-3. Host 게임 정지를 하지 않는 이유 — 게임 시계 재설계 보류
+
+- 악용을 원천적으로 막으려면 「Host가 끊기면 Host 게임도 멈춘다」(①)가 가장 직접적이다.
+- 그러나 지금 게임은 **Unity 시간**(이동·생산·전투 틱)과 **네트워크 공용 시계**(투사체·착탄 예약·파도 — 10개 파일 50줄)를 섞어 쓴다. 한쪽만 멈추면 두 시계가 어긋나 투사체·착탄·파도가 틀어진다.
+- 「멈출 수 있는 게임 시계」 재설계는 범위가 커서 **별도 task로 보류**한다(10절 위험 표).
+- 대신 C 규칙(②)으로 「끊고 성을 부수는」 이득을 없앤다. 성 파괴 없이 15초 안에 복구한 경우의 자동 전투 이득은 남는다(13-7).
+
+### 13-4. 「끊긴 쪽 패배」 일관성 표
+
+| 경우 | 결과 | Host가 끊긴 쪽 | Client가 끊긴 쪽 |
+|---|---|---|---|
+| 15초 안에 복구 못 함 | 끊긴 쪽 패배 | 같음 | 같음 |
+| 13초 이상 백그라운드 | 끊긴 쪽 패배(스스로 패배) | 같음 | 같음 |
+| 강제 종료 | 끊긴 쪽 패배 | 같음 | 같음 |
+| 연결 없는 상태의 포기 | 포기한 쪽(끊긴 쪽) 패배 | 같음 | 같음 |
+| **끊긴 동안 성 파괴(3차 신규)** | 누구 성이든 끊긴 쪽 패배 | 같음 | 같음 |
+
+**남는 예외:**
+
+- `PendingProbe` 창(최대 2초, 보통 0.05초) 동안의 성 파괴 — 정상 승패. **[2026-12-07 QA 수정 — DOC-1 · BUG-2: 정확한 창은 「확인 결과 전」만이 아니었다. 수정 전에는 끊김 시작 + 무응답 1.0초 + 첫 확인 결과까지(약 1.0~1.1초, 느리면 약 3초), QA 수정 뒤에는 **상대 신호 무응답 3.0초 전까지**(임시값)의 성 파괴가 정상 승패다. 예외: 앱 정지 복귀 기록이 있는 Host 자기 문제 구간은 3초를 기다리지 않는다 — 14-2]**
+- Relay 경로만 끊김 — 양쪽이 자기 인터넷은 성공하므로 양쪽 승리 주장 → 2단계(전적 task 서버 대조).
+- 양쪽 동시 오프라인 — 양쪽 패배.
+- 성 파괴 없이 15초 안에 복구 — 끊긴 Host가 그동안 자동 전투로 얻은 이득이 남는다 → 게임 시계 재설계 task(13-3).
+
+### 13-5. 구현 (2026-12-07 game-programmer 3차 보고)
+
+커밋 `61006c4`, **컴파일 미실행**, Python 시뮬레이션 scen4·5·6 모두 PASS(game-programmer 보고 기준). *(2026-12-07 마무리 갱신 — 종전 「미커밋」, QA DOC-2)*
+
+| 파일 | 바뀐 내용 |
+|---|---|
+| `InGameLinkProbeSchedule.cs` | `Decide`: `PendingProbe` → `None` |
+| `NetworkLinkState.cs` | `MatchEndCause`에 `SelfFaultCastleVoided=5`, `PeerFaultCastle=6` 추가. 성 파괴 창구 `SetCastleDestroyedHandler` / `TryHandleCastleDestroyed` |
+| `GameEndUseCase.cs` | `OnBuildingDied`에서 `TryHandleCastleDestroyed` 호출 |
+| `InGameLinkWatch.cs` | Host 자기 문제(`SelfFault`)·Client 쪽 문제(`PeerFault`) 구간, `UpdateFaultEpisodes`, 미룬 연결 종료 `RunDeferredShutdown` |
+| `NetworkGameEndController.cs` | `ConcludeMatchLocally`·`PublishLocalConclusion`에 `deferShutdown` 인자, `ShutdownForLocalConclusion` |
+| `GameEndUI.cs` | `PeerFaultCastle`도 「승리」 + 「상대방이 떠났습니다」 |
+| `DisconnectDiag.cs` | `DiagRevision` 6 |
+
+**비활성화(주석, 삭제 없음 — 최상단 X-6):** `Decide`의 `Banner/PendingProbe` 줄, `DiagRevision` 3·4·5 옛 줄, `Conclude`·`ConcludeMatchLocally`·`PublishLocalConclusion` 옛 선언·호출·연결 종료 본문, `GameEndUI` 옛 `OpponentLeft` 조건, `BeginSelfFaultEpisodeIfNeeded` 옛 호출·`OnCastleDestroyed` 옛 가드.
+
+### 13-6. 진단 로그 (`DiagRev=6`)
+
+- 공통 형식은 5절과 같고 `DiagRev`만 6이 된다. 이번 회차만 보려면 `DiagRev=6`.
+- `LinkWatchStart`에 `SelfFaultCastleRule=Voided`, `PeerFaultCastleRule=PeerLoses`, `PendingProbeBannerMaxSec=2.000`. **[2026-12-07 QA DOC-3: 실제 로그 표기는 `2.0`]**
+- **[2026-12-07 QA 수정 — `DiagRev=7`]** 아래 경우 A·B의 구간 시작(`Begin`)은 상대 신호 무응답 3.0초에 열린다 — `SilenceSec>=3.0`, `MinSilenceSec=3.0`, `EpisodeSec`≈2.0(경우 A의 0.0~0.1은 수정 전 값, QA DOC-4). 새 키·이벤트는 [14-2](#14-2-bug-1--bug-2-수정-사용자-승인-추천대로-진행해).
+
+| Event | 주요 키 | 확인하려는 것 |
+|---|---|---|
+| `LinkBlockMode` | `Mode=None Reason=PendingProbe` | A — 확인 결과 전 표시 없음(이때 `LagBannerShow` **0줄**) |
+| `SelfFaultEpisode` / `PeerFaultEpisode` | `Op=Begin\|End`, `Reason`, `EpisodeSec`, `EndBy=Recovered\|Verdict\|CastleVerdict\|PeerSideConfirmed\|SelfFaultDetected\|MatchEnd` | C — 문제 구간의 시작·끝 |
+| `CastleDestroyedDuringSelfFault` / `CastleDestroyedDuringPeerFault` | `DestroyedSide=Opponent\|Own`, `Verdict`, `Cause` | C — 구간 중 성 파괴 처리 |
+| `ResultShown`(확장) | `Cause=SelfFaultCastleVoided\|PeerFaultCastle` 추가 | C — 결과 화면 |
+| `DeferredShutdown` | `Found=True` | 결과 화면 뒤 미룬 연결 종료가 실행됐는지 |
+
+**정상 값 표 (경우 A~G):**
+
+| 경우 | 상황 | Host 기기 | Client 기기 |
+|---|---|---|---|
+| A | Host 와이파이 끔 + 성 파괴 | `SelfFaultEpisode Begin Reason=SelfProbeFailed`(`EpisodeSec` 0.0~0.1) → `CastleDestroyedDuringSelfFault Verdict=SelfLeft` → `ResultShown IsWin=False Cause=SelfFaultCastleVoided Countdown=30` → `DeferredShutdown` | `LinkVerdict Verdict=OpponentLeft`, `ResultShown IsWin=True Cause=OpponentLeft` |
+| B | Client 와이파이 끔 + 성 파괴 | `PeerFaultEpisode Begin Reason=PeerSide` → `CastleDestroyedDuringPeerFault Verdict=OpponentLeft Cause=PeerFaultCastle` → `ResultShown IsWin=True Cause=PeerFaultCastle` | `LinkVerdict Verdict=SelfLeft`, `ResultShown IsWin=False Cause=SelfDisconnected` |
+| C | Host 끔, 성 파괴 없이 복구 | `SelfFaultEpisode End EndBy=Recovered` | — |
+| D | Client 끔, 복구 | `PeerFaultEpisode End EndBy=Recovered` | — |
+| E | 성 파괴 없이 15초 | 구간 `End EndBy=Verdict` | — |
+| F | Host 확인이 2초 넘은 뒤 성공 | `SelfFaultEpisode Begin Reason=ProbeTimeout` → `End EndBy=PeerSideConfirmed` → `PeerFaultEpisode Begin` | — |
+| G | RTT만 느림 | `Reason=Rtt`, 구간 로그 없음, 성 파괴 시 정상(`Normal`) 결과 | — |
+
+- **Client 기기에서는** `SelfFaultEpisode`·`PeerFaultEpisode`·`CastleDestroyedDuring*` 가 **0줄**이 정상이다(구간 판단은 Host 기기에서만).
+
+### 13-7. 3차 한계·남은 예외
+
+1. `PendingProbe` 창(최대 2초, 보통 0.05초) 동안의 성 파괴는 정상 승패로 처리된다. **[2026-12-07 QA 수정 — DOC-1 · BUG-2: 정확한 창은 「확인 결과 전」만이 아니었다. 수정 전에는 끊김 시작 + 무응답 1.0초 + 첫 확인 결과까지(약 1.0~1.1초, 느리면 약 3초), QA 수정 뒤에는 **상대 신호 무응답 3.0초 전까지**(임시값)의 성 파괴가 정상 승패다. 예외: 앱 정지 복귀 기록이 있는 Host 자기 문제 구간은 3초를 기다리지 않는다 — 14-2]**
+2. Relay 경로만 끊긴 경우 양쪽이 승리를 주장한다 — 2단계(전적 task 서버 대조).
+3. 양쪽이 동시에 오프라인이면 양쪽 패배.
+4. 성 파괴 없이 15초 안에 복구하면 끊긴 Host의 자동 전투 이득이 남는다 — 게임 시계 재설계 task(13-3).
+5. 컴파일 미실행 — 실기 전에 Unity 컴파일 확인이 필요하다. **[2026-12-07: QA 수정분도 같음. 사용자 결정으로 실기 없이 마무리 — 14-4]**
+
+---
+
+## 14. QA 수정·마무리 (2026-12-07)
+
+### 14-1. 무엇이 있었나요
+
+사용자가 3차 실기 대신 코드 검증으로 넘어가기로 하자(「코드상으로 qa 시켜서 검증하고 넘어가」), qa-tester가 1~3차 구현을 코드로만 검사했습니다(Testcase QA 절 「정적 분석 결과」). 결과는 **CONDITIONAL PASS**(TC FAIL 없음)였지만 설계 결함 두 개가 나왔습니다.
+
+- **BUG-1 (Major) — 양쪽 승리:** Client가 앱을 2~13초 내렸다 돌아오는 사이 Host 쪽에서 성이 무너지면, Host는 「Client 쪽 문제」로 승리하고, 돌아온 Client는 자기 인터넷이 되므로 판정에서 「상대 이탈」로 또 승리할 수 있었습니다. 13-4 「끊긴 쪽 패배」 표 다섯째 행과 어긋납니다.
+- **BUG-2 (Minor) — 잠깐 흔들림에 승패가 뒤집힘:** 상대 신호가 1초 남짓만 끊겨도(모바일·Relay에서 드물지 않음) Host 인터넷 확인이 성공하는 순간 「Client 쪽 문제 구간」이 열려, 그때 무너진 성이 정상 승패를 뒤집을 수 있었습니다.
+- 문서 지적 DOC-1~DOC-3(뒤의 재QA에서 DOC-4·DOC-5 추가) — Testcase 끝 「문서 처리 기록」에서 처리했습니다.
+
+### 14-2. BUG-1 · BUG-2 수정 (사용자 승인 「추천대로 진행해」)
+
+| 결함 | 수정 | 근거 위치 |
+|---|---|---|
+| BUG-1 | 앱이 **2초 이상 13초 미만** 멈췄다 돌아오면 그 정지를 이번 끊김 구간의 **「내 쪽 문제」로 기록**한다. 효과는 인터넷 확인 실패와 같다 — 그 구간이 판정까지 가면 `SelfLeft`(내 이탈). 신호가 정상으로 돌아와 구간이 끝나면 기록을 지우고 경기는 이어진다. 역할 무관(Host·Client 같은 코드). 13초 이상은 종전 그대로 스스로 패배 | `InGameLinkProbeSchedule.cs`(`MarkSelfPause` · `SelfCauseRecorded` = 확인 실패 또는 앱 정지 기록) · `InGameLinkWatch.cs` |
+| BUG-2 | 「끊긴 쪽 패배」 성 파괴 규칙 구간(Host 자기 문제 · Client 쪽 문제 모두)은 상대 신호 **무응답 3.0초 이상**부터 연다(`FaultCastleRuleMinSilenceSec`, 임시값 = 지연 진입 1.0초 + 확인 결과 최대 대기 2.0초). 그 전의 성 파괴는 정상 승패. 덮개·띠 표시, 조작 차단, 15초 판정은 바뀌지 않는다. **예외:** 앱 정지 복귀 기록이 있는 구간의 Host 자기 문제 구간은 3초를 기다리지 않는다(이미 2초 이상 멈춘 확정된 내 쪽 문제) — 재QA 2항에 따르면 이 예외는 판정 중 진입 때 실제로 작동한다 | `InGameLinkWatch.cs`(`CanOpenFaultCastleEpisode`) |
+
+- **진단 로그 `DiagRev=7`:** `SelfFaultFromPause`(신규, 구간당 1줄 — `PausedForSec`·`Source=AppPause|FrameGap`) · `SelfFaultEpisode`/`PeerFaultEpisode` `Begin`에 `MinSilenceSec`(+ `SelfPause`) · `LinkVerdict`에 `SelfPause`·`SelfPauseSec` · `CastleDestroyedDuring*`에 `SelfPause`/`MinSilenceSec` · `LinkWatchStart`에 `FaultCastleRuleMinSilenceSec=3.0`·`SelfPauseRule=SelfCause`. 정상 값은 Testcase 재QA 5항 표. `LinkVerdict Verdict=SelfLeft`가 `AnyFailed=False`로도 나올 수 있다(앱 정지 기록).
+- **수정 파일:** `InGameLinkProbeSchedule.cs` · `InGameLinkWatch.cs` · `DisconnectDiag.cs`(작업 트리 `git diff --stat`로 확인한 3개). 옛 줄은 주석 보존(최상단 X-7).
+- **검증:** qa-tester 재QA(정적) **CONDITIONAL PASS** — BUG-1·BUG-2 정적 CLOSED, 1~3차 TC에 새 FAIL 없음, 컴파일 위험 정적 점검 0건(Testcase 「재QA」 절). Python 시뮬레이션 PASS(game-programmer 보고 — 메인 세션 전달, 이 문서 작성자는 시뮬레이션 출력을 보지 않았다). **Unity 컴파일·실기는 하지 않았다.**
+
+### 14-3. BUG-3 — 알려진 한계 (사용자 승인)
+
+BUG-2 수정의 대가로, **끊긴 지 1~3초 사이에 성이 무너져 경기가 끝나고 끊긴 쪽이 돌아오지 못하면** 두 기기 결과가 엇갈릴 수 있다(재QA BUG-3).
+
+| 끊긴 쪽 | 1~3초 사이 성 파괴 | Host 화면 | Client 화면 |
+|---|---|---|---|
+| Host | Host가 Client 성을 부숨 | 정상 승패 「승리」 | 15초 판정 「승리」(`OpponentLeft`) → **양쪽 승리** |
+| Client | Host 성이 무너짐 | 정상 승패 「패배」 | 자기 확인 실패로 「연결이 끊겼습니다」(내 이탈) → **양쪽 패배** |
+
+- 사용자 결정(메인 세션 전달, 2026-12-07): 알려진 한계로 받아들이고 **2단계에서 확정**한다 — 서버가 양쪽 보고와 근거(끊김 시작 상대 시간, 인터넷 확인 실패, 앱 정지 기록, 성 파괴 시각·종료 사유)를 대조해 「끊긴 쪽 패배」 규칙을 적용한다.
+- 3.0초는 임시값이다. 줄이면 BUG-2(흔들림) 방지와 맞바꾼다.
+
+### 14-4. 마무리 결정과 검증 수준
+
+- **결정(사용자, 2026-12-07):** 「코드상으로 qa 시켜서 검증하고 넘어가」 — 3차·QA 수정분은 실기 대신 정적 검증으로 1단계를 마무리한다.
+
+| 축 | 수준 |
+|---|---|
+| 1차 구현 | 사용자 실기 1회차 S1~S8 기대대로(S5 첫 시도 양쪽 승리 → 2차 수정) — [Research 9절](Research.md#9-1차-실기-결과-2026-11-26) |
+| 2차 구현 | 사용자 실기 1회차 S1~S4 결과 칸 기록(PASS 취지), 1회차 S5 한 판(로그 `2026-12-07_07_07_ingame-leave-judgment_02` — 덮개·복구 정상, 띠 0.05초 깜빡임 → 3차 수정). 2회차는 실기 미실행 |
+| 3차 · QA 수정 | **Unity 컴파일·실기 미실행.** qa-tester 정적 QA·재QA CONDITIONAL PASS, Python 시뮬레이션 PASS(game-programmer 보고) |
+| Testcase 판정 | 1회차 S1~S4 PASS, 그 밖 CONDITIONAL PASS(실기 확인 필요), S10 2개는 관찰 항목 — 각 TC의 「판정」 줄 |
+
+- **남은 확인(다음에 실기할 때):** Unity 컴파일, 3차 빌드 1회차 S5~S8·S10(띠 0줄), C1·C2 성 파괴 판정(끊은 뒤 3초 이상), BUG-1 재현(Client 5초 백그라운드 + Host 성 파괴), 2회차 전체, V1 화면 모습 — Testcase 재QA 「실기 없이는 판정 불가한 항목」. 이것은 ROADMAP 「3차 실기 확인」 행으로 관리한다.
+- **주석 비활성화 블록(X-1~X-7)의 최종 삭제:** **2026-12-08 삭제 완료**(사용자 지시 — 최상단 「[2026-12-08]」 안내). `ReconnectionHandler` 미사용 코드와 `ForceWin`은 2단계까지 유지. *(종전: 「이번 마무리는 실기 없이 닫았으므로 삭제 시점은 아직 정해지지 않았다 — 사용자 결정 필요」)*
+
+### 14-5. 문서 반영 (WORKFLOW [11])
+
+9절 개정안에 2차·3차·QA 수정을 더한 최종본을 반영했다.
+
+| 문서 | 반영 위치 |
+|---|---|
+| `GameSystemRules_Network.md` | 「🔴 최상위 원칙」 끊김 처리 해석 · 규칙 1(N=15, 표 재편, 이탈 판정 절차, 끊긴 쪽 패배, 남은 한계) · 규칙 2 확정 D·E 개정, F~I 신설 |
+| `GameSystemRules_MatchFlowUI.md` | 신규 절 「인게임 연결 상태 UI」 C-1~C-7, D-2 · D-4 · D-7 보강 |
+| `GameSystemRules_MatchFlow.md` | 규칙 17 한 문장(인게임 침묵 시간을 이어받지 않음) |
+| `GameSystemRules_SettingsUI.md` | 규칙 4 한 줄(연결 없는 포기) |
+| `GameSystemRules_CanvasSortingOrder.md` | 띠 205 · 덮개 210 · 설정 버튼 211 · 설정 창 212 |
+| `TechnicalDesignDocument_Network.md` · `TechnicalDesignDocument.md` | 인게임 이탈 판정 구조 절 · 경기 결과 서버 처리 계획 변경(Firebase Functions → UGS Cloud Code 2단계) |
+| `PROJECT_STATUS.md` · `ROADMAP.md` · `WORK_HISTORY.md` | 1단계 현재 상태 · 닫힌 행과 2단계 계획 · 완료 행 |
+
+### 14-6. 남은 한계 (1단계 종료 시점)
+
+1. BUG-3 — 끊긴 지 1~3초 사이 성 파괴 → 결과 엇갈림 가능(14-3, 2단계).
+2. Relay 경로만 끊김 → 양쪽이 자기 인터넷 확인에 성공해 양쪽 승리 주장(2단계 서버 대조).
+3. 양쪽 동시 오프라인 → 양쪽 패배.
+4. Host가 2~13초 정지한 동안 Client도 실제로 끊기면 양쪽 패배 가능. Client가 그 사이 앱을 종료하고 나가 버린 경우는 Host만 패배로 남는다(재QA 6항).
+5. 성 파괴 없이 15초 안에 복구한 끊긴 Host의 자동 전투 이득 — 게임 시계 재설계(별도 task, 13-3).
+6. 값은 모두 임시값 — 신호 0.5초, 지연 1.0초, 판정 15초, 스스로 패배 13초, 확인 대기 2.0초, 성 파괴 규칙 3.0초.
+7. 앱을 개조한 Host가 판정·결과를 조작하는 위험은 1단계에서 받아들인다 — 「D2」(메인 세션 전달. **결정 원문·기록 위치를 이 문서 작성자가 확인하지 못했다**). 서버 검증은 2단계.
+8. 첫 상대 신호 전(씬 로딩 직후)의 앱 정지는 기록하지 않는다(재QA 1항 — 기존 설계의 의도된 예외).

@@ -105,15 +105,23 @@ namespace Hexiege.Infrastructure
         ///   세션 소유권 사고(한쪽이 다른 쪽 세션을 닫아 로그가 통째로 사라지는 문제)가 나지 않는다.
         ///   그 하나의 주체가 조합 루트인 GameBootstrapper 다.
         ///
-        /// 파일은 **날짜 단위로 이어쓰기** 한다(하루에 파일 1개 — RuntimeLog.txt).
+        /// 파일은 **날짜 단위로 이어쓰기** 한다(에디터 프로세스마다 하루에 파일 1개 —
+        /// 메인 에디터는 RuntimeLog.txt, MPPM 가상 플레이어는 RuntimeLog.&lt;PlayerN&gt;.txt).
         /// 플레이 모드에 다시 들어가면 RuntimeLogger 가 헤더를 다시 기록하므로
         /// 그 헤더가 실행 구분선 역할을 한다(LogRules.md 1.10).
         ///
         /// 파일명에 역할(host/client)을 넣지 않는 이유:
         ///   이 FileSink의 동작은 #if UNITY_EDITOR 안에 있다(개발 Android 파일 보존은 별도 진입 경로).
-        ///   따라서 파일을 쓰는 프로세스는 항상 에디터 1개뿐이라 파일이 충돌할 수 없다.
         ///   역할은 NetworkCombatController.OnNetworkSpawn 에서 "Role=host / Role=client"
         ///   로그 한 줄로 남긴다(LogRules.md 1.10).
+        ///
+        /// 파일을 나누는 기준은 역할이 아니라 "프로세스(플레이어)" 다:
+        ///   MPPM(Multiplayer Play Mode)의 가상 플레이어는 메인 에디터와 다른 프로세스라
+        ///   에디터 프로세스가 여러 개가 될 수 있다. 같은 파일을 열면 두 번째 프로세스가 열기에 실패하므로
+        ///   가상 플레이어는 자기 이름이 붙은 파일을 쓴다(이름 결정은 RuntimeLogger · MppmPlayerProfile).
+        ///
+        /// [2026-12-08 이전 전제 — MPPM 도입으로 사실이 아니게 됨]
+        ///   「따라서 파일을 쓰는 프로세스는 항상 에디터 1개뿐이라 파일이 충돌할 수 없다.」 / 「하루에 파일 1개 — RuntimeLog.txt」
         /// </summary>
         public void BeginSession()
         {
@@ -148,6 +156,49 @@ namespace Hexiege.Infrastructure
                 // 콘솔 경고만 남기고 계속 진행한다(이후 로그는 콘솔에만 남는다).
                 _sessionOwned = false;
                 UnityEngine.Debug.LogWarning($"[FileSink] 로그 세션 시작 실패: {e.Message}");
+            }
+#endif
+        }
+
+        /// <summary>
+        /// 이번 세션이 어느 파일을 열었는지 진단 로그(MppmLogFile) 한 줄을 남긴다.
+        /// 그리고 MPPM 플레이어 판별 결과(MppmProfile)도 이번 플레이에서 아직 남기지 않았다면 함께 남긴다.
+        ///
+        /// 왜 BeginSession 안이 아니라 별도 메서드인가:
+        ///   BeginSession 이 불리는 시점에는 이 sink 가 아직 GameLog 에 등록되기 전이라,
+        ///   그 안에서 GameLog 로 남긴 줄은 파일에 들어가지 않는다.
+        ///   그래서 조합 지점(LogSessionOwner)이 sink 를 등록한 "직후" 이 메서드를 부른다.
+        ///
+        /// 경로는 절대 경로 대신 Assets 기준 상대 경로와 파일 이름만 남긴다
+        /// (절대 경로에는 PC 사용자 폴더 이름이 들어갈 수 있다 — LogRules 1.6 취지).
+        /// ProjectFolder 는 이 프로세스의 프로젝트 폴더 "이름"만 남긴다 — 가상 플레이어가
+        /// 메인과 같은 프로젝트 폴더에 쓰는지(Research §8-7 미확인)를 판별하는 근거로 쓴다.
+        /// 빌드에서는 아무것도 하지 않는다.
+        /// </summary>
+        public void ReportSessionFile()
+        {
+#if UNITY_EDITOR
+            MppmPlayerProfile.LogDecisionOnce();
+
+            string player = MppmPlayerProfile.VirtualPlayerName ?? "Main";
+            string projectFolder = SafeProjectFolderName();
+
+            if (_sessionOwned && RuntimeLogger.TryGetActiveEditorLogEvidence(out string fullPath, out _))
+            {
+                string fileName = Path.GetFileName(fullPath);
+                string dateFolder = Path.GetFileName(Path.GetDirectoryName(fullPath));
+                string relative = $"{EditorLogsRootRelativeToAssets}/{dateFolder}/{fileName}";
+
+                // 축 A=Info(정상 흐름) / 축 B=개발(에디터 테스트 판정용). Diag 회차 키는 MppmPlayerProfile 과 같다.
+                Hexiege.Application.GameLog.Dev.Info("Debug", nameof(FileSink), "MppmLogFile — 로그 파일 열림",
+                    $"{MppmPlayerProfile.DiagPrefix}, Event=MppmLogFile, Player={player}, File={fileName}, " +
+                    $"Path={relative}, ProjectFolder={projectFolder}, Opened=True");
+            }
+            else
+            {
+                // 파일을 열지 못했다 → 이 줄은 콘솔에만 남는다. 게임은 콘솔 로그로 계속 진행되므로 Warn.
+                Hexiege.Application.GameLog.Dev.Warn("Debug", nameof(FileSink), "MppmLogFile — 로그 파일을 열지 못함(콘솔만 기록)",
+                    $"{MppmPlayerProfile.DiagPrefix}, Event=MppmLogFile, Player={player}, ProjectFolder={projectFolder}, Opened=False");
             }
 #endif
         }
@@ -206,6 +257,26 @@ namespace Hexiege.Infrastructure
         // ====================================================================
         // 내부 헬퍼
         // ====================================================================
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 이 프로세스의 프로젝트 폴더 이름(Assets 의 부모 폴더 이름)만 돌려준다. 실패하면 "Unknown".
+        /// (UnityEngine.Application 은 완전 수식한다 — 파일 상단 「이름 충돌 주의 2」)
+        /// </summary>
+        private static string SafeProjectFolderName()
+        {
+            try
+            {
+                string projectRoot = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+                string name = Path.GetFileName(projectRoot);
+                return string.IsNullOrEmpty(name) ? "Unknown" : name.Replace(",", "_").Replace(" ", "_");
+            }
+            catch (Exception)
+            {
+                return "Unknown";
+            }
+        }
+#endif
 
 #if UNITY_EDITOR
         /// <summary>

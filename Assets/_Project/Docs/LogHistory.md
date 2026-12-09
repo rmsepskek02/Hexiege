@@ -1098,3 +1098,34 @@ Ops/Warning/Error/Exception은native에도 계속나가므로
 기존 Wave 진단의 호출별 NoStack 정책에 이어 recovery·재경기 NetworkObject 정리·서버 유닛 사망의 정확 Info 경로를 선택 생략하도록 승인했다. 새 Network 두 예외는 Ops Event=와 Exception 객체를 제외한다. 변경 전 이 추가 경로는 일반 Debug 출력의 호출스택 정책을 따랐으며, 이후 본문·횟수·순서·레벨/다른 Warning·Error·Exception을 보존하고 선택 Info stack만 생략했다. 현행 정확 선택자는 LogRules1.8을 따른다.
 
 2026-11-12 제품 선별에는 이 정책과 Android Development archive의 일반 Info/정확 두 Warning native 중복 생략·실패 Console fallback만 포함한다. 실험 측정 identity·profiler pulse·Editor Client readiness getter와 측정 도구/Task·raw는 포함하지 않는다. 기존 혼합 작업본의 컴파일·회귀·실기 관측은 선별본의 검증 PASS가 아니며 제품 분리본 대표4구성 컴파일은 오류0으로 확인했으나 native 검증은 이전 혼합본 범위이고 실기 전체·FPS 효과는 미증명이다. main 반영 완료를 뜻하지 않는다.
+
+
+<a id="h18"></a>
+
+## H18 — 2026-12-08 MPPM 가상 플레이어 로그 파일 도입 전 문구
+
+현행은 LogRules 1.10 「MPPM 가상 플레이어 파일」이다. 아래는 교체·보충 전 원문이며 「에디터 파일을 쓰는 프로세스는 1개」라는 당시 전제를 보존한다. 새 구현·실행 PASS 증거가 아니다. 근거 Task: [MPPM 도입 Plan](_Tasks/2026-12-08/04_25_mppm-adoption/Plan.md).
+
+**머리 표 「런타임 로그」 행**
+
+| 런타임 로그 | 에디터: `RuntimeLog.txt` (1.10) / 실기기 캡처: `RuntimeLog_device.txt` (1.12) | 게임 실행 중 디버깅 + 라이브 운영 지표 수집 | game-programmer 에이전트 |
+
+**1.10 「자동 기록과 정리 범위 요약」 Editor 행**
+
+| Editor | 기존 `_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` 일별 이어쓰기 | 자동 삭제 없음. 기존 수동 Editor 정리 메뉴만 적용 |
+
+**1.10 「파일 누적 관리 방침」 표 경로 행**
+
+| **경로** | `Assets/_Project/Docs/_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` — **파일명에 역할(host/client)을 넣지 않는다** (아래) |
+
+**1.10 「파일 누적 관리 방침」 표 누적 단위 행**
+
+| **누적 단위** | **일 단위 이어쓰기.** 하루에 파일 1개 |
+
+**1.10 근거 「왜 역할별 파일이 아닌가」**
+
+- **왜 역할별 파일이 아닌가** — FileSink는 UNITY_EDITOR 경로이므로 파일 작성 프로세스는 에디터입니다. 역할은 파일명이 아닌 로그의 `Role=Host` / `Role=Client`로 기록합니다. 날짜별 변경 원문: [LogHistory H08b](LogHistory.md#h08b).
+
+**1.10 「보관본 생성 도구」 2번 항목**
+
+2. 도구가 **날짜 폴더가 「시작 날짜」 이후(당일 포함, 기본 = 창을 열 때의 한국 시간(KST) 오늘 — 기억하지 않음)인** 실기기 로그 `_Logs/YYYY-MM-DD/*/RuntimeLog_device*.txt`(번호 붙은 파일 포함), 진단 세션 로그 `_Logs/YYYY-MM-DD/HH_MM_[작업명]/RuntimeLog.txt`(1.11), Editor daily `_Logs/_editor/YYYY-MM-DD/RuntimeLog.txt` 중 **`_Logs/_zip/`의 기존 manifest에 (경로, SHA256)으로 기록되지 않은 파일**만 고릅니다(2026-10-20 사용자 결정). 같은 폴더의 Log.md·meta·결과 txt는 대상이 아닙니다. 기록 중인 Editor daily는 읽는 시점의 snapshot으로 담고, 내용이 바뀌었으면 새로 포함합니다.

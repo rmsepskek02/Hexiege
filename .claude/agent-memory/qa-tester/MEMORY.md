@@ -8,6 +8,8 @@
 
 - [Tide Blessing multiplayer checks](patterns.md#tide-blessing-multiplayer-checks-2026-11-26) — identify by team + `Slot=4` + `Kind` (「Tide」 also hits TideSpirit), 2 unit lines per cast = units only, wave amp only in samples (`Other` in totals), `Replaced` on re-cast is normal, collect both peers' logs first.
 
+- [In-game leave judgment static QA patterns](patterns.md#in-game-leave-judgment-static-qa-2026-12-07) — verification levels (static / suite / real device), BUG-1 paused-app probe gap → both win, BUG-2 jitter flips result, BUG-3 1~3 s window (known limit → 2nd-stage server-confirmed result), C1/C2 precondition 「castle falls ≥ 3 s after the cut」, what static cannot decide, judging files (`InGameLinkWatch.cs` etc.). Full record: Testcase.md end sections 「정적 분석 결과」 · 「재QA」 in `_Tasks/2026-11-26/10_31_ingame-leave-judgment/`.
+
 - [Status-effect follow and perimeter VFX checks](patterns.md#status-effect-follow-and-perimeter-vfx-checks-2026-10-2627) — flipped-Client-only follow jump (`PoseCorrected`), role swap between rounds, same-pattern heal left unfixed, width fit off on perimeter prefabs.
 
 - [Anonymous matchmaking acceptance boundaries](patterns.md#anonymous-matchmaking-acceptance-boundaries) — identity axes, accepted normal/deadline/recovery sequence, and separate unobserved auth/cancellation/role-swap boundaries without repeat gates.

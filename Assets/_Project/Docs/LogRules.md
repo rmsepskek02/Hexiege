@@ -11,7 +11,7 @@
 
 | 종류 | 파일명 | 목적 | 작성 주체 |
 |------|--------|------|----------|
-| 런타임 로그 | 에디터: `RuntimeLog.txt` (1.10) / 실기기 캡처: `RuntimeLog_device.txt` (1.12) | 게임 실행 중 디버깅 + 라이브 운영 지표 수집 | game-programmer 에이전트 |
+| 런타임 로그 | 에디터: `RuntimeLog.txt` · MPPM 가상 플레이어 `RuntimeLog.<이름>.txt` (1.10) / 실기기 캡처: `RuntimeLog_device.txt` (1.12) | 게임 실행 중 디버깅 + 라이브 운영 지표 수집 | game-programmer 에이전트 |
 | QA-Fix 로그 | `Log.md` | QA ↔ DEV 버그 수정 이터레이션 기록 | qa-tester / game-programmer 에이전트 |
 
 기존 규약으로 만들어진 로그 파일과 문서 인용은 계속 유효합니다. 새 명명 규약은 앞으로 생성하는 파일에만 적용합니다. 파일명 변경 원문: [LogHistory H01](LogHistory.md#h01).
@@ -572,7 +572,7 @@ sink 목록이 비어 있으면 **콘솔로 출력**한다.
 
 | 환경 | 자동 파일 기록 | 삭제·용량 관리 |
 |---|---|---|
-| Editor | 기존 `_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` 일별 이어쓰기 | 자동 삭제 없음. 기존 수동 Editor 정리 메뉴만 적용 |
+| Editor | 기존 `_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` 일별 이어쓰기. MPPM 가상 플레이어는 같은 폴더의 `RuntimeLog.<이름>.txt`(아래 「MPPM 가상 플레이어 파일」) | 자동 삭제 없음. 기존 수동 Editor 정리 메뉴만 적용 |
 | Android Development nonEditor | `persistentDataPath/DevelopmentLogs/<UTC-GUID>/RuntimeLog.txt` 실행별 기록 | 현재/사용 중 세션 보호·크기 quota 없음. 승인된30일 미사용 세션의 앱 시작1회 자동 정리와 PC 동일 byte 확인 후 수동 정리(아래 정책, source/fixture 검증 완료·실제 기기 정리 미검증) |
 | 일반 Release 앱 | 이 archive 경로의 앱 파일 기록 없음; 기존 콘솔 경로 유지 | Dev archive 보관 정책을 Release 파일 존재로 오인하지 않음 |
 
@@ -596,12 +596,26 @@ PC가 offline일 때 ZIP 사용은 PC에 먼저 기록하고 다음 기기 연�
 
 목록 표시는 bulk metadata/size로 준비하고 목록 조회만으로 원문 SHA 검증을 끝냈다고 쓰지 않는다. 수동 삭제 시 실제 PC/기기 byte를 별도 검증한다. 목록의 metadata/size 조회와 원문 SHA·내용 검증을 구분하고, 단일 조회 시간을 이전 방식 대비 속도 향상률로 바꾸지 않는다. source/fixture 검증과 실제 목록 UI는 확인했으나 개발자의 실제 기기 원문 수집·삭제 및 앱 시작 자동 정리 실행은 없다. 사용자 수동 삭제 수용은 해당 Task의 별도 관측이며 자동 정리 실증으로 확대하지 않는다.
 
+### MPPM 가상 플레이어 파일 (2026-12-08)
+
+Unity Multiplayer Play Mode(MPPM)의 가상 플레이어는 메인 에디터와 **다른 프로세스**다. 두 프로세스가 같은 `RuntimeLog.txt`를 열면 먼저 연 쪽이 파일을 잡고 있어 두 번째 쪽은 열기에 실패하고 그 플레이어의 로그가 남지 않는다. 그래서 에디터 파일 이름은 프로세스(플레이어)별로 정한다.
+
+| 프로세스 | 파일 |
+|---|---|
+| 메인 에디터(MPPM `Player1` 또는 MPPM 없음) | 종전 그대로 `RuntimeLog.txt` |
+| MPPM 가상 플레이어 | 같은 폴더의 `RuntimeLog.<이름>.txt`(예: `RuntimeLog.Player2.txt`). 이름은 UGS 프로필 이름과 같은 값이며 영숫자·`-`·`_` 1~30자만 쓴다 |
+
+- 역할(Host/Client)은 파일명에 넣지 않는다(아래 「왜 역할별 파일이 아닌가」). 파일을 가르는 기준은 역할이 아니라 프로세스다.
+- 판별은 에디터 전용이며 빌드(Android) 파일 기록은 바뀌지 않는다. 각 플레이어가 어느 파일을 열었는지는 개발 진단 로그 `MppmLogFile`(`File=`·`Opened=`)이 남긴다.
+- **ZIP 보관 도구 수집(아래 「보관본 생성 도구」 2번):** 에디터 상시 로그 폴더 `_Logs/_editor/YYYY-MM-DD/`의 `RuntimeLog.<이름>.txt`는 `RuntimeLog.txt`와 같은 `editor_daily` 종류로 수집한다. **진단 세션 경로 `_Logs/YYYY-MM-DD/HH_MM_[작업명]/`(1.11)의 가상 플레이어 파일은 수집 대상이 아니다**(알려진 한계 — 그 경로는 `RuntimeLog.txt` 정확한 이름만 고른다).
+- 구현·검증 상태: 코드 구현 완료, Unity 실행 확인 전. 현재 상태는 [MPPM 도입 Task](_Tasks/2026-12-08/04_25_mppm-adoption/Plan.md#10-구현-결과-2026-12-08)를 따른다. 종전 문장 원문: [LogHistory H18](LogHistory.md#h18).
+
 ### 파일 누적 관리 방침
 
 | 항목 | 방침 |
 |------|------|
-| **경로** | `Assets/_Project/Docs/_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` — **파일명에 역할(host/client)을 넣지 않는다** (아래) |
-| **누적 단위** | **일 단위 이어쓰기.** 하루에 파일 1개 |
+| **경로** | `Assets/_Project/Docs/_Logs/_editor/{yyyy-MM-dd}/RuntimeLog.txt` — **파일명에 역할(host/client)을 넣지 않는다** (아래). MPPM 가상 플레이어는 같은 폴더의 `RuntimeLog.<이름>.txt` (아래 「MPPM 가상 플레이어 파일」) |
+| **누적 단위** | **일 단위 이어쓰기.** 에디터 프로세스(메인 에디터·MPPM 가상 플레이어)마다 하루에 파일 1개 |
 | **실행 구분** | 파일을 나누지 않고, 플레이 모드 진입 시 **헤더를 다시 기록**해 구분선으로 삼는다 |
 | **공유** | 선택 raw 테스트 로그는 월별 Release의 독립 ZIP으로 검증·보관한다 (아래) |
 | **`.gitignore`** | 승인된 자동 raw·meta·전용 폴더만 제외한다. Log.md/Task 문서는 보존하고 전체 `_Logs/` 제외는 금지한다(아래). |
@@ -609,7 +623,7 @@ PC가 offline일 때 ZIP 사용은 PC에 먼저 기록하고 다음 기기 연�
 
 **근거:**
 
-- **왜 역할별 파일이 아닌가** — FileSink는 UNITY_EDITOR 경로이므로 파일 작성 프로세스는 에디터입니다. 역할은 파일명이 아닌 로그의 `Role=Host` / `Role=Client`로 기록합니다. 날짜별 변경 원문: [LogHistory H08b](LogHistory.md#h08b).
+- **왜 역할별 파일이 아닌가** — FileSink는 UNITY_EDITOR 경로이므로 파일 작성 프로세스는 에디터입니다. 역할은 파일명이 아닌 로그의 `Role=Host` / `Role=Client`로 기록합니다. 날짜별 변경 원문: [LogHistory H08b](LogHistory.md#h08b). 다만 에디터 프로세스가 여러 개일 수 있다(MPPM 가상 플레이어 — 2026-12-08). 그때 파일을 나누는 기준은 역할이 아니라 **프로세스(플레이어)** 이며, 역할은 여전히 로그의 `Role=`로만 남긴다. 종전 「파일 작성 프로세스는 에디터(1개)」 전제의 원문: [LogHistory H18](LogHistory.md#h18).
 - **왜 `_editor/` 라는 별도 하위 트리인가** — 기존 `_Logs/YYYY-MM-DD/HH_MM_[작업명]/` 은 작업에 귀속된 **영구 보존물**이고,
   상시 로그는 **언제 버려도 되는 소모품**이다. 성격이 정반대인 둘이 같은 폴더에 섞이면
   "지워도 되는 파일"과 "지우면 안 되는 파일"을 구분할 수 없게 된다.
@@ -642,7 +656,7 @@ PC가 offline일 때 ZIP 사용은 PC에 먼저 기록하고 다음 기기 연�
 도구: `Assets/Editor/Tools/LogArchiveZip.cs`. 사양은 2026-10-20 사용자 승인, 시작 날짜 기본값·KST 기준은 2026-10-21 사용자 요청으로 변경. **구현·메뉴 실행 확인 상태: 메뉴·창 동작은 사용자 실행으로 확인(ZIP 3회 정상 생성, 메인 세션이 Release에서 내려받아 manifest 대조 OK — 2026-10-21). 2026-10-21 KST 기준 변경분은 아직 미실행** — 현재 상태는 [Task Plan](_Tasks/2026-10-20/12_02_log-archive-zip-tool/Plan.md) §8을 따르며, 아래 KST 관련 동작은 실행 확인을 뜻하지 않습니다. *(2026-10-21 갱신: 종전 표기 「확인 전」을 사용자 실행 결과로 고침.)* 이 도구는 ZIP과 manifest를 **만들기만** 하고 업로드는 사용자가 합니다(클라우드 세션은 사용자 PC 파일에 접근할 수 없고, 공개 소스 저장소를 거치면 로그가 Git 이력에 영구 공개되기 때문).
 
 1. Unity 에디터에서 메뉴 **`Hexiege/Logs/Advanced/Create Log Archive ZIP`**를 실행하고 작업명을 **영문 slug**로 입력합니다(마지막 입력값이 기억됨). ASCII 이름이라 위 플랫폼 파일명 정규화 대응이 생기지 않습니다.
-2. 도구가 **날짜 폴더가 「시작 날짜」 이후(당일 포함, 기본 = 창을 열 때의 한국 시간(KST) 오늘 — 기억하지 않음)인** 실기기 로그 `_Logs/YYYY-MM-DD/*/RuntimeLog_device*.txt`(번호 붙은 파일 포함), 진단 세션 로그 `_Logs/YYYY-MM-DD/HH_MM_[작업명]/RuntimeLog.txt`(1.11), Editor daily `_Logs/_editor/YYYY-MM-DD/RuntimeLog.txt` 중 **`_Logs/_zip/`의 기존 manifest에 (경로, SHA256)으로 기록되지 않은 파일**만 고릅니다(2026-10-20 사용자 결정). 같은 폴더의 Log.md·meta·결과 txt는 대상이 아닙니다. 기록 중인 Editor daily는 읽는 시점의 snapshot으로 담고, 내용이 바뀌었으면 새로 포함합니다.
+2. 도구가 **날짜 폴더가 「시작 날짜」 이후(당일 포함, 기본 = 창을 열 때의 한국 시간(KST) 오늘 — 기억하지 않음)인** 실기기 로그 `_Logs/YYYY-MM-DD/*/RuntimeLog_device*.txt`(번호 붙은 파일 포함), 진단 세션 로그 `_Logs/YYYY-MM-DD/HH_MM_[작업명]/RuntimeLog.txt`(1.11), Editor daily `_Logs/_editor/YYYY-MM-DD/RuntimeLog.txt`와 같은 날짜 폴더의 MPPM 가상 플레이어 파일 `RuntimeLog.<이름>.txt`(이름은 영숫자·`-`·`_` 1~30자, manifest kind는 같은 `editor_daily` — 2026-12-08 추가) 중 **`_Logs/_zip/`의 기존 manifest에 (경로, SHA256)으로 기록되지 않은 파일**만 고릅니다(2026-10-20 사용자 결정). 같은 폴더의 Log.md·meta·결과 txt는 대상이 아닙니다. 기록 중인 Editor daily는 읽는 시점의 snapshot으로 담고, 내용이 바뀌었으면 새로 포함합니다.
 3. `Assets/_Project/Docs/_Logs/_zip/YYYY-MM-DD/`에 `YYYY-MM-DD_HH_MM_<작업명>_<NN>.zip`과 같은 이름의 `.manifest.json`이 생깁니다(`NN`은 같은 날짜+작업명 기준 회차). ZIP 내부는 저장소 상대 경로이고 manifest에는 위 manifest 항목과 업로드 예정 Release, 「업로드는 사용자 수행」 표기가 들어갑니다. 빌드 상태는 `not inferred`입니다.
 4. 완료창에 결과 경로를 표시합니다. **확인/Enter/Esc/창 X는 창만 닫고**, **웹페이지 열기**를 명시 선택한 경우에만 저장 폴더와 Release 페이지(`https://github.com/rmsepskek02/Hexiege-Logs/releases/tag/logs-YYYY-MM`)를 함께 엽니다. 확인/Enter/Esc/창 X에는 폴더·페이지 자동 열기가 없습니다. 별도 닫기 버튼은 두지 않습니다. 대상이 없거나 오류이면 안내만 하고 끝납니다.
 5. 사용자가 ZIP과 manifest를 **둘 다** 월별 Release(제목 `로그 보관 YYYY-MM`, tag `logs-YYYY-MM`)에 올립니다. 업로드 직전 private 확인(위 첫 항목)은 업로드하는 사용자에게 그대로 적용됩니다. 그 달 Release가 아직 없으면 같은 제목·tag로 만듭니다.

@@ -127,11 +127,11 @@ namespace Hexiege.Application
         // ====================================================================
 
         /// <summary>신호 간격(초). 두 기기가 이 간격으로 서로에게 신호를 보낸다.</summary>
-        // [2026-11-26 2차 — 사양 ③] 1.0 → 0.5. 옛 줄: public const double HeartbeatIntervalSec = 1.0;
+        // [2026-11-26 2차 — 사양 ③] 1.0 → 0.5.
         public const double HeartbeatIntervalSec = 0.5;
 
         /// <summary>지연 진입 — 마지막 상대 신호 후 이만큼(초) 넘게 아무것도 없으면 지연.</summary>
-        // [2026-11-26 2차 — 사양 ③] 2.0 → 1.0. 옛 줄: public const double DelayEnterSilenceSec = 2.0;
+        // [2026-11-26 2차 — 사양 ③] 2.0 → 1.0.
         public const double DelayEnterSilenceSec = 1.0;
 
         /// <summary>지연 진입 — 이 RTT(ms) 이상이 계속되면 「느림」으로 본다.</summary>
@@ -186,7 +186,7 @@ namespace Hexiege.Application
         /// [2026-11-26 2차] 지연 진입 기준이 2.0 → 1.0 으로 바뀌었지만 이 값은 <b>2.0 그대로</b> 둔다.
         /// 「돌아온 기기 『연결 복구 중』은 기존 그대로」(사양 ②) — 1~2초짜리 프레임 멈춤까지 「연결 복구 중」 덮개(최소 0.5초 +
         /// 1초 안정 확인)로 보이면 오히려 오래 막힌다. 그런 짧은 멈춤은 무응답 지연(즉시 해제)으로 처리된다.
-        /// 옛 줄: public const double FreezeDetectSec = DelayEnterSilenceSec;
+        /// (1차에는 이 값을 DelayEnterSilenceSec 과 같게 연결해 두었다.)
         /// </remarks>
         public const double FreezeDetectSec = 2.0;
 
@@ -250,13 +250,9 @@ namespace Hexiege.Application
         /// <summary>[2026-11-26 2차] 직전 지연 해제를 일으킨 것(Signal / RttRecovered / ResumeHold). 해제 로그 ExitBy 용.</summary>
         public string LastExitBy { get; private set; } = "-";
 
-        /// <summary>
-        /// 지금 플레이어 조작을 막아야 하는가(지연·판정 중).
-        /// ⚠️ [2026-11-26 2차] 이 값은 「지연 · 판정 중인가」라는 상태 사실일 뿐이다. 실제 조작 차단은 이제
-        ///    NetworkLinkState.BlocksPlayerCommands(차단 방식 Overlay 일 때만)가 정한다. 이 속성을 읽는 곳은 없다(기록용으로 둔다).
-        /// </summary>
-        public bool BlocksPlayerCommands =>
-            Phase == InGameLinkPhase.Delayed || Phase == InGameLinkPhase.Judging;
+        // [2026-12-08 정리 — 사용자 승인 「추천대로」] 종전 BlocksPlayerCommands 속성(「지연 · 판정 중인가」)을 지웠다.
+        //   읽는 곳이 하나도 없었다. 실제 조작 차단은 NetworkLinkState.BlocksPlayerCommands(차단 방식이 Overlay 일 때만 true)가 정하며,
+        //   이름이 같아 헷갈릴 수 있으므로 조작 차단 여부는 반드시 그쪽을 읽는다. 「지연 · 판정 중인가」가 필요하면 Phase 를 직접 비교한다.
 
         /// <summary>감시를 시작한다. 이 시각부터 대기 상태다.</summary>
         /// <param name="now">현재 시각(초).</param>
@@ -488,12 +484,7 @@ namespace Hexiege.Application
                 double minShown = IsRecovering ? RecoveringMinShownSec : DelayMinShownSec;
                 if (now - _exitGoodSince >= DelayExitHoldSec && now - DelayEnteredAt >= minShown)
                 {
-                    // [2026-11-26 2차] 해제 처리를 ExitDelay 하나로 모았다(해제 시각 · 계기를 함께 적기 위함). 옛 본문(기록용):
-                    // LastShownSeconds = now - DelayEnteredAt;
-                    // Phase = InGameLinkPhase.Normal;
-                    // IsRecovering = false;
-                    // _exitGoodSince = double.NaN;
-                    // _slowRttSince = double.NaN;
+                    // [2026-11-26 2차] 해제 처리를 ExitDelay 하나로 모았다(해제 시각 · 계기를 함께 적기 위함).
                     ExitDelay(now, "ResumeHold");
                     return InGameLinkChange.DelayExited;
                 }

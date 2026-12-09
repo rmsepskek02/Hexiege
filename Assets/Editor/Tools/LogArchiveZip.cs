@@ -29,6 +29,7 @@
 //                       (RuntimeLog_device.txt, RuntimeLog_device_2.txt … 전부)
 //   · 진단 세션 로그    Assets/_Project/Docs/_Logs/{YYYY-MM-DD}/{HH_MM_작업명}/RuntimeLog.txt
 //   · 에디터 상시 로그  Assets/_Project/Docs/_Logs/_editor/{YYYY-MM-DD}/RuntimeLog.txt
+//                     + 같은 날짜 폴더의 RuntimeLog.{PlayerN}.txt (MPPM 가상 플레이어별 — 2026-12-08 추가)
 //   · Android 앱 원문  .utmp/raw-logs/_Logs/Android/{회수KST날짜}/{session}/{collection}/RuntimeLog.txt
 //                     + CollectionReceipt.json (검증한 쌍을 함께 보관)
 //   · 통합 Logcat     .utmp/raw-logs/_Logs/Logcat/{회수KST날짜}/{collection}/RuntimeLog_device.txt
@@ -147,6 +148,15 @@ namespace Hexiege.EditorTools
 
         /// <summary>로그 원본 확장자.</summary>
         private const string LogFileExtension = ".txt";
+
+        /// <summary>
+        /// MPPM(Multiplayer Play Mode) 가상 플레이어의 에디터 상시 로그 파일 이름 규칙 — RuntimeLog.{플레이어 이름}.txt.
+        /// 플레이어 이름은 런타임(MppmPlayerProfile)이 UGS 프로필 규칙(영문·숫자·-·_ 1~30자)으로 거른 값이라 같은 규칙으로 잡는다.
+        /// 정확한 이름 비교라서 RuntimeLog.txt.meta 같은 Unity 메타 파일은 걸리지 않는다.
+        /// (2026-12-08 추가 — 가상 플레이어는 메인 에디터와 다른 프로세스라 파일이 따로 생긴다)
+        /// </summary>
+        private static readonly Regex EditorPlayerLogFilePattern =
+            new Regex(@"^RuntimeLog\.[A-Za-z0-9_-]{1,30}\.txt$", RegexOptions.CultureInvariant);
 
         /// <summary>manifest 형식 식별자. 형식을 바꾸면 숫자를 올린다(읽는 쪽이 구분할 수 있게).</summary>
         private const string ManifestSchema = "hexiege-log-archive-v1";
@@ -517,6 +527,7 @@ namespace Hexiege.EditorTools
                     $"  {paths.LogsRootRelative}/YYYY-MM-DD/*/{DeviceLogFilePrefix}*{LogFileExtension}\n" +
                     $"  {paths.LogsRootRelative}/YYYY-MM-DD/*/{EditorLogFileName}\n" +
                     $"  {paths.LogsRootRelative}/{EditorLogsFolderName}/YYYY-MM-DD/{EditorLogFileName}\n" +
+                    $"  {paths.LogsRootRelative}/{EditorLogsFolderName}/YYYY-MM-DD/RuntimeLog.PlayerN{LogFileExtension} (MPPM 가상 플레이어)\n" +
                     "  .utmp/raw-logs/_Logs/Android/YYYY-MM-DD/session/collection/RuntimeLog.txt + CollectionReceipt.json\n" +
                     "  .utmp/raw-logs/_Logs/Logcat/YYYY-MM-DD/collection/RuntimeLog_device.txt",
                     "확인");
@@ -751,9 +762,20 @@ namespace Hexiege.EditorTools
             }
 
             // 에디터: _Logs/_editor/{날짜}/RuntimeLog.txt
+            //   + 같은 날짜 폴더의 RuntimeLog.{PlayerN}.txt (MPPM 가상 플레이어 — 2026-12-08 추가).
+            //   가상 플레이어 파일도 같은 "에디터 상시 로그" 종류(editor_daily)로 기록한다 —
+            //   manifest 형식은 그대로이고, 어느 플레이어의 파일인지는 path 의 파일 이름으로 구분된다.
             string editorRoot = Path.Combine(paths.LogsRootAbsolute, EditorLogsFolderName);
             foreach (string dateDir in EnumerateDateFolders(editorRoot, startDate, ref links))
+            {
                 TryAddCandidate(paths, Path.Combine(dateDir, EditorLogFileName), SourceKind.EditorDaily, list, ref links);
+                foreach (string file in Directory.GetFiles(dateDir, "RuntimeLog.*" + LogFileExtension, SearchOption.TopDirectoryOnly))
+                {
+                    // 검색 패턴만 믿지 않고 이름을 정확한 규칙으로 다시 확인한다(RuntimeLog.txt 자체·.meta 배제).
+                    if (EditorPlayerLogFilePattern.IsMatch(Path.GetFileName(file)))
+                        TryAddCandidate(paths, file, SourceKind.EditorDaily, list, ref links);
+                }
+            }
 
             // Android 앱 원문은 정해진 private 보관 경로의 원문/영수증 쌍만 받는다.
             foreach (string raw in AndroidDevelopmentLogArchive.FindPrivateRawFiles(paths.ProjectRootAbsolute, startDate))

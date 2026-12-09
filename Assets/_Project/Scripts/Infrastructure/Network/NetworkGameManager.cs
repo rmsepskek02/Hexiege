@@ -412,8 +412,7 @@ namespace Hexiege.Infrastructure
             if (NetworkManager.Singleton != null)
             {
                 NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 DetachDisconnectHandler(NetworkManager.Singleton, "OnDestroy");
             }
 
@@ -546,8 +545,7 @@ namespace Hexiege.Infrastructure
                 // 3-1. Client 접속/끊김 감지 콜백 구독 — StartHost() 이전에 등록 (레이스 컨디션 방지)
                 diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.NetworkCallbacks, CustomRoomCreationDiagnostics.Outcome.Begin);
                 NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 AttachDisconnectHandler(NetworkManager.Singleton, "CreateRoom");
                 diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.NetworkCallbacks, CustomRoomCreationDiagnostics.Outcome.Done);
 
@@ -558,8 +556,7 @@ namespace Hexiege.Infrastructure
                     diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.NetworkHost, CustomRoomCreationDiagnostics.Outcome.Failed, false);
                     // 실패 시 등록한 콜백 해제 후 에러 반환
                     NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
-                    // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                    // NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
+                    // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "CreateRoomStartHostFailed");
                     OnError?.Invoke("NetworkManager.StartHost() 실패.");
                     return;
@@ -669,14 +666,12 @@ namespace Hexiege.Infrastructure
                 }
 
                 // 4. NetworkManager Client 시작 — 끊김 콜백을 StartClient 이전에 등록 (레이스 컨디션 방지)
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 AttachDisconnectHandler(NetworkManager.Singleton, "JoinRoom");
 
                 if (!StartNetworkClient())
                 {
-                    // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                    // NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
+                    // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "JoinRoomStartClientFailed");
                     OnError?.Invoke("NetworkManager.StartClient() 실패.");
                     return;
@@ -726,8 +721,7 @@ namespace Hexiege.Infrastructure
             if (network != null)
             {
                 network.OnClientConnectedCallback -= HandleClientConnected;
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // network.OnClientDisconnectCallback -= HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 DetachDisconnectHandler(network, "DisconnectSession");
             }
 
@@ -1105,16 +1099,14 @@ namespace Hexiege.Infrastructure
 
                 // 3. Client 접속/끊김 감지 콜백 — StartHost() 이전에 등록 (레이스 컨디션 방지)
                 NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 AttachDisconnectHandler(NetworkManager.Singleton, "RandomHost");
 
                 // 4. NetworkManager Host 시작
                 if (!StartNetworkHost())
                 {
                     NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
-                    // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                    // NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
+                    // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "RandomHostStartFailed");
                     // OnError?.Invoke("NetworkManager.StartHost() 실패.");
                     FailRandomMatchPreparation(preparation, "StartHostFailed");
@@ -1190,14 +1182,12 @@ namespace Hexiege.Infrastructure
                 if (!relayJoined) { FailRandomMatchPreparation(preparation, "RelayJoinFailed"); return; }
 
                 // 3. NetworkManager Client 시작 — 끊김 콜백을 StartClient 이전에 등록
-                // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                // NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
+                // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                 AttachDisconnectHandler(NetworkManager.Singleton, "RandomClient");
 
                 if (!StartNetworkClient())
                 {
-                    // [2026-11-26 U-16 구독 누적 수정] 아래 헬퍼로 바꿨다(중복 구독 방지 + DisconnectCallbackSub 로그). 옛 줄(기록용):
-                    // NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
+                    // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "RandomClientStartFailed");
                     // OnError?.Invoke("StartClient() 실패.");
                     FailRandomMatchPreparation(preparation, "StartClientFailed");
