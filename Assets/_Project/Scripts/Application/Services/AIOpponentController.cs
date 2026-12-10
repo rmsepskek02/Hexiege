@@ -708,8 +708,9 @@ namespace Hexiege.Application.Services
         /// </summary>
         private bool TryReactionR1()
         {
-            int aiUnits = CountUnits(AiTeam);
-            int playerUnits = CountUnits(TeamId.Blue);
+            // 이전 팀별 전수 조회: int aiUnits = CountUnits(AiTeam);
+            // 이전 팀별 전수 조회: int playerUnits = CountUnits(TeamId.Blue);
+            CountReactionUnits(out int aiUnits, out int playerUnits);
 
             if (aiUnits >= playerUnits * _params.unitCountThreshold)
                 return false; // 열세 아님
@@ -919,18 +920,35 @@ namespace Hexiege.Application.Services
         }
 
         /// <summary>
-        /// 특정 팀의 살아있는 유닛 수를 센다 (R1 유닛 수 비교용).
+        /// R1 비교에 필요한 두 팀의 살아있는 유닛 수를 같은 목록 한 번 순회로 센다.
         /// </summary>
-        private int CountUnits(TeamId team)
+        private void CountReactionUnits(out int aiUnits, out int playerUnits)
         {
-            int count = 0;
+            aiUnits = playerUnits = 0;
             foreach (var kvp in _unitSpawn.Units)
             {
-                if (kvp.Value.Team == team && kvp.Value.IsAlive)
-                    count++;
+                UnitData unit = kvp.Value;
+                TeamId team = unit.Team;
+                if (team == AiTeam)
+                {
+                    if (unit.IsAlive) aiUnits++;
+                }
+                else if (team == TeamId.Blue && unit.IsAlive)
+                    playerUnits++;
             }
-            return count;
         }
+
+        // 검증 전 기존 팀별 조회 본문 보존:
+        // private int CountUnits(TeamId team)
+        // {
+        //     int count = 0;
+        //     foreach (var kvp in _unitSpawn.Units)
+        //     {
+        //         if (kvp.Value.Team == team && kvp.Value.IsAlive)
+        //             count++;
+        //     }
+        //     return count;
+        // }
 
         /// <summary>
         /// 업그레이드로 배럭 Id가 바뀌었을 때, 연속 생산 매핑(_lineProduction)을 새 Id로 이전하고

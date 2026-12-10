@@ -88,8 +88,9 @@ namespace Hexiege.Presentation
             if (_visualRoot == null)
                 return;
 
-            Vector3 projectedPosition = transform.position;
-            Quaternion projectedRotation = transform.rotation;
+            // 이전 개별 조회: Vector3 projectedPosition = transform.position;
+            // 이전 개별 조회: Quaternion projectedRotation = transform.rotation;
+            transform.GetPositionAndRotation(out Vector3 projectedPosition, out Quaternion projectedRotation);
 
             // Multiplayer clients receive the canonical Simulation Root. Team-relative
             // presentation is applied only to VisualRoot; host/server and single-player
@@ -101,6 +102,15 @@ namespace Hexiege.Presentation
                 projectedPosition = ViewConverter.ToView(projectedPosition);
                 projectedRotation =
                     Quaternion.Euler(0f, 180f, 0f) * projectedRotation;
+
+                // 마지막 목표/프레임이 아니라 실제 현재 pose와 비교한다. Host/Single setter는 유지한다.
+                // Unity의 근사 == 연산자 대신 float 성분을 직접 비교하므로 작은 변화도 반영한다.
+                _visualRoot.GetPositionAndRotation(out Vector3 actualPosition, out Quaternion actualRotation);
+                if (actualPosition.x == projectedPosition.x && actualPosition.y == projectedPosition.y
+                    && actualPosition.z == projectedPosition.z && actualRotation.x == projectedRotation.x
+                    && actualRotation.y == projectedRotation.y && actualRotation.z == projectedRotation.z
+                    && actualRotation.w == projectedRotation.w)
+                    return;
             }
 
             _visualRoot.SetPositionAndRotation(projectedPosition, projectedRotation);
