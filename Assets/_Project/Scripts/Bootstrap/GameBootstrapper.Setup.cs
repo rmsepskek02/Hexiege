@@ -916,12 +916,18 @@ namespace Hexiege.Bootstrap
                 Hexiege.Infrastructure.NetworkBuildingController buildingControllerForMist =
                     isNetworkMode ? _networkBuildingController : null;
 
+                // 자동 모드 회전 테두리 머티리얼 — 생산 패널이 만든 복사본을 그대로 빌려준다(2026-12-10).
+                //   테두리 값(둥글기 · 안쪽 여백 등)의 출처를 생산 패널 Inspector 한 곳으로 두어,
+                //   두 패널의 자동 테두리가 언제나 같은 모양으로 그려지게 한다. 생산 패널이 없으면 null(패널이 경고를 남긴다).
+                Material autoBorderMaterial = _productionUI != null ? _productionUI.GetAutoBorderMaterial() : null;
+
                 _mistShrinePanelUI.Initialize(
                     _buildingPlacement,
                     _resource,
                     buildingControllerForMist,
                     _mistShrine,
-                    mistController);      // INetworkMistShrineController (null=싱글).
+                    mistController,       // INetworkMistShrineController (null=싱글).
+                    autoBorderMaterial);
             }
         }
 

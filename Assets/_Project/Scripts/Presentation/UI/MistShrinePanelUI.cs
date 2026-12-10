@@ -116,6 +116,12 @@ namespace Hexiege.Presentation
         /// <summary>자동 모드 테두리 오버레이의 CanvasGroup 캐시. 이 하나로만 표시를 켜고 끈다(단일 경로 — 규칙 14).</summary>
         private CanvasGroup _autoBorderCanvasGroup;
 
+        /// <summary>
+        /// 생산 패널에서 빌려 와 테두리 오버레이에 연결한 머티리얼 복사본(없으면 null). 이 패널 소유가 아니므로 파괴하지 않는다.
+        /// 진단 로그(PanelShow)가 「오버레이가 지금 빌린 복사본으로 그려지는가」를 확인할 때만 읽는다.
+        /// </summary>
+        private Material _borrowedAutoBorderMaterial;
+
         /// <summary>사용 버튼에 EventTrigger를 이미 붙였는지(중복 등록 방지).</summary>
         private bool _eventsWired;
 
@@ -137,12 +143,17 @@ namespace Hexiege.Presentation
         /// <param name="networkBuildingController">멀티플레이 철거 중계 컨트롤러(싱글은 null).</param>
         /// <param name="mistShrine">물안개 힐 UseCase(시전·쿨다운·자동 모드 조회).</param>
         /// <param name="networkMistShrine">멀티플레이 시전·자동 토글 중계 컨트롤러(싱글은 null).</param>
+        /// <param name="autoBorderMaterial">
+        /// 자동 모드 테두리에 쓸 머티리얼 — 생산 패널이 값(둥글기 · 안쪽 여백 등)을 넣어 만든 복사본을 빌린 것
+        /// (<see cref="ProductionPanelUI.GetAutoBorderMaterial"/>). null 이면 씬에 연결된 공용 머티리얼을 그대로 쓰고 경고를 남긴다.
+        /// </param>
         public void Initialize(
             BuildingPlacementUseCase buildingPlacement,
             ResourceUseCase resource,
             NetworkBuildingController networkBuildingController,
             MistShrineUseCase mistShrine,
-            INetworkMistShrineController networkMistShrine = null)
+            INetworkMistShrineController networkMistShrine = null,
+            Material autoBorderMaterial = null)
         {
             // 베이스(헤더·닫기·철거·환불·건물 파괴 시 자동 닫힘) 의존성과 버튼 이벤트 연결.
             InitializeBase(buildingPlacement, resource, networkBuildingController);
@@ -152,6 +163,7 @@ namespace Hexiege.Presentation
 
             BuildSlotCanvasGroups();
             CacheAutoBorderCanvasGroup();
+            ApplyAutoBorderMaterial(autoBorderMaterial);
             WireUseButton();
         }
 
@@ -196,6 +208,48 @@ namespace Hexiege.Presentation
             cg.interactable = false;
             cg.alpha = 0f;
             _autoBorderCanvasGroup = cg;
+        }
+
+        /// <summary>
+        /// 자동 모드 테두리 오버레이에 생산 패널과 「같은」 머티리얼 복사본을 연결한다(2026-12-10 버그 수정).
+        ///
+        /// 무엇이 문제였나(유니티 초급자용 설명):
+        ///   테두리를 그리는 셰이더는 「버튼 가장자리에서 얼마나 안쪽에 선을 그릴지(_Inset)」와
+        ///   「모서리를 얼마나 둥글게 할지(_Radius)」를 머티리얼 값으로 받는다. 그런데 공용 머티리얼 에셋에는
+        ///   이 두 값이 저장돼 있지 않아 셰이더 파일에 적힌 기본값(여백이 아주 작다)이 쓰인다.
+        ///   생산 패널은 실행 중에 머티리얼 복사본을 만들어 자기 Inspector 값(씬에 저장된 값 — 여백이 더 크다)을 넣어 쓰고,
+        ///   이 패널은 에셋을 그대로 써서 빛이 버튼 맨 바깥 가장자리를 돌았다.
+        ///
+        /// 왜 값을 따로 두지 않고 생산 패널의 복사본을 빌리나:
+        ///   값을 이 패널에도 따로 적어 두면, 나중에 생산 패널 값만 고쳤을 때 두 패널 모양이 조용히 다시 어긋난다.
+        ///   같은 복사본 하나를 함께 쓰면 값의 출처가 생산 패널 Inspector 한 곳뿐이라 어긋날 수가 없다.
+        ///   (같은 머티리얼을 쓰는 UI 는 그리기 묶음(배칭)에도 유리하다.)
+        ///
+        /// 정리(파괴)는 하지 않는다: 복사본은 생산 패널이 만든 것이고 생산 패널 소유다.
+        ///   빌린 쪽이 파괴하면 생산 패널 테두리까지 사라진다. 그래서 이 클래스에는 OnDestroy 도 필요 없다(파일 머리 경고와도 맞다).
+        ///
+        /// ⚠️ 오버레이 오브젝트 수 · 켜고 끄는 경로(CanvasGroup 하나 — UI 규칙 14)는 바꾸지 않는다. 그리는 재질만 바꾼다.
+        /// </summary>
+        /// <param name="autoBorderMaterial">생산 패널에서 빌린 머티리얼 복사본. null 이면 아무것도 바꾸지 않는다.</param>
+        private void ApplyAutoBorderMaterial(Material autoBorderMaterial)
+        {
+            if (_autoBorderOverlay == null) return;
+
+            if (autoBorderMaterial == null)
+            {
+                // [개발] Warn + 개발.
+                //   복사본은 GameBootstrapper 가 생산 패널에서 받아 넘겨준다. null 이면 생산 패널 미배선이거나
+                //   생산 패널 Inspector 의 테두리 머티리얼이 비어 있는 것 — 코드/씬 설정 오류다(모든 기기에 같은 배선 → 개발 축).
+                //   축 A: 공용 머티리얼(셰이더 기본 여백)로 계속 그려진다 — 테두리가 바깥을 돌 뿐 기능은 정상 → Warn.
+                GameLog.Dev.Warn("UI", nameof(MistShrinePanelUI),
+                                 "자동 모드 테두리 머티리얼 미주입 — 공용 머티리얼 기본값으로 그려져 테두리가 버튼 바깥 가장자리를 돈다. " +
+                                 "GameBootstrapper 의 생산 패널 배선과 생산 패널의 테두리 머티리얼 연결을 확인해야 한다",
+                                 "Field=autoBorderMaterial");
+                return;
+            }
+
+            _autoBorderOverlay.material = autoBorderMaterial;
+            _borrowedAutoBorderMaterial = autoBorderMaterial;
         }
 
         /// <summary>
@@ -453,12 +507,19 @@ namespace Hexiege.Presentation
         //   2026-12-10 추가: 패널을 열 때 1줄(PanelShow, DiagRev=3) — 사용 버튼 아이콘 확인용.
         //     task `_Tasks/2026-12-10/08_49_mist-shrine-icon` Plan 7절(사용자 결정 U-2 A안). 회차 키 3은 이 새 이벤트에만 붙인다 —
         //     기존 UseInput 등(DiagRev=2)은 키 · 값이 바뀌지 않았으므로 그대로 두어 이전 회차 로그와 그대로 비교할 수 있게 한다.
+        //   2026-12-10 같은 날 후속: PanelShow 에 자동 모드 테두리 키 3개(BorderShared · BorderInset · BorderRadius)를 덧붙였다
+        //     (같은 task Plan 15절 — 자동 시전 테두리가 버튼 맨 바깥을 돌던 버그). 키가 늘었으므로 PanelShow 만 DiagRev=4 로 올리고,
+        //     UseInput 은 여전히 DiagRev=2 그대로다.
         // ====================================================================
 
         /// <summary>
         /// 진단 로그 — 패널을 열 때 한 번, 사용 버튼 아이콘 Image 에 그림(스프라이트)이 들어 있는지와
         /// Image 가 실제로 켜져 있는지를 남긴다. 검색어 <c>[MIST-DIAG] PanelShow</c>.
         /// 정상: <c>UseIcon=ui_icon_mistshrine, UseIconEnabled=True</c>.
+        /// 자동 모드 테두리(DiagRev=4 부터): <c>BorderShared=True</c> 이고 <c>BorderInset</c> · <c>BorderRadius</c> 가
+        /// 생산 패널 Inspector 의 테두리 여백 · 둥글기와 같으면 정상이다. <c>BorderShared=False</c> 면 생산 패널 복사본을 못 받아
+        /// 공용 머티리얼(셰이더 기본 여백)로 그려지는 것 — 테두리가 버튼 맨 바깥을 돈다.
+        /// 단, 로그는 값만 보여 줄 뿐 화면에서 선이 어디에 그려졌는지는 보여 주지 못한다(그건 눈으로 본다).
         /// 에디터 · 개발 빌드에서만 호출되고, 릴리스에서는 문자열 조립까지 통째로 사라진다(LogRules 1.7).
         /// </summary>
         /// <param name="building">지금 연 MistShrine 건물(없으면 BuildingId=-1 · Team=None 으로 적는다).</param>
@@ -478,10 +539,18 @@ namespace Hexiege.Presentation
                 //   미배선이면 화면에 그림이 없으므로 False.
                 bool iconEnabled = _useIcon != null && _useIcon.enabled;
 
+                // 자동 모드 테두리 — 「넣었어야 할 값」을 다시 계산하지 않고, 오버레이 Image 가 지금 실제로 쓰는 머티리얼에서 값을 읽는다.
+                //   (Image.material 읽기는 렌더러와 달리 복사본을 새로 만들지 않으므로 상태를 바꾸지 않는다.)
+                //   BorderShared = 그 머티리얼이 생산 패널에서 빌린 복사본과 같은 물체인가. 오버레이 미배선이면 False · 값은 -1.
+                Material borderMat = _autoBorderOverlay != null ? _autoBorderOverlay.material : null;
+                bool borderShared = borderMat != null && ReferenceEquals(borderMat, _borrowedAutoBorderMaterial);
+                float borderInset = borderMat != null && borderMat.HasProperty("_Inset") ? borderMat.GetFloat("_Inset") : -1f;
+                float borderRadius = borderMat != null && borderMat.HasProperty("_Radius") ? borderMat.GetFloat("_Radius") : -1f;
+
                 string role = !NetworkContext.IsNetworkActive ? "Single" : (NetworkContext.IsNetworkServer ? "Host" : "Client");
                 GameLog.Dev.Info("UI", nameof(MistShrinePanelUI), "[MIST-DIAG] PanelShow",
                     System.FormattableString.Invariant(
-                        $"Diag=MistShrine, DiagRev=3, Event=PanelShow, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, UseIcon={iconName}, UseIconEnabled={iconEnabled}"));
+                        $"Diag=MistShrine, DiagRev=4, Event=PanelShow, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, UseIcon={iconName}, UseIconEnabled={iconEnabled}, BorderShared={borderShared}, BorderInset={borderInset:0.###}, BorderRadius={borderRadius:0.###}"));
             }
             catch (System.Exception)
             {

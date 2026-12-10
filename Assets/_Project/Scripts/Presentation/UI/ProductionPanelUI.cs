@@ -67,10 +67,13 @@ namespace Hexiege.Presentation
         private void Awake()
         {
             // ── 자동 생산 효과 머티리얼 인스턴스화 (최적화) ──────────────────────
+            // 복사본 생성은 GetAutoBorderMaterial() 한 곳에서만 한다.
+            //   물안개 사당 패널이 같은 복사본을 빌려 쓰는데(2026-12-10), 그쪽 초기화(조합 루트)가 이 Awake 보다
+            //   먼저 불릴 수도 있다. 그때 이미 만들어 둔 복사본을 여기서 또 만들면 두 패널이 서로 다른 복사본을 들게 되므로,
+            //   「없을 때만 만든다」를 한 메서드에 모아 어느 쪽이 먼저 불려도 복사본이 하나뿐이게 한다.
             if (_autoProductionMaterial != null)
             {
-                _instancedAutoMaterial = new Material(_autoProductionMaterial);
-                UpdateMaterialProperties();
+                GetAutoBorderMaterial();
 
                 // 인스턴스화된 머티리얼을 모든 오버레이에 할당
                 if (_unitBorderOverlays != null)
@@ -117,6 +120,29 @@ namespace Hexiege.Presentation
             _instancedAutoMaterial.SetFloat("_Thickness", _borderThickness);
             _instancedAutoMaterial.SetFloat("_Radius", _borderRadius);
             _instancedAutoMaterial.SetFloat("_Inset", _borderInset);
+        }
+
+        /// <summary>
+        /// 자동 모드 회전 테두리에 쓰는 머티리얼 복사본을 돌려준다. 아직 없으면 이때 한 번 만든다.
+        ///
+        /// 왜 밖에 공개하나(2026-12-10 — 물안개 사당 자동 시전 테두리 위치 버그):
+        ///   물안개 사당 패널도 같은 테두리 머티리얼 에셋을 쓰지만, 에셋에는 속도 · 두께만 저장돼 있고
+        ///   둥글기(_Radius) · 안쪽 여백(_Inset)은 이 패널이 위 직렬화 필드 값으로 복사본에 넣어 주는 것이 전부다.
+        ///   그래서 에셋을 그대로 쓰던 물안개 패널은 셰이더 파일의 기본 여백(아주 작다)이 적용돼 빛이 버튼 맨 바깥을 돌았다.
+        ///   물안개 패널이 값을 따로 들고 있으면 한쪽만 고쳤을 때 다시 어긋나므로, 값의 출처를 이 패널의
+        ///   직렬화 필드 하나로 두고 물안개 패널은 이 복사본을 「빌려서」 같은 머티리얼로 그린다.
+        ///
+        /// 소유권: 복사본은 이 패널이 만들고 이 패널 것이다. 빌려 간 쪽은 파괴하지 않는다.
+        /// </summary>
+        /// <returns>값이 반영된 머티리얼 복사본. 원본 머티리얼이 Inspector 에 연결되지 않았으면 null.</returns>
+        public Material GetAutoBorderMaterial()
+        {
+            if (_instancedAutoMaterial == null && _autoProductionMaterial != null)
+            {
+                _instancedAutoMaterial = new Material(_autoProductionMaterial);
+                UpdateMaterialProperties();
+            }
+            return _instancedAutoMaterial;
         }
 
         #if UNITY_EDITOR
