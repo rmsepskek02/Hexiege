@@ -90,7 +90,7 @@
 | `.claude/mistakes.md` | AI 실수 누적 기록 — 목차와 읽는 법은 이 문서 참조 | ❌ 수동 |
 | `.claude/mistakes/unit-action-correction.md` | 공격·이동 교정 전용 실패 기록 — mistakes 인덱스를 거쳐 참조 | ❌ 수동 |
 | `Tools/check_docs.py` | 문서·메모리 정합성 검사기 — 범위·형식·한계는 WORKFLOW [11] | ❌ 수동 |
-| `Tools/AssetGen/` | Claude 코드 제작용 에셋 생성 스크립트(Python — 아이콘·스킬 아이콘 효과 배지(`badgelib.py`)·효과음·VFX 텍스처). 코드 제작용 사양(브리프)은 asset-prompt-crafter, 실행은 game-programmer — 적용 범위·절차는 CommonAssetGuide 「제작 경로」 | ❌ 수동 |
+| `Tools/AssetGen/` | Claude 코드 제작용 에셋 생성 스크립트(Python — 아이콘(스킬 15장 + 물안개 사당 사용 버튼)·스킬 아이콘 효과 배지(`badgelib.py`)·효과음·VFX 텍스처). 코드 제작용 사양(브리프)은 asset-prompt-crafter, 실행은 game-programmer — 적용 범위·절차는 CommonAssetGuide 「제작 경로」 | ❌ 수동 |
 | `Assets/_Project/Docs/_Tasks/YYYY-MM-DD/HH_MM_[작업명]/` | 작업별 Research / Plan / Testcase (사용자용) | — |
 | `Assets/_Project/Docs/_Logs/YYYY-MM-DD/HH_MM_[작업명]/Log.md` | QA-Fix 반복 이터레이션 로그 (에이전트용) | — |
 

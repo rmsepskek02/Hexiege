@@ -499,24 +499,27 @@ namespace Hexiege.Presentation
             }
         }
         // ====================================================================
-        // [진단 MIST-DIAG] MistShrine 멀티 검증용 개발 진단 로그 (Diag=MistShrine, DiagRev=2 — 개발 축)
+        // [진단 MIST-DIAG] MistShrine 멀티 검증용 개발 진단 로그 (Diag=MistShrine, DiagRev=4 — 개발 축)
         //   2026-11-24 task `_Tasks/2026-11-24/11_28_mistshrine-multi-diag` Plan 2절 — 「누른 쪽」 입력 1회당 1줄(UseInput).
         //   Input=Tap|LongPress, Action=Cast|ToggleAuto|IgnoredCooldown, Path=Rpc(서버 요청)|Direct(UseCase 직접 — 싱글).
         //   ⚠️ 멀티 Client인데 Path=Direct면 네트워크 컨트롤러 배선이 빠진 것이다(시전이 조용히 막힌다 — CastResult RejectClientGuard와 같이 본다).
         //   모든 메서드에 [Conditional] 두 개 → 릴리스에서는 호출 · 문자열 조립이 통째로 사라진다(LogRules 1.7). 상태는 읽기만 한다.
-        //   2026-12-10 추가: 패널을 열 때 1줄(PanelShow, DiagRev=3) — 사용 버튼 아이콘 확인용.
-        //     task `_Tasks/2026-12-10/08_49_mist-shrine-icon` Plan 7절(사용자 결정 U-2 A안). 회차 키 3은 이 새 이벤트에만 붙인다 —
-        //     기존 UseInput 등(DiagRev=2)은 키 · 값이 바뀌지 않았으므로 그대로 두어 이전 회차 로그와 그대로 비교할 수 있게 한다.
+        //   2026-12-10 추가: 패널을 열 때 1줄(PanelShow) — 사용 버튼 아이콘 확인용(UseIcon · UseIconEnabled).
+        //     task `_Tasks/2026-12-10/08_49_mist-shrine-icon` Plan 7절(사용자 결정 U-2 A안).
         //   2026-12-10 같은 날 후속: PanelShow 에 자동 모드 테두리 키 3개(BorderShared · BorderInset · BorderRadius)를 덧붙였다
-        //     (같은 task Plan 15절 — 자동 시전 테두리가 버튼 맨 바깥을 돌던 버그). 키가 늘었으므로 PanelShow 만 DiagRev=4 로 올리고,
-        //     UseInput 은 여전히 DiagRev=2 그대로다.
+        //     (같은 task Plan 15절 — 자동 시전 테두리가 버튼 맨 바깥을 돌던 버그).
+        //   DiagRev 는 이 파일의 모든 [MIST-DIAG] 줄(PanelShow · UseInput)이 같은 값 4 를 쓴다.
+        //     규약(MistShrineUseCase 의 MIST-DIAG 머리 주석): [MIST-DIAG] 줄을 쓰는 4개 파일이 DiagRev 를 함께 올린다 —
+        //     한 경기 로그에서 어느 줄을 보더라도 「이 수정이 들어간 빌드인지」를 가를 수 있게.
+        //     이날 처음에는 PanelShow 만 3(아이콘) → 4(테두리)로 따로 올리고 UseInput 등은 2 로 두었으나,
+        //     규약대로 4개 파일 모두 4 로 맞췄다(3 은 PanelShow 단독 회차로 이미 쓰여 건너뜀 — 이력은 MistShrineUseCase 주석).
         // ====================================================================
 
         /// <summary>
         /// 진단 로그 — 패널을 열 때 한 번, 사용 버튼 아이콘 Image 에 그림(스프라이트)이 들어 있는지와
         /// Image 가 실제로 켜져 있는지를 남긴다. 검색어 <c>[MIST-DIAG] PanelShow</c>.
         /// 정상: <c>UseIcon=ui_icon_mistshrine, UseIconEnabled=True</c>.
-        /// 자동 모드 테두리(DiagRev=4 부터): <c>BorderShared=True</c> 이고 <c>BorderInset</c> · <c>BorderRadius</c> 가
+        /// 자동 모드 테두리(DiagRev=4 줄부터 있는 키):<c>BorderShared=True</c> 이고 <c>BorderInset</c> · <c>BorderRadius</c> 가
         /// 생산 패널 Inspector 의 테두리 여백 · 둥글기와 같으면 정상이다. <c>BorderShared=False</c> 면 생산 패널 복사본을 못 받아
         /// 공용 머티리얼(셰이더 기본 여백)로 그려지는 것 — 테두리가 버튼 맨 바깥을 돈다.
         /// 단, 로그는 값만 보여 줄 뿐 화면에서 선이 어디에 그려졌는지는 보여 주지 못한다(그건 눈으로 본다).
@@ -581,7 +584,7 @@ namespace Hexiege.Presentation
                 bool auto = _mistShrine != null && _mistShrine.GetAutoMode(id);
                 GameLog.Dev.Info("UI", nameof(MistShrinePanelUI), "[MIST-DIAG] UseInput",
                     System.FormattableString.Invariant(
-                        $"Diag=MistShrine, DiagRev=2, Event=UseInput, Role={role}, BuildingId={id}, Team={_currentBuilding.Team}, Input={input}, Action={action}, Path={path}, LocalCdMs={cdMs}, LocalAuto={auto}"));
+                        $"Diag=MistShrine, DiagRev=4, Event=UseInput, Role={role}, BuildingId={id}, Team={_currentBuilding.Team}, Input={input}, Action={action}, Path={path}, LocalCdMs={cdMs}, LocalAuto={auto}"));
             }
             catch (System.Exception)
             {

@@ -228,7 +228,9 @@ SO 300 → LoadingIndicator 독립 Canvas
 - Fix used: `IconImage` LayoutElement `ignoreLayout=1` + anchors (0.1,0.1)~(0.9,0.9), offsets 0 → 174.8 px square, centre offset 0 (UI rules 2 · 3). Only 5 objects × 3 YAML lines changed;
   same-named `Slot*`/`IconImage` exist in other panels — target by fileID (GameObjects 892474444 · 1085594719 · 1215832907 · 1155477272 · 1875237783).
 - Scene edit method that kept the diff clean: change and save in the scratchpad Unity copy, then **port the copy's diff to the repo as a patch** (repo `git diff` = exactly the 15 lines), instead of saving the repo scene from Unity.
-- Verification was an **edit-mode render capture** of the copy under Xvfb (not Play mode): 1080 wide → icon 175 px · badge 65 px; 720 → 117 · 43. Exact capture commands were not handed to the document manager — record them here when next used.
+- Verification was an **edit-mode render capture** of the copy under Xvfb (not Play mode): 1080 wide → icon 175 px · badge 65 px; 720 → 117 · 43. Exact capture commands were not handed to the document manager — record them here when next used. *(2026-12-10 — recorded below)*
+- **Same fix on the MistShrine panel (2026-12-10, `_Tasks/2026-12-10/08_49_mist-shrine-icon/` Plan §16, `8d3a078a`, user test PASS):** its `Slot1` has the identical layout (padding 60/60/20/20 · spacing 6 · `IconImage` flex 6 · `CostContainer` flex 4), so the same trap applied. `IconImage` GameObject `1273317839` (Image `1273317842` enabled + sprite `ui_icon_mistshrine` set **in the scene**, LayoutElement `1273317841` ignoreLayout=1, RectTransform `1273317840` anchors 0.1~0.9). Measured: **1080 → 174.8 px square, 720 → 116.5 px, centre offset 0**, slot 279.7 × 218.5 (1080). Children now `IconImage` · `CostContainer` · `BorderOverlay` · `CooldownOverlay` (temp TMP `UseLabel` 1146649760 deleted with its `m_Children` line and `_useLabel` wiring line).
+- **Capture commands (copy at scratchpad `buildcheck/proj`, Unity 6000.3.5f2, Xvfb, no `-nographics`):** `Unity -batchmode -force-glcore -projectPath <copy> -buildTarget Android -executeMethod Hexiege.AssetTrial.MistPanelCapture.Run -logFile <log>` (icon layout; logs `ICONRT` anchors/ignoreLayout and per-resolution `squarePx` / `centerOffset`) and `… -executeMethod Hexiege.AssetTrial.BorderCompareCapture.Run -capLabel before|after` (border side-by-side). The capture scripts live **only in the copy** (`Assets/Editor/AssetTrial/`), not the repo. Edit mode does not run `Awake`, so runtime-built state is missing — `BorderCompareCapture` calls the runtime path by reflection (`ProductionPanelUI.Awake` → `GetAutoBorderMaterial` → `MistShrinePanelUI.ApplyAutoBorderMaterial`) before rendering.
 - Future: if `CostContainer` becomes a cooldown-text cell, move it — the icon now covers 80% of the slot and they overlap.
 
 ---
@@ -340,6 +342,9 @@ SO 300 → LoadingIndicator 독립 Canvas
 - ⚠️ **`_Radius` · `_Inset` 은 `ProductionPanelUI` 가 런타임 인스턴싱으로만 덮어쓴다.**
   → 다른 패널이 이 머티리얼을 그대로 공유하면 두 값이 에셋 기본값으로 남아 **패널마다 테두리가 다르게 보인다.**
   새 패널에 붙일 때는 값을 런타임에 직접 세팅하거나 전용 머티리얼을 만든다.
+  *(2026-12-10 갱신 — 아래가 현행 방식. 위 문장은 당시 선택지로 남긴다)*
+- ✅ **새 패널은 `ProductionPanelUI.GetAutoBorderMaterial()` 을 빌려 쓴다(2026-12-10, `18e7c427`, 사용자 테스트 PASS).** 이 메서드가 복사본을 「없을 때만」 만들고(생산 패널 `Awake` 도 같은 메서드 — 호출 순서 무관, 복사본 하나) 씬 직렬화 값(inset 0.13 · radius 0.14 · thickness 0.05 · speed 5)을 넣는다. `GameBootstrapper.Setup` 이 그 복사본을 `MistShrinePanelUI.Initialize(..., autoBorderMaterial)` 로 넘기고 패널은 `_autoBorderOverlay.material` 에 붙이기만 한다. **빌린 쪽은 파괴하지 않는다**(생산 패널 소유 — `OnDestroy` 불필요). null 이면 공용 재질 그대로 + `GameLog.Dev.Warn`. 값을 패널마다 따로 직렬화하지 않은 이유 = 한쪽만 바뀌면 다시 어긋남. 확인 로그: `[MIST-DIAG] PanelShow` `BorderShared=True` · `BorderInset` · `BorderRadius`.
+- ⚠️ **편집 모드 캡처에는 런타임 값이 반영되지 않는다** — `Awake` 가 돌지 않아 복사본이 없다. 위 「Skill-slot icon trap」 의 캡처 명령처럼 리플렉션으로 런타임 경로를 불러야 한다.
 
 ---
 

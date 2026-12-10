@@ -30,7 +30,7 @@
 >
 > **결정 (2026-12-10): A 「바로 삭제」 — 사용자의 명시적 삭제 결정.** 선택지 질문 「프로젝트 규칙(WORKFLOW) 기본은 먼저 주석 처리하고 테스트 통과 뒤 삭제입니다. 스킬 패널 라벨은 「다 제거해」 지시로 바로 지웠습니다.」에 사용자 답 「바로 삭제」. 그래서 B · B' 는 쓰지 않고 S10은 해당 없음이다. *(종전 「결정 전에는 B(또는 B')로 진행한다」 — 아래는 결정 요청 당시의 근거로 남긴다.)* 당시 근거: A를 쓰려면 사용자의 명시적인 삭제 결정이 필요했다. 스킬 패널 때의 「다 고치고 다 제거해」는 **스킬 패널 이름 글자**에 대한 지시였고, 이번 지시 「task문서작성하고 진행해」에는 삭제 방식이 들어 있지 않다. WORKFLOW [5-2] 「에디터 스크립트 최소 유지 기준」의 퇴역 문장(「퇴역은 [4]의 비활성화·검증·최종 삭제 승인 경계를 따른다. 이미 명시된 결정을 재승인받지 않으며 삭제 지시를 테스트 PASS로 해석하지 않는다」)도 같은 경계를 쓴다 — 명시된 결정은 그 대상에만 적용되므로, 다른 대상에 대한 과거 지시를 이번 삭제의 승인으로 넓히지 않는다(이 적용은 문서 담당의 해석 — 메인 세션 확인).
 
-> **현재 상태 (2026-12-10): 아이콘 작업은 구현 뒤 사용자 테스트에서 「작업은 잘됐는데」 — 그 테스트에서 찾은 후속 버그(자동 모드 회전 테두리 위치) 수정 진행 중(15절, game-programmer).** 10절 U-1 · U-2 · U-3 사용자 결정 완료(2026-12-10 — U-1 바로 삭제 · U-2 진단 로그 추가 · U-3 가이드 규칙 완화). 시안 · 배지 · 배치는 사용자 결정 완료(1절). *(종전 「구현 진행 중(game-programmer)」 · 그 전 「작성 — 구현 대기. U-1~U-3 사용자 확인 필요」)*
+> **현재 상태 (2026-12-10): 완료 — 사용자 테스트 PASS.** 아이콘 · 임시 라벨 제거(커밋 `8d3a078a`)와 후속 자동 시전 테두리 수정(15절, 커밋 `18e7c427`) 모두 사용자 확인 「정상작동해」 — 결과는 [16절](#16-result). 10절 U-1 · U-2 · U-3 사용자 결정 완료(U-1 바로 삭제 · U-2 진단 로그 추가 · U-3 가이드 규칙 완화 — `UIAssetGuide` 반영 완료). 시안 · 배지 · 배치는 사용자 결정 완료(1절). *(2026-12-10 갱신 — 종전 「아이콘 작업은 구현 뒤 사용자 테스트에서 「작업은 잘됐는데」 — 그 테스트에서 찾은 후속 버그(자동 모드 회전 테두리 위치) 수정 진행 중(15절, game-programmer)」 · 그 전 「구현 진행 중(game-programmer)」 · 「작성 — 구현 대기. U-1~U-3 사용자 확인 필요」)*
 
 **표기:** `[사용자 결정]` = 사용자 원문이 있는 결정 · `[메인 세션 접근]` = 메인 세션이 브리프로 정한 방식 · `[제안 — 문서 담당]` = document-manager가 정리 · 덧붙인 것(결정 아님) · `[사용자 확인]` = 10절에서 정할 것 · **추정** = 근거 없는 추론. 경로 머리 `_Project/` = `Assets/_Project/`. 「사본」 = scratchpad의 Unity 프로젝트 사본(스킬 아이콘 작업 때 쓴 `/tmp/claude-0/-home-user-Hexiege/83fe20bf-8d26-5fc1-b2ef-9a7b90030702/scratchpad/buildcheck/proj` — 2026-12-10 존재 확인, 최신 작업 트리와 맞는지는 구현 때 확인).
 
@@ -177,7 +177,7 @@ Sprite (2D and UI) · Single · PPU 100 · Mipmap OFF · **Bilinear** · 압축 
 
 **지금 상태:** 패널을 열 때 남는 로그가 없고(기존 `[MIST-DIAG]` 은 입력 1회당 `UseInput` 1줄뿐), 패널 코드에 아이콘 `Image` 필드도 없다(Research 1-1). 그래서 「버튼에 아이콘이 들어갔다」를 로그로 판정할 수단이 없다 → **U-2 = A 「추가」**(사용자 결정 2026-12-10).
 
-`[사용자 결정 U-2 = A]` (안 내용은 문서 담당 제안을 그대로 채택): 패널 코드에 아이콘 `Image` 필드 1개(씬 배선 `IconImage` 의 Image `1273317842`)와, 패널을 열 때(`OnShow`) 1줄 남기는 개발 로그를 더한다 — `[MIST-DIAG] PanelShow`(`GameLog.Dev`, `[Conditional]` 두 개 — 기존 `DiagUseInput` 과 같은 방식, LogRules §1.7). 키 예: `Diag=MistShrine, DiagRev=3, Event=PanelShow, Role=…, BuildingId=…, UseIcon=<스프라이트 이름|none>, UseIconEnabled=<True|False>`. 패널을 열 때 1회(상태 변화 시점 — §1.14). 존속 제안 `개발`. DiagRev를 3으로 올리는 범위(기존 `UseInput` 줄 포함 여부)는 구현 때 정해 보고한다.
+`[사용자 결정 U-2 = A]` (안 내용은 문서 담당 제안을 그대로 채택): 패널 코드에 아이콘 `Image` 필드 1개(씬 배선 `IconImage` 의 Image `1273317842`)와, 패널을 열 때(`OnShow`) 1줄 남기는 개발 로그를 더한다 — `[MIST-DIAG] PanelShow`(`GameLog.Dev`, `[Conditional]` 두 개 — 기존 `DiagUseInput` 과 같은 방식, LogRules §1.7). 키 예: `Diag=MistShrine, DiagRev=4, Event=PanelShow, Role=…, BuildingId=…, UseIcon=<스프라이트 이름|none>, UseIconEnabled=<True|False>`. 패널을 열 때 1회(상태 변화 시점 — §1.14). 존속 제안 `개발`. **DiagRev는 4개 파일 공통 `DiagRev=4`** — 기존 규약(`MistShrineUseCase.cs` 진단 주석: 같은 `[MIST-DIAG]` 줄을 쓰는 4개 파일 `MistShrineUseCase` · `NetworkMistShrineController` · `NetworkHealthSync` · `MistShrinePanelUI` 가 함께 올린다)대로 `UseInput` 을 포함한 모든 `[MIST-DIAG]` 줄을 4로 맞춘다(2026-12-10 정정 — 14절). *(종전 「DiagRev를 3으로 올리는 범위(기존 `UseInput` 줄 포함 여부)는 구현 때 정해 보고한다」 — 규약이 이미 있어 정할 대상이 아니었다)*
 
 | # | 테스트 항목 | 로그 이름 | 남는 시점 | 정상 판정 값 | 로그로 판정 못 하는 부분 · 대안 |
 |---|---|---|---|---|---|
@@ -187,6 +187,7 @@ Sprite (2D and UI) · Single · PPU 100 · Mipmap OFF · **Bilinear** · 압축 
 | T-4 | 자동 모드 테두리가 아이콘과 겹쳐도 잘 보인다 | 기존 `[MIST-DIAG] UseInput` | 길게 누르기 1회당 | `Input=LongPress, Action=ToggleAuto` | 테두리 모습은 사용자 눈 |
 | T-5 | 탭 = 시전 · 길게 누르기 = 자동 토글이 그대로 동작한다(회귀) | 기존 `[MIST-DIAG] UseInput` | 입력 1회당 | 탭 `Action=Cast`, 길게 `Action=ToggleAuto` | — |
 
+- **로그 회차 읽는 법(2026-12-10 정렬 후):** `[MIST-DIAG]` 모든 줄(`PanelShow` · `UseInput` · 사용 케이스 · 네트워크 줄)이 `DiagRev=4` 이면 **이번 빌드**다. `PanelShow` 만 3 또는 4이고 나머지 줄이 2인 로그는 **정렬 전 빌드**(커밋 `8d3a078a` · `18e7c427` 시점)다. 3은 `PanelShow` 단독 회차로 이미 쓰였으므로 건너뛰었다. 판정 값(키 · 정상값)은 정렬로 바뀌지 않았다.
 - U-2 = A로 결정(2026-12-10)되어 T-1도 로그로 판정한다. *(종전 「U-2 = B이면 T-1의 로그 칸이 빈다 — 그 이유를 사용자 안내에 적는다」 — 해당 없음)*
 
 ---
@@ -289,6 +290,8 @@ Sprite (2D and UI) · Single · PPU 100 · Mipmap OFF · **Bilinear** · 압축 
 | 2026-12-10 | 최초 작성 — 사용자 결정 D-1~D-6 기록, U-1~U-3 사용자 확인 대기 |
 | 2026-12-10 | U-1~U-3 사용자 결정 기록(선택지 응답: U-1 바로 삭제 · U-2 로그 추가 · U-3 가이드 규칙 완화) — 최상단 · 현재 상태 · 2 · 5-2 · S1 · S6 · S7 · S10(해당 없음) · S11 · 7 · 8-2 · 9 · 10 · R-9 · 13절 서술 갱신. 단계 번호 · 구조는 그대로 |
 | 2026-12-10 | 15절 추가 — 사용자 테스트에서 찾은 후속 버그(자동 모드 회전 테두리가 버튼 최외곽을 돎) 수정 계획. Research 10절 추가. 배치(이 Task에 붙임)는 메인 세션 판단 · 현재 상태 줄 갱신 |
+| 2026-12-10 | `[MIST-DIAG]` DiagRev 정정 — 기존 규약(`MistShrineUseCase.cs` 주석: 같은 `[MIST-DIAG]` 줄을 쓰는 4개 파일이 함께 올린다)대로 **4개 파일 모두 `DiagRev=4`** 로 맞춤. 이날 `PanelShow` 만 3(아이콘) · 4(자동 테두리)로 따로 올리고 `UseInput` 등을 2로 둔 것은 규약 이탈이었다. 메인 세션이 이를 사용자 결정 사항처럼 물은 것은 잘못(사용자: 「그냥 올바르게 고치면되는거아냐? 뭘 결정해줘야해?」 — 이 Plan에 한 줄 기록 지시 「그렇게해」). 7절 · 15-3 서술 갱신 |
+| 2026-12-10 | 사용자 테스트 PASS(「정상작동해」) 뒤 문서 · 메모리 반영 — 현재 상태 줄을 완료로, 16절 결과 신설(커밋 · 테두리 구현 방식 · 진단 키 · 캡처 방법 · 13절 반영 결과 · 범위 밖 미해결 제안). U-3 = B 는 `UIAssetGuide` 「Claude 코드 제작」 품질 기준 완화로 반영 — 「물 표면의 반사 · 물결」을 허용 표현에 넣은 것은 메인 세션 판단(16-4) |
 
 ---
 
@@ -323,7 +326,7 @@ Sprite (2D and UI) · Single · PPU 100 · Mipmap OFF · **Bilinear** · 압축 
 
 | # | 테스트 항목 | 로그 | 판정 |
 |---|---|---|---|
-| T-6 | 자동 모드 테두리가 생산 패널처럼 안쪽을 돈다 | 필요 여부를 **구현자가 결정해 보고**. 후보: 기존 `[MIST-DIAG] PanelShow` 줄에 실제 재질 값(`BorderInset` · `BorderRadius` 등, 인스턴스 적용 여부)을 덧붙인다 — 이때 `DiagRev` 처리도 보고 | 값은 로그로 볼 수 있어도 **화면 위치**는 로그로 못 본다 → 15-4 캡처 비교 + 사용자 눈 |
+| T-6 | 자동 모드 테두리가 생산 패널처럼 안쪽을 돈다 | 필요 여부를 **구현자가 결정해 보고**. 후보: 기존 `[MIST-DIAG] PanelShow` 줄에 실제 재질 값(`BorderInset` · `BorderRadius` 등, 인스턴스 적용 여부)을 덧붙인다 — `DiagRev` 는 4개 파일 공통 `DiagRev=4`(7절 · 기존 규약, 2026-12-10 정정) | 값은 로그로 볼 수 있어도 **화면 위치**는 로그로 못 본다 → 15-4 캡처 비교 + 사용자 눈 |
 | T-7 | 회귀 — 탭 시전 · 길게 눌러 자동 토글 · 자동 테두리 on/off | 기존 `[MIST-DIAG] UseInput` | 탭 `Action=Cast`, 길게 `Action=ToggleAuto` |
 
 ### 15-4. 검증
@@ -338,3 +341,59 @@ Sprite (2D and UI) · Single · PPU 100 · Mipmap OFF · **Bilinear** · 압축 
 |---|---|---|
 | R-10 | 각자 직렬화하면 나중에 한쪽 값만 바뀌어 다시 어긋남 | 15-2 1번 비교 · 보고 |
 | R-11 | 재질 복사본을 런타임에 만들면 에디터 편집 모드 캡처에는 반영되지 않을 수 있음(**추정**) | 캡처 방법을 구현자가 확인해 보고 — 반영되지 않으면 캡처용으로 같은 값을 적용한 방법을 적는다 |
+
+---
+
+<a id="16-result"></a>
+## 16. 결과 (2026-12-10 — 사용자 테스트 PASS)
+
+### 16-0. 한 줄 요약
+
+물안개 사당 사용 버튼에 「물안개」 글자 대신 V2 아이콘(연꽃 + 물안개 + 빨강 하트↑ 배지)이 버튼 가운데에 나오고, 자동 시전 테두리 빛이 생산 패널처럼 버튼 안쪽 선을 돈다. 사용자 원문: 「정상작동해 문서 갱신하고 다 같이 메인에 병합푸시해줘」(2026-12-10). 이 판정은 앞 테스트의 「작업은 잘됐는데」(아이콘 · 라벨 제거)와 15절 테두리 수정, 그리고 같은 날 먼저 커밋된 **스킬 패널 이름 글자 라벨 제거**까지 함께 덮는다(사용자는 main 에서 확인 — 메인 세션 전달).
+
+- **확인 방식:** 사용자의 실기 / 에디터 **육안 확인**이다. 테스트 로그(`[MIST-DIAG] PanelShow` 등)를 메인 세션이 판정하지는 않았다 — 7절 · 15-3의 로그 판정 수단은 만들어 두었지만 이번 PASS의 근거로 쓰이지 않았다(메인 세션 전달). 멀티플레이 확인은 요구하지 않았다(9절).
+
+### 16-1. 커밋
+
+| 커밋 | 내용 |
+|---|---|
+| `8d3a078a` | 아이콘 · 라벨 — `ui_icon_mistshrine.png`(+ `.meta`) 신규 · `Tools/AssetGen` 직접 배치 경로(`DIRECT_ICONS` · `build_direct`) · `iconlib` 반투명 도구 4개 · 씬 `Slot1` `IconImage` 연결 · 배치 · `UseLabel` 삭제 · 코드 임시 라벨 삭제 · `[MIST-DIAG] PanelShow` 추가. 같은 커밋에 스킬 패널 이름 글자 라벨 제거(스킬 아이콘 Task Plan 13절 변경 이력 2026-12-10 행)가 함께 들어 있다 |
+| `18e7c427` | 15절 자동 시전 테두리 수정 — `ProductionPanelUI.GetAutoBorderMaterial` · `GameBootstrapper.Setup` 전달 · `MistShrinePanelUI` 적용 · 진단 키 추가 |
+| 이번 커밋(메인 세션이 만든다) | `[MIST-DIAG]` DiagRev 4개 파일 공통 4로 정렬(game-programmer — 14절 정정 행, 컴파일 error CS 0 · 판정 값 불변, 메인 세션 전달) · 이 결과 절과 13절 목록의 문서 · 메모리 반영 |
+
+### 16-2. 구현 결과 (계획과 달라진 점 포함)
+
+| 항목 | 결과 |
+|---|---|
+| 아이콘 생성 | `make_icons.py` `pic_mistshrine` · `DIRECT_ICONS = {"mistshrine": (pic_mistshrine, "heal_up")}` · `build_direct`. 이름 없이 실행하면 16장 전부, `mistshrine` 로 한 장만. 파일 이름 `ui_icon_mistshrine.png`(`skill_` 없음). 머리 주석 기준 **16장 약 2분 반(2026-12-10 실측 153초, 물안개 1장 약 11초)** · 같은 환경에서 스킬 15장은 저장소 PNG와, 물안개는 시안 V2 결과와 **PNG 바이트까지 같음**(game-programmer 기록 — 문서 담당은 머리 주석을 읽어 확인, 재실행하지 않음) |
+| 예외 경로 규격 | 1024 최종 좌표에 직접 그림 · 외곽선 26 고정 · 안전 범위는 **불투명 핵심부(알파 >200)만** 51~973 · 배지 겹침 ≤25% · 핵심부 겹침 0% — 3-2 그대로. `UIAssetGuide` 「Claude 코드 제작」에 반영(16-4) |
+| 씬 배치 | `IconImage`(1273317839) `ignoreLayout=1` · 앵커 (0.1, 0.1)~(0.9, 0.9) · Image 켬 · 스프라이트 연결. 사본 편집 모드 캡처 실측: **1080 폭 174.8 px · 720 폭 116.5 px 정사각, 중심 오프셋 0**, 슬롯 279.7 × 218.5(1080) — 스킬 슬롯과 같은 크기라 8-3 · R-7 의 「추정」이 실측으로 확인됨(game-programmer 캡처 로그, 문서 담당 확인). 자식 순서 `IconImage` → `CostContainer` → `BorderOverlay` → `CooldownOverlay`(`UseLabel` 없음) |
+| 라벨 삭제 | U-1 = A 그대로 — 코드 `_useLabel` · `OnShow` 글자 채우기 · `using TMPro;` · 머리 주석 「미제작 항목 — 사용 버튼 아이콘」 삭제, 씬 `UseLabel` 블록 · 자식 줄 · 배선 줄 삭제. 머리 주석은 「사용 버튼 그림(규칙 15)」 단락으로 바뀌었다 |
+| 진단 로그 | `[MIST-DIAG] PanelShow`(패널 열 때 1회, `GameLog.Dev`) 키 `Diag=MistShrine, DiagRev=4, Event=PanelShow, Role, BuildingId, Team, UseIcon, UseIconEnabled, BorderShared, BorderInset, BorderRadius`. **DiagRev 는 4개 파일(`MistShrineUseCase` · `NetworkMistShrineController` · `NetworkHealthSync` · `MistShrinePanelUI`) 공통 4** — 14절 정정 행 그대로, 코드 정렬 완료(이번 커밋 — 문서 담당이 4개 파일의 `[MIST-DIAG]` 줄을 읽어 모두 4임을 확인). 커밋 `8d3a078a` 시점 `PanelShow` 3, `18e7c427` 시점 `PanelShow` 4 · 나머지 2 — 그런 로그는 정렬 전 빌드(7절 「로그 회차 읽는 법」) |
+| 테두리(15절) | **공유 방식 채택** — `ProductionPanelUI.GetAutoBorderMaterial()` 이 자동 테두리 재질 복사본을 「없을 때만」 만들어 돌려주고(생산 패널 `Awake` 도 같은 메서드를 부름 — 어느 쪽이 먼저 불려도 복사본 하나), `GameBootstrapper.Setup` 이 그 복사본을 `MistShrinePanelUI.Initialize` 의 마지막 인자로 넘긴다. 물안개 패널은 받은 재질을 `_autoBorderOverlay` 에 붙이기만 한다. **값의 출처는 생산 패널 씬 직렬화 값 한 곳** — inset 0.13 · radius 0.14 · thickness 0.05 · speed 5. **빌린 쪽은 파괴하지 않는다**(복사본은 생산 패널 소유 — `OnDestroy` 불필요, 파일 머리 경고와 맞음). 받은 재질이 null 이면 공용 재질 그대로 그리고 `GameLog.Dev.Warn`(「자동 모드 테두리 머티리얼 미주입」). 15-2 의 「각자 직렬화」는 R-10(한쪽만 바뀌어 다시 어긋남) 때문에 택하지 않았다. 공용 재질 파일 · 셰이더 · 씬 오버레이 크기는 바꾸지 않았다 |
+| 테두리 확인 | 사본 캡처 로그: 생산 패널 `Slot1` 과 물안개 `Slot1` 의 테두리 재질이 **같은 객체**(`sameObjectAsProd=True`) · Inset 0.13 · Radius 0.14 · Thickness 0.05 · Speed 5 — 수정 전 물안개는 공용 재질(셰이더 기본 여백 0.02) |
+
+### 16-3. 편집 모드 캡처 방법 (R-11 결과)
+
+- R-11 의 추정이 맞았다 — 편집 모드에서는 `Awake` 가 실행되지 않아, 씬만 열고 찍으면 런타임에 만드는 재질 복사본이 반영되지 않는다. 그래서 캡처 스크립트가 **리플렉션으로 런타임 경로를 직접 불러**(`ProductionPanelUI.Awake` → `GetAutoBorderMaterial` → `MistShrinePanelUI.ApplyAutoBorderMaterial`) 같은 상태를 만든 뒤 찍었다(캡처 로그 「mist path: ApplyAutoBorderMaterial(production.GetAutoBorderMaterial())」 — 문서 담당 확인).
+- 명령(사본 · Unity 6000.3.5f2 · batchmode, 렌더가 필요해 `-nographics` 없이 Xvfb 위): `Unity -batchmode -projectPath <사본> -buildTarget Android -executeMethod Hexiege.AssetTrial.BorderCompareCapture.Run -capLabel before|after -logFile <로그>` · 아이콘 배치는 `-force-glcore … -executeMethod Hexiege.AssetTrial.MistPanelCapture.Run`. 두 캡처 스크립트는 **사본의 `Assets/Editor/AssetTrial/` 에만 있고 저장소에는 없다**(scratchpad — 세션 정리 때 사라질 수 있음, 문서 담당 확인). 다시 쓸 일이 있으면 game-programmer 메모리 `ui-system.md` 의 기록을 본다.
+
+### 16-4. 13절 문서 반영 결과
+
+| 문서 | 반영 |
+|---|---|
+| `GameSystemRules_BuildingPanelsUI.md` 「MistShrine 패널 UI」 | 절 머리 「미제작 아이콘」 제거 · 규칙 6 에 「생산 패널 재질 복사본을 빌려 같은 값으로 그린다」 구체화 · H3 「미확정 항목」 → 「사용 버튼 아이콘」, 규칙 15 제목 · 본문을 현재 사실(아이콘 연결 · 글자 라벨 없음)로 교체 + 종전 문구 날짜 조각. 규칙 번호는 그대로. 제목 변경은 메인 세션 지시 범위(13절에서 「반영 때 사용자 확인」으로 남겼던 항목 — 메인 세션 브리프 「규칙 15(물안개 사용 버튼 — 아이콘 제작 완료, 임시 라벨 제거)」에 따름) |
+| `GameSystemRules_UI.md` 「MistShrine 패널 UI」 규칙 15 | 이전 위치 안내의 H3 · 제목을 원본과 맞춤 |
+| `GameSystemRules_Buildings.md` 「MistShrine 물안개 힐 시스템」 머리 | 「물안개 VFX/아이콘 제작」 → 「물안개 VFX 제작」 |
+| `UIAssetGuide.md` 「Claude 코드 제작」 | **U-3 = B 규격 완화** — 품질 기준에 「형체 없는 표현(안개 · 빛 · 김 · 물 표면의 반사 · 물결)은 블러 · 그라데이션 · 반투명 허용, 그 부분엔 3톤 제한 없음 · 외곽선 없음, 핵심 형태(실체)는 외곽선 · 셀 셰이딩 유지, 축소 판독 확인 유지」를 넣고 「3톤 이하」 · 「강한 그라데이션은 쓰지 않는다」 문장에 예외를 이음 + 종전 문구 조각. **「물 표면의 반사 · 물결」을 허용 표현에 넣은 것은 메인 세션 판단** — 13절 초안 ②의 ⚠️(V2 수면 4색은 안개 · 빛이 아니라 주체 쪽이라 풀리지 않는다)를 이 범위로 해소했다. 물안개 아이콘 예외 배치 경로(`DIRECT_ICONS`) 단락 추가 · 배지 사전에 물안개(하트↑) 사용 예. AI 경로 Negative 키워드 `heavy gradients`(「아이콘」 절)는 그대로 둠(13절 ③ 기본안 · 메인 세션 지시) |
+| `CommonAssetGuide.md` 「제작 경로」 · `AssetList.md` · `AGENTS.md` `Tools/AssetGen/` 행 | 물안개 아이콘 추가 |
+| `ROADMAP.md` · `PROJECT_STATUS.md` · `WORK_HISTORY.md` | MistShrine 후속 행에서 아이콘을 닫고 VFX만 남김 · 현재 요약 · 완료 행(스킬 패널 라벨 제거 행의 「미커밋 · 실행 확인 전달 없음」도 갱신) |
+| 메모리 | game-programmer `ui-system.md`(「Skill-slot icon trap」 · 「자동모드 테두리 회전 머티리얼」) · asset-prompt-crafter `code-production-briefs.md` · `.claude/MEMORY.md` 코드 제작 경로 항목 |
+
+### 16-5. 남은 것 · 범위 밖 미해결 제안
+
+- **남는 일:** 물안개 지속 VFX(시전 · 루프) — ROADMAP 행 유지. 밸런싱 수치는 별건. 멀티 · 실기기 화면 표시는 이번에 확인하지 않았다(각 기기가 자기 화면에 그리는 표시라 네트워크 경로 변경 없음 — Research 7절).
+- **범위 밖 발견 — 미해결 제안(이번 작업에서 고치지 않았다, Research 8절):**
+  - **F-1** `MistShrinePanelUI.cs` 머리 주석 10행 「GameSystemRules_UI.md MistShrine 규칙 5」 — 규칙 본문 원본은 `GameSystemRules_BuildingPanelsUI.md` 다(UI 문서는 이전 위치 안내). 2026-12-10 다시 확인해도 그대로다.
+  - **F-2** 같은 파일 직렬화 필드 머리 주석 「Inspector 연결 — 에디터 셋업 스크립트가 자동 배선」(64행) — 저장소에 그런 스크립트가 없다(씬을 직접 고쳐 배선). 사실과 다른 주석. 2026-12-10 다시 확인해도 그대로다.
+  - 두 건 모두 고칠지는 사용자 결정 대상이다(CLAUDE.md 규칙 6).

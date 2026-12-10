@@ -521,9 +521,9 @@ D-7 하위 판단·수락 접수·준비 한도·시계·기각안은 [경기 �
 
 본문 원본: [GameSystemRules_BuildingPanelsUI.md](GameSystemRules_BuildingPanelsUI.md). 기존 제목·번호는 이전 참조를 위한 안내이며 규칙 사본을 두지 않는다.
 
-### 미확정 항목
+### 사용 버튼 아이콘
 
-**규칙 15. 사용(시전) 버튼 아이콘은 미제작이다**
+**규칙 15. 사용(시전) 버튼은 물안개 아이콘을 쓴다 — 글자 라벨은 두지 않는다**
 
 본문 원본: [GameSystemRules_BuildingPanelsUI.md](GameSystemRules_BuildingPanelsUI.md). 기존 제목·번호는 이전 참조를 위한 안내이며 규칙 사본을 두지 않는다.
 

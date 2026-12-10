@@ -918,7 +918,7 @@ namespace Hexiege.Application
         }
 
         // ====================================================================
-        // [진단 MIST-DIAG] MistShrine 멀티 검증용 개발 진단 로그 (Diag=MistShrine, DiagRev=2 — 개발 축)
+        // [진단 MIST-DIAG] MistShrine 멀티 검증용 개발 진단 로그 (Diag=MistShrine, DiagRev=4 — 개발 축)
         //   2026-11-24 task `_Tasks/2026-11-24/11_28_mistshrine-multi-diag` Plan 2절 로그 지점 표.
         //
         //   남기는 줄(상태가 바뀔 때 · 물안개당 · 경기당만 — 매 틱 · 매 회복 줄은 없다, LogRules 1.14):
@@ -931,6 +931,12 @@ namespace Hexiege.Application
         //                     정상 판정: Reason=Expire 줄은 Ticks=TickCap(지금 10). 막힌 발화는 Ticks에 세지 않는다.
         //
         //   DiagRev(진단 세대 번호): 1 → 2 (2026-11-25 회복 횟수 상한 수정 — Task `_Tasks/2026-11-25/01_19_mistshrine-heal-tick-cap`).
+        //                            2 → 4 (2026-12-10 물안개 아이콘 Task — MistShrinePanelUI 에 PanelShow 이벤트 추가(UseIcon · UseIconEnabled),
+        //                                   자동 테두리 재질 공유 키 추가(BorderShared · BorderInset · BorderRadius).
+        //                                   이날 PanelShow 줄만 3 → 4 로 따로 올렸던 것을, 아래 규약대로 4개 파일 모두 4 로 맞췄다.
+        //                                   3 을 건너뛴 이유: 3 은 PanelShow 단독 회차(아이콘 키만 있던 빌드)로 이미 로그에 쓰였으므로,
+        //                                   다시 3 을 쓰면 그 빌드와 지금 빌드를 로그로 가를 수 없다.
+        //                                   Task: `_Tasks/2026-12-10/08_49_mist-shrine-icon`).
         //     같은 [MIST-DIAG] 줄을 쓰는 4개 파일(이 파일 · NetworkMistShrineController · NetworkHealthSync · MistShrinePanelUI)이
         //     함께 올린다 — 한 경기 로그에서 Host · Client 어느 쪽 줄로도 「수정 뒤 빌드인지」를 가를 수 있게.
         //
@@ -1052,7 +1058,7 @@ namespace Hexiege.Application
 
                 GameLog.Dev.Warn("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] CastResult",
                     FormattableString.Invariant(
-                        $"Diag=MistShrine, DiagRev=2, Event=CastResult, Role={DiagMistRole()}, BuildingId={buildingId}, Origin={DiagOrigin()}, Result={reject}, CastNo={GetDiagCastCount(buildingId)}, CdRemainMs={DiagMs(cdRemain)}"));
+                        $"Diag=MistShrine, DiagRev=4, Event=CastResult, Role={DiagMistRole()}, BuildingId={buildingId}, Origin={DiagOrigin()}, Result={reject}, CastNo={GetDiagCastCount(buildingId)}, CdRemainMs={DiagMs(cdRemain)}"));
             }
             catch (Exception)
             {
@@ -1085,7 +1091,7 @@ namespace Hexiege.Application
                 double phase = mist != null ? mist.TickAccum : 0.0;
                 GameLog.Dev.Info("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] CastResult",
                     FormattableString.Invariant(
-                        $"Diag=MistShrine, DiagRev=2, Event=CastResult, Role={DiagMistRole()}, BuildingId={buildingId}, Team={team}, Origin={DiagOrigin()}, Result=Ok, CastNo={castNo}, CdMs={DiagMs(_cooldown)}, DurationMs={DiagMs(_mistDuration)}, HealPerTick={_healPerTick}, ActiveMists={_activeMists.Count}, PhaseMs={DiagMs(phase)}"));
+                        $"Diag=MistShrine, DiagRev=4, Event=CastResult, Role={DiagMistRole()}, BuildingId={buildingId}, Team={team}, Origin={DiagOrigin()}, Result=Ok, CastNo={castNo}, CdMs={DiagMs(_cooldown)}, DurationMs={DiagMs(_mistDuration)}, HealPerTick={_healPerTick}, ActiveMists={_activeMists.Count}, PhaseMs={DiagMs(phase)}"));
             }
             catch (Exception)
             {
@@ -1132,7 +1138,7 @@ namespace Hexiege.Application
                 long elapsedMs = known ? DiagMs(_diagCdClock - start) : -1;
                 GameLog.Dev.Info("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] CooldownExpired",
                     FormattableString.Invariant(
-                        $"Diag=MistShrine, DiagRev=2, Event=CooldownExpired, Role={DiagMistRole()}, BuildingId={buildingId}, CdMs={DiagMs(GetCooldownTotal(buildingId))}, ElapsedMs={elapsedMs}"));
+                        $"Diag=MistShrine, DiagRev=4, Event=CooldownExpired, Role={DiagMistRole()}, BuildingId={buildingId}, CdMs={DiagMs(GetCooldownTotal(buildingId))}, ElapsedMs={elapsedMs}"));
             }
             catch (Exception)
             {
@@ -1160,7 +1166,7 @@ namespace Hexiege.Application
                         {
                             GameLog.Dev.Warn("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] DoubleTick",
                                 FormattableString.Invariant(
-                                    $"Diag=MistShrine, DiagRev=2, Event=DoubleTick, Role={DiagMistRole()}, Frame={frame}, Calls={_diagTickCallsInFrame}, ActiveMists={_activeMists.Count}, DtMs={DiagMs(dt)}"));
+                                    $"Diag=MistShrine, DiagRev=4, Event=DoubleTick, Role={DiagMistRole()}, Frame={frame}, Calls={_diagTickCallsInFrame}, ActiveMists={_activeMists.Count}, DtMs={DiagMs(dt)}"));
                         }
                     }
                 }
@@ -1257,7 +1263,7 @@ namespace Hexiege.Application
                     : target is BuildingData bd ? bd.Type.ToString() : "Unknown";
 
                 string data = FormattableString.Invariant(
-                    $"Diag=MistShrine, DiagRev=2, Event=HealSample, Role={DiagMistRole()}, ShrineId={shrineId}, CastNo={mist.DiagCastNo}, Target={(isUnit ? "Unit" : "Building")}, Id={target.Id}, Type={type}, Base={_healPerTick}, AmpMulMilli={Mathf.RoundToInt(mul * 1000f)}, Amplified={amplified}, Gained={gained}, HpBefore={hpBefore}, HpAfter={hpAfter}, MaxHp={target.MaxHp}, Tick={mist.DiagTicks}, Dup={dup}, Check={check}");
+                    $"Diag=MistShrine, DiagRev=4, Event=HealSample, Role={DiagMistRole()}, ShrineId={shrineId}, CastNo={mist.DiagCastNo}, Target={(isUnit ? "Unit" : "Building")}, Id={target.Id}, Type={type}, Base={_healPerTick}, AmpMulMilli={Mathf.RoundToInt(mul * 1000f)}, Amplified={amplified}, Gained={gained}, HpBefore={hpBefore}, HpAfter={hpAfter}, MaxHp={target.MaxHp}, Tick={mist.DiagTicks}, Dup={dup}, Check={check}");
                 if (check == "Mismatch" || dup)
                     GameLog.Dev.Warn("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] HealSample", data);
                 else
@@ -1324,7 +1330,7 @@ namespace Hexiege.Application
             {
                 double wall = mist.DiagStartWall >= 0 ? UnityEngine.Time.timeAsDouble - mist.DiagStartWall : -1.0;
                 string data = FormattableString.Invariant(
-                    $"Diag=MistShrine, DiagRev=2, Event=MistEnded, Role={DiagMistRole()}, ShrineId={mist.SourceBuildingId}, Team={mist.Team}, CastNo={mist.DiagCastNo}, Reason={reason}, DurationMs={DiagMs(_mistDuration)}, HealPerTick={_healPerTick}, Ticks={mist.DiagTicks}, TickCap={_healTickCap}, TickCapBlocked={mist.DiagTickCapBlocked}, FirstTickMs={DiagMsOrNone(mist.DiagFirstFireSumDt)}, MinGapMs={DiagMsOrNone(mist.DiagMinGap)}, MaxGapMs={DiagMsOrNone(mist.DiagMaxGap)}, SumDtMs={DiagMs(mist.DiagSumDt)}, WallMs={DiagMsOrNone(wall)}, UnitHeals={mist.DiagUnitHeals}, BuildingHeals={mist.DiagBuildingHeals}, BaseTotal={mist.DiagBaseTotal}, GainedTotal={mist.DiagGainedTotal}, Targets={mist.DiagSamples + mist.DiagSamplesDropped}, Texts={mist.DiagTexts}, DupTargetHeals={mist.DiagDupTargetHeals}, DoubleTickFrames={_diagDoubleTickFrames}, Samples={mist.DiagSamples}, SamplesDropped={mist.DiagSamplesDropped}");
+                    $"Diag=MistShrine, DiagRev=4, Event=MistEnded, Role={DiagMistRole()}, ShrineId={mist.SourceBuildingId}, Team={mist.Team}, CastNo={mist.DiagCastNo}, Reason={reason}, DurationMs={DiagMs(_mistDuration)}, HealPerTick={_healPerTick}, Ticks={mist.DiagTicks}, TickCap={_healTickCap}, TickCapBlocked={mist.DiagTickCapBlocked}, FirstTickMs={DiagMsOrNone(mist.DiagFirstFireSumDt)}, MinGapMs={DiagMsOrNone(mist.DiagMinGap)}, MaxGapMs={DiagMsOrNone(mist.DiagMaxGap)}, SumDtMs={DiagMs(mist.DiagSumDt)}, WallMs={DiagMsOrNone(wall)}, UnitHeals={mist.DiagUnitHeals}, BuildingHeals={mist.DiagBuildingHeals}, BaseTotal={mist.DiagBaseTotal}, GainedTotal={mist.DiagGainedTotal}, Targets={mist.DiagSamples + mist.DiagSamplesDropped}, Texts={mist.DiagTexts}, DupTargetHeals={mist.DiagDupTargetHeals}, DoubleTickFrames={_diagDoubleTickFrames}, Samples={mist.DiagSamples}, SamplesDropped={mist.DiagSamplesDropped}");
                 if (mist.DiagDupTargetHeals > 0 || _diagDoubleTickFrames > 0)
                     GameLog.Dev.Warn("Combat", nameof(MistShrineUseCase), "[MIST-DIAG] MistEnded", data);
                 else

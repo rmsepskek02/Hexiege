@@ -34,11 +34,11 @@
   "folders": {
     "asset-prompt-crafter": {
       "files": 4,
-      "lines": 420
+      "lines": 446
     },
     "document-manager": {
       "files": 2,
-      "lines": 5027
+      "lines": 5029
     },
     "game-design-lead": {
       "files": 3,
@@ -46,7 +46,7 @@
     },
     "game-programmer": {
       "files": 24,
-      "lines": 10023
+      "lines": 10028
     },
     "project-orchestrator": {
       "files": 3,

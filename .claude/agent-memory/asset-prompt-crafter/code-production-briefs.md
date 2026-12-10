@@ -56,3 +56,28 @@
   (bombardment · air strike · sacred-tree awakening · tide blessing) accepted.
 - Show 1~2 drafts first, then the set; the user also asked for a dictionary sheet (each symbol × ↑red/↓blue at real size)
   before the 15-icon pass — do that again for any future badge change.
+
+## MistShrine use-button icon — drafts, direct path, relaxed guide (2026-12-10, `_Tasks/2026-12-10/08_49_mist-shrine-icon/` Plan §1 · §16)
+
+> **Standing source:** `UIAssetGuide.md` 「Claude 코드 제작」 (anchor `mistshrine-icon` + the 「형체 없는 표현」 bullet). It wins.
+
+- **Draft sequence (user, verbatim):** theme 「말그대로 물안개 표현하면될거같아」 → first draft = cloud layers → 「미스트 느낌으로 못만드나」
+  → mist drafts A (horizontal wisps) · **B** (translucent mist film + water reflection) · C (S-shaped steam) → B →
+  「2번 흰줄 세로로 있는거 없애고 하단 물 중앙에 초월계건물 꽃모양 작게 그려주면 좋을거같아」 → lotus in the water centre,
+  B1 (lotus crisp) / **B2** (mist film covers the lotus, film opacity 0.55) → 「b2 안개에 덮힌게 좋고 … 공간을 좀 더 잘 활용해보자」
+  → V1 wide · **V2 high viewpoint** · V3 vignette · V4 layered depth → 「v2로하자」. Lesson: for a formless subject, show
+  2~4 compositions side by side with real-slot previews (175 / 117 / 64 px + cooldown overlay) — the user chose by layout, not detail.
+- **Badge:** red heart↑ `heal_up` — the shrine heals allied units and buildings (Buildings 「MistShrine 물안개 힐 시스템」 rule 4).
+  The skill-icon badge dictionary applies to non-skill buttons too.
+- **Lotus colour = pale pink** (outer `#F59AB5` / shade `#D9708F`, inner `#FFE3EA` / `#F2B6C7`, stamen `#F6CF4E`) — simplified from
+  the building sprite's flower (8 outer + 5 inner petals) but **not** the sprite's team colour, so it is not read as blue/red team.
+- **DIRECT_ICONS exception path (`make_icons.py` `build_direct`):** drawn at final 1024 coordinates (4096 canvas, one downscale) —
+  the normal `build_icon` re-scales/re-places and would change the chosen draft. Outline 26 fixed (water rim), 12 between parts,
+  **mist has no outline and is translucent**; safe range 51~973 applies to the **opaque core only (alpha > 200)**; badge overlap
+  ≤ 25 % (alpha > 16) and **0 % for the core** — mist may flow behind the badge; gradient over the core's top~bottom.
+  File `ui_icon_mistshrine.png` (no `skill_`). Translucent paint needs `iconlib.over` (alpha compositing); `Canvas.paint` darkens soft edges.
+- **Guide relaxed (user decision 「가이드 규칙 자체를 완화」):** formless parts (mist · light · steam · water-surface reflection /
+  ripples) may use blur · gradients · translucency, no outline, no 3-tone limit; solid core shapes keep outline + cel shading and
+  the shrink-legibility check. Putting water reflection/ripples in the allowed set was the main session's call (V2 water = 4 tones).
+  The AI-path Negative keyword `heavy gradients` is unchanged — write AI prompts as before.
+

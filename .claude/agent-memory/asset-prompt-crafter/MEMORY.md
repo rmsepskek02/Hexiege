@@ -20,5 +20,6 @@
   Standing source: `Docs/Assets/VFXSFXGuide.md`. 🔴 **Read before writing a Unity AI VFX or SFX prompt.**
 - [code-production-briefs.md](code-production-briefs.md) — Claude code-production briefs (icon/SFX/VFX brief values that
   passed, lessons) and the skill icon effect-badge dictionary (arrow = stat change, red ally / blue enemy, yellow special,
-  legibility sizes, what failed). Standing source: `Docs/Assets/UIAssetGuide.md` 「Claude 코드 제작」.
+  legibility sizes, what failed), plus the MistShrine icon (draft sequence, `DIRECT_ICONS` path, relaxed guide for
+  formless mist/light/water — 2026-12-10). Standing source: `Docs/Assets/UIAssetGuide.md` 「Claude 코드 제작」.
   🔴 **Read before writing any code-production brief or a new skill icon / badge.**
