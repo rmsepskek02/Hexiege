@@ -197,14 +197,13 @@ namespace Hexiege.Presentation
                 bool hasSkill = i < skillCount;
 
                 // 이 슬롯 스킬의 아이콘(스킬이 없거나 자산의 아이콘 칸이 비어 있으면 null).
-                //   *(2026-12-02 — 스킬 아이콘 Task 3-2: 예전에는 아래 if 안에서만 구했다. 이름 글자를 켤지 정할 때도
-                //    같은 값을 써야 해서 반복 맨 앞으로 옮겼다 — 「아이콘이 있나」 판단을 한 곳에서 하기 위해서다.)*
+                //   아이콘 Image 설정과 이름 글자를 켤지 정하는 판단(아래)이 모두 이 값을 쓴다.
+                //   그래서 반복 맨 앞에서 한 번만 구해 「아이콘이 있나」 판단을 한 곳에 모은다.
                 Sprite icon = hasSkill ? _currentLoadout[i].Icon : null;
 
                 // 아이콘 설정.
                 if (i < _skillSlotIcons.Count && _skillSlotIcons[i] != null)
                 {
-                    // Sprite icon = hasSkill ? _currentLoadout[i].Icon : null; // ← 2026-12-02 위로 옮김(같은 식).
                     _skillSlotIcons[i].sprite = icon;
                     _skillSlotIcons[i].enabled = icon != null;
                 }
@@ -236,15 +235,12 @@ namespace Hexiege.Presentation
                     //         그 칸이 비어 있을 때만 예전 글자(DeriveSkillLabel)로 돌아간다(ResolveSlotLabel).
                     _skillSlotLabels[i].text = hasSkill ? ResolveSlotLabel(_currentLoadout[i], out _) : string.Empty;
 
-                    // ── 2026-12-02 비활성화(스킬 아이콘 Task — 사용자 결정 U-4 L2) ──
-                    //   예전: 스킬이 있는 슬롯이면 무조건 이름 글자를 켰다(아이콘이 없던 시절의 유일한 구분 수단).
-                    //   지금: 아이콘이 들어간 슬롯은 그림만으로 구분되므로 글자를 숨기고, 아이콘이 없는 슬롯만
-                    //         지금처럼 이름 글자를 보여 준다(아이콘이 없을 때의 대체 표시).
-                    //         아이콘이 하나도 없으면 결과가 옛 줄과 똑같다(hasSkill && true).
-                    //   글자 「내용」(위 줄)은 그대로 정해 둔다 — 진단 로그의 S{n}Label 이 계속 이름을 보여 주게 하려고.
-                    //   최종 삭제는 사용자 테스트 통과 뒤(WORKFLOW [4] 「기존 로직 제거 규칙」).
-                    //   Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 최상단 표 · 3-2절.
-                    // _skillSlotLabels[i].enabled = hasSkill;
+                    // 이름 글자는 「스킬이 있고 아이콘이 없는」 슬롯에만 켠다.
+                    //   아이콘이 들어간 슬롯은 그림만으로 구분되므로 글자를 숨기고, 아이콘이 없는 슬롯은
+                    //   이름 글자로 대신 보여 준다(2026-12-02 사용자 결정 U-4 L2).
+                    //   글자 「내용」(위 줄)은 숨길 때도 정해 둔다 — 진단 로그의 S{n}Label 이 계속 이름을 보여 주게 하려고.
+                    //   (2026-12-09 「스킬이 있으면 무조건 켜던」 옛 줄 최종 삭제.
+                    //    Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 3-2절.)
                     _skillSlotLabels[i].enabled = hasSkill && icon == null;
                 }
             }
@@ -350,10 +346,8 @@ namespace Hexiege.Presentation
             string role = !NetworkContext.IsNetworkActive ? "Single"
                         : (NetworkContext.IsNetworkServer ? "Host" : "Client");
 
-            // ── 2026-12-02 DiagRev 1 → 2(스킬 아이콘 Task — Plan 6절) ──
-            //   앞부분에 IconCount · LabelShownCount 를 더하고 회차 키를 2로 올렸다(이전 회차 로그와 섞이지 않게).
-            //   옛 앞부분(기록용):
-            //   $"Diag=SkillPanel, DiagRev=1, Event=SlotLabels, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, Race={race}, SkillCount={skillCount}, NameCount={nameCount}, FallbackCount={fallbackCount}"
+            // DiagRev=2(2026-12-02 스킬 아이콘 Task — Plan 6절): 앞부분에 IconCount · LabelShownCount 가 들어 있다.
+            //   회차 키를 2로 둔 것은 아이콘 값이 없던 DiagRev=1 로그와 섞이지 않게 하려는 것이다.
             GameLog.Dev.Info("Skill", nameof(BuildingSkillPanelUI), "[SKILL-PANEL] SlotLabels",
                 System.FormattableString.Invariant(
                     $"Diag=SkillPanel, DiagRev=2, Event=SlotLabels, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, Race={race}, SkillCount={skillCount}, NameCount={nameCount}, FallbackCount={fallbackCount}, IconCount={iconCount}, LabelShownCount={labelShownCount}")

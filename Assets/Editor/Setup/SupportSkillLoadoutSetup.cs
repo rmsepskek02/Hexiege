@@ -744,23 +744,18 @@ namespace Hexiege.EditorTools
         }
 
         // 표의 값을 자산의 private 칸에 써 넣는다(SerializedObject — Inspector에서 입력한 것과 같은 효과).
-        //   아이콘은 비워 둔다(아이콘 그림은 추후 UI 작업 — 상위 결정 16). 매번 모든 칸을 다시 쓰므로 멱등이다.
-        //   *(2026-12-02 변경 — 스킬 아이콘 Task(U-3 A): 위 「아이콘은 비워 둔다」는 더 이상 하지 않는다.
-        //    그 「추후 UI 작업」이 바로 이번 아이콘 작업이라, 이제 아이콘 칸은 유닛 상태 · 구역 VFX 칸처럼
-        //    이 도구가 쓰지 않는 표시용 칸이다. 아래 주석 처리한 줄 참조.)*
+        //   표가 정하는 칸은 매번 모두 다시 쓰므로 멱등이다.
+        //   아이콘 칸은 쓰지 않는다 — 유닛 상태 · 구역 VFX 칸처럼 이 도구가 관리하지 않는 표시용 칸이라,
+        //   자산에 연결해 둔 아이콘이 그대로 남는다(2026-12-02 스킬 아이콘 Task 결정 U-3 A).
         //   [EMP 커밋 4] empPulseVfx 인자 추가 — 발동 VFX 칸을 ResolveActivationVfx 로 고른다.
         private static void WriteValues(SkillDefinition def, SkillSpec spec, GameObject bombardmentVfx, GameObject empPulseVfx)
         {
             var so = new SerializedObject(def);
 
-            // ── 2026-12-02 비활성화(스킬 아이콘 Task — 사용자 결정 U-3 A) ──
-            //   이 줄은 실행할 때마다 15개 스킬 자산의 아이콘 칸을 비웠다. 그대로 두면 아이콘을 연결한 뒤
-            //   밸런싱 등으로 이 메뉴를 다시 돌리는 순간 아이콘이 모두 사라진다. 그래서 아이콘 칸은 이 도구가
-            //   쓰지 않는다(자산에 들어 있는 값을 그대로 둔다). 아래 DescribeChanges 의 아이콘 비교 줄도 함께 껐다
-            //   — 쓰지 않는 칸을 「바뀐다」고 알리면 잘못된 로그가 되기 때문이다(쓰기와 비교는 같은 규칙).
-            //   최종 삭제는 사용자 테스트 통과 뒤(WORKFLOW [4] 「기존 로직 제거 규칙」).
-            //   Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 최상단 표 · 3-1절.
-            // so.FindProperty(F_Icon).objectReferenceValue = null;
+            // 아이콘 칸(F_Icon)은 이 도구가 관리하지 않는다 — 여기서 쓰지 않는다.
+            //   이 칸을 비우면 밸런싱 등으로 메뉴를 다시 돌릴 때마다 연결해 둔 아이콘이 모두 사라지기 때문이다.
+            //   (2026-12-02 결정 U-3 A, 2026-12-09 아이콘 칸을 비우던 옛 줄 최종 삭제.
+            //    Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 3-1절.)
             so.FindProperty(F_DisplayName).stringValue = spec.DisplayName;
             so.FindProperty(F_Description).stringValue = spec.Description;
             so.FindProperty(F_IsAvailable).boolValue = spec.IsAvailable;
@@ -837,11 +832,9 @@ namespace Hexiege.EditorTools
                 if (v != expected) Note(field, v != null ? v.name : "(없음)", expected != null ? expected.name : "(없음)");
             }
 
-            // ── 2026-12-02 비활성화(스킬 아이콘 Task — 사용자 결정 U-3 A) ──
-            //   WriteValues 가 아이콘 칸을 더 이상 비우지 않으므로, 「아이콘이 들어 있으면 값이 바뀐다」고 알리던
-            //   이 비교도 끈다(켜 두면 바뀌지도 않을 값을 바뀐다고 로그에 낸다). 최종 삭제는 사용자 테스트 통과 뒤.
-            //   Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 최상단 표 · 3-1절.
-            // CheckRef(F_Icon, null);
+            // 아이콘 칸(F_Icon)은 비교하지 않는다 — WriteValues 가 이 칸을 쓰지 않으므로(쓰기와 비교는 같은 규칙),
+            //   비교하면 바뀌지도 않을 값을 「바뀐다」고 잘못 알리게 된다.
+            //   (2026-12-02 결정 U-3 A, 2026-12-09 아이콘 비교 옛 줄 최종 삭제.)
             CheckString(F_DisplayName, spec.DisplayName);
             CheckString(F_Description, spec.Description);
             CheckBool(F_IsAvailable, spec.IsAvailable);
