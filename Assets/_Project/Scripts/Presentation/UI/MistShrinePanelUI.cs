@@ -7,8 +7,16 @@
 //     · 사용 버튼을 짧게 누르면  → 물안개를 한 번 깐다(수동 시전).
 //     · 사용 버튼을 길게 누르면  → 자동 모드를 켜고 끈다(쿨다운이 끝나는 즉시 서버가 알아서 시전).
 //     · 자동 모드일 때 짧게 누르면 → 자동 모드가 꺼진다(시전은 하지 않는다).
-//   이 조작 규칙은 생산 패널의 유닛 버튼과 똑같이 통일한 것이다(GameSystemRules_UI.md MistShrine 규칙 5).
+//   이 조작 규칙은 생산 패널의 유닛 버튼과 똑같이 통일한 것이다
+//   (Docs/GameSystemRules/GameSystemRules_BuildingPanelsUI.md 「MistShrine 패널 UI」 절 규칙 5).
 //   창이 열려 있는 동안에는 지도 위에 회복 범위가 반투명 원으로 표시된다(규칙 8).
+//
+// 규칙 번호 읽는 법:
+//   이 파일 주석의 「규칙 N」 · 「UI 규칙 N」은 모두 위 문서(GameSystemRules_BuildingPanelsUI.md)의
+//   「MistShrine 패널 UI」 절 규칙 번호다. 규칙 본문은 그 문서에만 있다.
+//   GameSystemRules_UI.md 에도 같은 번호의 MistShrine 제목이 남아 있지만, 그것은 옛 참조를 위한
+//   안내(본문 없음)일 뿐이고, 그 문서의 「공통 UI 규칙」 번호와는 다른 것이니 헷갈리지 않도록 한다.
+//   「Buildings 규칙 N」만 예외로 GameSystemRules_Buildings.md 「MistShrine 물안개 힐 시스템」 절 번호다.
 //
 // 왜 전용 패널인가(규칙 1·2):
 //   스킬 패널은 "종족 로드아웃 5슬롯 + 지점 조준"을 전제로 하는데 MistShrine에는 그 전제가 하나도 없다.
@@ -61,7 +69,11 @@ namespace Hexiege.Presentation
     public sealed class MistShrinePanelUI : BuildingPanelBase
     {
         // ====================================================================
-        // 직렬화 필드(Inspector 연결 — 에디터 셋업 스크립트가 자동 배선)
+        // 직렬화 필드(Inspector 연결)
+        //   이 필드들은 Game 씬(Assets/_Project/Scenes/Game.unity)의 MistShrine 패널 오브젝트 Inspector 에
+        //   연결돼 씬 파일에 저장(직렬화)된 값을 그대로 쓴다.
+        //   이 패널을 자동으로 배선해 주는 에디터 셋업 스크립트는 없다 — 씬에서 연결이 빠지면 직접 다시 연결해야 한다.
+        //   (패널 자체는 GameBootstrapper 의 _mistShrinePanelUI 필드에 역시 씬 Inspector 로 연결된다.)
         // ====================================================================
 
         [Header("슬롯(3×3 그리드 9개)")]
