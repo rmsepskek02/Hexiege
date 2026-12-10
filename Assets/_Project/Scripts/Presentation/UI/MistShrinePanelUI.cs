@@ -28,8 +28,15 @@
 //   🔴 그 이유의 단일 소스는 BuildingPanelBase 의 「건물 사망 이벤트를 이미 구독했는지」 깃발 필드에
 //   붙은 XML 주석의 「참고」 문단이다(행 번호로 가리키지 않는다 — 코드가 밀리면 그 숫자부터 거짓이 된다).
 //
+// 사용 버튼 그림(규칙 15):
+//   · 슬롯 1 의 IconImage 에 물안개 아이콘(Sprites/UI/Icons/ui_icon_mistshrine.png)이 「씬에서 직접」 연결돼 있다.
+//     그림이 하나로 고정이라 코드는 스프라이트를 넣거나 바꾸지 않는다
+//     (스킬 패널은 스킬마다 그림이 달라 실행 중에 넣지만, 이 버튼은 언제나 같은 그림이다).
+//   · 아이콘은 버튼 레이아웃 그룹 계산에서 빠져(LayoutElement.ignoreLayout) 버튼 가운데 80% 크기로 놓인다.
+//     레이아웃 그룹 안에 두면 그림의 원래 너비(1024)가 배치 비율을 깨뜨려 작고 왼쪽으로 치우친다(스킬 패널과 같은 해결).
+//   · 예전 임시 글자 라벨(「물안개」, TextMeshPro)은 2026-12-10 아이콘을 달면서 코드 · 씬에서 삭제했다.
+//
 // 미제작 항목:
-//   · 사용 버튼 아이콘(규칙 15) — 임시 텍스트 라벨로 대체한다.
 //   · 물안개 지속 VFX(Buildings 규칙 26) — 아직 없다. 그래서 물안개 자체는 화면에 보이지 않고,
 //     회복이 일어났는지는 회복된 유닛·건물 위에 떠오르는 체력 숫자 텍스트로만 알 수 있다
 //     (체력 막대 UI 는 프로젝트에 존재하지 않는다 — 표시 코드 확인).
@@ -38,7 +45,6 @@
 // ============================================================================
 
 using System.Collections.Generic;
-using TMPro;                       // 임시 라벨(TMP_Text) — 정식 아이콘 도입 시 제거.
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -69,8 +75,11 @@ namespace Hexiege.Presentation
         [Tooltip("사용 버튼 위 쿨다운 표시(시계방향 radial fill + 남은 초). 스킬 패널과 같은 컴포넌트를 재사용한다.")]
         [SerializeField] private SkillCooldownOverlay _useCooldownOverlay;
 
-        [Tooltip("⚠️ 임시 라벨 — 물안개 아이콘이 아직 없어서 버튼에 글자로 표시한다(UI 규칙 15). 정식 아이콘 도입 시 제거.")]
-        [SerializeField] private TMP_Text _useLabel;
+        // 사용 버튼의 아이콘 Image. 그림(스프라이트)과 켜짐 상태는 씬에 고정돼 있어 코드가 바꾸지 않는다.
+        //   이 필드는 「패널을 열었을 때 아이콘이 실제로 들어 있고 켜져 있는가」를 진단 로그([MIST-DIAG] PanelShow)로
+        //   남기려고 읽기만 한다 — 아이콘이 보이는지를 눈 말고 로그로도 판정할 수 있게 하는 것이다(WORKFLOW 진단 로그 규칙).
+        [Tooltip("슬롯 1 사용 버튼의 아이콘 Image(씬의 Slot1/IconImage). 스프라이트 · 켜짐은 씬 값 그대로이고 코드는 읽기만 한다(진단 로그용). 미배선이어도 패널은 동작한다.")]
+        [SerializeField] private Image _useIcon;
 
         [Header("자동 모드 표시")]
         [Tooltip("자동 모드일 때 사용 버튼에 보이는 테두리 회전 오버레이. " +
@@ -231,18 +240,14 @@ namespace Hexiege.Presentation
 
             ApplySlotVisibility();
 
-            // ⚠️ 임시 라벨 — 정식 아이콘이 나오면 이 줄과 _useLabel 필드를 함께 제거한다(UI 규칙 15).
-            if (_useLabel != null)
-            {
-                _useLabel.text = "물안개";
-                _useLabel.enabled = true;
-            }
-
             // 오버레이는 Update가 매 프레임 갱신하므로 여기서는 초기 상태만 정리한다.
             _useCooldownOverlay?.Hide();
             ApplyAutoBorder(building != null && _mistShrine != null && _mistShrine.GetAutoMode(building.Id));
 
             ShowRangeIndicator(building);
+
+            // [진단 MIST-DIAG] 패널을 열 때 1줄 — 사용 버튼 아이콘이 들어 있고 켜져 있는지(PanelShow). 상태는 읽기만 한다.
+            DiagPanelShow(building);
         }
 
         /// <summary>
@@ -445,7 +450,44 @@ namespace Hexiege.Presentation
         //   Input=Tap|LongPress, Action=Cast|ToggleAuto|IgnoredCooldown, Path=Rpc(서버 요청)|Direct(UseCase 직접 — 싱글).
         //   ⚠️ 멀티 Client인데 Path=Direct면 네트워크 컨트롤러 배선이 빠진 것이다(시전이 조용히 막힌다 — CastResult RejectClientGuard와 같이 본다).
         //   모든 메서드에 [Conditional] 두 개 → 릴리스에서는 호출 · 문자열 조립이 통째로 사라진다(LogRules 1.7). 상태는 읽기만 한다.
+        //   2026-12-10 추가: 패널을 열 때 1줄(PanelShow, DiagRev=3) — 사용 버튼 아이콘 확인용.
+        //     task `_Tasks/2026-12-10/08_49_mist-shrine-icon` Plan 7절(사용자 결정 U-2 A안). 회차 키 3은 이 새 이벤트에만 붙인다 —
+        //     기존 UseInput 등(DiagRev=2)은 키 · 값이 바뀌지 않았으므로 그대로 두어 이전 회차 로그와 그대로 비교할 수 있게 한다.
         // ====================================================================
+
+        /// <summary>
+        /// 진단 로그 — 패널을 열 때 한 번, 사용 버튼 아이콘 Image 에 그림(스프라이트)이 들어 있는지와
+        /// Image 가 실제로 켜져 있는지를 남긴다. 검색어 <c>[MIST-DIAG] PanelShow</c>.
+        /// 정상: <c>UseIcon=ui_icon_mistshrine, UseIconEnabled=True</c>.
+        /// 에디터 · 개발 빌드에서만 호출되고, 릴리스에서는 문자열 조립까지 통째로 사라진다(LogRules 1.7).
+        /// </summary>
+        /// <param name="building">지금 연 MistShrine 건물(없으면 BuildingId=-1 · Team=None 으로 적는다).</param>
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void DiagPanelShow(BuildingData building)
+        {
+            try
+            {
+                // 아이콘 이름 — Image 에 들어 있는 스프라이트 이름. Image 가 미배선이거나 그림이 비어 있으면 None.
+                //   값에 쉼표가 들어가면 key=value 구분이 깨지므로 쉼표만 다른 글자로 바꾼다(LogRules 1.4).
+                Sprite icon = _useIcon != null ? _useIcon.sprite : null;
+                string iconName = icon != null ? icon.name.Replace(',', '/') : "None";
+
+                // 켜짐 여부 — 「켜야 한다」를 다시 계산하지 않고 Image 컴포넌트에 실제로 적용된 enabled 값을 읽는다
+                //   (씬 설정이 잘못됐을 때 로그가 그 틀림을 그대로 드러내게 — 스킬 패널 SlotIcons 의 IconShown 과 같은 방식).
+                //   미배선이면 화면에 그림이 없으므로 False.
+                bool iconEnabled = _useIcon != null && _useIcon.enabled;
+
+                string role = !NetworkContext.IsNetworkActive ? "Single" : (NetworkContext.IsNetworkServer ? "Host" : "Client");
+                GameLog.Dev.Info("UI", nameof(MistShrinePanelUI), "[MIST-DIAG] PanelShow",
+                    System.FormattableString.Invariant(
+                        $"Diag=MistShrine, DiagRev=3, Event=PanelShow, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, UseIcon={iconName}, UseIconEnabled={iconEnabled}"));
+            }
+            catch (System.Exception)
+            {
+                // 진단 로그가 게임 동작을 막으면 안 되므로 예외는 삼킨다(같은 파일 DiagUseInput 과 같은 방식).
+            }
+        }
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]

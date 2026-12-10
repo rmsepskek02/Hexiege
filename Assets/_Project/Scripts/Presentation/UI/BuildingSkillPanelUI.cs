@@ -25,7 +25,6 @@
 // ============================================================================
 
 using System.Collections.Generic;
-using TMPro;                       // 테스트용 임시 라벨(TMP_Text) — 정식 아이콘 도입 시 제거.
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -49,22 +48,17 @@ namespace Hexiege.Presentation
         [Tooltip("스킬 버튼 5개(슬롯 1~5). 배열 순서 = 슬롯 번호(0-based).")]
         [SerializeField] private List<Button> _skillSlotButtons = new List<Button>(5);
 
-        [Tooltip("각 스킬 슬롯의 아이콘 Image(버튼과 1:1). SkillData.Icon으로 갱신. 비어도 동작한다.")]
+        // 슬롯이 무엇을 보여 주는가(2026-12-10 사용자 결정 — 아이콘만 표시가 기본값):
+        //   스킬 슬롯에는 스킬 자산(SkillDefinition)의 「아이콘」 칸 그림만 보인다. 이름 글자는 띄우지 않는다.
+        //   예전에는 아이콘이 없던 시절의 임시 수단으로 슬롯 위에 스킬 이름 글자를 함께 띄웠지만,
+        //   지금은 로드아웃에 쓰이는 스킬 자산 15개 모두 아이콘이 연결돼 있어 그 글자 기능을 통째로 지웠다.
+        //   아이콘 칸이 비어 있는 자산이 로드아웃에 들어오면, 그 슬롯은 아이콘 Image 를 꺼서
+        //   「흰 사각형」 대신 슬롯 배경만 보이게 한다(OnShow 참조).
+        [Tooltip("각 스킬 슬롯의 아이콘 Image(버튼과 1:1). SkillData.Icon으로 갱신. 아이콘이 없으면 Image를 끈다. 비어도 동작한다.")]
         [SerializeField] private List<Image> _skillSlotIcons = new List<Image>(5);
 
         [Tooltip("각 스킬 슬롯의 쿨다운 오버레이(버튼과 1:1). 글로벌 쿨다운을 표시.")]
         [SerializeField] private List<SkillCooldownOverlay> _skillSlotOverlays = new List<SkillCooldownOverlay>(5);
-
-        // ⚠️ 테스트용 임시 라벨 — 정식 아이콘 도입 시 제거.
-        //   플레이스홀더 아이콘(빈 이미지)은 어떤 스킬인지 구분이 안 되므로, 각 슬롯 위에
-        //   스킬 종류 이름(폭탄/빙결/버프/둔화/회복 등)을 텍스트로 표시해 실기 테스트를 돕는다.
-        //   데이터 모델(SkillData/SkillDefinition)은 건드리지 않고, OnShow에서 메커니즘·상태종류로
-        //   이름을 파생해 세팅한다(문자열 하드코딩 — 테스트 후 제거하기 쉽도록).
-        //   *(2026-11-11 변경 — 이제는 스킬 자산의 「스킬 이름」 칸을 먼저 띄우고, 비어 있을 때만 위의 파생 이름을
-        //    쓴다. 자세한 이유는 OnShow의 라벨 설정 부분과 ResolveSlotLabel 주석 참조.)*
-        [Header("테스트용 임시 라벨(슬롯 1~5) — 정식 아이콘 도입 시 제거")]
-        [Tooltip("각 스킬 슬롯 위 스킬 종류 텍스트(테스트용). 슬롯 버튼과 1:1. 비어도 동작한다.")]
-        [SerializeField] private List<TMP_Text> _skillSlotLabels = new List<TMP_Text>(5);
 
         // ====================================================================
         // 의존성(Initialize 주입)
@@ -197,11 +191,14 @@ namespace Hexiege.Presentation
                 bool hasSkill = i < skillCount;
 
                 // 이 슬롯 스킬의 아이콘(스킬이 없거나 자산의 아이콘 칸이 비어 있으면 null).
-                //   아이콘 Image 설정과 이름 글자를 켤지 정하는 판단(아래)이 모두 이 값을 쓴다.
-                //   그래서 반복 맨 앞에서 한 번만 구해 「아이콘이 있나」 판단을 한 곳에 모은다.
                 Sprite icon = hasSkill ? _currentLoadout[i].Icon : null;
 
                 // 아이콘 설정.
+                //   아이콘이 null 인 슬롯(스킬이 없거나, 아이콘 칸이 빈 자산)은 Image 컴포넌트 자체를 끈다.
+                //   왜 끄는가: Unity UI 의 Image 는 sprite 가 비어 있어도 켜져 있으면 색(기본 흰색)으로 칠한
+                //   사각형을 그린다. 끄지 않으면 슬롯 한가운데 흰 사각형이 보이게 된다.
+                //   Image 를 끄면 그 자리에는 슬롯 버튼 배경만 남는다. 슬롯 배치는 바뀌지 않는다 —
+                //   아이콘 Image 는 레이아웃 계산에서 빠져 있고(ignoreLayout) 위치를 앵커로 잡기 때문이다.
                 if (i < _skillSlotIcons.Count && _skillSlotIcons[i] != null)
                 {
                     _skillSlotIcons[i].sprite = icon;
@@ -220,168 +217,72 @@ namespace Hexiege.Presentation
                 // 오버레이는 매 프레임 Update에서 갱신되므로 여기서는 초기 상태만 정리.
                 if (i < _skillSlotOverlays.Count && _skillSlotOverlays[i] != null)
                     _skillSlotOverlays[i].Hide();
-
-                // ⚠️ 테스트용 임시 라벨 — 정식 아이콘 도입 시 제거.
-                //   스킬이 있는 슬롯에만 글자를 표시하고, 빈 슬롯은 비운다.
-                //   *(2026-12-02 — 스킬 아이콘 Task 3-2: 이제는 「스킬이 있고 아이콘이 없는」 슬롯에만 글자를 켠다.
-                //    아이콘이 생긴 뒤에도 이 글자는 아이콘 없는 스킬의 대체 표시로 남는다.)*
-                if (_skillSlotLabels != null && i < _skillSlotLabels.Count && _skillSlotLabels[i] != null)
-                {
-                    // ── 2026-11-11 변경(지속 구역 Task 단위 ⑥ — 사용자 요청 「스킬이름에 맞게 텍스트도 변경」) ──
-                    //   예전: 실행 방식(폭탄 · 장판 · 버프 · 둔화 …)으로 지은 글자를 그대로 띄웠다.
-                    //         그래서 같은 「버프」가 여러 칸에 떠, 테스트 때 어느 버튼이 숲의 순풍이고
-                    //         어느 버튼이 수액 늪인지 알 수 없었다.
-                    //   지금: 스킬 자산(SkillDefinition)에 적힌 「스킬 이름」 칸을 먼저 쓰고,
-                    //         그 칸이 비어 있을 때만 예전 글자(DeriveSkillLabel)로 돌아간다(ResolveSlotLabel).
-                    _skillSlotLabels[i].text = hasSkill ? ResolveSlotLabel(_currentLoadout[i], out _) : string.Empty;
-
-                    // 이름 글자는 「스킬이 있고 아이콘이 없는」 슬롯에만 켠다.
-                    //   아이콘이 들어간 슬롯은 그림만으로 구분되므로 글자를 숨기고, 아이콘이 없는 슬롯은
-                    //   이름 글자로 대신 보여 준다(2026-12-02 사용자 결정 U-4 L2).
-                    //   글자 「내용」(위 줄)은 숨길 때도 정해 둔다 — 진단 로그의 S{n}Label 이 계속 이름을 보여 주게 하려고.
-                    //   (2026-12-09 「스킬이 있으면 무조건 켜던」 옛 줄 최종 삭제.
-                    //    Task: Assets/_Project/Docs/_Tasks/2026-12-02/04_14_skill-icons-batch/Plan.md 3-2절.)
-                    _skillSlotLabels[i].enabled = hasSkill && icon == null;
-                }
             }
 
-            // 진단 로그 1줄 — 패널을 열 때마다 슬롯별 글자와 그 글자의 출처(이름 칸 / 예전 글자)를 남긴다.
+            // 진단 로그 1줄 — 패널을 열 때마다 슬롯별 스킬 · 아이콘 · 아이콘 Image 표시 여부를 남긴다.
             //   개발 빌드 · 에디터에서만 호출된다(릴리스에서는 호출 자체가 사라진다 — 아래 메서드의 Conditional).
-            LogSlotLabels(building, race);
-        }
-
-        // 슬롯 글자의 출처를 로그에 적을 때 쓰는 낱말(코드 · 로그에서 같은 값을 쓰도록 상수로 둔다).
-        //   Name     = 스킬 자산의 「스킬 이름」 칸을 그대로 띄웠다.
-        //   Fallback = 이름 칸이 비어 있어 예전 임시 글자(DeriveSkillLabel)를 띄웠다.
-        //   Empty    = 그 슬롯에 스킬이 없다(버튼이 숨겨져 글자도 비운다).
-        private const string LabelSourceName = "Name";
-        private const string LabelSourceFallback = "Fallback";
-        private const string LabelSourceEmpty = "Empty";
-
-        /// <summary>
-        /// ⚠️ 테스트용 임시 라벨 — 정식 아이콘 도입 시 함께 정리.
-        /// 슬롯 버튼에 띄울 글자를 정한다. 스킬 자산의 「스킬 이름」(SkillData.DisplayName)이 있으면 그것을,
-        /// 비어 있거나 공백뿐이면 예전 임시 글자(DeriveSkillLabel — 실행 방식으로 지은 이름)를 돌려준다.
-        /// </summary>
-        /// <param name="skill">글자를 정할 스킬 값 객체(null이면 빈 문자열).</param>
-        /// <param name="source">글자의 출처 — Name / Fallback / Empty 중 하나(진단 로그용).</param>
-        /// <returns>슬롯 버튼에 표시할 글자.</returns>
-        private static string ResolveSlotLabel(SkillData skill, out string source)
-        {
-            if (skill == null)
-            {
-                source = LabelSourceEmpty;
-                return string.Empty;
-            }
-
-            // 이름 칸이 채워져 있으면 그대로 쓴다. 앞뒤 공백만 있는 값은 「비어 있음」으로 본다
-            //   (Inspector에서 실수로 띄어쓰기만 넣은 경우 버튼이 빈칸처럼 보이는 것을 막는다).
-            //   SkillData는 null 이름을 빈 문자열로 바꿔 두지만, 혹시 몰라 null도 함께 확인한다.
-            string name = skill.DisplayName;
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                source = LabelSourceName;
-                return name.Trim();
-            }
-
-            source = LabelSourceFallback;
-            return DeriveSkillLabel(skill);
+            LogSlotIcons(building, race);
         }
 
         /// <summary>
-        /// 진단 로그 — 패널을 열 때 한 번, 슬롯 1~5 각각의 글자 · 출처 · 사용 가능 여부를 남긴다.
-        /// DiagRev 2(2026-12-02 스킬 아이콘 Task)부터 슬롯별 아이콘 이름(S{n}Icon)과 이름 글자 표시 여부(S{n}LabelShown),
-        /// 그 합계(IconCount · LabelShownCount)도 함께 남긴다.
-        /// 검색어 <c>[SKILL-PANEL]</c>. 슬롯 수와 키 구성은 매번 같다(빈 슬롯도 Src=Empty로 적는다 — LogRules 1.4).
+        /// 진단 로그 — 패널을 열 때 한 번, 슬롯 1~5 각각의 스킬 이름 · 사용 가능 여부 · 아이콘 이름 ·
+        /// 아이콘 Image 가 실제로 켜졌는지를 남기고, 앞부분에 그 합계(IconCount · IconShownCount)를 적는다.
+        /// 검색어 <c>[SKILL-PANEL]</c>. 슬롯 수와 키 구성은 매번 같다(빈 슬롯도 None / False 로 적는다 — LogRules 1.4).
         /// 에디터 · 개발 빌드에서만 호출되고, 릴리스에서는 문자열 조립까지 통째로 사라진다(LogRules 1.7).
         /// </summary>
         /// <param name="building">지금 연 스킬 건물.</param>
         /// <param name="race">그 건물 팀의 종족(로드아웃을 고른 키).</param>
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
-        private void LogSlotLabels(BuildingData building, RaceId race)
+        private void LogSlotIcons(BuildingData building, RaceId race)
         {
             int skillCount = _currentLoadout?.Count ?? 0;
-            int nameCount = 0;
-            int fallbackCount = 0;
-            // [2026-12-02 스킬 아이콘 Task — Plan 6절, DiagRev 2] 아이콘이 들어 있는 스킬 슬롯 수와
-            //   이름 글자가 실제로 켜진 슬롯 수. 「아이콘이 있으면 글자가 숨는다」(3-2)를 로그만으로 판정하기 위한 값이다.
+            // 아이콘이 들어 있는 스킬 슬롯 수와, 화면에서 아이콘 Image 가 실제로 켜진 슬롯 수.
+            //   두 값이 같으면 「아이콘이 있는 슬롯만 그림이 보이고, 없는 슬롯은 Image 가 꺼졌다」를 로그만으로 판정할 수 있다.
             int iconCount = 0;
-            int labelShownCount = 0;
+            int iconShownCount = 0;
             var sb = new System.Text.StringBuilder(384);
 
             for (int i = 0; i < _skillSlotButtons.Count; i++)
             {
                 SkillData skill = i < skillCount ? _currentLoadout[i] : null;
-                string label = ResolveSlotLabel(skill, out string source);
-                if (source == LabelSourceName) nameCount++;
-                else if (source == LabelSourceFallback) fallbackCount++;
+
+                // 스킬 이름 — 화면에는 띄우지 않지만, 로그에서 「몇 번 슬롯이 어떤 스킬인가」를 알아보려고 적는다.
+                //   스킬 자산의 「스킬 이름」 칸 값(앞뒤 공백 제거). 스킬이 없거나 칸이 비어 있으면 None.
+                string skillName = skill != null && !string.IsNullOrWhiteSpace(skill.DisplayName)
+                    ? skill.DisplayName.Trim().Replace(',', '/')
+                    : "None";
 
                 // 아이콘 — 스킬 자산의 아이콘 칸에 들어 있는 스프라이트 이름(없으면 None).
-                //   화면의 아이콘 Image 는 OnShow 가 같은 값(icon != null)으로 켜고 끄므로, 이 값이 None 이 아니면 켜진 것이다.
                 Sprite icon = skill != null ? skill.Icon : null;
                 if (icon != null) iconCount++;
                 string iconName = icon != null ? icon.name.Replace(',', '/') : "None";
 
-                // 이름 글자 표시 여부 — 「켜기로 한 값」을 다시 계산하지 않고, 글자 컴포넌트에 실제로 적용된 enabled 값을 읽는다
-                //   (OnShow 의 판단이 틀렸을 때 로그가 그 틀림을 그대로 드러내게 하려는 것이다). 글자 컴포넌트가
-                //   연결돼 있지 않은 슬롯은 화면에 글자가 없으므로 False 로 적는다.
-                bool labelShown = _skillSlotLabels != null && i < _skillSlotLabels.Count
-                                  && _skillSlotLabels[i] != null && _skillSlotLabels[i].enabled;
-                if (labelShown) labelShownCount++;
+                // 아이콘 Image 표시 여부 — 「켜기로 한 값」을 다시 계산하지 않고, Image 컴포넌트에 실제로 적용된 enabled 값을 읽는다
+                //   (OnShow 의 판단이 틀렸을 때 로그가 그 틀림을 그대로 드러내게 하려는 것이다). Image 가
+                //   연결돼 있지 않은 슬롯은 화면에 그림이 없으므로 False 로 적는다.
+                bool iconShown = i < _skillSlotIcons.Count && _skillSlotIcons[i] != null && _skillSlotIcons[i].enabled;
+                if (iconShown) iconShownCount++;
 
                 // 슬롯 번호는 사람이 보는 번호(1부터)로 적는다. 값에 쉼표가 들어가면 key=value 구분이 깨지므로
-                //   스킬 이름 쪽 쉼표만 다른 글자로 바꾼다(현재 15개 이름에는 쉼표가 없다).
+                //   이름 쪽 쉼표만 다른 글자로 바꾼다(위 두 줄의 Replace).
                 int slotNo = i + 1;
-                string safeLabel = string.IsNullOrEmpty(label) ? "None" : label.Replace(',', '/');
                 bool available = skill != null && skill.IsAvailable;
-                sb.Append(", S").Append(slotNo).Append("Label=").Append(safeLabel)
-                  .Append(", S").Append(slotNo).Append("Src=").Append(source)
+                sb.Append(", S").Append(slotNo).Append("Skill=").Append(skillName)
                   .Append(", S").Append(slotNo).Append("Avail=").Append(available ? "True" : "False")
-                  // [DiagRev 2] 슬롯마다 아이콘 이름과 이름 글자 표시 여부(빈 슬롯도 None / False 로 적어 키 구성을 매번 같게 둔다).
                   .Append(", S").Append(slotNo).Append("Icon=").Append(iconName)
-                  .Append(", S").Append(slotNo).Append("LabelShown=").Append(labelShown ? "True" : "False");
+                  .Append(", S").Append(slotNo).Append("IconShown=").Append(iconShown ? "True" : "False");
             }
 
             string role = !NetworkContext.IsNetworkActive ? "Single"
                         : (NetworkContext.IsNetworkServer ? "Host" : "Client");
 
-            // DiagRev=2(2026-12-02 스킬 아이콘 Task — Plan 6절): 앞부분에 IconCount · LabelShownCount 가 들어 있다.
-            //   회차 키를 2로 둔 것은 아이콘 값이 없던 DiagRev=1 로그와 섞이지 않게 하려는 것이다.
-            GameLog.Dev.Info("Skill", nameof(BuildingSkillPanelUI), "[SKILL-PANEL] SlotLabels",
+            // DiagRev=3(2026-12-10 — 슬롯 이름 글자 기능 제거): 이벤트 이름과 키 구성이 바뀌었다.
+            //   회차 키를 3으로 올린 것은 이름 글자 값이 들어 있던 DiagRev 1 · 2 로그와 섞이지 않게 하려는 것이다.
+            GameLog.Dev.Info("Skill", nameof(BuildingSkillPanelUI), "[SKILL-PANEL] SlotIcons",
                 System.FormattableString.Invariant(
-                    $"Diag=SkillPanel, DiagRev=2, Event=SlotLabels, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, Race={race}, SkillCount={skillCount}, NameCount={nameCount}, FallbackCount={fallbackCount}, IconCount={iconCount}, LabelShownCount={labelShownCount}")
+                    $"Diag=SkillPanel, DiagRev=3, Event=SlotIcons, Role={role}, BuildingId={building?.Id ?? -1}, Team={building?.Team.ToString() ?? "None"}, Race={race}, SkillCount={skillCount}, IconCount={iconCount}, IconShownCount={iconShownCount}")
                 + sb.ToString());
-        }
-
-        /// <summary>
-        /// ⚠️ 테스트용 임시 라벨 — 정식 아이콘 도입 시 제거.
-        /// 스킬의 메커니즘(A/B/C)과 상태 종류로부터 사람이 읽을 이름을 파생한다(데이터 모델 변경 없음).
-        /// 문자열은 전부 하드코딩 — 테스트 후 이 메서드째로 지우면 된다.
-        /// </summary>
-        /// <param name="skill">라벨을 만들 스킬 값 객체.</param>
-        /// <returns>슬롯 버튼에 표시할 한글 스킬 이름(알 수 없으면 "?").</returns>
-        private static string DeriveSkillLabel(SkillData skill)
-        {
-            if (skill == null) return string.Empty;
-
-            switch (skill.Mechanic)
-            {
-                case SkillMechanicType.InstantAreaDamage: return "폭탄"; // 타입 A
-                case SkillMechanicType.AreaDotDamage:     return "장판"; // 타입 B
-                case SkillMechanicType.GlobalStatusChange:
-                    // 타입 C — 상태 종류(정수 코드)를 StatusEffectKind로 해석해 분기.
-                    switch ((StatusEffectKind)skill.StatusKind)
-                    {
-                        case StatusEffectKind.AttackPowerMul: return "버프";
-                        case StatusEffectKind.MoveSpeedMul:   return "둔화";
-                        case StatusEffectKind.Freeze:         return "빙결";
-                        case StatusEffectKind.HealOverTime:   return "회복";
-                        case StatusEffectKind.AttackDisabled: return "기절"; // 대비(현재 로드아웃엔 없음)
-                        default:                              return "상태";
-                    }
-                default: return "?";
-            }
         }
 
         /// <summary>

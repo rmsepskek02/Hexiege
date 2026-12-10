@@ -305,3 +305,52 @@ def plus_pts(cx, cy, size, arm_w):
     return [(cx - a, cy - h), (cx + a, cy - h), (cx + a, cy - a), (cx + h, cy - a), (cx + h, cy + a),
             (cx + a, cy + a), (cx + a, cy + h), (cx - a, cy + h), (cx - a, cy + a), (cx - h, cy + a),
             (cx - h, cy - a), (cx - a, cy - a)]
+
+
+# ───────────────────────── 2026-12-10 추가 도우미 (물안개 사당 아이콘 — 반투명 안개) ─────────────────────────
+# 주의: 위의 기존 함수 · 상수는 그대로 두고 아래에 「추가만」 했다(기존 스킬 아이콘 15장이 바이트까지 그대로 나오게).
+# 지금까지의 그리기(Canvas.paint)는 「불투명한 색을 마스크 모양으로 덮어 붙이기」뿐이라 반투명한 안개를 표현할 수 없다.
+# 아래 네 함수는 「흐릿한 가장자리 · 옅은 정도 · 위아래로 옅어짐 · 아래 그림과 섞어 칠하기」를 더한다.
+# 출처: 2026-12-10 물안개 시안 스크립트(scratchpad proto3.py)의 임시 도구를 그대로 옮김
+#       (Assets/_Project/Docs/_Tasks/2026-12-10/08_49_mist-shrine-icon/Plan.md 4-1절).
+
+def soft(mask, r):
+    """
+    마스크 가장자리를 r px(1024 기준)만큼 흐리게(가우시안 블러) 만든다.
+    흑백이 딱 갈리던 경계가 회색 단계로 번져서, 칠하면 윤곽이 없는 「안개 같은」 가장자리가 된다.
+    (dilate/erode 와 달리 마지막에 임계값으로 다시 흑백을 가르지 않는다 — 흐린 값을 그대로 쓴다)
+    """
+    return mask.filter(ImageFilter.GaussianBlur(r * K))
+
+
+def scale_mask(mask, op):
+    """
+    마스크의 모든 값에 0~1 사이 배수 op 를 곱한다 = 그 마스크로 칠한 것 전체의 「불투명도」.
+    예) op = 0.5 → 가장 진한 곳도 반쯤 비쳐 보인다.
+    """
+    return mask.point(lambda v: int(v * op))
+
+
+def vgrad(ya, va, yb, vb):
+    """
+    세로 그라데이션 마스크(캔버스 전체 크기). 1024 기준 y 좌표 ya 에서 값 va, yb 에서 값 vb(둘 다 0~1)로
+    직선으로 바뀌고, 그 범위 밖은 끝값을 그대로 유지한다.
+    다른 마스크와 ImageChops.multiply 로 곱하면 「위로 갈수록 옅어지는 안개」 같은 효과가 난다.
+    """
+    yy = np.arange(S) / K
+    v = np.interp(yy, [ya, yb], [va, vb])
+    arr = np.repeat((v * 255).astype(np.uint8)[:, None], S, axis=1)
+    return Image.fromarray(arr, "L")
+
+
+def over(c, mask, rgb, op=1.0):
+    """
+    반투명 합성: 마스크 값(× op)을 알파(투명도)로 삼아 rgb 색을 캔버스 위에 「포개어」 칠한다.
+    Canvas.paint 는 마스크 값이 옅은 가장자리에서도 색 자체를 그대로 붙여 넣어(아래 그림의 알파까지 덮어씀)
+    반투명 안개를 칠하면 가장자리가 어둡게 뜬다. 여기서는 알파 합성(alpha_composite)으로 아래 그림과 자연스럽게 섞는다.
+    c: iconlib.Canvas (c.im 을 새 합성 결과로 바꾼다), op: 0~1 전체 불투명도.
+    """
+    m = scale_mask(mask, op) if op < 1 else mask
+    layer = Image.new("RGBA", (S, S), tuple(rgb) + (255,))
+    layer.putalpha(m)
+    c.im = Image.alpha_composite(c.im, layer)

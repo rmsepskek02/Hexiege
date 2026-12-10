@@ -221,7 +221,7 @@ SO 300 → LoadingIndicator 독립 Canvas
 - Slot GO에 HorizontalLayoutGroup 있으면 배지가 가로로 나란히 배치됨 → `LayoutElement.ignoreLayout=true` 필수
 
 ### Skill-slot icon trap — a sprite's preferred width (1024) breaks the flexible split (2026-12-02~09, `_Tasks/2026-12-02/04_14_skill-icons-batch/` Plan §15 · §16)
-- Skill panel `Slot1~5` = HorizontalLayoutGroup (padding L/R 60 · T/B 20 · spacing 6) with `IconImage` (LayoutElement flexibleWidth 6, preserveAspect) + `CostContainer` (flexibleWidth 4).
+- Skill panel `Slot1~5` = HorizontalLayoutGroup (padding L/R 60 · T/B 20 · spacing 6) with `IconImage` (LayoutElement flexibleWidth 6, preserveAspect) + `CostContainer` (flexibleWidth 4). Slot children now = `IconImage` · `CostContainer` · cooldown overlay — the name-text TMP `SkillTestLabel` was deleted 2026-12-10 (icon only; `skill-system.md`).
   With **no sprite** the 6:4 flexible split holds. **With a sprite**, Image's preferred width becomes the texture width (1024); the preferred sum (1424) exceeded the available 157.7,
   so Unity ignored flexible weights and lerped between min and preferred (t = 0.0824) → icon cell 84.4 px, centre −39.7 px left. Any Image in a layout group whose sprite arrives at runtime can do this.
 - `CostContainer` at `CanvasGroup.alpha=0` is invisible **but still takes layout space** (UI rule 5 pattern keeps space by design) — invisible siblings count.

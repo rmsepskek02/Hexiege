@@ -70,8 +70,8 @@ namespace Hexiege.Application
         //   프리팹 없음 · 기준 반경 2.0)으로 읽혀 동작이 바뀌지 않는다.
 
         /// <summary>
-        /// 스킬 이름(화면 표시용). 스킬 패널 버튼 글자로 쓰인다(BuildingSkillPanelUI.ResolveSlotLabel — 2026-11-11부터).
-        /// 이름이 비어 있으면(공백뿐 포함) 버튼은 실행 방식으로 지어 낸 임시 라벨로 폴백한다. null이면 빈 문자열.
+        /// 스킬 이름. 지금은 게임 화면에 표시되지 않는다(2026-12-10 — 스킬 패널 슬롯은 아이콘 그림만 보인다).
+        /// 스킬 패널의 개발용 진단 로그와 에디터 셋업 도구의 검사에서만 읽는다. null이면 빈 문자열.
         /// </summary>
         public string DisplayName { get; }
 

@@ -43,8 +43,9 @@ user asset push `3ff5ed60`. User test PASS (single + multi, user's overall verdi
   it disposes old subscriptions first). No skill SFX yet (user decision); if added, call it right under the VFX call
   (Sound rule 15).
 - **Known limits (recorded, not tasks):** multiplayer strike up to one server tick late (scene `_attackInterval` 0.1 s);
-  prefab Shell lifetime 0.4 s and data delay 0.4 s are kept separately (no check); temporary slot labels overlap the
-  cooldown number (user: leave it for the later icon UI).
+  prefab Shell lifetime 0.4 s and data delay 0.4 s are kept separately (no check); temporary slot labels overlapping the
+  cooldown number — gone: the slot name text was removed 2026-12-10 (icon only, see 「Skill slots show the icon only」 below)
+  *(2026-12-10 — was "temporary slot labels overlap the cooldown number (user: leave it for the later icon UI)")*.
 - **Meteor (2-D) should reuse the reservation** — it is a type-A strike with a longer delay; what is new there is the
   warning playback speed, the moving body and burn.
 
@@ -161,13 +162,20 @@ unit zone VFX start · Expire · UnitDied stop, `SlotLabels` Name 15/15. **Unobs
   (scale 2, D14 precedent) were used for the test and **emptied after it** (`{fileID: 0}`, scale 1 — 2026-11-11). Every zone VFX
   slot is empty now: nothing is visible until real prefabs are made. Suite Z-T9 checks a filled slot's loop contract only when it
   is not null, so empty slots pass.
-- **Slot button text = skill asset name (unit ⑥, commit `a4a4465`):** `BuildingSkillPanelUI.ResolveSlotLabel`
-  shows `SkillData.DisplayName` (trimmed), falls back to `DeriveSkillLabel` only when blank (old commented line deleted after the
-  test). Log `[SKILL-PANEL] SlotLabels` (Diag=SkillPanel, `S1..S5 Label/Src/Avail`) once per panel open. All 15 loadout assets
-  carry names matching the design Plan table, so no slot falls back. Labels: scene `SkillTestLabel` TMP 24pt, wrap on, no
-  auto-size, full-stretch over a ~297-px-wide slot (3 per row). `SkillDefinition._displayName` comment/tooltip and
-  `SkillData.DisplayName` doc now say "used as the slot button text, fallback when blank" *(2026-11-11 fixed — they said
-  "not shown on screen")*.
+- **Skill slots show the icon only — no name text (2026-12-10, user 「다 고치고 다 제거해 아이콘 추가된걸 기본값으로 해 문서생략해」; no new Task doc, recorded in
+  `_Tasks/2026-12-02/04_14_skill-icons-batch/` Plan §13 history).** `BuildingSkillPanelUI` sets the slot `IconImage` sprite and
+  `enabled = icon != null` (no icon → image off, no text fallback); all 15 loadout assets have icons. Deleted: `_skillSlotLabels`
+  field, the label-setting block, the label-source constants, `ResolveSlotLabel` · `DeriveSkillLabel`, and scene `SkillTestLabel`
+  TMP ×5 under `Slot1~5` (each slot's children are now `IconImage` · `CostContainer` · cooldown overlay). Log (once per panel open)
+  is `[SKILL-PANEL] SlotIcons` via `LogSlotIcons`: `Diag=SkillPanel, DiagRev=3, Event=SlotIcons, Role, BuildingId, Team, Race,
+  SkillCount, IconCount, IconShownCount` + per slot `S{n}Avail · S{n}Icon · S{n}IconShown` (the Image's real `enabled`) ·
+  `S{n}Skill` (DisplayName, `None` if blank). `SkillDefinition._displayName` / `SkillData.DisplayName` docs: the name is not shown
+  in game — read only by that log and the editor setup tool check.
+  *(2026-12-10 — was 「Slot button text = skill asset name (unit ⑥, commit `a4a4465`)」: `ResolveSlotLabel` showed trimmed
+  `DisplayName`, fallback `DeriveSkillLabel` when blank; log `[SKILL-PANEL] SlotLabels` (`S1..S5 Label/Src/Avail`); scene
+  `SkillTestLabel` TMP 24pt, wrap on, no auto-size, full-stretch over a ~297-px slot; docs said "used as the slot button text".
+  The 2026-12-02~09 icon task then hid the label when an icon existed (U-4 L2, `DiagRev=2`, `LabelShown` keys) — that rule is
+  abolished. Earlier: 2026-11-11 fixed docs that said "not shown on screen".)*
 - **Disabled-line cleanup after the test (2026-11-11):** deleted only blocks whose replacement ran in the test logs — old 9-arg
   `SkillActivationContext` call, schema `= 8` line, `UnitBuffVfxPresenter` old non-partial declaration and old stop-group
   condition, old slot-label line, and the setup tool's four old lines. **Kept** (replacement not seen running):

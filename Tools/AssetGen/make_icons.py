@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-make_icons.py — 스킬 아이콘 15장(효과 배지 포함 최종본)을 코드로 그린다.
+make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이콘 1장(효과 배지 포함 최종본)을 코드로 그린다.
   - 그림: 2026-11-29 시험 3장(메테오 · 공습 · 숲의 순풍) + 2026-12-02 추가 12장, 이후 교체 3장
       (수액 늪 = 부츠 + 수액 줄기 2차 그림 · EMP = 번개 맞는 방어탑 · 재생의 뿌리 = 뿌리가 감싼 하트, 2026-12-08).
   - 배지: 2026-12-08 사용자 확정 「능력치 사전」 — badgelib.py(같은 폴더) 참조.
       빨강(아군 강화) 칼↑ · 부츠↑ · 투구↑ · 하트↑ / 파랑(적 약화) 부츠↓ / 노랑(특수 효과) 방패 · 눈꽃 · 포탑+번개 · 구름.
       배지 없음 = 순수 피해 스킬(포격 · 공습 · 메테오).
+  - 물안개 사당 사용 버튼(2026-12-10, 스킬 아님): 수면 + 연꽃 + 반투명 물안개 그림 + 빨강 하트↑ 배지.
+      다른 15장과 만드는 길이 다르다 — 아래 [C] 와 본문 「16) 물안개 사당」 절 참조.
   출력: 1024×1024 RGBA PNG, 배경 알파 0.
   (주석의 「BRIEF」 = asset-prompt-crafter 가 준 표현 사양 브리프. 원본은 저장소에 없고(scratchpad), 대상 · 규격 · 결정은
    Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md 4-1절,
@@ -21,17 +23,24 @@ make_icons.py — 스킬 아이콘 15장(효과 배지 포함 최종본)을 코�
       - 배지 없음: 장변 900 안팎으로 줄여 가운데 정렬
       - 배지 있음: 장변 820~880 으로 줄여 왼쪽 아래 정렬(필요하면 좌우 반전) + 오른쪽 위에 배지 디스크 합성
       그리고 「그림이 차지한 위~아래」 기준의 완만한 세로 그라데이션, 바깥 1px 알파 0.
+  [C] 물안개 사당 아이콘만 예외(build_direct, DIRECT_ICONS 표): 그림을 처음부터 최종 1024 좌표 · 외곽선 26 으로 그리므로
+      [B] 의 두 번 그리기 · 크기/위치 맞추기를 하지 않는다. 축소 → 「불투명 핵심부(알파 > 200)」 범위 세로 그라데이션 →
+      검사(핵심부가 51~973 안 · 배지 겹침 ≤ 25% · 핵심부 겹침 0%) → 배지 합성 → 바깥 1px 알파 0.
+      안개 부분은 외곽선 없이 반투명(iconlib 의 soft · vgrad · over)이고, 배지 뒤로도 옅게 흐른다.
 
 실행 방법 (Windows 는 `python`, macOS/Linux 는 환경에 따라 `python3`):
-  python Tools/AssetGen/make_icons.py                           → 현재 폴더의 ./assetgen_out/ 에 15장 모두
-  python Tools/AssetGen/make_icons.py --out D:/tmp/icons        → 지정한 폴더에 15장 모두
+  python Tools/AssetGen/make_icons.py                           → 현재 폴더의 ./assetgen_out/ 에 16장 모두
+  python Tools/AssetGen/make_icons.py --out D:/tmp/icons        → 지정한 폴더에 16장 모두
   python Tools/AssetGen/make_icons.py --out D:/tmp/icons emp sapswamp   → 고른 아이콘만
+  python Tools/AssetGen/make_icons.py --out D:/tmp/icons mistshrine     → 물안개 사당 아이콘만
   고를 수 있는 이름(아래 ICONS 표, 파일 이름 ui_icon_skill_<이름>.png 와 같음):
     bombardment · airstrike · emp · smokebomb · tacticalorder (인간)
     meteor · frostprison · flameblessing · eartharmor · tideblessing (정령)
     sapswamp · rootsofregeneration · sacredtreeawakening · forestroar · foresttailwind (초월)
     (예전 이름 wind 는 foresttailwind 로 받아 준다)
-  15장 전부 약 2분 반 — 4096 캔버스에서 흐림(팽창) 계산을 여러 번 하고, 외곽선 맞추려 그림마다 두 번 그리기 때문.
+  그리고 DIRECT_ICONS 표의 mistshrine(물안개 사당 사용 버튼, 파일 이름 ui_icon_mistshrine.png — skill_ 이 붙지 않는다).
+  16장 전부 약 2분 반(2026-12-10 실측 153초, 그중 물안개 1장 약 11초) — 4096 캔버스에서 흐림(팽창) 계산을 여러 번 하고,
+  외곽선 맞추려 스킬 아이콘은 그림마다 두 번 그리기 때문.
   저장소에 __pycache__ 가 생기지 않게 `python -B` 로 실행하기를 권한다.
 
 의존성: Python 3.9 이상 · Pillow · numpy   (설치: python -m pip install pillow numpy)
@@ -46,6 +55,8 @@ make_icons.py — 스킬 아이콘 15장(효과 배지 포함 최종본)을 코�
 재현성: 난수를 쓰지 않으므로 같은 코드 · 같은 라이브러리 버전이면 매번 같은 그림이 나온다.
   2026-12-08 확인(Python 3.13 · Pillow 13.0.0 · numpy 2.5.3, Linux): 이 스크립트의 15장이 시안 단계 스크립트로 만든 최종 시안과
     PNG 바이트까지 같았고, 그 15장이 저장소 Assets/_Project/Sprites/UI/Icons/ 에 들어갔다.
+  2026-12-10 확인(같은 환경): 물안개 사당 아이콘을 넣은 뒤에도 스킬 아이콘 15장이 저장소 PNG 와 바이트까지 같았고,
+    물안개 아이콘은 시안 스크립트(V2 「높은 시점」)의 결과와 PNG 바이트까지 같았다.
   (2026-11-29 · 12-02 의 「배지 없는 1 · 2차 아이콘」 sha256 재현 기록은 그 아이콘들이 교체되어 더는 해당하지 않는다.)
   다른 버전/OS 에서는 픽셀이나 PNG 압축 바이트가 조금 다를 수 있다(확인 안 함).
 """
@@ -53,10 +64,11 @@ import argparse
 import math
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageChops
 from iconlib import (hexc, Canvas, poly_mask, ellipse_mask, union, inter, sub, shift, dilate, erode, rim,
                      rot, ellipse_pts, catmull_rom, stroke_mask, arc_band_mask, sparkle_pts, subject_bbox, WHITE,
-                     regular_poly_pts, round_rect_pts, star_pts)
+                     regular_poly_pts, round_rect_pts, star_pts,
+                     soft, vgrad, over, S)   # 2026-12-10 물안개 아이콘용(반투명 안개) 도우미 · 작업 캔버스 한 변
 import badgelib
 
 OUTER_W = 24    # 바깥 외곽선 두께(1024 px) — BRIEF 20~24. (최종) 22 → 24: 48px 미리보기에서 외곽선이 1px 로 흐려져 상한으로 올림
@@ -1109,6 +1121,170 @@ def pic_sapswamp(outer_w=OUTER_W, deco=True, stem_overlap=18, stem_ext=40):
     return c
 
 
+# ═════════════════════════ 16) 물안개 사당 사용 버튼 (초월 회복 건물, 2026-12-10) ═════════════════════════
+# 스킬 아이콘이 아니라 「물안개 사당(MistShrine) 패널의 사용 버튼」 그림이다. 파일 이름도 ui_icon_mistshrine.png.
+# 사용자가 2026-12-10 시안을 비교해 고른 V2 「높은 시점」 을 그대로 옮겼다(시안 스크립트 proto3/4/5.py, scratchpad):
+#   넓은 물웅덩이(수면) 가운데 연분홍 연꽃 → 그 위를 반투명한 물안개 막이 덮고 → 수면 뒤쪽으로 안개가 피어오른다.
+#   오른쪽 위 배지 = 빨강 하트↑(heal_up, 아군 체력 회복 — 물안개는 아군 유닛 · 건물을 회복시킨다).
+# 다른 15장과 다른 점(그래서 ICONS 표 · build_icon 을 거치지 않고 아래 DIRECT_ICONS · build_direct 로 만든다):
+#   - 처음부터 「최종 1024 좌표」 에 그린다. build_icon 처럼 장변 860 으로 줄여 왼쪽 아래에 붙이면 시안과 달라진다.
+#   - 바깥 외곽선은 두 번 그리기 없이 26 고정(MIST_OUTER) — 축소 배율이 1(4096 → 1024 한 번)이라 그대로 26 이 된다.
+#   - 안개 부분은 외곽선이 없고 반투명하다(외곽선을 두르면 「막」 이 아니라 「덩어리」 로 보인다). 그래서
+#     iconlib 의 soft · vgrad · over(2026-12-10 추가) 로 흐릿하게 섞어 칠한다.
+#   - 안전 범위(51~973)와 배지 겹침 0% 검사는 「불투명 핵심부(알파 > 200)」 기준이다. 옅은 안개는 가장자리 쪽 · 배지 뒤로
+#     퍼져도 된다(시안 실측: 핵심부 (70,451)~(909,958) — 아래쪽 여유가 15px 뿐이라 숫자를 바꾸면 꼭 다시 잴 것).
+# 상세: Assets/_Project/Docs/_Tasks/2026-12-10/08_49_mist-shrine-icon/Plan.md 3절 · Research.md 5-2절.
+
+MIST_OUTER = 26                     # 수면 바깥 외곽선(1024 기준) = FINAL_OUTER 와 같은 값
+MIST_CORE_THR = 200                 # 「불투명 핵심부」 로 칠 알파 하한(안전 범위 · 핵심부 겹침 검사용)
+MIST_SAFE = (51, 973)               # 핵심부가 들어가야 하는 범위(다른 아이콘의 전체 bbox 범위와 같은 값)
+
+# 수면 색(청록) — 기본 / 아래쪽 그늘 띠 / 위쪽 밝은 테두리 / 잔물결 링
+POOL_TEAL, POOL_TEAL_D, POOL_TEAL_L = hexc("#1F8F95"), hexc("#16676F"), hexc("#5EC7C4")
+POOL_RIPPLE = hexc("#4DB7B7")
+# 안개 색 — 기본 안개(아주 옅은 민트 흰색) / 안개 속 더 밝은 결
+MIST_COL = hexc("#E4FBF5")
+MIST_HI = hexc("#F4FFFC")
+# 연꽃 색 — 팀 색(순청 #1A5FB4 · 순적 #C22F3C)과 헷갈리지 않는 연분홍 · 크림 (사용자 결정 2026-12-10)
+LOTUS_OUT, LOTUS_OUT_D = hexc("#F59AB5"), hexc("#D9708F")    # 바깥 꽃잎 / 그 아래쪽 그늘
+LOTUS_IN, LOTUS_IN_D = hexc("#FFE3EA"), hexc("#F2B6C7")      # 안쪽 꽃잎(옅은 크림 분홍) / 그늘
+LOTUS_SEED = hexc("#F6CF4E")                                 # 가운데 꽃술(노랑)
+
+
+def mist_pool(c, cx, cy, rx, ry, ow):
+    """
+    검정 외곽선 + 셀 셰이딩 수면(타원). 다른 아이콘과 같은 화풍(굵은 외곽선 + 경계가 분명한 명암 띠).
+      1) 외곽선(ow) → 2) 기본 청록 → 3) 아래쪽 40px 그늘 띠 → 4) 위쪽 26px 밝은 테두리(3px 안쪽으로).
+    반환: 수면 마스크(잔물결 · 결을 수면 안쪽에만 칠할 때 쓴다).
+    """
+    pool = ellipse_mask(cx, cy, rx, ry)
+    c.outline(pool, ow)
+    c.paint(pool, POOL_TEAL)
+    c.paint(rim(pool, 0, 40), POOL_TEAL_D)
+    c.paint(inter(rim(pool, 0, -26), erode(pool, 3)), POOL_TEAL_L)
+    return pool
+
+
+def mist_wave_band(x0, x1, yc, h, amp, waves, phase=0.0, n=60, p=0.7):
+    """
+    가로로 흐르는 물결 줄기 마스크. x0 → x1 로 가면서 위아래로 amp 만큼 waves 번 출렁이고,
+    굵기는 h·sin(πt)^p — 가운데가 가장 굵고 양 끝이 가늘어지며 사라진다(t = 0~1, 줄기 위 위치).
+    """
+    pts, ws = [], []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((x0 + (x1 - x0) * t, yc + amp * math.sin(2 * math.pi * waves * t + phase)))
+        ws.append(max(2.0, h * math.sin(math.pi * t) ** p))
+    return stroke_mask(pts, ws)
+
+
+def lotus_petal_pts(cx, cy, ang_deg, length, width, sq, base_r=0.0, lift=0.0):
+    """
+    연꽃 꽃잎 하나(아래가 넓고 끝이 뾰족한 렌즈 모양)의 점 목록.
+      (cx,cy): 꽃 중심, ang_deg: 꽃잎이 뻗는 방향(0° = 오른쪽, 시계 방향 +), length/width: 길이 · 최대 반폭,
+      sq: 세로 눌림 배율(1 보다 작을수록 위에서 비스듬히 내려다본 것처럼 납작), lift: 꽃잎 전체를 위로 올리는 양
+      (안쪽 꽃잎이 더 높이 솟아 보이게).
+    꽃잎 축 방향으로 점을 찍어 한쪽 가장자리 → 반대쪽 가장자리를 돌아오는 다각형을 만든 뒤 회전 · 눌림을 적용한다.
+    """
+    pts = []
+    n = 24
+    for side in (1, -1):
+        for i in range(n + 1):
+            t = i / n if side == 1 else 1 - i / n
+            w = width * (math.sin(math.pi * t ** 0.85) ** 0.85) * (1 - 0.15 * t)   # 아래 넓고 끝 뾰족
+            u = base_r + (length - base_r) * t                                       # 축 방향 거리
+            pts.append((u, side * w))
+    a = math.radians(ang_deg)
+    out = []
+    for u, v in pts:
+        x = u * math.cos(a) - v * math.sin(a)
+        y = u * math.sin(a) + v * math.cos(a)
+        out.append((cx + x, cy + y * sq - lift))
+    return out
+
+
+def mist_lotus(c, cx, cy, scale=1.0, sq=0.46):
+    """
+    연꽃 — 물안개 사당 건물 스프라이트(bld_mistshrine_*.png)의 꽃을 단순화한 것: 바깥 꽃잎 8장 + 안쪽 꽃잎 5장 + 꽃술.
+    그리는 순서가 곧 앞뒤 관계다: 화면 위쪽(먼 쪽) 꽃잎부터 그려야 아래쪽(가까운 쪽) 꽃잎이 그 위를 덮는다
+    → sin(각도) 가 작은(위쪽) 것부터 정렬해 그린다. 꽃잎마다 12px 안쪽 경계선(INNER_W) + 기본색 + 아래쪽 그늘 띠.
+    """
+    ow = INNER_W
+
+    def draw(m, col, dark, shade):
+        c.outline(m, ow)
+        c.paint(m, col)
+        c.paint(rim(m, 0, shade), dark)
+
+    for a in sorted(range(22, 382, 45), key=lambda t: math.sin(math.radians(t))):            # 바깥 8장(22°부터 45° 간격)
+        draw(poly_mask(lotus_petal_pts(cx, cy, a, 190 * scale, 58 * scale, sq)), LOTUS_OUT, LOTUS_OUT_D, 16)
+    for a in sorted((-90 + 72 * k for k in range(5)), key=lambda t: math.sin(math.radians(t))):  # 안쪽 5장(위로 솟음)
+        draw(poly_mask(lotus_petal_pts(cx, cy + 6 * scale, a, 112 * scale, 38 * scale, sq + 0.12, lift=26 * scale)),
+             LOTUS_IN, LOTUS_IN_D, 12)
+    seed = ellipse_mask(cx, cy - 14 * scale, 22 * scale, 16 * scale)
+    c.outline(seed, 8)
+    c.paint(seed, LOTUS_SEED)
+
+
+_MIST_EDGE = None   # 가장자리 창 마스크(처음 쓸 때 한 번만 만들어 재사용 — 스킬 아이콘만 그릴 때는 만들지 않음)
+
+
+def mist_edge_window():
+    """
+    캔버스 가장자리 창 마스크: 바깥 6px 에서 0 → 60px 안쪽에서 1 로 오른다.
+    안개에 곱하면 안개가 캔버스 끝에서 칼로 자른 듯 끊기지 않고 부드럽게 사라진다.
+    (1024 크기로 계산한 뒤 4096 작업 캔버스로 BILINEAR 확대)
+    """
+    global _MIST_EDGE
+    if _MIST_EDGE is None:
+        yy, xx = np.mgrid[0:1024, 0:1024]
+        d = np.minimum(np.minimum(xx, 1023 - xx), np.minimum(yy, 1023 - yy)).astype(np.float32)
+        w = np.clip((d - 6) / 54.0, 0, 1)
+        _MIST_EDGE = Image.fromarray((w * 255).astype(np.uint8), "L").resize((S, S), Image.BILINEAR)
+    return _MIST_EDGE
+
+
+def mist_fog(c, mask, rgb, op):
+    """안개 한 겹 칠하기: 마스크에 가장자리 창을 곱한 뒤, op 불투명도로 반투명 합성(iconlib.over)."""
+    over(c, ImageChops.multiply(mask, mist_edge_window()), rgb, op)
+
+
+def pic_mistshrine():
+    """
+    물안개 사당 사용 버튼 그림(시안 V2 「높은 시점」). 1024 최종 좌표 그대로, 4096 캔버스를 돌려준다.
+    그리는 순서(뒤에 그린 것이 위):
+      1) 수면 타원 (490,705) 반지름 395×228, 외곽선 26
+      2) 잔물결 링 2개(수면 안쪽에만, 외곽선 없음)
+      3) 연꽃 (490,715) 배율 1.32 · 세로 눌림 0.58
+      4) 수면 위 안개 막 — 위(뒤)는 진하고 아래(앞)는 옅게, 연꽃을 살짝 덮는다(사용자 선택 「B2 — 안개에 덮인 꽃」)
+      5) 안개 속 밝은 결 4줄 — 수면 타원 안쪽만
+      6) 수면 뒤로 피어오르는 안개 — 위로 갈수록 옅어지고, 배지 뒤로도 흐른다
+    """
+    c = Canvas()
+    cx, cy = 490, 705
+    pool = mist_pool(c, cx, cy, 395, 228, MIST_OUTER)
+    # 2) 잔물결 링: 바깥 타원 − 안쪽 타원 = 고리. 세로 두께는 가로 두께의 0.62 배(납작한 타원이라)
+    for rx, ry, w in ((300, 168, 16), (195, 108, 12)):
+        ring = sub(ellipse_mask(cx, cy + 14, rx, ry), ellipse_mask(cx, cy + 14, rx - w, ry - w * 0.62))
+        c.paint(inter(ring, pool), POOL_RIPPLE)
+    # 3) 연꽃(안개보다 먼저 그려서 4)의 안개 막이 꽃을 덮게 한다)
+    mist_lotus(c, cx, cy + 10, 1.32, 0.58)
+    # 4) 안개 막: 흐린 타원 × 세로 그라데이션(y 460 → 1.0, y 930 → 0.55), 전체 불투명도 0.58
+    lay = ellipse_mask(cx, cy - 20, 430, 250)
+    veil = ImageChops.multiply(soft(lay, 30), vgrad(460, 1.0, 930, 0.55))
+    mist_fog(c, veil, MIST_COL, 0.58)
+    # 5) 밝은 결: (시작 x, 끝 x, 높이 y, 굵기, 위상, 불투명도) — 수면보다 조금 큰 흐린 타원 안쪽만 남긴다
+    pool_soft = soft(ellipse_mask(cx, cy, 410, 238), 4)
+    for x0, x1, y, h, ph, op in ((100, 880, 540, 60, 0.0, 0.50), (90, 890, 660, 70, 2.0, 0.42),
+                                  (130, 850, 790, 60, 0.8, 0.32), (200, 780, 885, 40, 3.0, 0.25)):
+        mist_fog(c, inter(soft(mist_wave_band(x0, x1, y, h, 14, 1.2, ph), 12), pool_soft), MIST_HI, op)
+    # 6) 피어오르는 안개: 타원 4개를 합친 더미를 크게 흐리고, 위(y 110 → 0.10)로 갈수록 옅게(y 470 → 1.0)
+    rise = union(ellipse_mask(430, 430, 470, 80), ellipse_mask(400, 330, 400, 70),
+                 ellipse_mask(470, 235, 340, 60), ellipse_mask(430, 140, 260, 50))
+    mist_fog(c, ImageChops.multiply(soft(rise, 40), vgrad(110, 0.10, 470, 1.0)), MIST_COL, 0.50)
+    return c
+
+
 # ═════════════════════════ 최종 합성: 그림 레이어 + 효과 배지 (2026-12-08) ═════════════════════════
 # 규칙(사양 = asset-prompt-crafter 브리프 BRIEF_v4_dictionary 6 · 11 · 12절, 저장소 밖):
 #   - 배지 없는 아이콘(순수 피해: 포격 · 공습 · 메테오): 그림 장변 900(허용 890~910), bbox 중심 (512,512).
@@ -1148,8 +1324,21 @@ ICONS = {
 ALIASES = {"wind": "foresttailwind"}   # 2026-11-29 시험 때 쓰던 명령줄 이름
 
 
+# 「최종 1024 좌표에 직접 그린」 아이콘 — ICONS 표의 build_icon(두 번 그리기 · 크기/위치 맞추기)을 거치지 않는다.
+# 이름 → (그림 함수, 배지 종류). 스킬 아이콘이 아니라서 파일 이름에 skill_ 이 붙지 않는다(file_name 참조).
+DIRECT_ICONS = {
+    "mistshrine": (pic_mistshrine, "heal_up"),    # 물안개 사당 사용 버튼(2026-12-10) — 위 16) 절
+}
+
+
 def file_name(key):
-    """아이콘 이름 → 저장 파일 이름(Unity 쪽 스프라이트 이름과 같음)."""
+    """
+    아이콘 이름 → 저장 파일 이름(Unity 쪽 스프라이트 이름과 같음).
+    스킬 아이콘 = ui_icon_skill_<이름>.png, DIRECT_ICONS(스킬이 아닌 건물 버튼 등) = ui_icon_<이름>.png
+    (UIAssetGuide 「에셋 명명 규칙」 ui_icon_[이름]).
+    """
+    if key in DIRECT_ICONS:
+        return f"ui_icon_{key}.png"
     return f"ui_icon_skill_{key}.png"
 
 
@@ -1251,23 +1440,68 @@ def build_icon(key):
     raise RuntimeError(f"{key}: 배지 겹침이 {BADGE_OVERLAP_MAX:.0%} 를 넘는다 — 그림 사양을 확인할 것")
 
 
+def build_direct(key):
+    """
+    DIRECT_ICONS 아이콘 한 장을 완성한다(물안개 사당 시안의 마무리 단계 finish 를 그대로 옮김). 반환: (1024 RGBA 이미지, 정보 dict).
+      1) 4096 그림을 1024 로 한 번에 LANCZOS 축소(그림이 이미 최종 좌표라 위치 · 크기는 바꾸지 않는다)
+      2) 세로 그라데이션을 「불투명 핵심부(알파 > 200) 위~아래」 범위에 적용 — 옅은 안개까지 범위에 넣으면
+         그라데이션이 늘어져 수면 · 꽃의 명암이 시안과 달라진다
+      3) 검사: 핵심부가 안전 범위 51~973 안 · 배지 겹침(알파 > 16) 25% 이하 · 핵심부 겹침 0% — 어기면 멈춘다
+      4) 오른쪽 위에 배지 합성(badgelib 기본 위치 (783,241), 지름 380) → 바깥 1px 알파 0
+    """
+    pic, badge = DIRECT_ICONS[key]
+    small = pic().im.resize((1024, 1024), Image.LANCZOS)
+    core = subject_bbox(small, MIST_CORE_THR)
+    layer = gradient(small, core[1], core[3])
+    check = clear_border(layer)            # 검사는 배지 없는 그림만으로(바깥 1px 까지 최종본과 같은 조건)
+    alpha = np.asarray(check)[:, :, 3]
+    disc = badgelib.disc_mask(badgelib.DISC_CENTER)
+    core_px = alpha > MIST_CORE_THR
+    info = dict(
+        core_bbox=subject_bbox(check, MIST_CORE_THR),
+        overlap=overlap_ratio(check, badgelib.DISC_CENTER),
+        core_overlap=float((core_px & disc).sum() / core_px.sum()),
+        pic_area=float((alpha > ALPHA_THR).mean()),
+    )
+    x0, y0, x1, y1 = info["core_bbox"]
+    lo, hi = MIST_SAFE
+    if min(x0, y0) < lo or max(x1, y1) > hi:
+        raise RuntimeError(f"{key}: 핵심부 bbox {info['core_bbox']} 가 안전 범위 {lo}~{hi} 를 벗어난다")
+    if info["overlap"] > BADGE_OVERLAP_MAX or info["core_overlap"] > 0:
+        raise RuntimeError(f"{key}: 배지 겹침 {info['overlap']:.3f} / 핵심부 겹침 {info['core_overlap']:.3f} — "
+                           f"상한 {BADGE_OVERLAP_MAX:.0%} / 0% 를 넘는다")
+    img = Image.alpha_composite(layer, badgelib.badge_layer(badge))
+    return clear_border(img), info
+
+
 def main():
     """명령줄 인자를 읽어 고른 아이콘을 완성해 저장하고, 검사값(bbox · 중심 · 배율 · 외곽선 · 겹침 · 불투명 면적)을 출력한다."""
-    ap = argparse.ArgumentParser(description="스킬 아이콘 PNG(1024×1024 RGBA, 효과 배지 포함)를 코드로 그린다.")
+    ap = argparse.ArgumentParser(description="스킬 아이콘 · 물안개 사당 버튼 아이콘 PNG(1024×1024 RGBA, 효과 배지 포함)를 코드로 그린다.")
     # choices= 를 nargs="*" 와 같이 쓰면 일부 파이썬 버전에서 「인자 없음」이 오류가 나므로, 이름 검사는 아래에서 직접 한다.
     ap.add_argument("icons", nargs="*", metavar="ICON",
-                    help=f"그릴 아이콘 이름({' · '.join(ICONS)}). 생략하면 전부.")
+                    help=f"그릴 아이콘 이름({' · '.join(list(ICONS) + list(DIRECT_ICONS))}). 생략하면 전부.")
     ap.add_argument("--out", "-o", type=Path, default=Path("assetgen_out"),
                     help="출력 폴더(기본: 현재 폴더 기준 ./assetgen_out). 없으면 만든다.")
     args = ap.parse_args()
-    which = [ALIASES.get(k, k) for k in args.icons] or list(ICONS)
-    unknown = [k for k in which if k not in ICONS]
+    names = list(ICONS) + list(DIRECT_ICONS)
+    which = [ALIASES.get(k, k) for k in args.icons] or names
+    unknown = [k for k in which if k not in names]
     if unknown:
-        ap.error(f"모르는 아이콘 이름 {unknown} — 가능한 이름: {list(ICONS)}")
+        ap.error(f"모르는 아이콘 이름 {unknown} — 가능한 이름: {names}")
     outdir = args.out.resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     print(f"출력 폴더: {outdir}")
     for key in which:
+        if key in DIRECT_ICONS:
+            # 최종 좌표에 직접 그린 아이콘: 배율 · 외곽선 맞추기가 없으므로 대신 핵심부 검사값을 출력한다
+            img, info = build_direct(key)
+            img.save(outdir / file_name(key))
+            x0, y0, x1, y1 = alpha_bbox(img)
+            area = float((np.asarray(img)[:, :, 3] > ALPHA_THR).mean())
+            print(f"{file_name(key)}: bbox=({x0},{y0},{x1},{y1}) direct=True badge={DIRECT_ICONS[key][1]} "
+                  f"coreBbox={info['core_bbox']} overlap={info['overlap']:.4f} coreOverlap={info['core_overlap']:.4f} "
+                  f"picArea={info['pic_area']:.3f} area={area:.3f}")
+            continue
         img, info = build_icon(key)
         img.save(outdir / file_name(key))
         x0, y0, x1, y1 = alpha_bbox(img)

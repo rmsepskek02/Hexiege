@@ -162,7 +162,7 @@
   §4 (2026-11-11, user test PASS) persistent status zones (Frost Prison · Sap Swamp): `PersistentStatusZone = 4`,
   separate `SkillZoneSystem` composed only in the two `UnitCombatUseCase` accessors, membership RPC + schema 8 → 9,
   `SkillZoneVfxPresenter`, `UnitBuffVfxPresenter` split into common core + activation / zone drivers, `[SKILL-ZONE]`,
-  slot button text = skill name (`[SKILL-PANEL]`), temporary prefabs emptied, some disabled blocks kept (§4 list).
+  slot button text = skill name (`[SKILL-PANEL]`) *(removed 2026-12-10 — slots show the icon only, log `SlotIcons` DiagRev=3; `skill-system.md`)*, temporary prefabs emptied, some disabled blocks kept (§4 list).
   *(2026-11-11 updated — was "implemented — user test NOT run"; 3 test logs PASS, unobserved `Path=Exit` · `Reinit`)*
   §5–§6 (2026-11-16~17, user test PASS) new statuses stage A (Earth Armor · production speed) and stage C (shield · building status VFX,
   schema 10), `SupportFixtureStatsScope` (suite must not read the global stat tables).
