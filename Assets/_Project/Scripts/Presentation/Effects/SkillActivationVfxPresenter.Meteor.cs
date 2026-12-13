@@ -61,6 +61,14 @@ namespace Hexiege.Presentation
         /// <summary> 몸체 안전 마감 = 착탄 지연 + 이 값(초) — Plan O-7 「착탄 지연 + 0.5초」. </summary>
         public const float MeteorBodySafetyExtraSeconds = 0.5f;
 
+        /// <summary>
+        /// 몸체 중심이 착탄 순간 멈추는 높이(조준점 바닥 기준, 월드 단위).
+        /// 몸체 프리팹(vfx_meteor_body)은 중심 피벗 빌보드 파티클이라, 중심을 바닥에 두면 화구 절반이 타일에 묻힌다.
+        /// Fireball_Body 지름 1.3~1.7(반지름 0.65~0.85)이라 중심을 0.8 띄우면 가장 큰 화구도 바닥에 닿는 선에서 멈춘다.
+        /// (2026-12-13 사용자 피드백 — 착탄 시 몸체 절반이 타일에 묻힘)
+        /// </summary>
+        public const float MeteorBodyImpactCenterHeight = 0.8f;
+
         // 메테오 발동 1건의 남은 연출(몸체 정지 · 착탄 폭발 재생)을 기다리는 항목.
         private struct PendingMeteorVfx
         {
@@ -177,11 +185,13 @@ namespace Hexiege.Presentation
             else
             {
                 Vector3 startView = viewAim + skill.FallingBodyStartOffset;
+                // 착탄 지점은 조준점 바닥이 아니라 몸체 반지름만큼 위 — 중심 피벗 화구가 타일에 묻히지 않게 한다.
+                Vector3 endView = viewAim + Vector3.up * MeteorBodyImpactCenterHeight;
                 float safety = delay + MeteorBodySafetyExtraSeconds;
-                body = _effects.StartSkillTravelLoopVfx(skill.FallingBodyVfxPrefab, startView, viewAim, skill.FallingBodyEulerOffset,
+                body = _effects.StartSkillTravelLoopVfx(skill.FallingBodyVfxPrefab, startView, endView, skill.FallingBodyEulerOffset,
                     delay, safety, FormattableString.Invariant($"Seq={p.Sequence}, Channel={channel}"), out lease, out string fail);
                 if (body == null) LogMeteorVfxSkipped(p, channel, "Body", fail ?? "NotStarted", isWarning: true);
-                else LogMeteorBodyStarted(p, channel, bodyName, lease, startView, viewAim, delay, safety);
+                else LogMeteorBodyStarted(p, channel, bodyName, lease, startView, endView, delay, safety);
             }
 
             // ③ 착탄 폭발 — 받은 시각 + 착탄 지연에 1번(아래 Update가 재생).

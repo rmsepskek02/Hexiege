@@ -29,7 +29,7 @@ MonoBehaviour:
   _magnitude: 0
   _targetsAllies: 0
   _impactDelay: 1.5
-  _activationVfxPrefab: {fileID: 0}
+  _activationVfxPrefab: {fileID: 5671668205686264412, guid: be4b085be9925ac439b5c65655e3161d, type: 3}
   _vfxReferenceRadius: 2
   _zoneVfxPrefab: {fileID: 0}
   _statusVfxPrefab: {fileID: 0}
@@ -51,4 +51,4 @@ MonoBehaviour:
   _fallingBodyVfxPrefab: {fileID: 7663734548862268443, guid: 7e8dfaf7ffa63874c8e9e68e62f58425, type: 3}
   _fallingBodyStartOffset: {x: -3, y: 6, z: 2}
   _fallingBodyEulerOffset: {x: 0, y: 0, z: 0}
-  _impactVfxPrefab: {fileID: 0}
+  _impactVfxPrefab: {fileID: 6406582783648515270, guid: 374ec923d526d39aab3f96798373c0a9, type: 3}
