@@ -1012,6 +1012,28 @@ namespace Hexiege.Application
             new Subject<TowersDisabledPresentation>();
 
         // ====================================================================
+        // MistShrine 물안개 시전 표현 (2026-12-13 물안개 VFX 제작)
+        //   위 EMP 두 채널과 같은 「확정 / 수신」 방식이다. 인자는 시전 건물 Id 하나뿐이다
+        //   (위치 · 반경 · 지속 시간은 화면이 건물 데이터와 MistShrineUseCase에서 다시 읽는다).
+        //   - 「확정」: 서버 권위 쪽(싱글 · 멀티 Host)의 MistShrineUseCase.Activate 성공 직후 발행.
+        //   - 「수신」: 멀티 순수 클라이언트가 MistActivatedClientRpc를 받았을 때 발행(Host는 IsServer 가드로 발행하지 않음).
+        //   화면(MistShrineMistVfxPresenter)은 두 채널을 모두 구독한다. 종료 알림은 없다 —
+        //   화면이 지속 시간 타이머와 건물 사망(OnBuildingDied)으로 스스로 끈다.
+        // ====================================================================
+
+        /// <summary>
+        /// 서버 권위 쪽에서 MistShrine 물안개 시전이 성공했을 때 발행(표현 전용 — 회복 판정과 무관). 인자 = 시전 건물 Id.
+        /// 발행: MistShrineUseCase.Activate / 구독: MistShrineMistVfxPresenter(화면)
+        /// </summary>
+        public static readonly Subject<int> OnMistActivatedConfirmed = new Subject<int>();
+
+        /// <summary>
+        /// 멀티 순수 클라이언트가 서버의 물안개 시전 알림(MistActivatedClientRpc)을 받았을 때 발행(표현 전용). 인자 = 시전 건물 Id.
+        /// 발행: NetworkMistShrineController.MistActivatedClientRpc(IsServer 가드 뒤) / 구독: MistShrineMistVfxPresenter(화면)
+        /// </summary>
+        public static readonly Subject<int> OnMistActivatedReceived = new Subject<int>();
+
+        // ====================================================================
         // 지속 상태 구역 구성원 변경 표현(2026-11-11 지속 상태 구역 Task — 사용자 결정 Z-2 N-B)
         //   위 EMP 두 채널과 같은 「확정 / 수신」 방식이다.
         //   - 「확정」: 서버 권위 쪽(싱글 = 로컬 서버, 멀티 = 서버/Host)의 SkillZoneSystem.Tick이 구역 구성원이 바뀐 틱에 발행.

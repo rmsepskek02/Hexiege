@@ -295,9 +295,8 @@ namespace Hexiege.Infrastructure
         }
 
         /// <summary>
-        /// 시전 성공을 모든 클라이언트에 알려 쿨다운 표시 미러를 세운다.
-        /// 서버(호스트)는 Activate에서 이미 쿨다운을 세웠으므로 스킵한다(이중 설정 방지).
-        /// (물안개 지속 VFX는 아직 제작되지 않아 이번 범위에서는 쿨다운 미러만 동기화한다.)
+        /// 시전 성공을 모든 클라이언트에 알려 쿨다운 표시 미러를 세우고, 물안개 VFX 표현 알림(수신 채널)을 발행한다.
+        /// 서버(호스트)는 Activate에서 이미 쿨다운을 세웠고 표현 알림도 확정 채널로 받았으므로 스킵한다(이중 설정 · 이중 재생 방지).
         /// </summary>
         /// <param name="buildingId">시전한 MistShrine 건물 Id.</param>
         /// <param name="cooldownTotal">총 쿨다운(초).</param>
@@ -310,6 +309,8 @@ namespace Hexiege.Infrastructure
             // [진단 MIST-DIAG] 수신 1회 = ActivateReceived 1줄(신전별 RecvNo · 덮어쓰기 직전 미러 값 PrevMirrorMs). 미러를 세우기 전에 읽는다.
             DiagActivateReceived(mist, buildingId, cooldownTotal);
             mist?.StartCooldownLocal(buildingId, cooldownTotal);
+            // 물안개 VFX 표현 알림(수신 채널) — Host 화면은 Activate의 확정 채널로 이미 재생했다.
+            GameEvents.OnMistActivatedReceived.OnNext(buildingId);
         }
 
         /// <summary>

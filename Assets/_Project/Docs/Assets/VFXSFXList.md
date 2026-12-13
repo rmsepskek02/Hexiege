@@ -246,15 +246,15 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 #### 건물 특수 효과 이펙트
 
-> MistShrine 물안개 힐은 **2026-08-12 기준 로직·UI 구현 완료**(에디터 싱글플레이 실기 검증 완료 · 2026-11-25 멀티 검증 PASS — 종전 「멀티 미검증」)이지만, 아래 이펙트는 **여전히 모두 미제작**이다.
-> 즉 **물안개는 동작하되 눈에 보이지 않는 상태**이며, 이 이펙트 제작이 남은 작업이다.
+> MistShrine 물안개 힐은 **2026-08-12 기준 로직·UI 구현 완료**(에디터 싱글플레이 실기 검증 완료 · 2026-11-25 멀티 검증 PASS — 종전 「멀티 미검증」)이고, 아래 이펙트도 **2026-12-13 제작·연결 완료**됐다.
+> cast/loop 프리팹을 `BuildingEffectConfig`에 연결하고 확정·수신 이벤트로 호스트·클라이언트 양쪽에서 재생한다. **사용자 인게임 확인 완료(2026-12-13)** — 경계 링 바깥 = 힐 반경 3, 안개는 범위 안에 머무는 형태로 조정·수용됐다.
 > 규칙: [`GameSystemRules/GameSystemRules_Buildings.md`](../GameSystemRules/GameSystemRules_Buildings.md) **MistShrine 물안개 힐 시스템 규칙 26**.
 > 물안개는 **뿌리는 순간**(1회)과 **지속 중**(루프)의 두 국면이 있어 이펙트를 분리한다.
 
 | 종족 | 건물명 | 파일명 | 비고 |
 |------|--------|--------|------|
-| Transcendence | MistShrine | `vfx_mistshrine_mist_cast.prefab` | **미제작** — 물안개 시전 순간 1회 재생 |
-| Transcendence | MistShrine | `vfx_mistshrine_mist_loop.prefab` | **미제작** — 물안개 지속 중 루프 재생. 건물 중심 고정(이동하지 않음), 지속시간 종료·시전 건물 파괴 시 즉시 정지 |
+| Transcendence | MistShrine | `vfx_mistshrine_mist_cast.prefab` | **제작·연결 완료(2026-12-13)** — 물안개 시전 순간 1회 재생. 얇은 확산 링 + 안개 분출 + 회복 반짝이. 사용자 인게임 확인 완료 |
+| Transcendence | MistShrine | `vfx_mistshrine_mist_loop.prefab` | **제작·연결 완료(2026-12-13)** — 물안개 지속 중 루프 재생. 건물 중심 고정(이동하지 않음), 지속시간 종료·시전 건물 파괴 시 즉시 정지. 경계 링 바깥 = 힐 반경 3, 안개는 범위 안에 머무름. 사용자 인게임 확인 완료 |
 
 > **범위 표시 반투명 원형 UI는 이 문서 대상이 아니다.** VFX가 아니라 UI/셰이더 영역이며,
 > 기존 지면 데칼 셰이더 `Assets/_Project/Shaders/SkillAimOverlay.shader` 재사용을 우선 검토한다(같은 문서 규칙 27).

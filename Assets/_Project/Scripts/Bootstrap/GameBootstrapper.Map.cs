@@ -341,6 +341,21 @@ namespace Hexiege.Bootstrap
                     ? GameRaceContext.BlueRace
                     : GameRaceContext.RedRace);
 
+            // 10-3-2a. [2026-12-13 물안개 VFX 제작] MistShrine 물안개 cast · loop 화면 구독자.
+            //   시전 표현(확정 · 수신)을 받아 건물 중심에 cast 1회 + loop를 지속 시간 동안 띄운다(표현 전용).
+            //   위 구독자들과 같은 방식 — AddComponent(없을 때만) + 맵마다 Initialize(이전 구독 · 이펙트를 먼저 정리).
+            //   프리셋 칸은 BuildingEffectConfig의 MistShrine 칸, 반경 · 지속 시간은 _mistShrine(판정과 같은 값)에서 읽는다.
+            var mistVfxPresenter = GetComponent<MistShrineMistVfxPresenter>();
+            if (mistVfxPresenter == null) mistVfxPresenter = gameObject.AddComponent<MistShrineMistVfxPresenter>();
+            var mistVfxPlacement = _buildingPlacement; // 이번 맵의 인스턴스를 붙잡아 둔다(람다가 다음 맵 것을 읽지 않게).
+            mistVfxPresenter.Initialize(
+                _mistShrine,
+                _effectManager,
+                _buildingEffectConfig,
+                id => mistVfxPlacement?.GetBuilding(id),
+                _buildingFactory != null ? _buildingFactory : null,
+                _config != null ? _config.SkillVfxGroundYOffset : MistShrineMistVfxPresenter.DefaultGroundYOffset);
+
             // 10-3-2b. [2026-11-16 지원 스킬 새 상태 Task 단계 C — C-3] 일반 건물 상태 VFX(신목의 각성 건물 쉴드 · 단계 B 건물 재생) 화면 구독자.
             //   건물 대상 효과가 있는 스킬의 발동 표현(확정 · 수신)을 받아, 이 화면의 시전 팀 건물마다 스킬 자산 「건물 상태 VFX」 칸의
             //   프리팹을 효과 시간 동안 띄운다(표현 전용 — 발동 알림 재사용, 깨짐만 서버 알림). 위 탑 무력화 구독자와는 분리된 장치다.

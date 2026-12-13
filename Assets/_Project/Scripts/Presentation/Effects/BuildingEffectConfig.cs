@@ -230,6 +230,26 @@ namespace Hexiege.Presentation
         // 건물 종류별 파괴/업그레이드 이펙트
         // ====================================================================
 
+        // ====================================================================
+        // MistShrine 물안개 VFX (2026-12-13 제작 — VFXSFXList 「건물 특수 효과 이펙트」)
+        //   cast = 시전 순간 1회, loop = 지속 중 반복(건물 중심 고정).
+        //   프리팹은 회복 반경 3 기준으로 제작했고, 화면이 실제 반경 ÷ 3 배율로 재생한다
+        //   (MistShrineMistVfxPresenter — 밸런싱으로 반경이 바뀌어도 경계가 따라간다).
+        // ====================================================================
+
+        [Header("MistShrine 물안개 VFX")]
+        [Tooltip("물안개 시전 순간 1회 재생 프리셋(vfx_mistshrine_mist_cast). 비우면 시전 연출 없음")]
+        [SerializeField] private EffectPreset _mistShrineCastPreset;
+
+        [Tooltip("물안개 지속 중 반복 재생 프리셋(vfx_mistshrine_mist_loop). 비우면 지속 연출 없음")]
+        [SerializeField] private EffectPreset _mistShrineLoopPreset;
+
+        /// <summary> MistShrine 물안개 시전(1회) 프리셋. 비어 있으면 null. </summary>
+        public EffectPreset GetMistShrineCast() => _mistShrineCastPreset;
+
+        /// <summary> MistShrine 물안개 지속(루프) 프리셋. 비어 있으면 null. </summary>
+        public EffectPreset GetMistShrineLoop() => _mistShrineLoopPreset;
+
         [Tooltip("각 건물 타입별 파괴/업그레이드 이펙트 프리셋. Inspector에서 편집")]
         [SerializeField] private List<BuildingEffectEntry> _entries = new List<BuildingEffectEntry>();
 

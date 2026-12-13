@@ -334,6 +334,10 @@ namespace Hexiege.Application
 
             // ⑦ 멀티 클라 쿨다운 미러용 훅 발화(싱글은 구독자 없음).
             OnMistActivated?.Invoke(buildingId, _cooldown);
+
+            // ⑧ 화면 표현 알림(물안개 VFX — 확정 채널). 순수 클라이언트는 MistActivatedClientRpc 수신 쪽에서
+            //    같은 알림의 「수신」 채널을 받으므로 한 화면에서 두 번 재생되지 않는다.
+            GameEvents.OnMistActivatedConfirmed.OnNext(buildingId);
             return true;
         }
 
@@ -470,6 +474,14 @@ namespace Hexiege.Application
         public float GetRadius()
         {
             return _radius;
+        }
+
+        /// <summary>
+        /// 물안개 지속시간(초) — 화면 VFX가 루프를 끄는 타이머에 쓴다(판정과 같은 단일 출처).
+        /// </summary>
+        public float GetDuration()
+        {
+            return _mistDuration;
         }
 
         // ====================================================================

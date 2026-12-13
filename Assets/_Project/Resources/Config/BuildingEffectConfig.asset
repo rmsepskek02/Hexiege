@@ -32,6 +32,8 @@ MonoBehaviour:
     preset: {fileID: 11400000, guid: 43a42deb522771149b00d069c3d3b536, type: 2}
   - race: 2
     preset: {fileID: 11400000, guid: 60e32fc052f9a1d4985b1018674a2444, type: 2}
+  _mistShrineCastPreset: {fileID: 11400000, guid: d33386471129af347b7cd44b2282df70, type: 2}
+  _mistShrineLoopPreset: {fileID: 11400000, guid: 681c9bc0731bf2a49b6c143cfc89c926, type: 2}
   _entries:
   - buildingType: 0
     destroyPreset: {fileID: 0}
