@@ -33,41 +33,41 @@
 
 #### 유닛 공격 이펙트
 
-> **2026-10-14 실측 연결 상태(프리팹 → 프리셋 → `UnitEffectConfig` 2단계 GUID 참조로 확인):** 공격 VFX가 실제로 연결된 유닛은 Pistoleer·Assault·Sniper(셋 다 `vfx_pistoleer_attack`), Tank·CannonCart(`vfx_tank_attack`), InfernoSpirit·FoxMagician(각 `_charge` + tracer·impact — Fox tracer·impact는 2026-10-19 연결), QuakeSpirit·StreamSpirit·TorrentSpirit, MushroomBomber(tracer·impact)뿐이다. *(2026-10-21 추가 — 2026-10-21 GUID 재확인: StreamSpirit은 attack 외에 tracer `vfx_streamspirit_tracer`·impact `vfx_streamspirit_impact`, Tank·CannonCart는 tracer `vfx_cannon_tracer`·impact `vfx_cannon_impact`도 연결돼 있다 — 각 행 비고)* 나머지 행(LittleKnight·SpearMan·BattleAxe·EmberSpirit·FlameSpirit·DustSpirit·BoulderSpirit·TideSpirit·BearGuard·LionKnight·RhinoBreaker·EagleArcher·RabbitTrickster)은 그 파일명의 프리팹이 없고 attackPreset도 비어 있는 **제작 예정** 행이다. 옛 미사용 프리팹 `vfx_cannon_attack.prefab`(참조 0건)은 2026-10-19 사용자 결정으로 삭제했다(`344dfa42`, 같은 커밋에서 참조 0건인 이전 버전 재질·텍스처 `Mat_VFX_BloomRing`·`Mat_VFX_SporeRing`·`Mat_VFX_QuakeDust`·`Mat_VFX_GroundCracks`·`Mat_VFX_WaterRipple`과 각 `.png`도 삭제). 연결은 시각 수용과 별개다.
+> **2026-10-14 실측 연결 상태(프리팹 → 프리셋 → `UnitEffectConfig` 2단계 GUID 참조로 확인):** 공격 VFX가 실제로 연결된 유닛은 Pistoleer·Assault·Sniper(셋 다 `vfx_pistoleer_attack`), Tank·CannonCart(`vfx_tank_attack`), InfernoSpirit·FoxMagician(각 `_charge` + tracer·impact — Fox tracer·impact는 2026-10-19 연결), QuakeSpirit·StreamSpirit·TorrentSpirit, MushroomBomber(tracer·impact)뿐이다. *(2026-10-21 추가 — 2026-10-21 GUID 재확인: StreamSpirit은 attack 외에 tracer `vfx_streamspirit_tracer`·impact `vfx_streamspirit_impact`, Tank·CannonCart는 tracer `vfx_cannon_tracer`·impact `vfx_cannon_impact`도 연결돼 있다 — 각 행 비고)* 나머지 행(LittleKnight·SpearMan·BattleAxe·EmberSpirit·FlameSpirit·DustSpirit·BoulderSpirit·TideSpirit·BearGuard·LionKnight·RhinoBreaker·EagleArcher·RabbitTrickster)은 그 파일명의 프리팹이 없고 attackPreset도 비어 있는 행이며, **별도 VFX를 사용하지 않는다(2026-12-13 사용자 결정 — 근접공격이거나 별도 투사체가 있는 유닛)**. 옛 미사용 프리팹 `vfx_cannon_attack.prefab`(참조 0건)은 2026-10-19 사용자 결정으로 삭제했다(`344dfa42`, 같은 커밋에서 참조 0건인 이전 버전 재질·텍스처 `Mat_VFX_BloomRing`·`Mat_VFX_SporeRing`·`Mat_VFX_QuakeDust`·`Mat_VFX_GroundCracks`·`Mat_VFX_WaterRipple`과 각 `.png`도 삭제). 연결은 시각 수용과 별개다.
 
 | 종족 | 유닛명 | 파일명 | 비고 |
 |------|--------|--------|------|
 | Human | Pistoleer | `vfx_pistoleer_attack.prefab` | 권총 발사. *(2026-10-14 실측: 게임 연결됨 — `EffectPreset_Pistoleer_Attack` → `UnitEffectConfig` attackPreset. 같은 프리팹을 Assault·Sniper·Human 타워도 쓴다)* |
 | Human | Assault | `vfx_assault_attack.prefab` | 돌격소총 연사. *(2026-10-14 실측: 이 이름의 프리팹은 없다. 실제 연결은 Pistoleer와 공유하는 `vfx_pistoleer_attack.prefab` — `EffectPreset_Pistoleer_Attack` → `UnitEffectConfig` attackPreset)* |
 | Human | Sniper | `vfx_sniper_attack.prefab` | 저격 발사. *(2026-10-14 실측: 이 이름의 프리팹은 없다. 실제 연결은 Pistoleer와 공유하는 `vfx_pistoleer_attack.prefab` — `EffectPreset_Pistoleer_Attack` → `UnitEffectConfig` attackPreset)* |
-| Human | LittleKnight | `vfx_littleknight_attack.prefab` | 검 베기 |
-| Human | SpearMan | `vfx_spearman_attack.prefab` | 창 찌르기 |
-| Human | BattleAxe | `vfx_battleaxe_attack.prefab` | 도끼 내려치기 |
+| Human | LittleKnight | `vfx_littleknight_attack.prefab` | 검 베기 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Human | SpearMan | `vfx_spearman_attack.prefab` | 창 찌르기 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Human | BattleAxe | `vfx_battleaxe_attack.prefab` | 도끼 내려치기 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Human | Tank | `vfx_tank_attack.prefab` | shared Cannon preset의 actual prefab 연결(2026-10-14 실측: `EffectPreset_Cannon_Attack` → `UnitEffectConfig` Tank attackPreset. 같은 preset을 CannonCart도 쓴다). **포탄 tracer `vfx_cannon_tracer.prefab`(`EffectPreset_Cannon_Tracer` → tracerPreset)·착탄 `vfx_cannon_impact.prefab`(`EffectPreset_Cannon_Impact` → impactPreset) 연결, hitPreset은 비움**(2026-10-21 GUID 확인 — 착탄 preset을 맞은 유닛 종류로 고르는 hitPreset에 두었던 것은 `bafb2a7e`에서 다시 비움). 서버 권위 투사체 단계 B `639ac1aa`부터 서버 발사 기록·착탄 시각에 재생, 사용자 육안 확인·실기 로그 scoped([Research 13·14절](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#14-stage-b2-kill-shot-number-check-20261021)). 개별 테스트 완료·간헐 VFX 및 세부 diagnostics 보류; 시각 후속과 전체 이행은 별도. [근거](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-assets-vfx-03) |
 | Human | CannonCart | `vfx_tank_attack.prefab` | Tank와 actual prefab 공유(`EffectPreset_Cannon_Attack` → `vfx_tank_attack.prefab`, `UnitEffectConfig` CannonCart attackPreset). 포탄 tracer·착탄도 Tank와 같은 `EffectPreset_Cannon_Tracer`·`EffectPreset_Cannon_Impact`(hitPreset 비움, 서버 투사체 단계 B — Tank 행, 2026-10-21 추가). HumanTower는 별도 actual Assault 적용(`EffectPreset_HumanAutoTower_Attack` → `vfx_pistoleer_attack.prefab`, 아래 「건물 공격 이펙트」). 간헐 VFX 후속 보류. *(2026-10-14 정정, 2026-10-19 병합 반영: 종전 「기존 `vfx_cannoncart_attack.prefab`은 제작/존재 이력이며 현재 미선택」은 사실이 아니다 — 저장소에 그 이름의 파일은 없고, 당시 남아 있던 옛 프리팹은 `Prefabs/VFX/Units/vfx_cannon_attack.prefab`이었고 어느 preset·config·코드에서도 참조되지 않아(미사용) **2026-10-19 삭제(`344dfa42`)**)* [근거](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-assets-vfx-03) |
-| Spirit | EmberSpirit | `vfx_emberspirit_attack.prefab` | 불 오브 발사 |
-| Spirit | FlameSpirit | `vfx_flamespirit_attack.prefab` | 화염 방출 |
+| Spirit | EmberSpirit | `vfx_emberspirit_attack.prefab` | 불 오브 발사 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Spirit | FlameSpirit | `vfx_flamespirit_attack.prefab` | 화염 방출 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Spirit | InfernoSpirit | `vfx_infernospirit_attack.prefab` | 인페르노 폭발. *(2026-10-13 실측: 실제 연결된 공격 VFX는 이 이름이 아니라 `vfx_infernospirit_charge.prefab`(차지, `EffectPreset_InfernoSpirit_Attack` → `UnitEffectConfig` attackPreset). 이 preset은 「Stop When Caster Dies」가 켜져 시전자 사망·제거 시 즉시 정지 — 사용자 확인 PASS 2026-10-13. 화상 상태 이펙트는 아래 「유닛 특수 효과 이펙트」)* 화염구 tracer `vfx_infernospirit_tracer.prefab`(`EffectPreset_InfernoSpirit_Tracer` → tracerPreset)·착탄 `vfx_infernospirit_impact.prefab`(`EffectPreset_InfernoSpirit_Impact` → impactPreset) 연결됨(사용자 커밋 `35150e8f`). **차지 → 발사 시점(2026-10-19):** 차지는 `OnAttackCharge` 0.1667초에 켜져 1.3333초 동안 커지다 발사 순간 끝나고, 화염구·공격 SFX는 `OnAttackHit` 1.5초(규칙: [유닛 규칙 17](../GameSystemRules/GameSystemRules_Units.md) 「차지 유닛 typed marker 계약」). 불티 레이어(tracer `Ember_Trail`·impact `Embers`) 재질은 초록빛 제거를 위해 `Mat_VFX_GlowAdditive`로 교체. **싱글·멀티 VFX 재생 사용자 시각 확인 2026-10-19**(로그 기반 검증 없음) — [근거](../_Tasks/2026-10-19/11_09_charge-unit-launch-timing/Research.md#9-implementation-result). 서버 권위 투사체 이행은 단계 D `a0a23423` · D-2 `fb77548c`로 완료 — 사용자 테스트 PASS(2026-10-27, [Research 17-4](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#17-4-conclusion)). *(2026-10-27 갱신 — 종전 「서버 권위 투사체 이행은 단계 D 구현 진행 중 — 미완료(2026-10-21)」)* |
-| Spirit | DustSpirit | `vfx_dustspirit_attack.prefab` | 흙먼지 공격 |
-| Spirit | BoulderSpirit | `vfx_boulderspirit_attack.prefab` | 바위 투척 |
+| Spirit | DustSpirit | `vfx_dustspirit_attack.prefab` | 흙먼지 공격 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Spirit | BoulderSpirit | `vfx_boulderspirit_attack.prefab` | 바위 투척 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Spirit | QuakeSpirit | `vfx_quakespirit_attack.prefab` | 지진 광역 — 6갈래 바닥 균열(`vfx_hex_fissures.png`) · 흙먼지 퍼프(공용 `Mat_VFX_Smoke`) · 흙줄기·흙알갱이·돌 파편 · 중심 섬광, 1회성 약 1초. 게임 연결됨 — 기존 `EffectPreset_QuakeSpirit_Attack` → `UnitEffectConfig` attackPreset(위치 보정 (0, 0.05, 0.5)), 공격 방향을 따라 회전. **재제작 사용자 승인 2026-10-19.** 보이는 범위(중심에서 약 1.6, 맞은 칸 + 이웃 6칸 바깥 가장자리 약 1.3 너머)가 피해 반경 1.0([Stats](../StatsReference.md))보다 넓은 것은 사용자가 고른 표현이다. 재작업 중 만든 `Mat_VFX_QuakeDust`·`Mat_VFX_GroundCracks`(와 각 텍스처)는 미사용이라 2026-10-19 삭제했다(`344dfa42`). [근거](../_Tasks/2026-10-13/13_53_vfx-code-followups/Research.md#13-quakespirit-attack-vfx-rework) *(2026-10-19 갱신: 종전 비고 「지진 광역. 2026-10-14 실측: 게임 연결됨」은 재제작 전 프리팹 기준)* |
-| Spirit | TideSpirit | `vfx_tidespirit_attack.prefab` | 물 튀김 |
+| Spirit | TideSpirit | `vfx_tidespirit_attack.prefab` | 물 튀김 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Spirit | StreamSpirit | `vfx_streamspirit_attack.prefab` | 물줄기. *(2026-10-14 실측: 게임 연결됨 — `EffectPreset_StreamSpirit_Attack` → `UnitEffectConfig` attackPreset)* 물폭탄 tracer `vfx_streamspirit_tracer.prefab`(`EffectPreset_StreamSpirit_Tracer` → tracerPreset)·착탄 `vfx_streamspirit_impact.prefab`(`EffectPreset_StreamSpirit_Hit` → **impactPreset**, hitPreset 비움) 연결 — 프리팹은 사용자 커밋 `bb5132ce`(2026-10-19). 서버 권위 투사체 단계 A `d09cc4a9`부터 서버 발사 기록·착탄 시각에 재생, 멀티 육안 「유닛을 잘 따라감」([Research 12절](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#12-stage-a-field-log-analysis-20261020)). preset 이름은 `_Hit`이지만 꽂힌 칸은 impactPreset이다(2026-10-21 GUID 확인). 착탄 프리팹 크기 키우기는 제안만 했다(적용 여부 사용자 — [R5 Research 15-3](../_Tasks/2026-10-13/13_53_vfx-code-followups/Research.md#15-r5-interim-impact-hookup)). *(2026-10-21 추가)* |
 | Spirit | TorrentSpirit | `vfx_torrentspirit_attack.prefab` | 급류. *(2026-10-14 실측: 게임 연결됨 — `EffectPreset_TorrentSpirit_Attack` → `UnitEffectConfig` attackPreset)* |
 | Transcendence | FoxMagician | `vfx_foxmagician_attack.prefab` | 마법 섬광. *(2026-10-13 실측: 실제 연결된 공격 VFX는 이 이름이 아니라 `vfx_foxmagician_charge.prefab`(차지, `EffectPreset_FoxMagician_Attack` → `UnitEffectConfig` attackPreset). 이 preset은 「Stop When Caster Dies」가 켜져 시전자 사망·제거 시 즉시 정지 — 사용자 확인 PASS 2026-10-13)* 마법탄 tracer `vfx_foxmagician_tracer.prefab`(`EffectPreset_FoxMagician_Tracer` → tracerPreset)·착탄 `vfx_foxmagician_impact.prefab`(`EffectPreset_FoxMagician_Impact` → impactPreset) **연결 2026-10-19**(프리팹·preset은 사용자 커밋 `683e1566`). **차지 → 발사 시점:** 차지는 `OnAttackCharge` 1.0초에 켜져 1.8333초 동안 커지다 발사 순간 끝나고, 마법탄·공격 SFX는 `OnAttackHit` 2.8333초. **싱글·멀티 VFX 재생 사용자 시각 확인 2026-10-19**(로그 기반 검증 없음). 착탄 VFX는 단계 D `a0a23423`부터 서버 착탄 시각 · 대상 표면 지점에서 재생되고 피해도 서버 착탄 시각에 들어간다(위 「서버 권위 투사체」 항목 · `GameSystemRules_Units.md` 규칙 19) — 단계 D · D-2 사용자 테스트 PASS(2026-10-27, [Research 17-4](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#17-4-conclusion)). *(2026-10-27 갱신 — 종전 「착탄 VFX는 R5 임시 동작대로 도착 지점에서 터지고, 피해 숫자는 규칙 19대로 즉시 떠 투사체 도착보다 먼저 보일 수 있다(서버 투사체 C 방식에서 다룸 — 단계 D 구현 진행 중, 미완료 2026-10-21).」)* tracer·impact의 `Sparkles` 레이어는 청록 텍스처 재질 `Mat_VFX_SharpSpark` 그대로다(사용자는 Inferno만 교체 지시). [근거](../_Tasks/2026-10-19/11_09_charge-unit-launch-timing/Research.md#9-implementation-result) |
-| Transcendence | BearGuard | `vfx_bearguard_attack.prefab` | 강타 |
-| Transcendence | LionKnight | `vfx_lionknight_attack.prefab` | 발톱 베기 |
-| Transcendence | RhinoBreaker | `vfx_rhinobreaker_attack.prefab` | 돌진 충격파 |
-| Transcendence | EagleArcher | `vfx_eaglearcher_attack.prefab` | 화살 발사 |
+| Transcendence | BearGuard | `vfx_bearguard_attack.prefab` | 강타 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Transcendence | LionKnight | `vfx_lionknight_attack.prefab` | 발톱 베기 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Transcendence | RhinoBreaker | `vfx_rhinobreaker_attack.prefab` | 돌진 충격파 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
+| Transcendence | EagleArcher | `vfx_eaglearcher_attack.prefab` | 화살 발사 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Transcendence | EagleArcher | `vfx_eaglearcher_tracer_blue.prefab` | **Blue 팀 화살 tracer** *(2026-10-27 추가)*. 유닛 프리팹 자식 `EagleArrow`의 메시 · 머티리얼(`mat_eaglearrow_blue`)을 복사한 메시 tracer — 1회성 메뉴 `Hexiege/Effects/Setup/Create EagleArcher Arrow Tracers` 사용자 실행 산출물(커밋 `be9b6e1a` — 스크립트는 사용자 지시로 퇴역, 다시 만들려면 새로 작성). 연결: `EffectPreset_EagleArcher_Tracer_Blue` → `UnitEffectConfig` type 24 **tracerPreset**(기본). 착탄 이펙트 없음(사용자 결정 U-10 — impactPreset 빈칸). 서버 권위 투사체 단계 E `5b8fb82e`부터 서버 발사 기록으로 날아가며 사용자 테스트 PASS(2026-10-27). 대상에 약간 못 미쳐 사라지던 문제는 자식 `Arrow` z −0.1794 → −0.08(`33ce4257`, Red 프리팹도 같음) 뒤 사용자 테스트 PASS(2026-10-27) *(2026-10-27 갱신 — 종전 「🔶 대상에 약간 못 미쳐 사라짐 — 도달 거리 후속 진행 중」)*. **출발점:** 유닛 프리팹(Blue · Red) 손 화살 `EagleArrow` 아래 빈 자식 `ArrowLaunchPoint`(손 화살 중심에서 화살촉 쪽 0.08 m = 이 tracer의 `Arrow` z 오프셋 — 첫 프레임에 손 화살과 겹침)를 `UnitView._vfxSpawnPoint`로 연결(수정안 C `5510b175`, 사용자 테스트 PASS 2026-10-28). 끝점 높이는 그대로 — 후속 R-A2는 진행 안 함 — 사용자 결정, 현재 상태 유지로 종결([Plan 12-8](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Plan.md#12-8-closing-decisions)) *(2026-10-28 추가 — 종전 출발점은 유닛 발밑)* *(2026-10-28 갱신 — 직전 「(R-A2 기록만)」)*. [근거](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#19-3-asset-setup) · [도달 거리](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#19-10-arrow-reach-followup) |
 | Transcendence | EagleArcher | `vfx_eaglearcher_tracer_red.prefab` | **Red 팀 화살 tracer** *(2026-10-27 추가)*. Blue와 같은 방법, 머티리얼 `mat_eaglearrow_red`. 연결: `EffectPreset_EagleArcher_Tracer_Red` → `UnitEffectConfig` type 24 **redTeamTracerPreset**(Red 팀 공격자만 — `UnitEffectConfig.GetTracer(type, team)`, 이 칸이 빈 유닛은 기본 tracerPreset). 나머지는 Blue 행과 같다. [근거](../_Tasks/2026-10-19/13_30_server-authoritative-projectile/Research.md#19-3-asset-setup) |
-| Transcendence | RabbitTrickster | `vfx_rabbittrickster_attack.prefab` | 단검 베기 |
+| Transcendence | RabbitTrickster | `vfx_rabbittrickster_attack.prefab` | 단검 베기 — **별도 VFX 사용 안 함(2026-12-13 결정)** |
 | Transcendence | MushroomBomber | `vfx_mushroombomber_tracer.prefab` | 연결 구현됨(2026-10-13 실측: `EffectPreset_MushroomBomber_Tracer` → `UnitEffectConfig` tracerPreset). 비행 동안 루프 재생하는 포자 폭탄. *(2026-10-27 갱신: 서버 권위 투사체 단계 E `5b8fb82e`부터 서버 발사 기록으로 날아가고 착탄은 서버 착탄 시각 · 표면 지점이며, 옛 서버 writer 스냅샷 발행은 꺼졌다 — 사용자 테스트 PASS. 종전 「서버가 확정한 공격 표현 스냅샷이 남은 비행 트레이서와 착탄을 함께 소유한다(10-10 연결).」)* 새 VFX 시각 수용 OPEN — 트레이서 단독의 시각 수용은 별도 확인 기록 없음. [이전 연결 단계](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-assets-vfx-04) |
 | Transcendence | MushroomBomber | `vfx_mushroombomber_impact.prefab` | 연결 구현(2026-10-13 실측: `EffectPreset_MushroomBomber_Impact` → `UnitEffectConfig` impactPreset)·양 peer ImpactPlay 관측 · **사용자 시각 승인(2026-10-13 1차 실기, [Research](../_Tasks/2026-10-13/13_53_vfx-code-followups/Research.md) 8-2 T-3)**. 짧은 포자 burst/fade·nonloop·StopAction None. 과거 독구름 표현은 superseded; 3초 지면 damage zone은 없고 recipient DoT3초 유지. 정밀 visual·전체 lifecycle 수용 OPEN. [이전 연결 단계](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-assets-vfx-04) |
 
 #### 유닛 사망 이펙트
 
-> **2026-10-14 실측:** 아래 유닛별 파일은 아직 없다. 현재 25종 모두 공용 `EffectPreset_Unit_Death_Common` → `vfx_unit_death.prefab`(`UnitEffectConfig` deathPreset)을 쓴다.
+> **2026-10-14 실측:** 아래 유닛별 파일은 아직 없다. 현재 25종 모두 공용 `EffectPreset_Unit_Death_Common` → `vfx_unit_death.prefab`(`UnitEffectConfig` deathPreset)을 쓴다. **유닛 사망은 공용 하나로 사용하고 개별 VFX는 제작하지 않는다(2026-12-13 사용자 결정).** 아래 유닛별 행은 제작 예정 목록이 아니다.
 > *(2026-10-19: CannonCart 사망 VFX 행과 「Ⅱ. SFX」의 CannonCart 공격·사망 SFX 행에 잘못 복사된 공격 VFX 행 정정 문구를 제거하고 원래 비고로 되돌림 — 그 정정은 「유닛 공격 이펙트」 CannonCart 행에만 해당)*
 
 | 종족 | 유닛명 | 파일명 | 비고 |
@@ -152,6 +152,8 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 #### 건물 파괴 이펙트
 
+> **별도 VFX 없음(2026-12-13 사용자 결정).** 아래 행은 제작 예정 목록이 아니다.
+
 | 종족 | 건물명 | 파일명 | 비고 |
 |------|--------|--------|------|
 | Human | Castle | `vfx_castle_destroy.prefab` | 본기지 |
@@ -197,6 +199,8 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 | Transcendence | FloralNursery | `vfx_floralnursery_destroy.prefab` | |
 
 #### 건물 업그레이드 이펙트
+
+> **별도 VFX 없음(2026-12-13 사용자 결정).** 아래 행은 제작 예정 목록이 아니다.
 
 > 업그레이드 가능한 건물에만 적용. 해당하지 않는 항목은 삭제.
 
@@ -269,7 +273,7 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 | Human | 공습 — 직선 경고 + 폭격 1회분(V8) | 경고 `Prefabs/VFX/Skills/vfx_airstrike_warning.prefab` · 폭격 `Prefabs/VFX/Skills/vfx_airstrike_strike.prefab` | **경고·폭격 제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 경고는 판정 직사각형(길이 6 · 폭 2)에 맞춘 얇은 테두리 + 옅은 주황 채움(구간 5개 경계선 + 진행 방향 갈매기), 수명 1.35초로 마지막 폭격 뒤 사라짐. 폭격은 기존 포격 `vfx_flightfacility_bombardment` 파생(원본 미수정, 조준 표시 제거)으로 구간 폭에 맞춘 단일 폭발, 0.4초부터 0.2초 간격 5회 시작점→끝점 순서. 경고 표시가 지정 방향을 따르지 않고 항상 6시→12시로 보이던 결함은 경고 레이어 정렬을 바꿔 루트 회전·길이 축소를 따르게 수정하고 동쪽·대각선·길이 축소 캡처로 검증, 사용자 인게임 재확인 완료. — `Skill_Human_AirStrike` 「발동 VFX」(직선 경고 — 가운데 원점 · 앞 +Z로 기준 길이 6 · 폭 2, 길이 방향만 맵 안 유효 길이에 맞춰 늘고 줆) · 「폭격 VFX」(폭격 1회분 — 원본 크기, 5회 각 구간에 재생) 두 칸, 둘 다 반복 없음 · Hierarchy. 시험 때 경고 칸 `vfx_emp_pulse` · 폭격 칸 `vfx_flightfacility_bombardment`를 임시로 넣어 양쪽 화면 재생 · 맵 밖 폭격 건너뜀 · 경기 종료 버림을 멀티 로그로 확인한 뒤 비웠다. 재생 계약 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 15번. *(2026-11-18 추가 — [공습 Task Plan 16절](../_Tasks/2026-11-17/09_12_support-skill-air-strike/Plan.md#16-final-result))* |
 | Spirit | 메테오 — 바닥 예고 + 떨어지는 몸체 + 착탄 폭발(V2) | 예고 `Prefabs/VFX/Skills/vfx_meteor_telegraph.prefab` · 몸체 `Prefabs/VFX/Skills/vfx_meteor_body.prefab` · 착탄 `Prefabs/VFX/Skills/vfx_meteor_impact.prefab` | **예고 제작·연결 완료 · 착탄 연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 예고 `vfx_meteor_telegraph`는 `vfx_meteor_fall` 파생(운석 레이어 3개 제거, 원본 미수정), 고정 경계 링(바깥 = 판정 반경 2) + 수축 카운트다운 링 + 채움 빛, 수명 1.5초로 착탄 순간 종료. 몸체 착탄 때 절반이 타일에 묻히던 현상은 도착 중심 높이를 바닥 + 0.8(`MeteorBodyImpactCenterHeight`)로 올려 수정(낙하 시간·착탄 타이밍 유지). 몸체 제작됨(커밋 `dd9f577` · `43dbf22`) · 몸체 칸 연결됨(`36f5d60`) — 기획과 규격 차이: 바위 구체(Rock_Core) 없음 · 카메라 쪽 당김 값 없음([코드 생성 에셋 시험 Research 4-2](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Research.md)). 착탄 `vfx_meteor_impact`(기존 제작분, Claude 코드 제작 `ce1cd2f` · 사용자 1차 판정 「괜찮음」)를 착탄 칸에 연결했다. 코드로 만든 `vfx_meteor_warning`(`ce1cd2f`)은 **보관 · 미사용** 그대로(사용자 「우선 삭제하지말구 놔둬보자」). [코드 생성 에셋 시험 Plan 13절](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result) *(2026-11-30 갱신 — 파일명 칸 직전 「—」, 상태 직전 「**칸 준비됨 · 미제작**」. 아래 칸 설명 · 2026-11-18 시험 기록은 그대로)* — `Skill_Spirit_Meteor` 「발동 VFX」(바닥 예고 — 1회, 기준 반경 2, 재생 속도 = 예고 기준 시간 1.5 ÷ 착탄 지연) · 「떨어지는 몸체 VFX」(반복 — 하늘 한쪽에서 착탄 지연 동안 비스듬히 이동, 착탄 때 꼬리 정지, 루트 배율 1) · 「착탄 VFX」(1회 — 착탄 시각, 기준 반경 2) 세 칸. 시험 때 예고 칸 `vfx_meteor_fall` · 몸체 칸 `vfx_infernospirit_tracer` · 착탄 칸 `vfx_infernospirit_impact`를 임시로 넣어 Client 화면 예고 → 몸체 → 착탄 4회 · 몸체 착탄 정지를 멀티 로그로 확인한 뒤 비웠다(모양 · 크기는 미검증 — 경로 확인용). 예고는 **피해 영역에 맞춰** 만든다(링 바깥 가장자리 = 판정 반경 — 「코드 계약」 17번, 임시 `vfx_meteor_fall`은 링이 2를 가운데로 둔 띠라 조준 원보다 커 보였다 — *2026-11-30: 이 분석은 바닥 층의 보이는 폭 ÷ √2를 반영하지 않아 재검증 필요, 「코드 계약」 17번*). 재생 계약 「코드 계약」 16번, 기획 [스킬 VFX 기획](SkillVFXDesign.md) V2. *(2026-11-18 추가 — [메테오 Task Plan 14절](../_Tasks/2026-11-18/03_34_support-skill-meteor/Plan.md#14-final-result))* |
 | Human | EMP — 사용 표시(V5) | `Prefabs/VFX/Skills/vfx_emp_pulse.prefab` | **연결됨** — `Skill_Human_Emp` 발동 VFX(기준 반경 2). 타일에 가려지던 결함은 스킬 VFX 지면 높이 0.06 · `Core_Flash` · `Static_Sparks` 위치 수정으로 고침(`0d5d43a3`). 싱글 · 멀티 사용자 테스트 PASS(2026-11-09, 메인 세션 로그 · 육안 판정 승인). SFX 없음(EMP Q7). [EMP Task Plan 11절](../_Tasks/2026-11-04/03_54_emp-tower-disable/Plan.md#11-implementation-and-user-test) |
-| Human | EMP — 탑 무력화 상태(V6) | `Prefabs/VFX/Skills/vfx_emp_disabled.prefab` | **연결됨** — 스킬 자산이 아니라 `BuildingEffectConfig` `_towerDisabledPresets` 3줄(`EffectPreset_EmpDisabled_Human` · `_Spirit` · `_Transcendence`, 무력화된 **상대 종족 탑**에 재생). 보정 0 · 배율 1(탑 높이 측정 전). 멀티 3종 탑 프리셋 찾음 · 양쪽 화면 같은 탑 · 재적용 재시작 없음 · 파괴 즉시 제거 — 사용자 테스트 PASS(2026-11-09). 재생 계약 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 11번 |
+| Human | EMP — 탑 무력화 상태(V6) | `Prefabs/VFX/Skills/vfx_emp_disabled.prefab` | **연결됨** — 스킬 자산이 아니라 `BuildingEffectConfig` `_towerDisabledPresets` 3줄(`EffectPreset_EmpDisabled_Human` · `_Spirit` · `_Transcendence`, 무력화된 **상대 종족 탑**에 재생). 보정 0 · 배율 1(탑 높이 측정 전 — **프리셋 조정은 보류 유지, 2026-12-13 사용자 결정**). 멀티 3종 탑 프리셋 찾음 · 양쪽 화면 같은 탑 · 재적용 재시작 없음 · 파괴 즉시 제거 — 사용자 테스트 PASS(2026-11-09). 재생 계약 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 11번 |
 
 | Human | 전술 지령 — 발동(V16) | `Prefabs/VFX/Skills/vfx_tacticalorder_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 검 문양(빨강) + 빛 입자. 링 없음 |
 | Spirit | 화염의 축복 — 발동(V23) | `Prefabs/VFX/Skills/vfx_flameblessing_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 검 문양(빨강) + 빛 입자. 링 없음 |
@@ -315,11 +319,15 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 #### 골드 채집 이펙트
 
+> **VFX를 사용하지 않는다(2026-12-13 사용자 결정).** 아래 행은 제작 예정 목록이 아니다.
+
 | 오브젝트 | 파일명 | 비고 |
 |---------|--------|------|
 | GoldMine | `vfx_goldmine_harvest.prefab` | 루프 재생 |
 
 #### UI 이펙트
+
+> **VFX를 사용하지 않는다(2026-12-13 사용자 결정).** 아래 행은 제작 예정 목록이 아니다.
 
 | 이펙트 | 파일명 | 비고 |
 |--------|--------|------|
@@ -330,12 +338,16 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 #### 타일 점령 이펙트
 
+> **VFX를 사용하지 않는다(2026-12-13 사용자 결정).** 아래 행은 제작 예정 목록이 아니다.
+
 | 팀 | 파일명 | 비고 |
 |----|--------|------|
 | Blue | `vfx_tile_capture_blue.prefab` | |
 | Red | `vfx_tile_capture_red.prefab` | |
 
 #### 게임 이벤트 이펙트
+
+> **VFX를 사용하지 않는다(2026-12-13 사용자 결정 — 게임 시작·승리·패배).** 아래 행은 제작 예정 목록이 아니다.
 
 | 이벤트 | 파일명 | 비고 |
 |--------|--------|------|
