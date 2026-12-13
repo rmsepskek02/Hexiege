@@ -166,5 +166,22 @@ namespace Hexiege.Presentation
             transform.SetPositionAndRotation(pose.position + rotation * _statusFollowOffset, rotation);
             return true;
         }
+
+        // [2026-12-13 v9] 꼬리 정지 뒤에도 남은 입자가 유닛을 따라가게 한다.
+        // 예전에는 정지 순간 따라가기가 끊겨 입자가 제자리에서 사그라졌다(사용자 피드백).
+        // 확인 번호가 같고 아직 풀에 반환되지 않은 동안만 옮긴다(재사용된 항목은 건드리지 않음).
+
+        /// <summary>꼬리 정지한 항목이 아직 반환 전인지(입자가 남아 따라갈 수 있는지).</summary>
+        public bool IsStatusLoopTailAlive(ulong lease)
+            => _active && lease != 0 && lease == _statusLease;
+
+        /// <summary>꼬리 정지 뒤 남은 입자를 대상 몸 자세로 옮긴다.</summary>
+        public bool FollowStatusLoopTail(ulong lease, Transform pose)
+        {
+            if (pose == null || !IsStatusLoopTailAlive(lease)) return false;
+            Quaternion rotation = pose.rotation;
+            transform.SetPositionAndRotation(pose.position + rotation * _statusFollowOffset, rotation);
+            return true;
+        }
     }
 }

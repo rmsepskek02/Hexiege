@@ -110,6 +110,7 @@ namespace Hexiege.Presentation
             public float StartTime;         // [진단] 처음 시작한 게임 시간
             public int Sequence;            // 마지막으로 시작 · 연장시킨 발동 순번(깨짐 알림과 맞춰 본다)
             public bool Shielded;           // 이 스킬의 건물 효과에 쉴드가 있는가(깨짐 알림으로 끌 대상인가)
+            public BuffSymbolVfx Symbol;    // [v12] 건물 위 문양(없는 프리팹 — 쉴드 돔 — 은 null, 가로 배열에서 제외)
         }
 
         // 정지 줄을 "같은 프레임 · 같은 스킬 · 같은 경로"끼리 1줄로 묶는 계수.
@@ -135,6 +136,10 @@ namespace Hexiege.Presentation
         private readonly List<BuildingVfxKey> _keyBuffer = new List<BuildingVfxKey>();      // 매 프레임 순회용
         private readonly List<BuildingVfxKey> _eventKeyBuffer = new List<BuildingVfxKey>(); // 이벤트(파괴 · 업그레이드 · 깨짐) 처리용
         private readonly List<StopGroup> _stopGroups = new List<StopGroup>(4);
+
+        // [2026-12-13 v12] 문양 가로 배열 — 같은 건물에 강화가 여러 개면 건물 위에서 나란히 펼친다.
+        private bool _symbolLayoutDirty;
+        private readonly List<ActiveBuildingVfx> _layoutBuffer = new List<ActiveBuildingVfx>();
 
         // ── [2026-11-17 S-10] 효과 중 새 생산 건물에도 붙이는 스킬(ProductionBuildings)의 「살아 있는 발동」 기록 ──
         //   발동 알림을 받은 순간 만들고(같은 팀 · 같은 슬롯이면 덮어씀 — 재사용 연장), 끝 시각이 지나면 지운다.
@@ -334,8 +339,10 @@ namespace Hexiege.Presentation
                 _active[key] = new ActiveBuildingVfx
                 {
                     Building = building, Item = item, Lease = lease, EndTime = endTime, StartTime = now,
-                    Sequence = p.Sequence, Shielded = shielded
+                    Sequence = p.Sequence, Shielded = shielded,
+                    Symbol = item.GetComponentInChildren<BuffSymbolVfx>(true)
                 };
+                _symbolLayoutDirty = true; // [v12]
             }
 
             // [진단 C-L10] 발동 1건의 이 화면 요약 1줄.
@@ -463,7 +470,7 @@ namespace Hexiege.Presentation
             //   아래 「이펙트 기록이 없으면 바로 돌아감」보다 먼저 둔다: 이펙트가 하나도 없어도(생산 건물 0개에서 발동) 효과 중 처음 지은
             //   생산 건물에는 붙여야 하기 때문이다.
             if (_lateBatches.Count > 0 || _pendingLate.Count > 0) TickLateAttach(Time.time);
-            if (_active.Count == 0) return;
+            if (_active.Count == 0) { _symbolLayoutDirty = false; return; }
             float now = Time.time;
             _keyBuffer.Clear();
             foreach (KeyValuePair<BuildingVfxKey, ActiveBuildingVfx> pair in _active) _keyBuffer.Add(pair.Key);
@@ -484,6 +491,49 @@ namespace Hexiege.Presentation
             }
             _keyBuffer.Clear();
             FlushStopGroups();
+            // [v12] 이번 프레임에 붙거나 떨어진 문양이 있으면 가로 자리를 다시 나눈다.
+            if (_symbolLayoutDirty) RefreshSymbolLayout();
+        }
+
+        // [2026-12-13 v12] 같은 건물의 문양들을 건물 위 가로로 나란히 펼친다(중심 정렬).
+        // 순서 = 먼저 붙은 것부터. 간격은 문양 실제 크기(루트 배율) 비례, 전체 폭 상한으로 간격 축소.
+        // 자리 이동은 BuffSymbolVfx가 부드럽게 미끄러진다.
+        private void RefreshSymbolLayout()
+        {
+            _symbolLayoutDirty = false;
+            _layoutBuffer.Clear();
+            foreach (KeyValuePair<BuildingVfxKey, ActiveBuildingVfx> pair in _active)
+            {
+                ActiveBuildingVfx entry = pair.Value;
+                if (entry.Symbol != null && entry.Item != null) _layoutBuffer.Add(entry);
+            }
+            if (_layoutBuffer.Count == 0) return;
+            _layoutBuffer.Sort(CompareLayoutEntries);
+
+            int i = 0;
+            while (i < _layoutBuffer.Count)
+            {
+                int j = i + 1;
+                while (j < _layoutBuffer.Count && ReferenceEquals(_layoutBuffer[j].Building, _layoutBuffer[i].Building)) j++;
+                int count = j - i;
+                // 건물 문양 폭(프리팹 로컬 약 0.31)보다 살짝 넓은 간격 — 루트 배율(스킬 배율) 기준.
+                float rootScale = Mathf.Abs(_layoutBuffer[i].Item.transform.lossyScale.x);
+                float spacing = 0.40f * rootScale;
+                if (count > 1) spacing = Mathf.Min(spacing, 0.85f / (count - 1));
+                for (int k = i; k < j; k++)
+                    _layoutBuffer[k].Symbol.SetLayoutOffsetX((k - i - (count - 1) * 0.5f) * spacing);
+                i = j;
+            }
+            _layoutBuffer.Clear();
+        }
+
+        private static int CompareLayoutEntries(ActiveBuildingVfx a, ActiveBuildingVfx b)
+        {
+            int buildingA = a.Building != null ? a.Building.Id : 0;
+            int buildingB = b.Building != null ? b.Building.Id : 0;
+            if (buildingA != buildingB) return buildingA.CompareTo(buildingB);
+            if (!Mathf.Approximately(a.StartTime, b.StartTime)) return a.StartTime.CompareTo(b.StartTime);
+            return a.Sequence.CompareTo(b.Sequence);
         }
 
         private void TickEntry(BuildingVfxKey key, ActiveBuildingVfx entry, float now)
@@ -617,8 +667,10 @@ namespace Hexiege.Presentation
                     _active[key] = new ActiveBuildingVfx
                     {
                         Building = building, Item = item, Lease = lease, EndTime = batch.EndTime, StartTime = now,
-                        Sequence = batch.Sequence, Shielded = false // 생산 속도 효과에는 쉴드가 없다(깨짐 알림 대상 아님).
+                        Sequence = batch.Sequence, Shielded = false, // 생산 속도 효과에는 쉴드가 없다(깨짐 알림 대상 아님).
+                        Symbol = item.GetComponentInChildren<BuffSymbolVfx>(true)
                     };
+                    _symbolLayoutDirty = true; // [v12]
                 }
                 LogAttachedLate(batch, building, pending.Reason, now, usedTileCenter, started, started ? null : (failReason ?? "NotStarted"), createdNew);
             }
@@ -658,6 +710,7 @@ namespace Hexiege.Presentation
                 ? _effects.StopBuildingStatusVfx(entry.Item, entry.Lease, immediate)
                 : entry.Item.StopStatusLoop(entry.Lease, immediate);
             entry.Item = null; // 정지 뒤에는 이 기록이 그 항목을 다시 건드리지 않는다(풀로 돌아가 남의 재생이 될 수 있다).
+            _symbolLayoutDirty = true; // [v12] 남은 문양들의 가로 자리를 다시 나눈다.
             return stopped;
         }
 

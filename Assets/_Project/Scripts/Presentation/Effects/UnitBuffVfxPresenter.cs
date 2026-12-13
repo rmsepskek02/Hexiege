@@ -118,6 +118,7 @@ namespace Hexiege.Presentation
             public float StartTime;              // [진단] 처음 기록한 게임 시간(정지 줄의 ActiveMs 계산용)
             public int Sequence;                 // [진단] 마지막으로 시작 · 연장시킨 발동 순번
             public GameObject Prefab;            // 붙일 프리팹(대기 뒤 늦게 시작할 때 쓴다)
+            public BuffSymbolVfx Symbol;         // [v12] 머리 위 문양(없는 프리팹 — 쉴드 돔·서리 얼음 — 은 null, 가로 배열에서 제외)
             public float Scale;                  // 스킬 데이터 크기 배율
             public Vector3 Offset;               // 스킬 데이터 위치 보정
             // [2026-11-11 Z-21 (가)] 이 기록을 만든 구동기(정지 · 대기 해소 진단 줄의 머리를 고른다).
@@ -157,6 +158,25 @@ namespace Hexiege.Presentation
         private readonly List<BuffKey> _deathKeyBuffer = new List<BuffKey>();
         // 정지 줄 묶음 재사용 버퍼.
         private readonly List<StopGroup> _stopGroups = new List<StopGroup>(4);
+
+        // [2026-12-13 v9] 꼬리 정지 뒤 남은 입자가 유닛을 따라가게 하는 기록.
+        // 효과 만료로 꼬리 정지한 항목은 _active에서 빠지지만, 입자가 다 사라져
+        // 풀에 반환될 때까지 여기서 몸을 따라 옮긴다(제자리에서 사라지는 현상 방지).
+        private sealed class TailFollow
+        {
+            public VfxPoolItem Item;
+            public ulong Lease;
+            public Transform Pose;
+            public VisualRootProjector Projector;
+            public UnitData Unit;
+            public float Deadline; // 안전 마감(입자가 안 사라져도 이 시각 뒤에는 놓아준다)
+        }
+        private readonly List<TailFollow> _tailFollows = new List<TailFollow>();
+
+        // [2026-12-13 v12] 문양 가로 배열 — 같은 유닛에 강화가 여러 개면 머리 위에서 나란히 펼친다.
+        // 붙임·정지 때 표시만 해 두고 LateUpdate 끝에서 한 번 재배열한다(매 프레임 그룹핑 비용 없음).
+        private bool _symbolLayoutDirty;
+        private readonly List<ActiveBuffVfx> _layoutBuffer = new List<ActiveBuffVfx>();
 
         // 경기가 끝났는가. 끝난 뒤에는 이번 경기에서 새로 붙이지 않는다(다음 Initialize에서 풀린다).
         private bool _gameEnded;
@@ -409,6 +429,9 @@ namespace Hexiege.Presentation
             entry.Item = item;
             entry.Lease = lease;
             entry.Pending = false;
+            // [v12] 문양 컴포넌트를 한 번만 찾아 둔다(재배열 때 매번 찾지 않게).
+            entry.Symbol = item.GetComponentInChildren<BuffSymbolVfx>(true);
+            _symbolLayoutDirty = true;
             return StartOutcome.Started;
         }
 
@@ -425,8 +448,9 @@ namespace Hexiege.Presentation
             // [2026-11-11 Z-21 (가)] 구역 구성원 구동기 — 지속 시간이 지난 구역의 구성원 이펙트를 꼬리 정지한다(ZoneDriver.cs).
             //   아래 「기록이 없으면 바로 돌아간다」보다 앞이어야 한다(구역 기록만 남은 경우에도 끝을 처리).
             if (_zoneRecords.Count > 0) TickZoneRecords(Time.time);
+            if (_tailFollows.Count > 0) TickTailFollows(Time.time);
 
-            if (_active.Count == 0) return;
+            if (_active.Count == 0) { _symbolLayoutDirty = false; return; }
 
             float now = Time.time;
             _keyBuffer.Clear();
@@ -453,6 +477,50 @@ namespace Hexiege.Presentation
             }
             _keyBuffer.Clear();
             FlushStopGroups();
+            // [v12] 이번 프레임에 붙거나 떨어진 문양이 있으면 가로 자리를 다시 나눈다.
+            if (_symbolLayoutDirty) RefreshSymbolLayout();
+        }
+
+        // [2026-12-13 v12] 같은 유닛의 문양들을 머리 위 가로로 나란히 펼친다(중심 정렬).
+        // 순서 = 먼저 붙은 것부터(StartTime, 동률이면 발동 순번). 간격은 문양 실제 크기(루트 배율)에
+        // 비례하되, 많이 겹칠 때는 전체 폭이 타일 하나를 크게 넘지 않게 간격을 줄인다.
+        // 자리 이동 자체는 BuffSymbolVfx가 부드럽게 미끄러지므로 여기서는 목표값만 정한다.
+        private void RefreshSymbolLayout()
+        {
+            _symbolLayoutDirty = false;
+            _layoutBuffer.Clear();
+            foreach (KeyValuePair<BuffKey, ActiveBuffVfx> pair in _active)
+            {
+                ActiveBuffVfx entry = pair.Value;
+                if (entry.Symbol != null && entry.Item != null) _layoutBuffer.Add(entry);
+            }
+            if (_layoutBuffer.Count == 0) return;
+            _layoutBuffer.Sort(CompareLayoutEntries);
+
+            int i = 0;
+            while (i < _layoutBuffer.Count)
+            {
+                int j = i + 1;
+                while (j < _layoutBuffer.Count && ReferenceEquals(_layoutBuffer[j].Unit, _layoutBuffer[i].Unit)) j++;
+                int count = j - i;
+                // 문양 폭(프리팹 로컬 약 0.36)보다 살짝 넓은 간격 — 루트 배율(유닛 크기 표)이 곱해진 실제 크기 기준.
+                float rootScale = Mathf.Abs(_layoutBuffer[i].Item.transform.lossyScale.x);
+                float spacing = 0.44f * rootScale;
+                if (count > 1) spacing = Mathf.Min(spacing, 0.72f / (count - 1));
+                for (int k = i; k < j; k++)
+                    _layoutBuffer[k].Symbol.SetLayoutOffsetX((k - i - (count - 1) * 0.5f) * spacing);
+                i = j;
+            }
+            _layoutBuffer.Clear();
+        }
+
+        private static int CompareLayoutEntries(ActiveBuffVfx a, ActiveBuffVfx b)
+        {
+            int unitA = a.Unit != null ? a.Unit.Id : 0;
+            int unitB = b.Unit != null ? b.Unit.Id : 0;
+            if (unitA != unitB) return unitA.CompareTo(unitB);
+            if (!Mathf.Approximately(a.StartTime, b.StartTime)) return a.StartTime.CompareTo(b.StartTime);
+            return a.Sequence.CompareTo(b.Sequence);
         }
 
         private void TickEntry(BuffKey key, ActiveBuffVfx entry, float now)
@@ -468,6 +536,7 @@ namespace Hexiege.Presentation
             if (now >= entry.EndTime)
             {
                 _active.Remove(key);
+                RegisterTailFollow(entry, now);
                 StopAndGroup(key, entry, immediate: false, path: "Expire");
                 return;
             }
@@ -511,6 +580,41 @@ namespace Hexiege.Presentation
         // ====================================================================
         // 정지 경로
         // ====================================================================
+
+        // [2026-12-13 v9] 꼬리 정지 직전, 남은 입자가 따라갈 수 있게 항목·몸을 기록해 둔다.
+        private void RegisterTailFollow(ActiveBuffVfx entry, float now)
+        {
+            if (entry == null || entry.Item == null || entry.Pose == null) return;
+            _tailFollows.Add(new TailFollow
+            {
+                Item = entry.Item,
+                Lease = entry.Lease,
+                Pose = entry.Pose,
+                Projector = entry.Projector,
+                Unit = entry.Unit,
+                Deadline = now + 3f,
+            });
+        }
+
+        private void TickTailFollows(float now)
+        {
+            for (int i = _tailFollows.Count - 1; i >= 0; i--)
+            {
+                TailFollow tail = _tailFollows[i];
+                bool done = tail.Item == null
+                    || !tail.Item.IsStatusLoopTailAlive(tail.Lease)
+                    || now >= tail.Deadline
+                    || tail.Unit == null || !tail.Unit.IsAlive
+                    || tail.Pose == null || !tail.Pose.gameObject.activeInHierarchy;
+                if (done)
+                {
+                    _tailFollows.RemoveAt(i);
+                    continue;
+                }
+                if (tail.Projector != null) tail.Projector.ProjectNow();
+                tail.Item.FollowStatusLoopTail(tail.Lease, tail.Pose);
+            }
+        }
 
         /// <summary>
         /// 유닛이 죽으면 그 유닛의 강화 상태 이펙트를 모두 즉시 지운다(D8 — 죽은 몸에 이펙트가 남지 않게, 위험 R-8).
@@ -568,9 +672,14 @@ namespace Hexiege.Presentation
         /// <param name="path">정지 경로 이름(진단 로그용 — GameEnd · Reinit · Destroy).</param>
         private void StopAll(bool immediate, string path)
         {
+            if (immediate) _tailFollows.Clear();
             if (_active.Count == 0) return;
             foreach (KeyValuePair<BuffKey, ActiveBuffVfx> pair in _active)
+            {
+                // 경기 종료 꼬리 정지도 남은 입자가 유닛을 따라가게 한다(v9).
+                if (!immediate) RegisterTailFollow(pair.Value, Time.time);
                 StopAndGroup(pair.Key, pair.Value, immediate, path);
+            }
             _active.Clear();
             FlushStopGroups();
         }
@@ -594,6 +703,7 @@ namespace Hexiege.Presentation
                 ? _effects.StopUnitBuffVfx(entry.Item, entry.Lease, immediate)
                 : entry.Item.StopStatusLoop(entry.Lease, immediate);
             entry.Item = null; // 정지 뒤에는 이 기록이 그 항목을 다시 건드리지 않는다(풀로 돌아가 남의 재생이 될 수 있다).
+            _symbolLayoutDirty = true; // [v12] 남은 문양들의 가로 자리를 다시 나눈다.
             return stopped;
         }
 

@@ -332,7 +332,7 @@ MonoBehaviour:
   - unitType: 21
     radius: 0.17503163
     height: 0.3068899
-    footOffset: {x: -0.0033657923, y: -0.16926947, z: -0.17734057}
+    footOffset: {x: -0.0033657923, y: -0.02, z: 0}
     manualScale: 0
   - unitType: 22
     radius: 0.22642957

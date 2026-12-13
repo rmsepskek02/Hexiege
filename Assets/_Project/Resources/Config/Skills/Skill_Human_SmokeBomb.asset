@@ -30,7 +30,7 @@ MonoBehaviour:
   _impactDelay: 0
   _activationVfxPrefab: {fileID: 0}
   _vfxReferenceRadius: 2
-  _zoneVfxPrefab: {fileID: 0}
+  _zoneVfxPrefab: {fileID: 7568417359995924412, guid: 106a8281d98b19f488e48ae2dd60a229, type: 3}
   _statusVfxPrefab: {fileID: 0}
   _statusVfxScale: 1
   _statusVfxOffset: {x: 0, y: 0, z: 0}

@@ -172,6 +172,11 @@ namespace Hexiege.Presentation
         /// </summary>
         private readonly HashSet<VfxPoolItem> _casterOwnedItems = new HashSet<VfxPoolItem>();
 
+        // [2026-12-13 v9] 지금 재생 중인(풀에서 나가 있는) VFX 항목 전부.
+        // 재시작(맵 재로드) 때 꼬리 정지 중이던 입자·발동 연출이 다음 경기에 남지 않게
+        // Initialize에서 한 번에 반환하기 위해 추적한다.
+        private readonly HashSet<VfxPoolItem> _activeVfxItems = new HashSet<VfxPoolItem>();
+
         /// <summary>StopCasterOwnedAttackEffects에서 순회 중 목록 변경을 피하려고 재사용하는 임시 버퍼(매번 new 하지 않음).</summary>
         private readonly List<VfxPoolItem> _casterStopBuffer = new List<VfxPoolItem>();
 
@@ -220,6 +225,9 @@ namespace Hexiege.Presentation
             BuildingEffectConfig buildingConfig,
             UiEffectConfig uiConfig)
         {
+            // [2026-12-13 v9] 이전 경기의 이펙트가 남아 있으면 먼저 전부 지운다(재시작 잔류 방지).
+            ClearAllActiveVfx();
+
             _unitConfig = unitConfig;
             _buildingConfig = buildingConfig;
             _uiConfig = uiConfig;
@@ -1514,11 +1522,16 @@ namespace Hexiege.Presentation
             {
                 VfxPoolItem item = queue.Dequeue();
                 if (item != null)   // 파괴되지 않은 항목만 반환
+                {
+                    _activeVfxItems.Add(item);
                     return item;
+                }
                 // 파괴된 항목은 버리고 다음 항목 시도
             }
 
-            return CreateVfxInstance(prefab);
+            VfxPoolItem created = CreateVfxInstance(prefab);
+            if (created != null) _activeVfxItems.Add(created);
+            return created;
         }
 
         /// <summary>
@@ -1545,6 +1558,24 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
+        /// [2026-12-13 v9] 재생 중인 VFX를 전부 즉시 풀에 반환한다(재시작·맵 재로드 정리).
+        /// 꼬리 정지 중이라 프리젠터 기록에서 이미 빠진 항목까지 포함한다.
+        /// </summary>
+        public void ClearAllActiveVfx()
+        {
+            if (_activeVfxItems.Count == 0) return;
+            var buffer = new List<VfxPoolItem>(_activeVfxItems);
+            _activeVfxItems.Clear();
+            _casterOwnedItems.Clear();
+            foreach (VfxPoolItem item in buffer)
+            {
+                if (item == null) continue;
+                // Return이 OnVfxReturn을 불러 풀 큐에 넣는다. _activeVfxItems는 이미 비웠으므로 안전하다.
+                item.ForceReturnForRestart();
+            }
+        }
+
+        /// <summary>
         /// VfxPoolItem이 재생을 마치고 호출하는 반환 콜백.
         /// 해당 원본 프리팹의 Queue에 다시 넣어 재사용 가능 상태로 만든다.
         /// </summary>
@@ -1555,6 +1586,7 @@ namespace Hexiege.Presentation
 
             // [R2-1] 풀로 돌아온 아이템은 더 이상 어떤 시전자에게도 귀속돼 있지 않다(자연 종료든 강제 정지든).
             _casterOwnedItems.Remove(item);
+            _activeVfxItems.Remove(item);
 
             if (!_vfxPools.TryGetValue(item.SourcePrefab, out Queue<VfxPoolItem> queue))
             {

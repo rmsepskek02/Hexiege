@@ -271,8 +271,16 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 | Human | EMP — 사용 표시(V5) | `Prefabs/VFX/Skills/vfx_emp_pulse.prefab` | **연결됨** — `Skill_Human_Emp` 발동 VFX(기준 반경 2). 타일에 가려지던 결함은 스킬 VFX 지면 높이 0.06 · `Core_Flash` · `Static_Sparks` 위치 수정으로 고침(`0d5d43a3`). 싱글 · 멀티 사용자 테스트 PASS(2026-11-09, 메인 세션 로그 · 육안 판정 승인). SFX 없음(EMP Q7). [EMP Task Plan 11절](../_Tasks/2026-11-04/03_54_emp-tower-disable/Plan.md#11-implementation-and-user-test) |
 | Human | EMP — 탑 무력화 상태(V6) | `Prefabs/VFX/Skills/vfx_emp_disabled.prefab` | **연결됨** — 스킬 자산이 아니라 `BuildingEffectConfig` `_towerDisabledPresets` 3줄(`EffectPreset_EmpDisabled_Human` · `_Spirit` · `_Transcendence`, 무력화된 **상대 종족 탑**에 재생). 보정 0 · 배율 1(탑 높이 측정 전). 멀티 3종 탑 프리셋 찾음 · 양쪽 화면 같은 탑 · 재적용 재시작 없음 · 파괴 즉시 제거 — 사용자 테스트 PASS(2026-11-09). 재생 계약 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 11번 |
 
+| Human | 전술 지령 — 발동(V16) | `Prefabs/VFX/Skills/vfx_tacticalorder_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 검 문양(빨강) + 빛 입자. 링 없음 |
+| Spirit | 화염의 축복 — 발동(V23) | `Prefabs/VFX/Skills/vfx_flameblessing_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 검 문양(빨강) + 빛 입자. 링 없음 |
+| Spirit | 대지의 갑주 — 발동(V24) | `Prefabs/VFX/Skills/vfx_eartharmor_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 방패 문양(주황) + 빛 입자. 링 없음 |
+| Spirit | 물결의 가호 — 발동(V25) | `Prefabs/VFX/Skills/vfx_tideblessing_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 십자 문양(하늘빛 초록) + 빛 입자. 링 없음 |
+| Transcendence | 재생의 뿌리 — 발동(V15) | `Prefabs/VFX/Skills/vfx_rootsofregeneration_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 십자 문양(초록) + 빛 입자. 링 없음 |
+| Transcendence | 숲의 포효 — 발동(V13) | `Prefabs/VFX/Skills/vfx_forestroar_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 검 문양(빨강) + 빛 입자. 링 없음 |
+| Transcendence | 숲의 순풍 — 발동(V12) | `Prefabs/VFX/Skills/vfx_foresttailwind_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 시전 건물 위 날개 문양(하늘색) + 빛 입자. 링 없음 |
+| Spirit | 서리 감옥 — 발동 | `Prefabs/VFX/Skills/vfx_frostprison_cast.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 0.7초 안팎 서리 확산·얼음 결정 솟음 |
 - 그 밖의 스킬 VFX(`Prefabs/VFX/Skills/`의 첫 `vfx_meteor_fall` — 2026-11-29부터 예고 파생판의 **복사 원본**, 그리고 보관 중인 `vfx_meteor_warning`)는 **아직 어느 자산 · 프리팹 · 씬에서도 참조되지 않는다**(새 두 개는 칸 연결을 하지 않은 상태로 들어왔다 — 코드 생성 에셋 시험 Plan D-1 · 2026-11-30 갱신, 직전 괄호 「다시 만들기로 한 첫 `vfx_meteor_fall`」)(2026-11-18 메테오 시험 때 예고 칸에 임시로 넣었다가 비웠다 — GUID 검색 0건). *(2026-12-13 갱신 — `vfx_meteor_impact`는 메테오 착탄 칸에 연결됨. 2026-11-09 갱신 — EMP 두 프리팹이 위 두 행으로 연결됨. 직전 「`vfx_emp_pulse` · `vfx_emp_disabled` · … 참조되지 않는다(2026-11-03 GUID 검색 0건)」)* 제작 목록과 순서는 [스킬 VFX 기획](SkillVFXDesign.md)(2026-11-18 상설 문서로 이관 — 원본은 [지원 스킬 기획 Plan](../_Tasks/2026-11-02/14_25_race-support-skills-design/Plan.md) 2-1 · 7절)이며, 이 목록에 행을 미리 둘지는 그 Plan 6절에서 정하지 않았다.
-- **즉시 발동 강화 4종의 발동 VFX 칸 — 칸 준비됨 · 프리팹 없음 (2026-11-11):** 전술 지령(V16) · 화염의 축복(V23) · 숲의 포효(V13) · 숲의 순풍(V12)의 「발동 VFX 프리팹」 칸은 비어 있다. *(2026-11-16: 대지의 갑주(V24)도 「사용 가능」이 되어 같은 칸 · 같은 경로 — 비어 있음, [지원 스킬 새 상태 Task Plan 12절](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#12-stage-a-result))* *(2026-11-17: 재생의 뿌리(V15)도 같은 칸 · 같은 경로 — 비어 있음, [지원 스킬 새 상태 Task Plan 14절](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#14-stage-b-result))* *(2026-11-26: 물결의 가호(번호 제안 V25 — 미확정)도 같은 칸 · 같은 경로 — 비어 있음, [물결의 가호 Task Plan 11절](../_Tasks/2026-11-25/18_35_support-skill-tide-blessing/Plan.md#11-final-result))* 넣으면 **시전 건물이 선 타일 중심**에서 양쪽 화면에 재생된다(배율 1 — 판정 반경 0, [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 10번). 빈 칸이면 `[SKILL-VFX]` `ActivationVfxSkipped Reason=NoPrefab` 1줄. 건물 위 재생은 칸이 채워진 즉시 스킬이 없어 실기 미관측. [지원 스킬 1차 강화 Task Plan 11절](../_Tasks/2026-11-10/04_20_support-buff-skills-status-vfx/Plan.md#11-implementation-and-user-test)
+- **맵 전체 강화 7종 발동 VFX — 제작·연결·사용자 인게임 확인 완료(2026-12-13):** 전술 지령(V16) · 화염의 축복(V23) · 대지의 갑주(V24) · 물결의 가호(V25) · 재생의 뿌리(V15) · 숲의 포효(V13) · 숲의 순풍(V12). 최종 형태는 링 없이 시전 건물 위에 기본 5종 3D 문양(검·방패·십자·날개·톱니 중 효과별 문양)이 떠오르고 빛 입자가 퍼지는 연출이다. 상세 기획은 [스킬 VFX 기획](SkillVFXDesign.md).
 
 #### 스킬 강화 상태 이펙트
 
@@ -280,16 +288,16 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 | 종족 | 스킬 | 파일명 | 비고 |
 |------|------|--------|------|
-| Human | 전술 지령 — 강화 상태(V17) | — | **칸 준비됨 · 미제작** — `Skill_Human_TacticalOrder`. 시험 때 기존 힐 프리팹(`vfx_bloomfairy_heal`, 초월 유닛용)을 임시로 넣어 경로를 확인한 뒤 비웠다(`6d0245c`). 인간용은 V17로 따로 만든다(사용자 메모). *(2026-11-17: 생산 속도 쪽 건물용 이펙트는 **아군 생산 건물 전부**에 붙인다 — 사용자 결정(원문 「3번 아군 생산건물 전부에 붙어야 좋을거같아」, [지원 스킬 새 상태 Task](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#6-1-9-20261117) 결정 S-10). 같은 자산의 「건물 상태 VFX」 칸에 넣으면 아군 생산 건물 전부(효과 중 새로 짓거나 업그레이드한 생산 건물 포함)에 붙는다 — **구현 · 사용자 테스트 PASS(2026-11-17, `74e8624`, 싱글 2회 로그 — 임시 `vfx_emp_disabled`로 확인 뒤 정리 커밋에서 비움) · 건물용 프리팹 없음**, 재생 계약 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 14번 *(2026-11-17 갱신 — 직전 「건물 상태 VFX 장치에 붙이는 구현은 진행 중 · 건물용 프리팹 없음.」)*. 유닛 칸은 지금처럼 공격력을 받은 유닛에만 붙는다. 직전 「(2026-11-16: … 신목의 각성 단계에서 건물 칸만 만들고 비운다(그 Task 결정 S-10). …)」)* |
-| Spirit | 화염의 축복 — 강화 상태(V18) | — | **칸 준비됨 · 미제작** — `Skill_Spirit_FlameBlessing` |
-| Spirit | 대지의 갑주 — 강화 상태(V19) | — | **칸 준비됨 · 미제작** — `Skill_Spirit_EarthArmor` 「유닛 상태 VFX」. 시험 때 `vfx_bloomfairy_heal`을 임시로 넣어 붙이기(Client 7/7) · 사망 즉시 정지 · 만료 꼬리 정지를 확인한 뒤 비웠다(`ca5ab02`). *(2026-11-16 추가 — [지원 스킬 새 상태 Task Plan 12절](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#12-stage-a-result))* |
-| Spirit | 물결의 가호 — 재생 상태(번호 제안 V26 — 미확정) | — | **칸 준비됨 · 미제작** — `Skill_Spirit_TideBlessing` 「유닛 상태 VFX」(유닛만 — 「건물 상태 VFX」 칸은 쓰지 않는다). 칸이 비어 멀티 실기에서 `BuffVfxSkipped Kind=Regen Reason=NoPrefab`만 관측(정상, 임시 프리팹 시험 없음). 불 · 흙 · 물 세트 사양은 제안(미확정) — [스킬 VFX 기획](SkillVFXDesign.md) 물결의 가호 절. *(2026-11-26 추가 — [물결의 가호 Task Plan 11절](../_Tasks/2026-11-25/18_35_support-skill-tide-blessing/Plan.md#11-final-result))* |
-| Transcendence | 신목의 각성 — 쉴드(V14, 유닛 · 건물) | — | **칸 준비됨 · 미제작** — `Skill_Trans_SacredTreeAwakening` 「유닛 상태 VFX」(유닛 쉴드) · 「건물 상태 VFX」(건물 쉴드) 두 칸. 쉴드가 깨지면 그 대상 이펙트를 양쪽 화면에서 즉시 지운다. 시험 때 유닛 칸 `vfx_bloomfairy_heal`(배율 2) · 건물 칸 `vfx_emp_disabled`(배율 1)를 임시로 넣어 붙이기 · 깨짐 즉시 정지 · 만료 꼬리 정지를 멀티 1경기 로그로 확인했고, 단계 C 정리 커밋에서 비운다. 건물 칸 재생 계약은 [VFXSFXGuide](VFXSFXGuide.md) 「코드 계약」 14번. *(2026-11-17 추가 — [지원 스킬 새 상태 Task Plan 13절](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#13-stage-c-result))* |
-| Transcendence | 재생의 뿌리 — 재생 상태(V22, 유닛 · 건물) | — | **칸 준비됨 · 미제작** — `Skill_Trans_RootsOfRegeneration` 「유닛 상태 VFX」(유닛 재생) · 「건물 상태 VFX」(발동 순간 아군 건물) 두 칸. 시험 때 유닛 칸 `vfx_bloomfairy_heal` · 건물 칸 `vfx_emp_disabled`를 임시로 넣어 붙이기(Client 대상 수 Host와 일치) · 사망 / 파괴 즉시 정지 · 만료 꼬리 정지를 멀티 로그로 확인했고, 단계 B 정리 커밋에서 비운다. 발동(V15)은 「발동 VFX」 칸 — 시전 건물 위(위 「즉시 발동 강화」 메모와 같은 경로). *(2026-11-17 추가 — [지원 스킬 새 상태 Task Plan 14절](../_Tasks/2026-11-16/01_00_support-skill-new-statuses/Plan.md#14-stage-b-result))* |
-| Transcendence | 숲의 포효 — 강화 상태(V20) | — | **칸 준비됨 · 미제작** — `Skill_Trans_ForestRoar` |
-| Transcendence | 숲의 순풍 — 강화 상태(V21) | — | **칸 준비됨 · 미제작** — `Skill_Trans_ForestTailwind`. 발동 V12와 하나로 할지는 VFX 기획 때 |
+| Human | 전술 지령 — 강화 상태(V17, 유닛 · 생산 건물) | 유닛 `Prefabs/VFX/Skills/vfx_tacticalorder_status.prefab` · 건물 `Prefabs/VFX/Skills/vfx_tacticalorder_building_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 유닛 머리 위 검 문양(빨강), 아군 생산 건물 위 톱니 문양(노랑). 링 없음. 문양이 겹치면 가로 나란히 배열 |
+| Spirit | 화염의 축복 — 강화 상태(V18) | `Prefabs/VFX/Skills/vfx_flameblessing_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리 위 검 문양(빨강) + 빛 입자. 링 없음 |
+| Spirit | 대지의 갑주 — 강화 상태(V19) | `Prefabs/VFX/Skills/vfx_eartharmor_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리 위 방패 문양(주황) + 빛 입자. 링 없음 |
+| Spirit | 물결의 가호 — 재생 상태(V26) | `Prefabs/VFX/Skills/vfx_tideblessing_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리 위 십자 문양(하늘빛 초록) + 빛 입자. 링 없음. 유닛만 적용 |
+| Transcendence | 신목의 각성 — 쉴드(V14, 유닛 · 건물) | 유닛 `Prefabs/VFX/Skills/vfx_sacredtreeawakening_status.prefab` · 건물 `Prefabs/VFX/Skills/vfx_sacredtreeawakening_building_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 대상 실루엣에 맞는 반투명 청록 돔 + 링(링은 건물 실드에만 사용). 쉴드가 깨지면 즉시 사라짐 |
+| Transcendence | 재생의 뿌리 — 재생 상태(V22, 유닛 · 건물) | 유닛 `Prefabs/VFX/Skills/vfx_rootsofregeneration_status.prefab` · 건물 `Prefabs/VFX/Skills/vfx_rootsofregeneration_building_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리/건물 위 십자 문양(초록) + 빛 입자. 링 없음 |
+| Transcendence | 숲의 포효 — 강화 상태(V20) | `Prefabs/VFX/Skills/vfx_forestroar_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리 위 검 문양(빨강) + 빛 입자. 링 없음 |
+| Transcendence | 숲의 순풍 — 강화 상태(V21) | `Prefabs/VFX/Skills/vfx_foresttailwind_status.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 머리 위 날개 문양(하늘색) + 빛 입자. 링 없음 |
 
-- 칸이 비어 있으면 효과만 걸리고 `[SKILL-BUFF]` `BuffVfxSkipped Reason=NoPrefab` 1줄이 남는다(정상). 확인된 범위: 붙이기 · 따라가기(반전 Client 포함) · 만료 꼬리 정지 · 사망 즉시 정지 — 사용자 테스트 PASS 2026-11-11(임시 프리팹). 경기 종료 · 재경기 정지는 미관측. [지원 스킬 1차 강화 Task Plan 11절](../_Tasks/2026-11-10/04_20_support-buff-skills-status-vfx/Plan.md#11-implementation-and-user-test)
+- 강화는 **발동 순간 살아 있는 유닛에게만** 적용되는 설계를 유지한다(2026-12-13 사용자 결정 — 이후 생산된 유닛은 효과·VFX 모두 받지 않음). 문양이 여러 개 겹치면 머리 위에서 가로로 나란히 배열되고, 추가·만료 때 부드럽게 재배열된다. 게임 재시작(맵 재로드) 때 남은 VFX를 전부 정리하고, 효과 만료 뒤에도 입자가 풀에 반환될 때까지 유닛을 따라가며 사라지도록 수정했다. 여우마법사(FoxMagician) 발밑 보정값이 꼬리·지팡이 포함 측정으로 치우쳐 있던 것도 바로잡아 화상·독·힐 위치까지 함께 수정됐다(2026-12-13).
 - *(2026-11-11 — 칸 이름이 「유닛 상태 VFX」로 바뀌었다. 지속 상태 구역도 같은 칸을 쓴다 — 아래 「스킬 구역 이펙트」.)*
 
 #### 스킬 구역 이펙트
@@ -298,12 +306,12 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 | 종족 | 스킬 | 파일명 | 비고 |
 |------|------|--------|------|
-| Spirit | 서리 감옥 — 바닥 얼음 구역(V3) | — | **칸 준비됨 · 미제작** — `Skill_Spirit_FrostPrison` 「구역 VFX」. 반경 2 · 기준 반경 2라 배율 1(지름 4의 원에 맞춰 만든다). 시험 때 `vfx_emp_disabled`를 임시로 넣어 자리 · 크기 · 양쪽 화면 · 만료 꼬리 정지를 확인한 뒤 비웠다(`92a1fc8`) |
-| Spirit | 서리 감옥 — 유닛 얼음 상태(V4) | — | **칸 준비됨 · 미제작** — 같은 자산 「유닛 상태 VFX」. 크기는 유닛 크기 표 × 스킬 크기 배율로 시작한다(큰 유닛 보정은 프리팹이 나온 뒤 — 같은 Task Z-12). 시험 때 `vfx_bloomfairy_heal`을 임시로 넣어 진입 부착 · 만료 꼬리 · 사망 즉시 정지를 확인한 뒤 비웠다. **구역을 나갈 때의 정지 · 재경기 정리는 미관측** |
-| Transcendence | 수액 늪 — 호박색 수액 바닥(V9) | — | **칸 준비됨 · 미제작** — `Skill_Trans_SapSwamp` 「구역 VFX」(배율 1, 서리와 같은 크기 기준). 유닛 칸은 비워 둔다(기획에 수액 상태 VFX 없음 — 같은 Task Z-14) |
-| Human | 연막탄 — 연막 구역(V7) | — | **칸 준비됨 · 미제작** — `Skill_Human_SmokeBomb` 「구역 VFX」(반경 2 · 기준 반경 2 — 배율 1). 시험 때 `vfx_emp_disabled`를 임시로 넣어 확인한 뒤 비웠다(2026-11-24 정리). 유닛 상태 VFX 칸은 비어 있고 둘지는 열린 항목(연막탄 Task O-1). 회피 투사체 · 번개가 빗나가는 그림은 코드(프리팹 불필요). [연막탄 Task Plan 13절](../_Tasks/2026-11-23/15_28_support-skill-smoke-bomb/Plan.md#13-final-result) |
+| Spirit | 서리 감옥 — 바닥 얼음 구역(V3) | `Prefabs/VFX/Skills/vfx_frostprison_zone.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 얼음 바닥 + 경계 링(판정 반경 2) + 얼음 결정 |
+| Spirit | 서리 감옥 — 유닛 얼음 상태(V4) | `Prefabs/VFX/Skills/vfx_frostprison_frozen.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 구역 안 유닛에 얼음 결정 부착 |
+| Transcendence | 수액 늪 — 호박색 수액 바닥(V9) | `Prefabs/VFX/Skills/vfx_sapswamp_zone.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 호박색 바닥 + 얇은 경계 링 + 끓는 거품. 유닛 상태 VFX 없음 |
+| Human | 연막탄 — 연막 구역(V7) | `Prefabs/VFX/Skills/vfx_smokebomb_zone.prefab` | **제작·연결 완료 · 사용자 인게임 확인 완료(2026-12-13)** — 얇은 경계 링 + 회색 연기. 연기는 링 밖으로 걸쳐 퍼져도 되며, 안쪽 유닛 실루엣이 어렴풋이 보이는 농도. 유닛 상태 VFX 없음 |
 
-- 칸이 비어 있으면 효과만 동작하고 `[SKILL-ZONE]` `ZoneVfxSkipped` / `UnitZoneVfxSkipped` `Reason=NoPrefab` 1줄씩 남는다(정상). 연막탄(V7)은 위 표 마지막 행이다 *(2026-11-24 — 직전 「연막탄(V7)은 스킬이 「사용 불가」라 행을 두지 않았다.」)*. [지속 상태 구역 Task Plan 11-7](../_Tasks/2026-11-10/16_02_support-skill-persistent-zones/Plan.md#11-7-final-result)
+- 구역 3종(연막·서리 감옥·수액 늪)과 서리 발동 연출은 제작·연결·사용자 인게임 확인을 마쳤다(2026-12-13).
 
 #### 골드 채집 이펙트
 

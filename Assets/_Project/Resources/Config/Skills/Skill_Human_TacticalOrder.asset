@@ -28,17 +28,17 @@ MonoBehaviour:
   _magnitude: 1.5
   _targetsAllies: 1
   _impactDelay: 0
-  _activationVfxPrefab: {fileID: 0}
+  _activationVfxPrefab: {fileID: 3250569378592307457, guid: ecf7722d25665f54685e2e4b67780631, type: 3}
   _vfxReferenceRadius: 2
   _zoneVfxPrefab: {fileID: 0}
-  _statusVfxPrefab: {fileID: 0}
+  _statusVfxPrefab: {fileID: 8987425619094971709, guid: 5c4b6e75c18f6fa49b267e08c0839fc7, type: 3}
   _statusVfxScale: 1
   _statusVfxOffset: {x: 0, y: 0, z: 0}
   _extraEffects:
   - target: 2
     statusKind: 7
     magnitude: 1.5
-  _buildingStatusVfxPrefab: {fileID: 0}
+  _buildingStatusVfxPrefab: {fileID: 5668302615360221959, guid: 4339e61a540bacf44980e6f89b5c06f7, type: 3}
   _buildingStatusVfxScale: 1
   _buildingStatusVfxOffsetY: 0
   _lineLength: 6

@@ -632,5 +632,27 @@ namespace Hexiege.Presentation
             gameObject.SetActive(false);
             _onReturn?.Invoke(this);
         }
+
+        /// <summary>
+        /// [2026-12-13 v9] 재시작 정리 전용 강제 반환. 힐·지속 피해 루프처럼
+        /// Return()이 스스로 막는 재생도 입자까지 지우고 풀에 돌려보낸다.
+        /// </summary>
+        public void ForceReturnForRestart()
+        {
+            if (!_active) return;
+            _bloomLoop = false; _bloomStopped = false;
+            _damageLoop = false; _damageChannel = null;
+            if (_ps != null) _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            else if (_childSystems != null)
+                for (int i = 0; i < _childSystems.Length; i++)
+                    if (_childSystems[i] != null)
+                        _childSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _active = false;
+            ResetTravelState();
+            transform.localScale = _originalLocalScale;
+            RestoreWidthFit();
+            gameObject.SetActive(false);
+            _onReturn?.Invoke(this);
+        }
     }
 }

@@ -31,14 +31,14 @@ MonoBehaviour:
   _activationVfxPrefab: {fileID: 0}
   _vfxReferenceRadius: 2
   _zoneVfxPrefab: {fileID: 0}
-  _statusVfxPrefab: {fileID: 0}
+  _statusVfxPrefab: {fileID: 3136250363313354598, guid: 8d0a0d89c64f6884d846f02726c1204d, type: 3}
   _statusVfxScale: 1
   _statusVfxOffset: {x: 0, y: 0, z: 0}
   _extraEffects:
   - target: 1
     statusKind: 8
     magnitude: 500
-  _buildingStatusVfxPrefab: {fileID: 0}
+  _buildingStatusVfxPrefab: {fileID: 798789357225342842, guid: c7db7c0534ce6334594b4ff6730e9bf3, type: 3}
   _buildingStatusVfxScale: 1
   _buildingStatusVfxOffsetY: 0
   _lineLength: 6
