@@ -29,7 +29,7 @@ MonoBehaviour:
   _magnitude: 0
   _targetsAllies: 0
   _impactDelay: 0.4
-  _activationVfxPrefab: {fileID: 0}
+  _activationVfxPrefab: {fileID: 8044483294981126897, guid: 3544201fd98e3954aa869a976fae503f, type: 3}
   _vfxReferenceRadius: 2
   _zoneVfxPrefab: {fileID: 0}
   _statusVfxPrefab: {fileID: 0}
@@ -44,7 +44,7 @@ MonoBehaviour:
   _lineStrikeCount: 5
   _lineStrikeInterval: 0.2
   _lineVfxReferenceLength: 6
-  _strikeVfxPrefab: {fileID: 0}
+  _strikeVfxPrefab: {fileID: 6772116122119164212, guid: 790a896da6b64d84f97fa8afacb86cad, type: 3}
   _impactBurnDamagePerSecond: 0
   _impactBurnDuration: 0
   _warningVfxReferenceTime: 0
