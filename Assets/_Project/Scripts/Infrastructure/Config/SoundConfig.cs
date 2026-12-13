@@ -167,10 +167,34 @@ namespace Hexiege.Infrastructure
         [Tooltip("로비 씬 BGM. 비워두면 무음")]
         [SerializeField] private AudioClip _lobbyBgm;
 
-        [Tooltip("전투(게임 진행 중) BGM. 비워두면 무음")]
+        [Tooltip("전투(게임 진행 중) BGM 1. 비워두면 무음")]
         [SerializeField] private AudioClip _battleBgm;
 
-        [Tooltip("게임 종료 BGM (승패 구분 없음). 비워두면 무음")]
+        // 2026-12-14 추가 — 전투 BGM 두 곡 교대 재생 + 서든데스 BGM + 전장 환경음 (사용자 결정).
+        [Tooltip("전투 BGM 2. 전투 BGM 1과 번갈아 재생된다. 비워두면 1만 반복")]
+        [SerializeField] private AudioClip _battleBgmAlt;
+
+        [Tooltip("서든데스 BGM 1. AudioManager.PlaySuddenDeathBgm() 호출 시 전환. 비워두면 무음")]
+        [SerializeField] private AudioClip _suddenDeathBgm;
+
+        [Tooltip("서든데스 BGM 2. 서든데스 BGM 1과 번갈아 재생된다. 비워두면 1만 반복")]
+        [SerializeField] private AudioClip _suddenDeathBgmAlt;
+
+        [Tooltip("전투 중 BGM 아래 은은하게 깔리는 전장 환경음(루프). 비워두면 없음")]
+        [SerializeField] private AudioClip _battleAmbient;
+
+        [Tooltip("전장 환경음 볼륨 (0~1). BGM 채널 볼륨과 곱해진다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float _battleAmbientVolume = 0.25f;
+
+        // 2026-12-14 추가 — 승리/패배 BGM 분리 (사용자 결정: 승리 v1 오케스트라 팡파레, 패배 v3 피아노).
+        [Tooltip("승리 BGM. 비워두면 게임 종료 BGM으로 폴백")]
+        [SerializeField] private AudioClip _victoryBgm;
+
+        [Tooltip("패배 BGM. 비워두면 게임 종료 BGM으로 폴백")]
+        [SerializeField] private AudioClip _defeatBgm;
+
+        [Tooltip("게임 종료 BGM (승패 구분 없음, 승리/패배 칸이 비었을 때 폴백). 비워두면 무음")]
         [SerializeField] private AudioClip _gameEndBgm;
 
         [Tooltip("BGM 전환 시 크로스페이드 시간(초). 기본 1.0")]
@@ -182,8 +206,29 @@ namespace Hexiege.Infrastructure
         /// <summary> 로비 씬 BGM 클립. 없으면 null. </summary>
         public AudioClip LobbyBgm => _lobbyBgm;
 
-        /// <summary> 전투 BGM 클립. 없으면 null. </summary>
+        /// <summary> 전투 BGM 클립 1. 없으면 null. </summary>
         public AudioClip BattleBgm => _battleBgm;
+
+        /// <summary> 전투 BGM 클립 2(교대 재생). 없으면 null. </summary>
+        public AudioClip BattleBgmAlt => _battleBgmAlt;
+
+        /// <summary> 서든데스 BGM 클립 1. 없으면 null. </summary>
+        public AudioClip SuddenDeathBgm => _suddenDeathBgm;
+
+        /// <summary> 서든데스 BGM 클립 2(교대 재생). 없으면 null. </summary>
+        public AudioClip SuddenDeathBgmAlt => _suddenDeathBgmAlt;
+
+        /// <summary> 전투 중 전장 환경음 클립. 없으면 null. </summary>
+        public AudioClip BattleAmbient => _battleAmbient;
+
+        /// <summary> 전장 환경음 볼륨 (0~1). </summary>
+        public float BattleAmbientVolume => _battleAmbientVolume;
+
+        /// <summary> 승리 BGM 클립. 없으면 null. </summary>
+        public AudioClip VictoryBgm => _victoryBgm;
+
+        /// <summary> 패배 BGM 클립. 없으면 null. </summary>
+        public AudioClip DefeatBgm => _defeatBgm;
 
         /// <summary> 게임 종료 BGM 클립. 없으면 null. </summary>
         public AudioClip GameEndBgm => _gameEndBgm;

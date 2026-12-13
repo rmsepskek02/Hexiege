@@ -389,28 +389,28 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 | 종족 | 유닛명 | 배정 | 배정 파일 | 상태 | 비고 |
 |------|--------|------|-----------|------|------|
 | Human | Pistoleer | 총기 중 | `sfx_gun_medium_attack.wav` | **생성됨(Claude 코드 제작, `ce1cd2f`) · 보정 기준 충족**(소리 구간 0.299초 · 피크 −16.30dBFS · RMS −26.00dB, 보정 도구 건식 `NoChange`) · 미연결 *(2026-11-30 — 직전 「미제작」)* | 게임 안 채택은 연결 때 청취로 정한다(사용자 판정은 「버튼 사운드정도로는 괜찮고」까지 — [코드 생성 에셋 시험 Plan 13절](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result)). 옛 1차본은 삭제됨. `SoundConfig` 칸은 비어 있음(2026-11-03 정리 — 종전 「찾을 수 없음」 참조) |
-| Human | Assault | 총기 약 | `sfx_gun_light_attack.wav` | 미제작 | 연사 속 한 발 |
-| Human | Sniper | 총기 강 | `sfx_gun_heavy_attack.wav` | 미제작 | |
-| Human | LittleKnight | 날붙이 약 | 후보: 기존 `sfx_littleknight_attack.wav`(이름 유지) · 아니면 `sfx_blade_light_attack.wav` | 보정됨 · 연결됨(LittleKnight 칸) | 찌르고 휘두르는 2타 — 타격마다 같은 소리 |
-| Human | SpearMan | 날붙이 중 | `sfx_blade_medium_attack.wav` | **생성됨(Claude 코드 제작, `ce1cd2f`) · 보정 기준 충족**(소리 구간 0.372초 · 피크 −14.94dBFS · RMS −26.00dB, 건식 `NoChange`) · 미연결 *(2026-11-30 — 직전 「미제작」)* | 창 찌르기. 중으로 승인, 청취 뒤 조정 가능 |
-| Human | BattleAxe | 전용 | `sfx_battleaxe_attack.wav` | 미제작 | **큰 반원을 그리며 휘두르기**의 베는 소리 *(2026-11-02 정정 — 종전 비고 「도끼 내려치는 소리」)* |
+| Human | Assault | 총기 약 | `sfx_gun_light_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — gun-light-v1 | 연사 속 한 발 |
+| Human | Sniper | 총기 강 | `sfx_gun_heavy_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — gun-heavy-v2 | |
+| Human | LittleKnight | 날붙이 약 | `sfx_blade_light_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — blade-light-v4 (기존 샘플 `sfx_littleknight_attack.wav`는 미연결 파일로 남음) | 찌르고 휘두르는 2타 — 타격마다 같은 소리 |
+| Human | SpearMan | 날붙이 중 | `sfx_blade_medium_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — blade-medium-v6 (옛 wav 후보는 미연결 파일로 남음) | 창 찌르기 |
+| Human | BattleAxe | 전용 | `sfx_battleaxe_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — axe-swing-v3 | **큰 반원을 그리며 휘두르기**의 베는 소리 |
 | Human | Tank | 전용(포격 공용) | `sfx_cannon_attack.wav` | 미제작 | 큰 전차포 느낌. CannonCart · Human 방어 타워와 같은 파일 |
 | Human | CannonCart | 전용(포격 공용) | `sfx_cannon_attack.wav` | 미제작 | **단일 대상** 포격 *(2026-11-02 정정 — 종전 비고 「범위 포격음」)* |
-| Spirit | EmberSpirit | 타격 중 | 후보: 기존 `sfx_emberspirit_attack.wav` · 아니면 `sfx_strike_medium_attack.wav` | 생성됨 · 미보정 · 연결됨(EmberSpirit 칸) | 불 몸, **근접 팔 내려치기** *(2026-11-02 정정 — 종전 비고 「불 마법음」)* |
-| Spirit | FlameSpirit | 타격 약 | `sfx_strike_light_attack.wav` | 미제작 | 연속 주먹질 — 타격마다 같은 소리 *(2026-11-02 정정 — 종전 비고 「화염 방출음」)* |
+| Spirit | EmberSpirit | 타격 중 | `sfx_strike_medium_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-medium-v7 (기존 샘플은 미연결 파일로 남음) | 불 몸, **근접 팔 내려치기** |
+| Spirit | FlameSpirit | 타격 약 | `sfx_strike_light_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-light-v1 | 연속 주먹질 — 타격마다 같은 소리 |
 | Spirit | InfernoSpirit | 전용 | `sfx_infernospirit_attack.wav` | 미제작 | 화염구 **발사**음. 차지(불덩이 모으기)는 무음 |
-| Spirit | DustSpirit | 타격 중 | `sfx_strike_medium_attack.wav` | 미제작 | 바위 몸, 양손 내려치기 *(2026-11-02 정정 — 종전 비고 「흙먼지 공격음」)* |
-| Spirit | BoulderSpirit | 타격 강 | 후보: 기존 `sfx_boulderspirit_attack.wav` · 아니면 `sfx_strike_heavy_attack.wav` | 생성됨 · 미보정 · 연결됨(BoulderSpirit 칸) | 바위 몸, **근접 팔 내려치기** *(2026-11-02 정정 — 종전 비고 「바위 투척음」)* |
+| Spirit | DustSpirit | 타격 중 | `sfx_strike_medium_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-medium-v7 | 바위 몸, 양손 내려치기 |
+| Spirit | BoulderSpirit | 타격 강 | `sfx_strike_heavy_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-heavy-v4 (기존 샘플은 미연결 파일로 남음) | 바위 몸, **근접 팔 내려치기** |
 | Spirit | QuakeSpirit | 전용 | `sfx_quakespirit_attack.wav` | 미제작 | 뛰어올라 땅 내려치기 |
-| Spirit | TideSpirit | 타격 중 | `sfx_strike_medium_attack.wav` | 미제작 | EmberSpirit과 같은 팔 내려치기 *(2026-11-02 정정 — 종전 비고 「물 튀기는 소리」)* |
+| Spirit | TideSpirit | 타격 중 | `sfx_strike_medium_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-medium-v7 | EmberSpirit과 같은 팔 내려치기 |
 | Spirit | StreamSpirit | 전용 | `sfx_streamspirit_attack.wav` | 미제작 | 물폭탄 발사 |
 | Spirit | TorrentSpirit | 전용 | `sfx_torrentspirit_attack.wav` | 미제작 | 파도 발사 — 파도가 생기는 순간 |
 | Transcendence | FoxMagician | 전용 | `sfx_foxmagician_attack.wav` | 미제작 | 차징된 구체 **발사**음. 차징은 무음 |
-| Transcendence | BearGuard | 타격 강 | 후보: 기존 `sfx_bearguard_attack.wav` · 아니면 `sfx_strike_heavy_attack.wav` | 생성됨 · 미보정 · 연결됨(BearGuard 칸) | **나무 방패를 옆으로 휘둘러 때림** *(2026-11-02 정정 — 종전 비고 「강타음」)* |
-| Transcendence | LionKnight | 날붙이 중 | `sfx_blade_medium_attack.wav` | **생성됨 · 보정 기준 충족 · 미연결**(SpearMan 행과 같은 파일) *(2026-11-30 — 직전 「미제작」)* | **장검** 연속 베기 2타 — 타격마다 같은 소리 *(2026-11-02 정정 — 종전 비고 「발톱 베는 소리」)* |
-| Transcendence | RhinoBreaker | 타격 강 | `sfx_strike_heavy_attack.wav` | 미제작 | **제자리 복싱 훅** *(2026-11-02 정정 — 종전 비고 「돌진 충격음」)* |
-| Transcendence | EagleArcher | 타격 약(공용) | `sfx_strike_light_attack.wav` — FlameSpirit과 같은 파일 | 미제작(배정 파일) · 지금 EagleArcher 칸에는 기존 샘플 `sfx_eaglearcher_attack.wav`(보정됨)가 연결돼 있다 | **쏘는 순간 재생** — 착탄음이 아니다. 활 전용 파일은 만들지 않는다(사용자 결정 2026-11-03 「EagleArcher 약으로」). 기존 샘플을 언제 칸에서 바꿀지 · 파일을 지울지는 결정 없음 *(2026-11-03 갱신 — 종전: 배정 「활」, 배정 파일 「후보: 기존 `sfx_eaglearcher_attack.wav` · 아니면 `sfx_bow_attack.wav`」, 상태 「보정됨 · 연결됨(EagleArcher 칸)」, 비고 「발사음만. 기존 샘플(약 0.45초)은 활 상한 0.35초를 넘는다 — 쓸지 · 다시 만들지 청취 뒤」)* |
-| Transcendence | RabbitTrickster | 날붙이 약 | LittleKnight와 같은 파일 | 미제작(항목 없음) | 단검 찌르기. LittleKnight 샘플이 맞는지 청취 뒤 |
+| Transcendence | BearGuard | 타격 강 | `sfx_strike_heavy_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-heavy-v4 (기존 샘플은 미연결 파일로 남음) | **나무 방패를 옆으로 휘둘러 때림** |
+| Transcendence | LionKnight | 날붙이 중 | `sfx_blade_medium_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — blade-medium-v6 (SpearMan과 같은 파일) | **장검** 연속 베기 2타 — 타격마다 같은 소리 |
+| Transcendence | RhinoBreaker | 타격 강 | `sfx_strike_heavy_attack.ogg` | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-heavy-v4 | **제자리 복싱 훅** |
+| Transcendence | EagleArcher | 타격 약(공용) | `sfx_strike_light_attack.ogg` — FlameSpirit과 같은 파일 | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — hit-light-v1 (기존 샘플 `sfx_eaglearcher_attack.wav`는 미연결 파일로 남음) | **쏘는 순간 재생** — 착탄음이 아니다. 활 전용 파일은 만들지 않는다(사용자 결정 2026-11-03 「EagleArcher 약으로」). 기존 샘플을 언제 칸에서 바꿀지 · 파일을 지울지는 결정 없음 *(2026-11-03 갱신 — 종전: 배정 「활」, 배정 파일 「후보: 기존 `sfx_eaglearcher_attack.wav` · 아니면 `sfx_bow_attack.wav`」, 상태 「보정됨 · 연결됨(EagleArcher 칸)」, 비고 「발사음만. 기존 샘플(약 0.45초)은 활 상한 0.35초를 넘는다 — 쓸지 · 다시 만들지 청취 뒤」)* |
+| Transcendence | RabbitTrickster | 날붙이 약 | `sfx_blade_light_attack.ogg` (LittleKnight와 같은 파일) | **제작·연결 완료** (2026-12-14, 사용자 청취 선택, OGG, `SoundConfig` 유닛 칸 연결) — blade-light-v4 | 단검 찌르기 |
 | Transcendence | MushroomBomber | 전용 | `sfx_mushroombomber_attack.wav` | 미제작 | 독포자 투척 *(2026-11-02 정정 — 종전 비고 「포자 폭발음」)* |
 | Transcendence | BloomFairy | 전용(힐 시전) | `sfx_bloomfairy_cast.wav` | 미제작(항목 없음) | **힐 시전 순간 1회** — 맑은 종소리 3~4음 + 꽃잎 바람. 아래 「유닛 특수 효과 사운드」의 힐 지속음과 다른 소리 *(2026-11-02 행 추가 — 종전 표에 없었음)* |
 
@@ -599,12 +599,14 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 | 사운드 | 파일명 | 비고 |
 |--------|--------|------|
-| 버튼 클릭 | `sfx_ui_button_click.wav` | **생성됨(Claude 코드 제작, `Audio/SFX/UI/`, `ce1cd2f`) · 보정 기준 충족**(소리 구간 0.088초 · 피크 −10.07dBFS · RMS −26.00dB, 건식 `NoChange`) · **청취 1차 괜찮음**(「사운드도 버튼 사운드정도로는 괜찮고」) · **미연결** — UI 효과음은 지금 재생 자리가 없다(같은 Task Research 3-3). [Plan 13절](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result) *(2026-11-30)* |
-| 버튼 확인 | `sfx_ui_button_confirm.wav` | |
-| 버튼 취소 | `sfx_ui_button_cancel.wav` | |
+| 버튼 클릭 | `sfx_ui_button_click.wav` | **생성됨(Claude 코드 제작, `Audio/SFX/UI/`, `ce1cd2f`) · 보정 기준 충족**(소리 구간 0.088초 · 피크 −10.07dBFS · RMS −26.00dB, 건식 `NoChange`) · **청취 1차 괜찮음**(「사운드도 버튼 사운드정도로는 괜찮고」) · **미연결** — UI 효과음은 지금 재생 자리가 없다(같은 Task Research 3-3). [Plan 13절](../_Tasks/2026-11-29/10_47_procedural-asset-trial/Plan.md#13-result) *(2026-11-30)* · **2026-12-14 갱신: UI 세트4(돌/금속 중세풍) `sfx_ui_button_click.ogg` 제작·연결 완료** (Login 씬 AudioManager `_uiSoundEntries` ButtonClick, 볼륨 0.8, 씬의 모든 Button에 클릭음 자동 연결. 옛 wav는 미연결 상태로 파일만 남음) · **2026-12-14 교체: ui-soft-v1(부드러운 팝)으로 교체** (세트4 돌/금속이 게임과 어울리지 않아 사용자 결정으로 교체, 같은 경로 `sfx_ui_button_click.ogg` 유지, 클릭 볼륨 0.35) |
+| 버튼 확인 | `sfx_ui_button_confirm.ogg` | **제작·연결 완료** (2026-12-14, UI 세트4 돌/금속 중세풍, `Audio/SFX/UI/`, Login 씬 AudioManager `_uiSoundEntries` ButtonConfirm, 볼륨 0.9) · **2026-12-14 교체: ui-soft-v1(부드러운 팝)으로 교체** (같은 경로 유지) |
+| 버튼 취소 | `sfx_ui_button_cancel.ogg` | **제작·연결 완료** (2026-12-14, UI 세트4 돌/금속 중세풍, `Audio/SFX/UI/`, Login 씬 AudioManager `_uiSoundEntries` ButtonCancel, 볼륨 0.8) · **2026-12-14 교체: ui-soft-v1(부드러운 팝)으로 교체** (같은 경로 유지) |
 | 패널 열기 | `sfx_ui_panel_open.wav` | |
 | 패널 닫기 | `sfx_ui_panel_close.wav` | |
 | 오류/불가 | `sfx_ui_error.wav` | |
+| 골드 획득 | (연결 안 함) | **연결하지 않음** (2026-12-14 사용자 결정 — 골드는 매초 들어와 소리가 시끄러움. 파일도 배치하지 않음) |
+| 타이머 완료 | (연결 안 함) | **연결하지 않음** (2026-12-14 사용자 결정. 파일도 배치하지 않음) |
 
 #### 타일 점령 사운드
 
@@ -616,16 +618,18 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 
 | 상황 | 파일명 | 비고 |
 |------|--------|------|
-| 전투 | `bgm_battle.wav` | 루프 |
-| 로비 | `bgm_lobby.wav` | 루프 |
-| 승리 | `bgm_victory.wav` | 루프 가능 |
-| 패배 | `bgm_defeat.wav` | 루프 가능 |
+| 로그인(타이틀) | `bgm_login.ogg` | **제작·연결 완료** (2026-12-13, 다크 신스 앰비언트 v6, 64초 루프, `Audio/BGM/`, SoundConfig `_loginBgm`, 스트리밍) |
+| 전투 | `bgm_battle_1.ogg` · `bgm_battle_2.ogg` | **제작·연결 완료** (2026-12-14, 둔탁한 중저음 타악 위주 2곡 교대 재생 — 1: 촘촘한 타악 v9 73.8초, 2: 북+저음 신스 v10 70초. `Audio/BGM/`, SoundConfig `_battleBgm`/`_battleBgmAlt`, 스트리밍, 곡 끝 크로스페이드로 다음 곡) |
+| 서든데스 | `bgm_suddendeath_1.ogg` · `bgm_suddendeath_2.ogg` | **제작·연결 완료, 전환 호출처 없음** (2026-12-14, 2곡 교대 — 1: 풍부한 전쟁 북 v3b 69.8초, 2: 전투 고조형 v3d 68.6초. SoundConfig `_suddenDeathBgm`/`_suddenDeathBgmAlt`. 게임 코드에 서든데스 판정/이벤트가 아직 없어 `AudioManager.PlaySuddenDeathBgm()` 준비만 됨) |
+| 로비 | `bgm_lobby.ogg` | **제작·연결 완료** (2026-12-13, 밝은 행진풍 v5, 68.6초 루프, `Audio/BGM/`, SoundConfig `_lobbyBgm`, 스트리밍) |
+| 승리 | `bgm_victory.ogg` | **제작·연결 완료** (2026-12-14, 오케스트라 팡파레 v1, 34.3초 루프, `Audio/BGM/`, SoundConfig `_victoryBgm`, 스트리밍. `OnGameEnd`에서 로컬 승리 판정 시 재생) |
+| 패배 | `bgm_defeat.ogg` | **제작·연결 완료** (2026-12-14, 피아노 단독 v3, 43.6초 루프, `Audio/BGM/`, SoundConfig `_defeatBgm`, 스트리밍. `OnGameEnd`에서 로컬 패배 판정 시 재생) |
 
 #### 환경 효과음 (Ambient)
 
 | 환경 | 파일명 | 비고 |
 |------|--------|------|
-| 전장 환경음 | `amb_battlefield.wav` | 루프 |
+| 전장 환경음 | `amb_battlefield.ogg` | **제작·연결 완료** (2026-12-14, 전장 먼 소리 amb-v2, 30초 루프, `Audio/Ambient/`, SoundConfig `_battleAmbient` 볼륨 0.25, 전투/서든데스 중 BGM 아래 은은하게 재생, 스트리밍) |
 | 바람 | `amb_wind.wav` | 루프 |
 
 #### 게임 이벤트 사운드

@@ -12577,7 +12577,16 @@ MonoBehaviour:
   _maxSameClipConcurrent: 3
   _minSameClipIntervalSec: 0.05
   _evictFadeOutSec: 0.03
-  _uiSoundEntries: []
+  _uiSoundEntries:
+  - key: 0
+    clip: {fileID: 8300000, guid: a95997a5d0fdc484e809091c7a533151, type: 3}
+    volume: 0.35
+  - key: 1
+    clip: {fileID: 8300000, guid: f5f1398e013f54743a0009cb2d5d035d, type: 3}
+    volume: 0.9
+  - key: 2
+    clip: {fileID: 8300000, guid: 36306f8700f3ca642899bbf141051f7c, type: 3}
+    volume: 0.8
 --- !u!4 &1584208767
 Transform:
   m_ObjectHideFlags: 0

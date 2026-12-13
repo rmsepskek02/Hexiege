@@ -12,9 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95046a4f3b68d5149ad8b803e192153e, type: 3}
   m_Name: SoundConfig
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SoundConfig
-  _loginBgm: {fileID: 0}
-  _lobbyBgm: {fileID: 0}
-  _battleBgm: {fileID: 0}
+  _loginBgm: {fileID: 8300000, guid: bd90e5d12f1506e4c839d0af798734df, type: 3}
+  _lobbyBgm: {fileID: 8300000, guid: 7ebea5174585ef646a4ddb54b1e5b614, type: 3}
+  _battleBgm: {fileID: 8300000, guid: 7527668bb22033e45a730dcf587ae0af, type: 3}
+  _battleBgmAlt: {fileID: 8300000, guid: 874fe429b51df8a40abf8f0109ee9613, type: 3}
+  _suddenDeathBgm: {fileID: 8300000, guid: 190edc83cde5994448be47031ff45a19, type: 3}
+  _suddenDeathBgmAlt: {fileID: 8300000, guid: 347c74d2bfbb8e346b31a5520abbb3a4, type: 3}
+  _battleAmbient: {fileID: 8300000, guid: 3976690e3dbc2b34bb176fd930e5ca43, type: 3}
+  _battleAmbientVolume: 0.25
+  _victoryBgm: {fileID: 8300000, guid: 3d799820d2707ea4d894552cb059961a, type: 3}
+  _defeatBgm: {fileID: 8300000, guid: b9bbf6bb9a57de4428884ca86b4c6e91, type: 3}
   _gameEndBgm: {fileID: 0}
   _bgmCrossfadeDuration: 1
   _unitSoundEntries:
@@ -25,32 +32,92 @@ MonoBehaviour:
     deathClip: {fileID: 0}
     deathVolume: 0
   - unitType: 24
-    attackClip: {fileID: 8300000, guid: f4190e85180e20049868039f473edf90, type: 3}
-    attackVolume: 0.85
+    attackClip: {fileID: 8300000, guid: ef5af6c3582cee148b9580b58c3ecd3e, type: 3}
+    attackVolume: 0.8
     attackIsPriority: 0
     deathClip: {fileID: 0}
     deathVolume: 0
   - unitType: 20
-    attackClip: {fileID: 8300000, guid: c83100e3db42de34abf11db3103506d7, type: 3}
+    attackClip: {fileID: 8300000, guid: 98c662d1bfe750a4aaec29389afd79d5, type: 3}
     attackVolume: 0.9
     attackIsPriority: 0
     deathClip: {fileID: 0}
     deathVolume: 0
   - unitType: 3
-    attackClip: {fileID: 8300000, guid: 88b0f01f223bfe04dbc11a06b84083f1, type: 3}
+    attackClip: {fileID: 8300000, guid: 1663d977e2c5ee14db586e44c3d642e5, type: 3}
     attackVolume: 0.85
     attackIsPriority: 0
     deathClip: {fileID: 0}
     deathVolume: 0
   - unitType: 14
-    attackClip: {fileID: 8300000, guid: 7accca9ffe15ae943a0e5684d74d2574, type: 3}
+    attackClip: {fileID: 8300000, guid: 98c662d1bfe750a4aaec29389afd79d5, type: 3}
     attackVolume: 0.9
     attackIsPriority: 0
     deathClip: {fileID: 0}
     deathVolume: 0
   - unitType: 11
-    attackClip: {fileID: 8300000, guid: bad19d7c28fad9548a74b5cd7fe6accf, type: 3}
+    attackClip: {fileID: 8300000, guid: b8bf9cd018e3e8742a2fda412c12cce4, type: 3}
     attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 1
+    attackClip: {fileID: 8300000, guid: 310d78a84e6af144db080ae4e6c85c34, type: 3}
+    attackVolume: 0.8
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 2
+    attackClip: {fileID: 8300000, guid: 10cbeeef92aa1a142a130d15e2e9974c, type: 3}
+    attackVolume: 0.9
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 10
+    attackClip: {fileID: 8300000, guid: ef5af6c3582cee148b9580b58c3ecd3e, type: 3}
+    attackVolume: 0.8
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 13
+    attackClip: {fileID: 8300000, guid: b8bf9cd018e3e8742a2fda412c12cce4, type: 3}
+    attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 16
+    attackClip: {fileID: 8300000, guid: b8bf9cd018e3e8742a2fda412c12cce4, type: 3}
+    attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 23
+    attackClip: {fileID: 8300000, guid: 98c662d1bfe750a4aaec29389afd79d5, type: 3}
+    attackVolume: 0.9
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 25
+    attackClip: {fileID: 8300000, guid: 1663d977e2c5ee14db586e44c3d642e5, type: 3}
+    attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 4
+    attackClip: {fileID: 8300000, guid: e28090e8c7767554f890a7cb871e6afa, type: 3}
+    attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 22
+    attackClip: {fileID: 8300000, guid: e28090e8c7767554f890a7cb871e6afa, type: 3}
+    attackVolume: 0.85
+    attackIsPriority: 0
+    deathClip: {fileID: 0}
+    deathVolume: 0
+  - unitType: 5
+    attackClip: {fileID: 8300000, guid: ff6e1fb4fff425348a6d9f71a2a84759, type: 3}
+    attackVolume: 0.9
     attackIsPriority: 0
     deathClip: {fileID: 0}
     deathVolume: 0
@@ -62,3 +129,4 @@ MonoBehaviour:
     destroyVolume: 0
     upgradeClip: {fileID: 0}
     upgradeVolume: 0
+  _towerAttackSoundEntries: []

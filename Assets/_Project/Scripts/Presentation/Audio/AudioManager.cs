@@ -53,6 +53,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI; // Button 클릭음 자동 연결 (2026-12-14)
+using UnityEngine.EventSystems; // IPointerClickHandler — RemoveAllListeners에 지워지지 않는 클릭 감지
 using UniRx;
 using Hexiege.Core;          // SingletonMonoBehaviour
 using Hexiege.Application;   // GameEvents
@@ -69,8 +71,11 @@ namespace Hexiege.Presentation
     {
         Login,    // 로그인 씬 BGM
         Lobby,    // 로비 씬 BGM
-        Battle,   // 전투(게임 진행 중) BGM
-        GameEnd,  // 게임 종료 BGM (승패 구분 없음)
+        Battle,   // 전투(게임 진행 중) BGM — 두 곡 교대 재생
+        SuddenDeath, // 서든데스 BGM — 두 곡 교대 재생 (전환 호출은 PlaySuddenDeathBgm)
+        GameEnd,  // 게임 종료 BGM (승패 구분 없음, 폴백)
+        Victory,  // 승리 BGM (2026-12-14)
+        Defeat,   // 패배 BGM (2026-12-14)
     }
 
     // ========================================================================
@@ -126,6 +131,7 @@ namespace Hexiege.Presentation
 
         private const string SceneLogin = "Login";
         private const string SceneLobby = "Lobby";
+        private const string SceneGame = "Game";
 
         // ====================================================================
         // PlayerPrefs 키 — 볼륨 저장/로드에 사용 (규칙 21).
@@ -228,6 +234,31 @@ namespace Hexiege.Presentation
         /// <summary> 진행 중인 크로스페이드 코루틴. 새 전환 시 StopCoroutine 후 재시작. </summary>
         private Coroutine _crossfadeRoutine;
 
+        // 2026-12-14 추가 — 전투/서든데스 BGM 두 곡 교대 재생 + 전장 환경음 + 버튼 클릭음.
+        /// <summary> 지금 재생 중인 BGM 종류. 같은 종류 재호출 시 중복 전환 방지용. </summary>
+        private BgmType? _currentBgmType;
+
+        /// <summary> 교대 재생 중인 곡 목록(전투/서든데스). 한 곡뿐이면 null(루프 재생). </summary>
+        private List<AudioClip> _bgmPlaylist;
+
+        /// <summary> 교대 재생 목록에서 지금 재생 중인 곡 번호. </summary>
+        private int _bgmPlaylistIndex;
+
+        /// <summary> 곡이 끝날 때 다음 곡으로 넘기는 코루틴. </summary>
+        private Coroutine _bgmPlaylistRoutine;
+
+        /// <summary> 전장 환경음 전용 AudioSource(런타임 생성). 전투/서든데스 중에만 낮은 볼륨 루프. </summary>
+        private AudioSource _ambientSource;
+
+        /// <summary> 환경음 페이드 코루틴. </summary>
+        private Coroutine _ambientRoutine;
+
+        /// <summary> 클릭음을 이미 연결한 버튼들(중복 연결 방지). </summary>
+        private readonly HashSet<Button> _hookedButtons = new HashSet<Button>();
+
+        /// <summary> 동적 생성 버튼 재탐색 코루틴 실행 여부(중복 시작 방지). </summary>
+        private bool _buttonHookRoutineRunning;
+
         /// <summary> SFX용 AudioSource 재사용 풀. </summary>
         private readonly Queue<AudioSource> _sfxPool = new Queue<AudioSource>();
 
@@ -302,9 +333,11 @@ namespace Hexiege.Presentation
                 .Subscribe(_ => PlayBgm(BgmType.Battle))
                 .AddTo(_disposables);
 
-            // 게임 종료 → 게임 종료 BGM (규칙 6, 11 — 승패 구분 없음).
+            // 게임 종료 → 승리/패배 BGM (2026-12-14 승패 분리, 사용자 결정).
+            //   승패 판정은 GameEndUI와 동일: 멀티는 LocalPlayerTeam.Current, 싱글은 Blue 고정.
+            //   연결 판정으로 끝난 경우도 결과 화면과 같게 맞춘다(상대 이탈=승리, 그 외 판정=패배).
             GameEvents.OnGameEnd
-                .Subscribe(_ => PlayBgm(BgmType.GameEnd))
+                .Subscribe(e => PlayBgm(IsLocalWin(e) ? BgmType.Victory : BgmType.Defeat))
                 .AddTo(_disposables);
         }
 
@@ -401,6 +434,12 @@ namespace Hexiege.Presentation
             if (_muted)
                 ApplyDb(ParamMasterVolume, MutedDb);
 
+            // 전장 환경음 소스 준비 + 현재 씬 버튼 클릭음 연결 (2026-12-14).
+            SetupAmbientSource();
+            HookButtonClickSounds();
+            if (!_buttonHookRoutineRunning)
+                StartCoroutine(HookButtonClickSoundsPeriodically());
+
             // 현재 씬 BGM 즉시 재생 (규칙 7).
             //   activeSceneChanged는 처음 진입한 씬에는 발생하지 않으므로 여기서 직접 처리.
             PlayBgmForScene(SceneManager.GetActiveScene().name);
@@ -442,16 +481,250 @@ namespace Hexiege.Presentation
             // Config가 없으면 재생할 클립을 알 수 없으므로 조용히 무시.
             if (_config == null) return;
 
-            AudioClip clip = type switch
+            // 같은 종류가 이미 재생 중이면 중복 전환하지 않는다(교대 재생 재시작 방지).
+            if (_currentBgmType == type && _activeBgmSource != null && _activeBgmSource.isPlaying)
+                return;
+            _currentBgmType = type;
+
+            // 전투/서든데스 중에는 전장 환경음을 은은하게 깔고, 그 외에는 끈다.
+            SetBattleAmbient(type == BgmType.Battle || type == BgmType.SuddenDeath);
+
+            // 전투/서든데스는 두 곡 교대 재생, 나머지는 한 곡 루프.
+            List<AudioClip> playlist = type switch
             {
-                BgmType.Login => _config.LoginBgm,
-                BgmType.Lobby => _config.LobbyBgm,
-                BgmType.Battle => _config.BattleBgm,
-                BgmType.GameEnd => _config.GameEndBgm,
+                BgmType.Battle => BuildPlaylist(_config.BattleBgm, _config.BattleBgmAlt),
+                BgmType.SuddenDeath => BuildPlaylist(_config.SuddenDeathBgm, _config.SuddenDeathBgmAlt),
                 _ => null,
             };
 
-            StartCrossfade(clip);
+            StopPlaylistRoutine();
+            if (playlist != null && playlist.Count > 1)
+            {
+                _bgmPlaylist = playlist;
+                _bgmPlaylistIndex = 0;
+                StartCrossfade(playlist[0], loop: false);
+                _bgmPlaylistRoutine = StartCoroutine(AdvancePlaylistAfter(playlist[0]));
+                return;
+            }
+
+            _bgmPlaylist = null;
+            AudioClip clip = playlist != null && playlist.Count == 1
+                ? playlist[0]
+                : type switch
+                {
+                    BgmType.Login => _config.LoginBgm,
+                    BgmType.Lobby => _config.LobbyBgm,
+                    BgmType.GameEnd => _config.GameEndBgm,
+                    BgmType.Victory => _config.VictoryBgm != null ? _config.VictoryBgm : _config.GameEndBgm,
+                    BgmType.Defeat => _config.DefeatBgm != null ? _config.DefeatBgm : _config.GameEndBgm,
+                    _ => null,
+                };
+            StartCrossfade(clip, loop: true);
+        }
+
+        /// <summary>
+        /// 서든데스 BGM으로 전환한다. 서든데스 판정 시점에 호출하면 된다.
+        /// (2026-12-14 현재 게임 코드에 서든데스 판정/이벤트가 없어 호출처는 아직 없다.)
+        /// </summary>
+        public void PlaySuddenDeathBgm() => PlayBgm(BgmType.SuddenDeath);
+
+        /// <summary>
+        /// 로컬 플레이어 승리 여부. GameEndUI.OnGameEnd의 판정과 동일하게 맞춘다.
+        /// </summary>
+        private static bool IsLocalWin(GameEndEvent e)
+        {
+            bool isNetworkMatch = NetworkContext.IsNetworkActive || NetworkLinkState.IsMultiplayerMatch;
+            TeamId localTeam = isNetworkMatch ? LocalPlayerTeam.Current : TeamId.Blue;
+            bool isWin = e.Winner == localTeam;
+
+            if (isNetworkMatch)
+            {
+                MatchEndCause endCause = NetworkLinkState.MatchEndCause;
+                if (endCause == MatchEndCause.OpponentLeft || endCause == MatchEndCause.PeerFaultCastle)
+                    isWin = true;
+                else if (endCause != MatchEndCause.Normal)
+                    isWin = false;
+            }
+
+            return isWin;
+        }
+
+        /// <summary> 비어 있지 않은 클립만 모아 교대 재생 목록을 만든다. 같은 클립 중복은 한 번만. </summary>
+        private static List<AudioClip> BuildPlaylist(AudioClip first, AudioClip second)
+        {
+            var list = new List<AudioClip>(2);
+            if (first != null) list.Add(first);
+            if (second != null && second != first) list.Add(second);
+            return list;
+        }
+
+        private void StopPlaylistRoutine()
+        {
+            if (_bgmPlaylistRoutine != null)
+            {
+                StopCoroutine(_bgmPlaylistRoutine);
+                _bgmPlaylistRoutine = null;
+            }
+        }
+
+        /// <summary> 현재 곡이 끝나기 직전(크로스페이드 시간만큼 전)에 다음 곡으로 넘긴다. </summary>
+        private IEnumerator AdvancePlaylistAfter(AudioClip clip)
+        {
+            float crossfade = _config != null ? _config.BgmCrossfadeDuration : 1.0f;
+            float wait = Mathf.Max(0.1f, clip.length - crossfade);
+            float elapsed = 0f;
+            while (elapsed < wait)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            if (_bgmPlaylist == null || _bgmPlaylist.Count < 2)
+            {
+                _bgmPlaylistRoutine = null;
+                yield break;
+            }
+
+            _bgmPlaylistIndex = (_bgmPlaylistIndex + 1) % _bgmPlaylist.Count;
+            AudioClip next = _bgmPlaylist[_bgmPlaylistIndex];
+            StartCrossfade(next, loop: false);
+            _bgmPlaylistRoutine = StartCoroutine(AdvancePlaylistAfter(next));
+        }
+
+        // ====================================================================
+        // 전장 환경음 (2026-12-14 추가)
+        // ====================================================================
+
+        private void SetupAmbientSource()
+        {
+            if (_ambientSource != null) return;
+            var go = new GameObject("BattleAmbientSource");
+            go.transform.SetParent(transform, false);
+            _ambientSource = go.AddComponent<AudioSource>();
+            _ambientSource.outputAudioMixerGroup = _bgmGroup;
+            _ambientSource.playOnAwake = false;
+            _ambientSource.loop = true;
+            _ambientSource.spatialBlend = 0f;
+            _ambientSource.volume = 0f;
+        }
+
+        /// <summary> 전장 환경음을 켜거나 끈다(크로스페이드 시간에 맞춰 페이드). </summary>
+        private void SetBattleAmbient(bool on)
+        {
+            SetupAmbientSource();
+            if (_ambientSource == null) return;
+
+            AudioClip clip = _config != null ? _config.BattleAmbient : null;
+            if (on && clip == null) on = false;
+
+            if (_ambientRoutine != null)
+                StopCoroutine(_ambientRoutine);
+            _ambientRoutine = StartCoroutine(AmbientFadeRoutine(on, clip));
+        }
+
+        private IEnumerator AmbientFadeRoutine(bool on, AudioClip clip)
+        {
+            float duration = _config != null ? _config.BgmCrossfadeDuration : 1.0f;
+            float target = on ? Mathf.Clamp01(_config.BattleAmbientVolume) : 0f;
+
+            if (on)
+            {
+                if (_ambientSource.clip != clip)
+                {
+                    _ambientSource.clip = clip;
+                    _ambientSource.volume = 0f;
+                }
+                if (!_ambientSource.isPlaying)
+                    _ambientSource.Play();
+            }
+
+            float startVolume = _ambientSource.volume;
+            if (duration <= 0f)
+            {
+                _ambientSource.volume = target;
+            }
+            else
+            {
+                float elapsed = 0f;
+                while (elapsed < duration)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    _ambientSource.volume = Mathf.Lerp(startVolume, target, Mathf.Clamp01(elapsed / duration));
+                    yield return null;
+                }
+                _ambientSource.volume = target;
+            }
+
+            if (!on)
+            {
+                _ambientSource.Stop();
+                _ambientSource.clip = null;
+            }
+            _ambientRoutine = null;
+        }
+
+        // ====================================================================
+        // 버튼 클릭음 자동 연결 (2026-12-14 추가)
+        // PlayUiSfx 호출처가 아직 없어, 씬의 모든 Button에 클릭음을 연결한다.
+        // 확인/취소음은 UiSoundEntry에 연결돼 있어 PlayUiSfx(ButtonConfirm/ButtonCancel)로 재생할 수 있다.
+        // 골드 획득음·타이머 완료음은 연결하지 않는다(골드는 매초 들어와 시끄러움 — 사용자 결정).
+        // ====================================================================
+
+        // 주의: 각 화면 View가 초기화 때 button.onClick.RemoveAllListeners()로 자기 리스너를
+        // 재등록하는데, onClick에 붙인 클릭음 리스너까지 함께 지워져 숨겨진 패널의 버튼
+        // (싱글플레이/랜덤매칭/커스텀게임, 설정창 등)에서 소리가 나지 않았다(2026-12-14).
+        // 그래서 onClick 대신 IPointerClickHandler 컴포넌트를 버튼에 붙여 클릭을 감지한다.
+        // 이 컴포넌트는 RemoveAllListeners의 영향을 받지 않는다.
+        private void HookButtonClickSounds()
+        {
+            // 비활성(숨겨진 패널) 버튼까지 포함해 탐색한다.
+            Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (Button button in buttons)
+            {
+                if (button == null || _hookedButtons.Contains(button)) continue;
+                _hookedButtons.Add(button);
+                var hook = button.GetComponent<ButtonClickSoundHook>();
+                if (hook == null)
+                    hook = button.gameObject.AddComponent<ButtonClickSoundHook>();
+                hook.Init(button, () => PlayUiSfx(UiEffectKey.ButtonClick));
+            }
+        }
+
+        /// <summary>
+        /// 동적으로 생성되는 버튼(팝업·목록 셀 등)도 클릭음이 나도록 주기적으로 재탐색한다.
+        /// 이미 연결한 버튼은 _hookedButtons로 걸러 중복 연결하지 않는다.
+        /// </summary>
+        private System.Collections.IEnumerator HookButtonClickSoundsPeriodically()
+        {
+            _buttonHookRoutineRunning = true;
+            var wait = new WaitForSecondsRealtime(1f);
+            while (true)
+            {
+                yield return wait;
+                HookButtonClickSounds();
+            }
+        }
+
+        /// <summary>
+        /// 버튼 클릭 감지용 컴포넌트. onClick 리스너와 달리 RemoveAllListeners에 지워지지 않는다.
+        /// 비활성(interactable=false) 버튼에서는 소리를 내지 않는다.
+        /// </summary>
+        private sealed class ButtonClickSoundHook : MonoBehaviour, IPointerClickHandler
+        {
+            private Button _button;
+            private System.Action _onClick;
+
+            public void Init(Button button, System.Action onClick)
+            {
+                _button = button;
+                _onClick = onClick;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (_button != null && !_button.interactable) return;
+                _onClick?.Invoke();
+            }
         }
 
         /// <summary>
@@ -466,6 +739,8 @@ namespace Hexiege.Presentation
                 PlayBgm(BgmType.Login);
             else if (sceneName == SceneLobby)
                 PlayBgm(BgmType.Lobby);
+            else if (sceneName == SceneGame)
+                PlayBgm(BgmType.Battle); // OnGameStarted 누락/지연 대비 폴백 (2026-12-14)
             // Game 씬 등은 여기서 처리하지 않음 (OnGameStarted가 Battle BGM 담당).
         }
 
@@ -474,7 +749,15 @@ namespace Hexiege.Presentation
         /// <param name="next">전환된 새 씬.</param>
         private void OnActiveSceneChanged(Scene previous, Scene next)
         {
+            HookButtonClickSounds();
+            StartCoroutine(HookButtonClickSoundsDelayed());
             PlayBgmForScene(next.name);
+        }
+
+        private System.Collections.IEnumerator HookButtonClickSoundsDelayed()
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            HookButtonClickSounds();
         }
 
         // ====================================================================
@@ -486,7 +769,7 @@ namespace Hexiege.Presentation
         /// 진행 중인 크로스페이드가 있으면 중단하고 즉시 새로 시작한다 (규칙 8).
         /// </summary>
         /// <param name="newClip">전환할 BGM 클립. null이면 무음으로 페이드아웃.</param>
-        private void StartCrossfade(AudioClip newClip)
+        private void StartCrossfade(AudioClip newClip, bool loop = true)
         {
             if (_bgmSourceA == null || _bgmSourceB == null) return;
 
@@ -515,7 +798,7 @@ namespace Hexiege.Presentation
                 _crossfadeRoutine = null;
             }
 
-            _crossfadeRoutine = StartCoroutine(CrossfadeRoutine(newClip));
+            _crossfadeRoutine = StartCoroutine(CrossfadeRoutine(newClip, loop));
         }
 
         /// <summary>
@@ -523,7 +806,7 @@ namespace Hexiege.Presentation
         /// 전환이 끝나면 _activeBgmSource를 반대 채널로 교체한다.
         /// </summary>
         /// <param name="newClip">전환할 클립. null이면 새 채널 재생 없이 페이드아웃만.</param>
-        private IEnumerator CrossfadeRoutine(AudioClip newClip)
+        private IEnumerator CrossfadeRoutine(AudioClip newClip, bool loop = true)
         {
             float duration = _config != null ? _config.BgmCrossfadeDuration : 1.0f;
 
@@ -535,6 +818,7 @@ namespace Hexiege.Presentation
             if (newClip != null)
             {
                 fadeIn.clip = newClip;
+                fadeIn.loop = loop; // 교대 재생 곡은 루프 없이 끝나기 직전 다음 곡으로 넘긴다.
                 fadeIn.volume = 0f;
                 fadeIn.Play();
             }
