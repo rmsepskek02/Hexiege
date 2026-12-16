@@ -44,6 +44,13 @@ namespace Hexiege.Presentation
         /// 한다. (안 그러면 첫 번째 하나만 보이고 나머지는 안 나온다.)
         /// </summary>
         private ParticleSystem[] _childSystems;
+        // 타워 조회는 제어용 _childSystems와 달리 root/비활성/모든 깊이를 포함한다.
+        // 현재 풀 프리팹은 생성 후 파티클 계층을 바꾸지 않는다. Setup 시 새 조회 수명을 시작한다.
+        private ParticleSystem[] _towerParticleSystems;
+
+        internal ParticleSystem[] GetTowerParticleSystems()
+            => _towerParticleSystems ??= GetComponentsInChildren<ParticleSystem>(true);
+
 
         /// <summary>
         /// 이 인스턴스가 어떤 원본 프리팹에서 만들어졌는지.
@@ -323,6 +330,7 @@ namespace Hexiege.Presentation
         public void Setup(GameObject prefab, Action<VfxPoolItem> onReturn)
         {
             InitializeSystems();
+            _towerParticleSystems = null;
             _sourcePrefab = prefab;
             _onReturn = onReturn;
         }

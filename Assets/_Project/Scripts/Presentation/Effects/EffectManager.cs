@@ -1126,7 +1126,8 @@ namespace Hexiege.Presentation
             Vector3 direction = impact - source; direction.y = 0f;
             var rotation = direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : Quaternion.identity;
             var item = GetOrCreateVfx(preset.VfxPrefab);
-            var systems = item.GetComponentsInChildren<ParticleSystem>(true);
+            // 이전 발사별 재조회: var systems = item.GetComponentsInChildren<ParticleSystem>(true);
+            var systems = item.GetTowerParticleSystems();
             if (systems.Length == 0) { outcome = "ParticleSystemUnavailable"; item.RejectTimedDamageAcquire(); return false; }
             foreach (var ps in systems) { var main = ps.main; main.stopAction = ParticleSystemStopAction.None; }
             // 재생 위치는 프로필의 기준점(anchor)으로 정한다: 타워 위치(번개 · 투사체) 또는 공격 순간 대상 발밑(지면 분출).
