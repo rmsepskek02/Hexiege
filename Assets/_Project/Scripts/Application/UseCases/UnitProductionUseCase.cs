@@ -96,6 +96,11 @@ namespace Hexiege.Application
         // 배럭 Id → ProductionState
         private readonly Dictionary<int, ProductionState> _states = new Dictionary<int, ProductionState>();
 
+        // 생산 틱 순회 방향 교대용. _states 순회 순서는 배럭 등록 순서라
+        // 먼저 등록된 진영이 매 프레임 먼저 생산 완료·스폰하는 편향이 생긴다.
+        private bool _tickReverse;
+        private readonly List<ProductionState> _tickBuffer = new List<ProductionState>();
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         // 한 경기의 첫 막힘 해제 Pistoleer만 관측한다. 생산 판단에는 사용하지 않는다.
         private ProductionState _spawnFacingWait;
@@ -348,13 +353,31 @@ namespace Hexiege.Application
         /// </summary>
         public void Tick(float deltaTime)
         {
-            foreach (var state in _states.Values)
+            if (_states.Count == 0)
             {
+                // 경기 시작 전(배럭 없음)에는 교대 위상을 리셋해 첫 생산 틱이
+                // 이전 경기 프레임 수에 좌우되지 않게 한다.
+                _tickReverse = false;
+                return;
+            }
+
+            // 순회 방향을 프레임마다 번갈아, 배럭 등록 순서가 빠른 진영이
+            // 매번 먼저 생산 완료·스폰하지 않게 한다(AI Tick 선공 교대와 같은 방식).
+            _tickBuffer.Clear();
+            foreach (var state in _states.Values)
+                _tickBuffer.Add(state);
+            _tickReverse = !_tickReverse;
+            for (int i = 0; i < _tickBuffer.Count; i++)
+            {
+                ProductionState state = _tickReverse
+                    ? _tickBuffer[_tickBuffer.Count - 1 - i]
+                    : _tickBuffer[i];
                 if (state.CurrentProducing == null)
                     TryStartNext(state);
                 else
                     TickProduction(state, deltaTime);
             }
+            _tickBuffer.Clear();
         }
 
         /// <summary>

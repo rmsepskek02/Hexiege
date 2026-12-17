@@ -1220,7 +1220,9 @@ namespace Hexiege.Application.Services
 
         /// <summary>
         /// 지정 팀 유닛 중 반경 내 이웃이 가장 많은 무리의 중심을 찾는다.
-        /// 최소 인원에 못 미치면 false. 동률이면 좌표(Q→R)가 작은 쪽을 골라 결정적으로 만든다.
+        /// 최소 인원에 못 미치면 false. 동률이면 팀 상대 좌표(Blue Q→R 현행,
+        /// Red 회전 좌표)가 작은 쪽을 골라 결정적으로 만든다. 절대 Q→R은
+        /// 회전 대칭 위치의 무리 중 한쪽 진영에만 유리한 쪽을 고른다.
         /// 유닛 위치는 타일 좌표 기준이라 조준은 타일 중심 단위다.
         /// </summary>
         private bool FindBestCluster(TeamId team, float radius, int minCount, out Vector3 aim)
@@ -1254,9 +1256,8 @@ namespace Hexiege.Application.Services
                 if (count < minCount) continue;
                 bool better = count > bestCount
                     || (count == bestCount
-                        && (positions[i].coord.Q < bestCoord.Q
-                            || (positions[i].coord.Q == bestCoord.Q
-                                && positions[i].coord.R < bestCoord.R)));
+                        && HexDirectionExtensions.CompareTeamRelative(
+                               AiTeam, positions[i].coord, bestCoord) < 0);
                 if (!better) continue;
                 bestCount = count;
                 bestCoord = positions[i].coord;
