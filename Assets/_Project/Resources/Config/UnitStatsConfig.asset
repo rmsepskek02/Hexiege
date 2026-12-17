@@ -15,7 +15,7 @@ MonoBehaviour:
   _stats:
   - unitType: 0
     maxHp: 380
-    attackPower: 53
+    attackPower: 50
     attackRange: 1
     detectRange: 1
     moveSpeed: 0.5
@@ -43,7 +43,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 2
     maxHp: 380
-    attackPower: 158
+    attackPower: 150
     attackRange: 5
     detectRange: 5
     moveSpeed: 0.25
@@ -57,7 +57,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 3
     maxHp: 440
-    attackPower: 35
+    attackPower: 33
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -72,7 +72,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 4
     maxHp: 620
-    attackPower: 88
+    attackPower: 84
     attackRange: 1
     detectRange: 1.5
     moveSpeed: 1
@@ -86,7 +86,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 5
     maxHp: 1000
-    attackPower: 132
+    attackPower: 125
     attackRange: 0.75
     detectRange: 1
     moveSpeed: 1
@@ -100,7 +100,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 6
     maxHp: 1250
-    attackPower: 317
+    attackPower: 301
     attackRange: 3
     detectRange: 4
     moveSpeed: 1
@@ -114,7 +114,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 7
     maxHp: 620
-    attackPower: 211
+    attackPower: 200
     attackRange: 3
     detectRange: 4
     moveSpeed: 1
@@ -245,7 +245,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 20
     maxHp: 1250
-    attackPower: 39
+    attackPower: 41
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -259,7 +259,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 21
     maxHp: 250
-    attackPower: 97
+    attackPower: 102
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -273,7 +273,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 22
     maxHp: 620
-    attackPower: 58
+    attackPower: 61
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -288,7 +288,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 23
     maxHp: 750
-    attackPower: 65
+    attackPower: 68
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -302,7 +302,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 24
     maxHp: 440
-    attackPower: 39
+    attackPower: 41
     attackRange: 3
     detectRange: 3
     moveSpeed: 1
@@ -316,7 +316,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 25
     maxHp: 250
-    attackPower: 65
+    attackPower: 68
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -344,7 +344,7 @@ MonoBehaviour:
     isHealer: 1
   - unitType: 26
     maxHp: 500
-    attackPower: 65
+    attackPower: 68
     attackRange: 2
     detectRange: 2
     moveSpeed: 1
