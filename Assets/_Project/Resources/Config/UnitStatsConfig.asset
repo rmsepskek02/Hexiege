@@ -24,7 +24,7 @@ MonoBehaviour:
     - 0.8
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 1
@@ -38,7 +38,7 @@ MonoBehaviour:
     - 0.16666667
     defense: 0
     productionTime: 15
-    goldCost: 200
+    goldCost: 230
     populationCost: 1
     isHealer: 0
   - unitType: 2
@@ -52,7 +52,7 @@ MonoBehaviour:
     - 1.7333333
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 460
     populationCost: 1
     isHealer: 0
   - unitType: 3
@@ -67,7 +67,7 @@ MonoBehaviour:
     - 1.15
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 4
@@ -81,7 +81,7 @@ MonoBehaviour:
     - 0.8333333
     defense: 0
     productionTime: 15
-    goldCost: 200
+    goldCost: 230
     populationCost: 1
     isHealer: 0
   - unitType: 5
@@ -95,7 +95,7 @@ MonoBehaviour:
     - 1.02
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 460
     populationCost: 1
     isHealer: 0
   - unitType: 6
@@ -142,7 +142,7 @@ MonoBehaviour:
     - 2.1
     defense: 0
     productionTime: 15
-    goldCost: 200
+    goldCost: 230
     populationCost: 1
     isHealer: 0
   - unitType: 11
@@ -156,7 +156,7 @@ MonoBehaviour:
     - 1
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 12
@@ -184,7 +184,7 @@ MonoBehaviour:
     - 1.04
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 14
@@ -198,7 +198,7 @@ MonoBehaviour:
     - 1.3333333
     defense: 0
     productionTime: 22.5
-    goldCost: 200
+    goldCost: 230
     populationCost: 1
     isHealer: 0
   - unitType: 16
@@ -212,7 +212,7 @@ MonoBehaviour:
     - 1.5
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 17
@@ -226,7 +226,7 @@ MonoBehaviour:
     - 0.5
     defense: 0
     productionTime: 15
-    goldCost: 200
+    goldCost: 230
     populationCost: 1
     isHealer: 0
   - unitType: 18
@@ -254,7 +254,7 @@ MonoBehaviour:
     - 0.43333334
     defense: 0
     productionTime: 37.5
-    goldCost: 600
+    goldCost: 690
     populationCost: 1
     isHealer: 0
   - unitType: 21
@@ -268,7 +268,7 @@ MonoBehaviour:
     - 2.8333333
     defense: 0
     productionTime: 7.5
-    goldCost: 140
+    goldCost: 161
     populationCost: 1
     isHealer: 0
   - unitType: 22
@@ -283,7 +283,7 @@ MonoBehaviour:
     - 1.4333333
     defense: 0
     productionTime: 22.5
-    goldCost: 400
+    goldCost: 460
     populationCost: 1
     isHealer: 0
   - unitType: 23
@@ -297,7 +297,7 @@ MonoBehaviour:
     - 1.05
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 460
     populationCost: 1
     isHealer: 0
   - unitType: 24
@@ -311,7 +311,7 @@ MonoBehaviour:
     - 0.2
     defense: 0
     productionTime: 22.5
-    goldCost: 300
+    goldCost: 345
     populationCost: 1
     isHealer: 0
   - unitType: 25
@@ -325,7 +325,7 @@ MonoBehaviour:
     - 0.6666667
     defense: 0
     productionTime: 7.5
-    goldCost: 100
+    goldCost: 115
     populationCost: 1
     isHealer: 0
   - unitType: 27
@@ -339,7 +339,7 @@ MonoBehaviour:
     - 1
     defense: 0
     productionTime: 30
-    goldCost: 300
+    goldCost: 345
     populationCost: 1
     isHealer: 1
   - unitType: 26
@@ -353,7 +353,7 @@ MonoBehaviour:
     - 1
     defense: 0
     productionTime: 22.5
-    goldCost: 400
+    goldCost: 460
     populationCost: 1
     isHealer: 0
   - unitType: 15
@@ -367,6 +367,6 @@ MonoBehaviour:
     - 1.667
     defense: 0
     productionTime: 45
-    goldCost: 800
+    goldCost: 920
     populationCost: 1
     isHealer: 0
