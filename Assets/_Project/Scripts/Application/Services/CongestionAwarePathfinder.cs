@@ -99,8 +99,11 @@ namespace Hexiege.Application.Services
             HexTile destTile = grid.GetTile(destination);
             if (destTile == null || !destTile.IsWalkable)
             {
-                // walkable 인접 후보 중 destination에 가장 가까운(중심거리 동률은 좌표 dictionary 순) 타일을 선택.
-                HexCoord? walkableAdjacent = FindWalkableAdjacent(destination, grid);
+                // walkable 인접 후보 중 출발점에 가장 가까운 타일을 선택한다.
+                // (예전에는 절대 방향 순서 첫 타일이라, 북쪽 성을 공격하는 Blue는
+                //  성 뒤쪽 NE 타일이, 남쪽 성을 공격하는 Red는 앞쪽 NE 타일이
+                //  도착점이 되는 비대칭이 있었다.)
+                HexCoord? walkableAdjacent = FindWalkableAdjacent(destination, grid, start);
                 if (!walkableAdjacent.HasValue)
                 {
                     // 폴백 후보가 전혀 없으면 경로 작성 불가.
@@ -125,6 +128,8 @@ namespace Hexiege.Application.Services
             _open.Clear();
             _openLookup.Clear();
             _insertOrder = 0;
+
+            int orderOffset = HexDirectionExtensions.OrderOffsetToward(start, destination);
 
             // 시작 노드 등록.
             _gScore[start] = 0f;
@@ -153,10 +158,12 @@ namespace Hexiege.Application.Services
 
                 float currentG = _gScore[current];
 
-                // 6방향 이웃 순회 — HexMetrics.GetNeighbors는 없으므로 표준 패턴 사용.
+                // 6방향 이웃 순회 — 목표 방향 상대 순서(북행 NE부터 현행, 남행 SW부터 회전).
+                // 동률 fScore는 삽입 순번으로 갈리므로 탐색 순서 자체가 대칭이어야 한다.
                 for (int i = 0; i < HexDirectionExtensions.Count; i++)
                 {
-                    HexCoord neighbor = ((HexDirection)i).Neighbor(current);
+                    HexCoord neighbor = HexDirectionExtensions
+                        .DirectionForOrder(orderOffset, i).Neighbor(current);
 
                     // 그리드 밖이면 스킵.
                     if (!grid.HasTile(neighbor)) continue;
@@ -244,22 +251,34 @@ namespace Hexiege.Application.Services
 
         /// <summary>
         /// 목적지가 walkable이 아닐 때, 인접 6타일 중 walkable이면서
-        /// 목적지에 가장 가까운(여기서는 인접이라 거리=1) 첫 타일을 반환한다.
+        /// 출발점에 가장 가까운 타일을 반환한다(접근하는 쪽 인접 타일).
+        /// 동거리면 출발점 방향 상대 순서가 앞선 쪽을 골라 회전 대칭을 지킨다.
         /// 후보가 전혀 없으면 null.
         /// </summary>
-        private HexCoord? FindWalkableAdjacent(HexCoord around, HexGrid grid)
+        private HexCoord? FindWalkableAdjacent(HexCoord around, HexGrid grid, HexCoord start)
         {
+            HexCoord? best = null;
+            int bestDistance = int.MaxValue;
+            int bestRank = int.MaxValue;
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
-                HexCoord neighbor = ((HexDirection)i).Neighbor(around);
+                HexDirection dir = (HexDirection)i;
+                HexCoord neighbor = dir.Neighbor(around);
                 if (!grid.HasTile(neighbor)) continue;
                 HexTile tile = grid.GetTile(neighbor);
-                if (tile != null && tile.IsWalkable)
+                if (tile == null || !tile.IsWalkable) continue;
+
+                int distance = HexCoord.Distance(neighbor, start);
+                int rank = HexDirectionExtensions.DirectionRankToward(around, start, dir);
+                if (distance < bestDistance
+                    || (distance == bestDistance && rank < bestRank))
                 {
-                    return neighbor;
+                    best = neighbor;
+                    bestDistance = distance;
+                    bestRank = rank;
                 }
             }
-            return null;
+            return best;
         }
 
         // ====================================================================

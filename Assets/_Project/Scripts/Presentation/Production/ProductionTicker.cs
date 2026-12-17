@@ -1015,10 +1015,12 @@ namespace Hexiege.Presentation
                 if (HexCoord.Distance(target, current) >= maxRange)
                     continue;
 
-                // 6방향 이웃을 큐에 추가
+                // 6방향 이웃을 큐에 추가(팀 상대 순서 — Blue 현행, Red 180도 회전.
+                // 절대 순서면 먼저 닿는 빈 칸이 한쪽 진영에만 전방 쪽이 된다.)
                 for (int i = 0; i < HexDirectionExtensions.Count; i++)
                 {
-                    HexCoord neighbor = ((HexDirection)i).Neighbor(current);
+                    HexCoord neighbor = HexDirectionExtensions
+                        .DirectionForTeamOrder(unit.Team, i).Neighbor(current);
                     if (!visited.Contains(neighbor))
                     {
                         visited.Add(neighbor);

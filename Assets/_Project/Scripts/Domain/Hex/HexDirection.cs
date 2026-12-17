@@ -126,5 +126,49 @@ namespace Hexiege.Domain
             int byQ = (sign * a.Q).CompareTo(sign * b.Q);
             return byQ != 0 ? byQ : (sign * a.R).CompareTo(sign * b.R);
         }
+
+        /// <summary>
+        /// 임의 오프셋 기준 방향 순서의 orderIndex(0~5)번째 방향.
+        /// </summary>
+        public static HexDirection DirectionForOrder(int orderOffset, int orderIndex)
+        {
+            return (HexDirection)(((orderOffset + orderIndex) % Count + Count) % Count);
+        }
+
+        /// <summary>
+        /// 팀 맥락이 없는 탐색에서 목표 방향 상대 순서의 시작 오프셋.
+        /// 목표가 출발보다 북쪽(R 작음)이거나 같은 R에서 동쪽이면 0(기존 NE부터),
+        /// 남쪽이거나 같은 R에서 서쪽이면 3(SW부터, 180도 회전).
+        /// 절대 순서를 양쪽에 똑같이 쓰면 북행은 전방 우선, 남행은 후방 우선이 되어
+        /// 진영 편향이 된다. 반구 기준이라 회전 대칭 위치에서는 오프셋도 +3 회전하고,
+        /// 북행(Blue의 적 성 방향) 순서는 기존과 동일하게 유지된다.
+        /// </summary>
+        public static int OrderOffsetToward(HexCoord from, HexCoord to)
+        {
+            if (to.R != from.R) return to.R < from.R ? 0 : 3;
+            return to.Q < from.Q ? 3 : 0;
+        }
+
+        /// <summary>
+        /// from에서 to로 향하는 한 칸 방향. 인접하지 않은 좌표면 null.
+        /// </summary>
+        public static HexDirection? DirectionBetween(HexCoord from, HexCoord to)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                HexDirection dir = (HexDirection)i;
+                if (dir.Neighbor(from) == to) return dir;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// from→to 방향 상대 순서에서 dir의 순위(0이 가장 먼저).
+        /// 동률 후보 비교에서 절대 좌표(Q→R) 대신 쓴다.
+        /// </summary>
+        public static int DirectionRankToward(HexCoord from, HexCoord to, HexDirection dir)
+        {
+            return ((int)dir - OrderOffsetToward(from, to) + Count) % Count;
+        }
     }
 }

@@ -81,8 +81,13 @@ namespace Hexiege.Domain
 
             // BFS 큐 — 다음에 처리할 타일들이 대기하는 자리.
             var queue = new Queue<HexCoord>();
-            // seed를 모두 큐에 넣은 뒤 같은 호출의 BFS에서 목록을 재사용한다.
-            var neighbors = new List<HexCoord>(HexDirectionExtensions.Count);
+
+            // 이웃 탐색 순서는 목적지 위치 상대 순서다. 목적지가 맵 북쪽 절반이면
+            // 기존 NE부터, 남쪽 절반이면 SW부터(180도 회전) 탐색한다. 절대 순서를
+            // 양쪽 목적지에 똑같이 쓰면 동거리 타일의 부모 선택이 한쪽 진영에
+            // 유리하게 기울어 경로 모양·점령 footprint가 비대칭이 된다.
+            // 회전 대칭 목적지끼리는 오프셋도 +3 회전하므로 필드 전체가 회전 대칭이 된다.
+            int orderOffset = DestinationOrderOffset(grid, destination);
 
             // 1) 시드(BFS 시작점) 결정.
             HexTile destTile = grid.GetTile(destination);
@@ -100,11 +105,12 @@ namespace Hexiege.Domain
                 // 목적지가 non-walkable인 경우(성/건물 등):
                 // 목적지의 walkable 인접 타일 전부를 시드로 사용하여
                 // "건물 앞 한 칸"까지 안내한다.
-                // List<HexCoord> seeds = grid.GetWalkableNeighborCoords(destination);
-                grid.GetWalkableNeighborCoords(destination, neighbors);
-                for (int i = 0; i < neighbors.Count; i++)
+                for (int order = 0; order < HexDirectionExtensions.Count; order++)
                 {
-                    HexCoord seed = neighbors[i];
+                    HexCoord seed = HexDirectionExtensions
+                        .DirectionForOrder(orderOffset, order).Neighbor(destination);
+                    HexTile seedTile = grid.GetTile(seed);
+                    if (seedTile == null || !seedTile.IsWalkable) continue;
                     if (!flow.ContainsKey(seed))
                     {
                         // 시드 타일도 자기 자신을 가리키도록 등록 — 무한 루프 방지(GetPath에서 종료 판정).
@@ -121,13 +127,13 @@ namespace Hexiege.Domain
             {
                 HexCoord current = queue.Dequeue();
 
-                // walkable 이웃 6방향 (그리드 밖이거나 막힌 타일은 제외됨)
-                // List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current);
-                grid.GetWalkableNeighborCoords(current, neighbors);
-
-                for (int i = 0; i < neighbors.Count; i++)
+                // walkable 이웃 6방향 (목적지 위치 상대 순서, 그리드 밖·막힌 타일 제외)
+                for (int order = 0; order < HexDirectionExtensions.Count; order++)
                 {
-                    HexCoord neighbor = neighbors[i];
+                    HexCoord neighbor = HexDirectionExtensions
+                        .DirectionForOrder(orderOffset, order).Neighbor(current);
+                    HexTile neighborTile = grid.GetTile(neighbor);
+                    if (neighborTile == null || !neighborTile.IsWalkable) continue;
 
                     // 이미 방문된 타일은 스킵 — BFS는 가장 먼저 도달한 경로가 곧 최단경로.
                     if (flow.ContainsKey(neighbor)) continue;
@@ -140,6 +146,29 @@ namespace Hexiege.Domain
             }
 
             return new HexFlowField(destination, flow);
+        }
+
+        /// <summary>
+        /// 목적지가 그리드 중심보다 북쪽 절반이면 0(기존 NE부터), 남쪽 절반이면
+        /// 3(SW부터 회전). 중심 행에서는 서쪽 0, 동쪽 3으로 갈라 회전 대칭
+        /// 목적지끼리 오프셋이 정확히 +3 차이 나게 한다(정중앙은 0).
+        /// </summary>
+        private static int DestinationOrderOffset(HexGrid grid, HexCoord destination)
+        {
+            int minQ = int.MaxValue, maxQ = int.MinValue;
+            int minR = int.MaxValue, maxR = int.MinValue;
+            foreach (HexCoord coord in grid.Tiles.Keys)
+            {
+                if (coord.Q < minQ) minQ = coord.Q;
+                if (coord.Q > maxQ) maxQ = coord.Q;
+                if (coord.R < minR) minR = coord.R;
+                if (coord.R > maxR) maxR = coord.R;
+            }
+            if (minQ == int.MaxValue) return 0;
+            if (2 * destination.R > minR + maxR) return 3;
+            if (2 * destination.R == minR + maxR
+                && 2 * destination.Q > minQ + maxQ) return 3;
+            return 0;
         }
 
         /// <summary>

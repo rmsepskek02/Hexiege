@@ -123,9 +123,12 @@ namespace Hexiege.Application
                 bool found = false;
                 int bestLength = int.MaxValue;
                 UnitRallyPathResult best = default;
+                // 고리 순회 시작·진행 방향은 팀 상대 순서(Blue 현행, Red 180도 회전).
+                // 절대 순서를 양쪽에 쓰면 동길이 후보 중 한쪽 진영만 전방 쪽 칸을 고른다.
                 HexCoord candidate = rally;
                 for (int k = 0; k < range; k++)
-                    candidate += ((HexDirection)4).Offset();
+                    candidate += HexDirectionExtensions
+                        .DirectionForTeamOrder(unit.Team, 4).Offset();
 
                 int directions = range == 0 ? 1 : HexDirectionExtensions.Count;
                 for (int dir = 0; dir < directions; dir++)
@@ -175,7 +178,8 @@ namespace Hexiege.Application
                             }
                         }
                         if (range > 0)
-                            candidate = ((HexDirection)dir).Neighbor(candidate);
+                            candidate = HexDirectionExtensions
+                                .DirectionForTeamOrder(unit.Team, dir).Neighbor(candidate);
                     }
                 }
                 if (found) return best;
@@ -336,8 +340,7 @@ namespace Hexiege.Application
 
             List<HexCoord> neighbors = _grid.GetWalkableNeighborCoords(start);
             List<HexCoord> bestPath = null;
-            HexCoord bestNeighbor = default;
-            bool hasBestNeighbor = false;
+            int bestRank = int.MaxValue;
 
             for (int index = 0; index < neighbors.Count; index++)
             {
@@ -346,20 +349,22 @@ namespace Hexiege.Application
                 if (candidate == null || candidate.Count == 0)
                     continue;
 
+                // 동길이 타이브레이크는 절대 좌표(Q→R)가 아니라 목적지 방향
+                // 상대 순서 순위다. Q→R은 북행/남행 중 한쪽에만 유리하다.
+                HexDirection? dir = HexDirectionExtensions.DirectionBetween(start, neighbor);
+                int rank = dir.HasValue
+                    ? HexDirectionExtensions.DirectionRankToward(start, field.Destination, dir.Value)
+                    : int.MaxValue;
                 bool isShorter = bestPath == null
                     || candidate.Count < bestPath.Count;
-                bool isCoordinateFirst = bestPath != null
+                bool isRankFirst = bestPath != null
                     && candidate.Count == bestPath.Count
-                    && (!hasBestNeighbor
-                        || neighbor.Q < bestNeighbor.Q
-                        || (neighbor.Q == bestNeighbor.Q
-                            && neighbor.R < bestNeighbor.R));
-                if (!isShorter && !isCoordinateFirst)
+                    && rank < bestRank;
+                if (!isShorter && !isRankFirst)
                     continue;
 
                 bestPath = candidate;
-                bestNeighbor = neighbor;
-                hasBestNeighbor = true;
+                bestRank = rank;
             }
 
             if (bestPath == null)
@@ -617,9 +622,13 @@ namespace Hexiege.Application
             float bestDistSq = float.MaxValue;
             bool foundForward = false;
 
+            // 동거리 후보는 먼저 본 쪽이 남으므로(엄격한 < 비교) 순회 순서를
+            // 목표 방향 상대 순서로 돌린다(북행 현행, 남행 회전).
+            int orderOffset = HexDirectionExtensions.OrderOffsetToward(nearestTile, finalTarget);
             for (int i = 0; i < HexDirectionExtensions.Count; i++)
             {
-                HexCoord neighbor = ((HexDirection)i).Neighbor(nearestTile);
+                HexCoord neighbor = HexDirectionExtensions
+                    .DirectionForOrder(orderOffset, i).Neighbor(nearestTile);
 
                 // 그리드 밖이거나 walkable이 아니면 후보 제외.
                 if (!_grid.HasTile(neighbor)) continue;
@@ -744,8 +753,20 @@ namespace Hexiege.Application
                 int distanceOrder = left.distanceSquared.CompareTo(
                     right.distanceSquared);
                 if (distanceOrder != 0) return distanceOrder;
-                int qOrder = left.coord.Q.CompareTo(right.coord.Q);
-                return qOrder != 0 ? qOrder : left.coord.R.CompareTo(right.coord.R);
+                // 동거리 타이브레이크는 절대 좌표(Q→R)가 아니라 목표 방향 상대 순위.
+                HexDirection? leftDir = HexDirectionExtensions
+                    .DirectionBetween(nearestTile, left.coord);
+                HexDirection? rightDir = HexDirectionExtensions
+                    .DirectionBetween(nearestTile, right.coord);
+                int leftRank = leftDir.HasValue
+                    ? HexDirectionExtensions.DirectionRankToward(
+                        nearestTile, finalTarget, leftDir.Value)
+                    : int.MaxValue;
+                int rightRank = rightDir.HasValue
+                    ? HexDirectionExtensions.DirectionRankToward(
+                        nearestTile, finalTarget, rightDir.Value)
+                    : int.MaxValue;
+                return leftRank.CompareTo(rightRank);
             });
 
 #if UNITY_ANDROID && DEVELOPMENT_BUILD && !UNITY_EDITOR

@@ -52,7 +52,10 @@ namespace Hexiege.Domain
             // ----------------------------------------------------------------
             // openSet: 탐색 후보 노드들. F값 기준 오름차순 정렬.
             // 노드별 임시 목록 생성 대신 이번 탐색 호출에서만 재사용한다.
-            var neighbors = new List<HexCoord>(HexDirectionExtensions.Count);
+            // 이웃 탐색 순서는 목표 방향 상대 순서(북행 NE부터 현행, 남행 SW부터 회전).
+            // 절대 순서를 양쪽에 쓰면 한쪽은 전방 우선, 다른 쪽은 후방 우선이 된다.
+            int orderOffset = HexDirectionExtensions.OrderOffsetToward(start, goal);
+            int insertSeq = 0;
             var openSet = new SortedSet<Node>(NodeComparer.Instance);
             // gScore: 시작점에서 각 노드까지의 실제 이동 비용
             var gScore = new Dictionary<HexCoord, int>();
@@ -63,7 +66,7 @@ namespace Hexiege.Domain
 
             // 시작 노드: G=0, H=시작↔목표 거리
             gScore[start] = 0;
-            openSet.Add(new Node(start, 0, HexCoord.Distance(start, goal)));
+            openSet.Add(new Node(start, 0, HexCoord.Distance(start, goal), insertSeq++));
 
             // ----------------------------------------------------------------
             // A* 메인 루프
@@ -81,12 +84,13 @@ namespace Hexiege.Domain
                 // 현재 노드를 탐색 완료 처리
                 inClosedSet.Add(current.Coord);
 
-                // 이동 가능한 인접 6방향 탐색
-                // List<HexCoord> neighbors = grid.GetWalkableNeighborCoords(current.Coord);
-                grid.GetWalkableNeighborCoords(current.Coord, neighbors);
-                for (int i = 0; i < neighbors.Count; i++)
+                // 이동 가능한 인접 6방향 탐색(목표 방향 상대 순서)
+                for (int order = 0; order < HexDirectionExtensions.Count; order++)
                 {
-                    HexCoord neighbor = neighbors[i];
+                    HexCoord neighbor = HexDirectionExtensions
+                        .DirectionForOrder(orderOffset, order).Neighbor(current.Coord);
+                    HexTile neighborTile = grid.GetTile(neighbor);
+                    if (neighborTile == null || !neighborTile.IsWalkable) continue;
 
                     // 이미 탐색 완료된 노드는 건너뜀
                     if (inClosedSet.Contains(neighbor)) continue;
@@ -106,7 +110,7 @@ namespace Hexiege.Domain
                     gScore[neighbor] = tentativeG;
 
                     int h = HexCoord.Distance(neighbor, goal);
-                    openSet.Add(new Node(neighbor, tentativeG, h));
+                    openSet.Add(new Node(neighbor, tentativeG, h, insertSeq++));
                 }
             }
 
@@ -138,12 +142,14 @@ namespace Hexiege.Domain
             public readonly HexCoord Coord;
             public readonly int G;   // 시작점 → 이 노드까지 실제 이동 비용
             public readonly int F;   // G + H (추정 총 비용, 낮을수록 우선 탐색)
+            public readonly int Seq; // 삽입 순번(동률 타이브레이크)
 
-            public Node(HexCoord coord, int g, int h)
+            public Node(HexCoord coord, int g, int h, int seq)
             {
                 Coord = coord;
                 G = g;
                 F = g + h;
+                Seq = seq;
             }
         }
 
@@ -151,7 +157,9 @@ namespace Hexiege.Domain
         // NodeComparer: SortedSet에서 Node 정렬 기준 정의.
         // 1차: F값 오름차순 (최적 경로 우선)
         // 2차: G값 오름차순 (같은 F면 실제 비용이 낮은 쪽)
-        // 3차/4차: Q, R 좌표 비교 (SortedSet은 중복 불허이므로 동일 좌표가 아니면 다른 노드로 취급)
+        // 3차: 삽입 순번 (이웃 탐색이 목표 방향 상대 순서라 삽입 순서 자체가
+        //      회전 대칭을 따른다. 절대 좌표 Q→R 비교는 한쪽 진영에 유리해 쓰지 않는다.
+        //      순번이 노드마다 달라 SortedSet 중복 판정도 안전하다.)
         // ====================================================================
         private class NodeComparer : IComparer<Node>
         {
@@ -163,9 +171,7 @@ namespace Hexiege.Domain
                 if (cmp != 0) return cmp;
                 cmp = a.G.CompareTo(b.G);
                 if (cmp != 0) return cmp;
-                cmp = a.Coord.Q.CompareTo(b.Coord.Q);
-                if (cmp != 0) return cmp;
-                return a.Coord.R.CompareTo(b.Coord.R);
+                return a.Seq.CompareTo(b.Seq);
             }
         }
     }
