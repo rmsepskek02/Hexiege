@@ -407,6 +407,12 @@ namespace Hexiege.Bootstrap
                                  "Inspector 의 '씬 전환 설정' 항목을 확인할 것");
                 return;
             }
+            // [2026-12-17 판정 3단계 3-1] 지난 경기 전적 기록이 대기열에 남아 있으면
+            //   (기록 실패·기록 중 종료) 로비 진입 전에 반영을 시도한다. 기다리지는
+            //   않는다 — 실패하면 대기열에 남아 다음 접속 때 다시 시도하고,
+            //   화면 표시는 하지 않는다.
+            MatchRecordService.FlushPendingInBackground();
+
             if (_authService != null && _authService.IsLoggedIn && _authService.IsAnonymous)
             {
                 if (_guestEntryPending) return;
