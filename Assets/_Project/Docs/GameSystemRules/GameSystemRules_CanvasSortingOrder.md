@@ -64,7 +64,7 @@ UI의 성격에 따라 아래 대역을 사용한다. 같은 성격의 UI는 같
 | Canvas | 0 | false | Login 메인 UI 루트 |
 | UIManager Canvas | 100 | false | 전역 공통 UI (ConfirmPopup/LoadingIndicator/BlockingOverlay 소속) |
 | SplashOverlay Canvas | 200 | false | 부팅 스플래시 오버레이 |
-| NetworkErrorPopup | 200 | true | 네트워크 에러 팝업 |
+| NetworkErrorPopup | 250 | true | 네트워크 에러 팝업(모달). 스플래시(200) 위에 떠야 한다 — 2026-12-17 200 → 250, 씬 반영은 메뉴 `Hexiege/Setup/Login/Wire Network Error Popup` 실행으로 한다([로그인 인터넷 없음 안내 Plan](../_Tasks/2026-12-17/11_17_login-offline-notice/Plan.md) 11절) |
 | AnonymousWarningPopup | 200 | true | 익명 로그인 경고 팝업 |
 
 ### Lobby.unity

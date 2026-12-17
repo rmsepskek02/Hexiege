@@ -216,6 +216,20 @@ namespace Hexiege.Bootstrap
             // 3) View 의존성 주입
             InjectDependencies();
 
+            // 4) 자동 로그인 시도 ~ 5) 다음 화면 결정
+            //    [2026-12-17] 인터넷 원인 실패 뒤 「다시 시도」가 같은 분기를 다시 타도록 별도 메서드로 옮겼다.
+            await DispatchLoginAsync(fbReady, 0);
+        }
+
+        /// <summary>
+        /// 자동 로그인을 시도하고 결과에 따라 다음 화면(Tap to Start → 로비 · 닉네임 · 인증 · 로그인 선택)을 정한다.
+        /// [2026-12-17] InitializeAndDispatchAsync 에서 옮김 — 내용은 그대로이고,
+        ///   인터넷 원인 실패(NetworkUnavailable) 분기와 다시 시도 진단 로그만 더했다.
+        /// </summary>
+        /// <param name="fbReady">Firebase 초기화 성공 여부.</param>
+        /// <param name="retryAttempt">다시 시도 횟수(첫 시도는 0).</param>
+        private async Task DispatchLoginAsync(bool fbReady, int retryAttempt)
+        {
             // 4) 자동 로그인 시도
             //    AuthSystemRules.md 규칙:
             //      - Firebase 세션이 유효하면 로그인 화면 표시 없이 Lobby 로 즉시 이동.
@@ -223,6 +237,29 @@ namespace Hexiege.Bootstrap
             if (fbReady && _authService.IsLoggedIn)
             {
                 AutoLoginResult autoResult = await _loginUseCase.TryAutoLoginAsync();
+                if (this == null) return;
+
+                if (retryAttempt > 0)
+                {
+                    // [진단] Plan 6절 T2 · T3 — 테스트 뒤 존속 여부를 사용자가 정한다.
+                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryResult",
+                                     "Diag=login-offline-notice, DiagRev=1, " +
+                                     $"Attempt={retryAttempt}, Result={autoResult}");
+                }
+
+                // [2026-12-17 로그인 인터넷 없음 안내 — Plan 3-3 · U-3 ①]
+                //   UGS 연결이 인터넷 문제로 실패하면 Tap to Start 를 띄우지 않고 네트워크 오류 팝업을 바로 띄운다.
+                //   닉네임 화면 · 로비로 넘어가지 않으므로 빈 프로필을 「첫 로그인」으로 오판하지 않는다.
+                if (autoResult == AutoLoginResult.NetworkUnavailable)
+                {
+                    GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
+                                     "자동 로그인: UGS 연결이 인터넷 문제로 실패 — 네트워크 오류 안내 후 다시 시도한다",
+                                     $"AutoLoginResult={autoResult}");
+                    if (ShowAutoLoginNetworkError())
+                        return;
+                    // 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 아래 실패 경로(로그인 선택 화면)로 간다.
+                }
+
                 if (autoResult == AutoLoginResult.Success)
                 {
                     bool isFirst = !_loginUseCase.IsAnonymous &&
@@ -317,6 +354,53 @@ namespace Hexiege.Bootstrap
                 // 스플래시가 없으면(개발 중 직접 진입 등) 곧바로 로그인 선택 화면을 표시하기 직전에 끈다.
                 UIManager.Instance?.ShowLoading(false);
                 ShowLoginSelect();
+            }
+        }
+
+        // ====================================================================
+        // 자동 로그인 — 인터넷 없음 안내와 다시 시도
+        // [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-3]
+        // ====================================================================
+
+        private int _autoLoginRetryAttempt;
+        private bool _autoLoginRetrying;
+
+        /// <summary>
+        /// 스플래시 위에 네트워크 오류 팝업을 띄운다. 팝업을 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
+        /// 팝업이 연결돼 있지 않으면 false 를 돌려준다(호출부가 종전 실패 경로로 간다).
+        /// </summary>
+        private bool ShowAutoLoginNetworkError()
+        {
+            if (_rootView == null) return false;
+
+            // 「로딩 중...」 글자가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 비운다.
+            _splashOverlay?.SetStatus(string.Empty);
+            UIManager.Instance?.ShowLoading(false);
+            return _rootView.ShowNetworkErrorPopup(OnAutoLoginRetryRequested);
+        }
+
+        /// <summary>
+        /// 네트워크 오류 팝업을 닫았을 때 — 자동 로그인을 다시 시도한다.
+        /// 사용자가 누를 때만 다시 시도한다(자동 반복 · 타이머 없음, Plan 3-3).
+        /// </summary>
+        private async void OnAutoLoginRetryRequested()
+        {
+            if (this == null || _autoLoginRetrying) return;
+            _autoLoginRetrying = true;
+            int attempt = ++_autoLoginRetryAttempt;
+
+            // [진단] Plan 6절 T2 · T3.
+            GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryStart",
+                             $"Diag=login-offline-notice, DiagRev=1, Attempt={attempt}");
+            _splashOverlay?.SetStatus("로딩 중...");
+            try
+            {
+                // 이 경로는 Firebase 초기화가 끝나고 세션이 있을 때만 온다(fbReady = true).
+                await DispatchLoginAsync(true, attempt);
+            }
+            finally
+            {
+                _autoLoginRetrying = false;
             }
         }
 

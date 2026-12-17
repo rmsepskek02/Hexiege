@@ -10,11 +10,13 @@
 - 안내 화면은 새로 만들지 않고 Login 씬에 이미 있는 **네트워크 오류 팝업**을 다시 쓴다.
 - 인터넷 문제가 아닌 서버 쪽 실패는 지금 규칙대로 둔다(범위 — U-1).
 
-원인과 근거(파일 · 행)는 [Research.md](Research.md)에 있다. 이 문서는 코드를 읽고 쓴 계획이며, 아직 아무것도 구현하지 않았다.
+원인과 근거(파일 · 행)는 [Research.md](Research.md)에 있다. 이 문서는 코드를 읽고 쓴 계획이다. 2026-12-17 구현 내용은 [11절](#11-구현-결과-2026-12-17)에 있다.
 
 > **기존 로직 제거 — 없음.** `LoginUseCase.BridgeToUGSAsync` 의 catch(실패를 로그로 남기고 `false` 반환)는 지우지 않고, 실패 원인을 함께 남기도록 넓힌다. 호출부의 「경고 후 Success 반환」은 **인터넷 원인일 때만** 새 결과로 갈라지고, 그 밖의 원인은 지금 줄을 그대로 탄다. 그래서 WORKFLOW [4] 「기존 로직 제거 규칙」의 비활성화 대상이 없다.
 
-> **현재 상태 (2026-12-17): 작성 — 사용자 확인(8절 U-1 · U-2 · U-3)과 구현 승인 대기.** 씬 작업(팝업 본문 글자 연결)은 사용자 지시 「그럼 우선 유니티 씬작업은 놔두고 문서작성진행해」(2026-12-17)로 **보류**한다. 진행 방식은 WORKFLOW [5-2](2026-12-17 개정 — 메뉴 스크립트 또는 batchmode, 작업 환경에 맞춰 추천 후 사용자 결정)를 따른다.
+> **현재 상태 (2026-12-17): 구현 완료 — 사용자 Unity 컴파일 · 메뉴 스크립트 실행 · 실기 테스트 대기.** 8절 결정은 모두 기준안(U-1 ① · U-2 A · U-3 ①)으로 정해졌다. 씬 작업은 메뉴 스크립트 방식으로 진행한다(11-1). 클라우드 작업 환경에는 Unity가 없어 **컴파일하지 못했다.**
+>
+> [이전 상태 원문] 작성 — 사용자 확인(8절 U-1 · U-2 · U-3)과 구현 승인 대기. 씬 작업(팝업 본문 글자 연결)은 사용자 지시 「그럼 우선 유니티 씬작업은 놔두고 문서작성진행해」(2026-12-17)로 **보류**한다.
 
 **표기:** `[사용자 결정]` = 사용자 원문이 있는 결정 · `[제안]` = 이 문서의 제안(결정 아님) · `[사용자 확인]` = 8절에서 정할 것 · **추정** = 근거 없는 추론. 경로 머리 `Scripts/` = `Assets/_Project/Scripts/`.
 
@@ -46,6 +48,9 @@
 | D-2 | 문서를 먼저 읽고 보고 → 이 방향으로 task 문서 작성 | 「문서 먼저 읽고 보고해줘」 · 「그럼 우선 유니티 씬작업은 놔두고 문서작성진행해」(2026-12-17) |
 | D-3 | 씬 작업은 보류 | 위 2026-12-17 원문 |
 | D-4 | 씬 작업 방식은 메뉴 스크립트 또는 batchmode, 작업 환경을 고려해 추천하고 사용자가 결정 | 「메뉴스크립트 또는 배치모드를 통해서 하는데 작업 환경을 고려하여 사용자에게 추천방식을 제안하고 사용자가 결정하여 진행하는방향으로 하자」(2026-12-17) — WORKFLOW [5-2]에 반영 |
+| D-5 | 8절 U-1 ① · U-2 A · U-3 ① (모두 기준안)으로 구현 | 「추천대로 진행」(2026-12-17) |
+| D-6 | 씬 작업은 메뉴 스크립트로 한다(클라우드 작업 환경에 Unity 없음 — batchmode 추천 불가) | 「그리고 메뉴스크립트 안내해줘」(2026-12-17) |
+| D-7 | 이 Task의 문서 · 코드는 작성 · 완료되는 대로 main에 병합하고 푸시 | 「문서는 작성되는 대로 바로 메인에 병합하고 푸시해줘」 · 「완료되면 바로 메인에 병합하고 푸시도해줘」(2026-12-17) |
 
 ---
 
@@ -129,11 +134,11 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
 | 테스트 항목 | 로그 이름 · 이벤트 | 남기는 시점 | 정상 판정 값 |
 |---|---|---|---|
 | T1 자동 로그인 · 인터넷 없음 → 안내 | `[LOGIN-OFFLINE] BridgeFailed` | 브릿지 실패를 판정한 순간 | `Path=AutoLogin, Cause=Network` |
-| | `[LOGIN-OFFLINE] PopupShown` | 팝업을 띄운 순간 | `Path=AutoLogin` |
+| | `[LOGIN-OFFLINE] PopupShown` | 팝업을 띄운 순간 | `Mode=Retry` |
 | T1-b 닉네임 화면 · 로비로 넘어가지 않음 | (기존) `LoginBootstrapper` 자동 로그인 결과 로그 | 분기 순간 | `AutoLoginResult=NetworkUnavailable`, 그 뒤 닉네임 화면 · 씬 이동 로그 없음 |
 | T2 인터넷 복구 후 확인 → 다시 시도 성공 | `[LOGIN-OFFLINE] RetryStart` · `RetryResult` | 확인을 누른 순간 · 결과가 나온 순간 | `Attempt=n` · `Result=Success` |
 | T3 복구 전 확인 → 다시 안내 | `[LOGIN-OFFLINE] RetryResult` · `PopupShown` | 같음 | `Result=NetworkUnavailable` 다음 `PopupShown` |
-| T4 직접 로그인(Google · 이메일 · 인증 확인 · 게스트) · 인터넷 원인 실패 → 안내 + 화면 유지 | `[LOGIN-OFFLINE] BridgeFailed` · `PopupShown` | 같음 | `Path=Google|Email|EmailVerify|Anonymous, Cause=Network` |
+| T4 직접 로그인(Google · 이메일 · 인증 확인 · 게스트) · 인터넷 원인 실패 → 안내 + 화면 유지 | `[LOGIN-OFFLINE] BridgeFailed` · `PopupShown` | 같음 | `Path=Google|Email|EmailVerified|Anonymous, Cause=Network` 다음 `PopupShown Mode=Close` |
 | T5 서버 쪽 실패는 지금처럼 진행(회귀) | `[LOGIN-OFFLINE] BridgeFailed` | 같음 | `Cause=Other` 이고 `PopupShown` 없음 |
 | T6 인터넷 정상 로그인(회귀) | (기존) `UGS 브릿지 완료` | 브릿지 성공 | `[LOGIN-OFFLINE]` 줄 없음 |
 
@@ -186,3 +191,33 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
 | W-2 | 직접 로그인에서 Firebase는 로그인된 채 UGS만 실패한 상태로 화면에 머문다. 다시 누르면 Firebase 로그인부터 다시 한다 | 지금도 같은 상태가 생긴다(브릿지 실패 시). 다시 누를 때 브릿지 시작부에서 이전 UGS 세션을 정리하는 기존 줄(`LoginUseCase.cs` 478~481행 — `IsSignedIn` 이면 `SignOut()`)이 그대로 동작하는지 구현 때 확인한다 |
 | W-3 | 팝업 배경 오버레이를 다시 시도 경로에서 두 번 점유하거나 반납을 빠뜨릴 수 있다 | 공통 UI 규칙 「점유와 반납은 항상 짝」 — 다시 시도 전에 `Hide()` 를 거친다 |
 | W-4 | 씬 작업이 보류된 동안 코드만 들어가면 팝업 본문은 씬 값(「메시지」)으로 보일 수 있다(**추정** — 실행 확인 전) | 코드와 씬 작업을 같은 테스트 회차에 묶는다. 또는 U-2 B |
+
+---
+
+## 11. 구현 결과 (2026-12-17)
+
+담당: CLAUDE 규칙 3의 game-programmer 역할을 이 세션이 그 정의대로 수행했다(클라우드 작업 환경에 해당 에이전트 없음). **Unity 컴파일 · 실행은 하지 못했다**(7절).
+
+| 파일 | 변경 |
+|---|---|
+| `Scripts/Application/Interfaces/IUgsAuthenticationService.cs` | `bool IsNetworkFailure(Exception)` 추가 |
+| `Scripts/Infrastructure/Auth/UgsAuthenticationService.cs` | 위 판정 구현 — 예외(안쪽 예외 포함)가 `RequestFailedException` 이고 `ErrorCode` 가 `CommonErrorCodes.TransportError` · `Timeout` 이면 인터넷 원인 |
+| `Scripts/Application/UseCases/LoginUseCase.cs` | `AutoLoginResult.NetworkUnavailable` · `LastUgsBridgeFailedByNetwork` 추가. 브릿지 catch에서 원인 판정(Firebase 토큰 단계 `AuthException(NetworkError)` 포함), 운영 로그 `UgsBridgeFailed` 에 `Cause=Network|Other`. 로그인 5곳 — 자동은 `NetworkUnavailable`, 직접 4곳은 `LastError = AuthException(NetworkError)` + 실패 반환 |
+| `Scripts/Bootstrap/LoginBootstrapper.cs` | 자동 로그인 분기를 `DispatchLoginAsync` 로 옮김(내용 동일). `NetworkUnavailable` 이면 Tap to Start 대신 팝업, 닫으면 다시 시도 |
+| `Scripts/Presentation/UI/Views/Login/NetworkErrorPopup.cs` | `_messageText` 칸 · 안내 문구 · `Show(onClosed)` — 확인과 X 모두 닫은 뒤 콜백 실행 |
+| `Scripts/Presentation/UI/Views/Login/LoginRootView.cs` | `ShowNetworkErrorPopup(onClosed)` 추가, 진단 로그 `PopupShown` |
+| `Assets/Editor/Setup/LoginNetworkErrorPopupSetup.cs` | 1회성 메뉴 스크립트(11-1) |
+
+- **3-2의 미정 항목 결정:** 직접 로그인은 `LastError = AuthException(NetworkError)` 방식을 골랐다. 화면 4곳(LoginSelect · EmailLogin · EmailVerify · AnonymousWarning)이 이미 「NetworkError → 팝업 · 현재 화면 유지」 분기를 갖고 있어 **화면 코드 변경이 없다.** `LoginResult` 에는 새 값을 더하지 않았다.
+- **W-1:** SDK 소스로 확정하지 못했다. 프로젝트에 패키지 캐시가 없고, 외부 조회는 CLAUDE 규칙 9로 하지 않았다. 판정은 SDK 공개 상수 이름(`CommonErrorCodes.TransportError` · `Timeout`)을 쓰므로 이름이 틀리면 컴파일 오류로 드러나고, 인터넷을 끊었을 때 실제로 그 코드가 오는지는 T1의 `Cause=` 값으로 확인한다. `Cause=Other` 로 나오면 운영 로그 `UgsBridgeFailed` 의 예외 내용으로 판정을 고친다.
+- **W-2:** 브릿지 시작부의 기존 UGS 세션 정리 줄은 그대로다. 게스트로 다시 누를 때 Firebase가 같은 익명 계정을 돌려주는지는 실기 로그의 `Uid=` 해시로 확인한다(**추정** — SDK 동작 미확인).
+- **팝업 그리는 순서:** Login 씬의 스플래시(200)와 팝업(200)이 같은 값이라, 스플래시 위에 띄우는 자동 로그인 팝업이 가려질 수 있다. 메뉴 스크립트가 팝업을 모달 대역 250으로 올린다([CanvasSortingOrder](../../../GameSystemRules/GameSystemRules_CanvasSortingOrder.md) Login 표 갱신). 스플래시 위에서는 배경 어둡게(UIManager 100)가 스플래시 뒤에 그려지므로 어둡게 보이지 않는다.
+- **「취소」 버튼:** 코드 연결이 없어 눌러도 반응이 없던 버튼이라 메뉴 스크립트가 끈다.
+
+### 11-1. 메뉴 스크립트
+
+- 메뉴: `Hexiege/Setup/Login/Wire Network Error Popup` (배치모드: `-executeMethod Hexiege.EditorTools.LoginNetworkErrorPopupSetup.Run`)
+- 바꾸는 것(Login.unity만 저장): `NetworkErrorPopup._messageText` ← `Panel/MessageText` · `Panel/ButtonContainer/CancelButton` 비활성 · 팝업 Canvas SortingOrder 200 → 250
+- 쓰기 전에 대상이 모두 있는지 검사하고, 하나라도 없으면 아무것도 바꾸지 않는다. 여러 번 실행해도 결과가 같다.
+- 실행 · 확인 뒤 WORKFLOW [5-2] · [4] 절차로 정리한다(삭제는 사용자 승인 후).
+

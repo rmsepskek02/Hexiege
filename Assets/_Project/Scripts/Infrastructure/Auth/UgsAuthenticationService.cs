@@ -8,6 +8,11 @@
 //   빌드·메인 에디터에서는 종전과 똑같이 옵션 없는 UnityServices.InitializeAsync() 가 호출된다.
 //   이 경로가 남기는 진단 로그(MppmProfileApply)는 에디터 전용이며 헬퍼 안에 있다.
 //   (종전 전제 「로그를 추가하지 않는다」는 에디터 진단 로그 1종에 한해 예외가 됐다.)
+//
+// [2026-12-17 — 로그인 인터넷 없음 안내] 예외 판정 하나를 더했다(IsNetworkFailure).
+//   상태도 로그도 없는 판정 함수일 뿐이며, 예외를 잡거나 바꾸지 않는다.
+//   SDK 예외 형식(RequestFailedException · CommonErrorCodes)을 Application 에 드러내지 않으려고 여기 둔다.
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-17/11_17_login-offline-notice/Plan.md 3-1.
 // ============================================================================
 
 using System;
@@ -74,5 +79,25 @@ namespace Hexiege.Infrastructure
         /// <param name="idToken">제공자가 발급한 ID Token.</param>
         public Task SignInWithOpenIdConnectAsync(string providerName, string idToken) =>
             AuthenticationService.Instance.SignInWithOpenIdConnectAsync(providerName, idToken);
+
+        public bool IsNetworkFailure(Exception error)
+        {
+            // UGS SDK 는 요청 실패를 RequestFailedException(AuthenticationException 의 부모)로 던지고,
+            // 연결 자체가 안 된 경우와 시간 초과를 공통 오류 코드로 구분한다.
+            //   TransportError = 서버에 닿지 못함(인터넷 끊김 · DNS 실패 등), Timeout = 응답 시간 초과.
+            // 비동기 호출이 예외를 감싸서 올려 보낼 수 있으므로 안쪽 예외까지 따라가며 본다.
+            // ⚠️ 실기 확인 전(Plan W-1): 인터넷을 끊었을 때 실제로 이 두 코드가 오는지는
+            //    진단 로그 [LOGIN-OFFLINE] BridgeFailed 의 Cause 값과 운영 로그 UgsBridgeFailed 의 예외로 확인한다.
+            for (Exception e = error; e != null; e = e.InnerException)
+            {
+                if (e is RequestFailedException requestFailed &&
+                    (requestFailed.ErrorCode == CommonErrorCodes.TransportError ||
+                     requestFailed.ErrorCode == CommonErrorCodes.Timeout))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 }

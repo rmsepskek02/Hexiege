@@ -341,7 +341,27 @@ namespace Hexiege.Presentation
         public void ShowNetworkErrorPopup()
         {
             if (_networkErrorPopup != null)
+            {
                 _networkErrorPopup.Show();
+                // [진단] Plan 6절 T4 — 테스트 뒤 존속 여부를 사용자가 정한다.
+                GameLog.Dev.Info("Auth", nameof(LoginRootView), "[LOGIN-OFFLINE] PopupShown",
+                                 "Diag=login-offline-notice, DiagRev=1, Mode=Close");
+            }
+        }
+
+        /// <summary>
+        /// 네트워크 오류 팝업을 띄우고, 사용자가 닫으면 onClosed 를 실행한다.
+        /// 자동 로그인 다시 시도에 쓴다(LoginBootstrapper). 팝업이 연결돼 있지 않으면 false.
+        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-3]
+        /// </summary>
+        public bool ShowNetworkErrorPopup(System.Action onClosed)
+        {
+            if (_networkErrorPopup == null) return false;
+            _networkErrorPopup.Show(onClosed);
+            // [진단] Plan 6절 T1 · T3.
+            GameLog.Dev.Info("Auth", nameof(LoginRootView), "[LOGIN-OFFLINE] PopupShown",
+                             "Diag=login-offline-notice, DiagRev=1, Mode=Retry");
+            return true;
         }
 
         // ====================================================================

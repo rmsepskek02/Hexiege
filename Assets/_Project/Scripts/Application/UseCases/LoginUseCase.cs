@@ -45,7 +45,10 @@ namespace Hexiege.Application
         NoSession,
         Success,
         NeedsEmailVerification,
-        Failed
+        Failed,
+        // [2026-12-17 로그인 인터넷 없음 안내] UGS 연결이 인터넷 문제로 실패했다.
+        //   호출부(LoginBootstrapper)는 Tap to Start 대신 네트워크 오류 팝업을 띄우고, 확인 시 다시 시도한다.
+        NetworkUnavailable
     }
 
     /// <summary>
@@ -66,6 +69,17 @@ namespace Hexiege.Application
 
         /// <summary>이번 Bridge가 정상 완료되었는지 여부. 게스트 표시 이름 준비의 쓰기 선행 조건이다.</summary>
         public bool LastUgsBridgeSucceeded { get; private set; }
+
+        /// <summary>
+        /// 마지막 UGS 브릿지 실패가 인터넷 연결 문제(연결 실패 · 시간 초과)였는지.
+        /// 브릿지가 성공했거나 다른 원인으로 실패했으면 false.
+        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-2]
+        /// </summary>
+        public bool LastUgsBridgeFailedByNetwork { get; private set; }
+
+        // 인터넷 원인 실패 시 화면에 보이는 문구. FirebaseAuthService 의 NetworkError 문구와 같다
+        // (AuthSystemRules 「오류 처리」 규칙 1 원문).
+        private const string NetworkErrorMessage = "네트워크 설정을 확인하고 다시 시도하세요.";
 
         // ====================================================================
         // 공개 상태 프로퍼티 (인증 서비스에 위임)
@@ -138,11 +152,9 @@ namespace Hexiege.Application
 
                 // UGS 브릿지 성공 여부를 받아 둔다. false 여도 로그인 자체는 성공 처리(규칙 3).
                 bool bridged = await BridgeToUGSAsync(_authService.FirebaseUID);
-                if (!bridged)
-                {
-                    GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
-                                      $"Path=AutoLogin");
-                }
+                // [2026-12-17] 인터넷 원인 실패는 성공으로 넘기지 않는다 — 빈 프로필로 「첫 로그인」 오판을 막는다.
+                if (StopForNetworkFailure(bridged, "AutoLogin"))
+                    return AutoLoginResult.NetworkUnavailable;
                 return AutoLoginResult.Success;
             }
             catch (Exception e)
@@ -169,10 +181,12 @@ namespace Hexiege.Application
 
                 // UGS 미연결이어도 로그인은 성공으로 처리(규칙 3) — 경고만 남긴다.
                 bool bridged = await BridgeToUGSAsync(uid);
-                if (!bridged)
+                // [2026-12-17] 인터넷 원인 실패는 Firebase 인터넷 오류와 같은 모양(NetworkError)으로 알린다.
+                //   화면(View)의 기존 「NetworkError → 네트워크 오류 팝업 · 현재 화면 유지」 분기를 그대로 탄다.
+                if (StopForNetworkFailure(bridged, "Anonymous"))
                 {
-                    GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
-                                      $"Path=Anonymous");
+                    LastError = new AuthException(AuthErrorReason.NetworkError, NetworkErrorMessage);
+                    return LoginResult.Failed;
                 }
                 return LoginResult.Success;
             }
@@ -199,10 +213,12 @@ namespace Hexiege.Application
 
                 // UGS 미연결이어도 로그인은 성공으로 처리(규칙 3) — 경고만 남긴다.
                 bool bridged = await BridgeToUGSAsync(uid);
-                if (!bridged)
+                // [2026-12-17] 인터넷 원인 실패는 Firebase 인터넷 오류와 같은 모양(NetworkError)으로 알린다.
+                //   화면(View)의 기존 「NetworkError → 네트워크 오류 팝업 · 현재 화면 유지」 분기를 그대로 탄다.
+                if (StopForNetworkFailure(bridged, "Google"))
                 {
-                    GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
-                                      $"Path=Google");
+                    LastError = new AuthException(AuthErrorReason.NetworkError, NetworkErrorMessage);
+                    return LoginResult.Failed;
                 }
                 return LoginResult.Success;
             }
@@ -238,10 +254,12 @@ namespace Hexiege.Application
 
                 // UGS 미연결이어도 로그인은 성공으로 처리(규칙 3) — 경고만 남긴다.
                 bool bridged = await BridgeToUGSAsync(uid);
-                if (!bridged)
+                // [2026-12-17] 인터넷 원인 실패는 Firebase 인터넷 오류와 같은 모양(NetworkError)으로 알린다.
+                //   화면(View)의 기존 「NetworkError → 네트워크 오류 팝업 · 현재 화면 유지」 분기를 그대로 탄다.
+                if (StopForNetworkFailure(bridged, "Email"))
                 {
-                    GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
-                                      $"Path=Email");
+                    LastError = new AuthException(AuthErrorReason.NetworkError, NetworkErrorMessage);
+                    return LoginResult.Failed;
                 }
                 return LoginResult.Success;
             }
@@ -310,10 +328,12 @@ namespace Hexiege.Application
                 // 인증 완료 → UGS 브릿지까지 진행.
                 // UGS 미연결이어도 인증 완료 흐름 자체는 성공으로 처리(규칙 3) — 경고만 남긴다.
                 bool bridged = await BridgeToUGSAsync(_authService.FirebaseUID);
-                if (!bridged)
+                // [2026-12-17] 인터넷 원인 실패는 false + LastError(NetworkError)로 알린다.
+                //   EmailVerifyView 는 LastError 가 있으면 「미인증」 문구 대신 ShowError(팝업)로 간다.
+                if (StopForNetworkFailure(bridged, "EmailVerified"))
                 {
-                    GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
-                                      $"Path=EmailVerified");
+                    LastError = new AuthException(AuthErrorReason.NetworkError, NetworkErrorMessage);
+                    return false;
                 }
                 return true;
             }
@@ -453,10 +473,13 @@ namespace Hexiege.Application
         ///     "멀티플레이는 제한될 수 있음" 같은 경고를 남길 수 있게 했다.
         ///   - 단, false 라도 로그인 흐름 자체는 계속 성공으로 진행한다
         ///     (AuthSystemRules.md 오류 처리 규칙 3).
+        ///   - [2026-12-17] 예외: 실패 원인이 인터넷 연결 문제면 LastUgsBridgeFailedByNetwork 가 true 가 되고,
+        ///     로그인 메서드들은 성공 대신 「인터넷 없음」 결과를 돌려준다(오류 처리 규칙 1).
         /// </returns>
         public async Task<bool> BridgeToUGSAsync(string firebaseUID)
         {
             LastUgsBridgeSucceeded = false;
+            LastUgsBridgeFailedByNetwork = false;
             if (string.IsNullOrWhiteSpace(firebaseUID))
             {
                 GameLog.Ops.Error(LogEvent.UgsBridgeMissingFirebaseUid, "Auth", nameof(LoginUseCase),
@@ -509,12 +532,64 @@ namespace Hexiege.Application
             }
             catch (Exception e)
             {
-                // 로그인 자체를 실패로 처리하지 않는다 — 규칙 3 참조.
-                // 다만 호출부가 "UGS 미연결" 을 인지할 수 있도록 false 를 반환한다.
+                // 호출부가 "UGS 미연결" 을 인지할 수 있도록 false 를 반환한다.
+                // [2026-12-17] 실패 원인을 가른다(Plan 3-2).
+                //   - 인터넷 원인: 호출부가 로그인을 멈추고 네트워크 오류 안내를 띄운다(오류 처리 규칙 1).
+                //   - 그 밖의 원인: 종전대로 로그인은 성공 처리된다(오류 처리 규칙 3).
+                LastUgsBridgeFailedByNetwork = IsNetworkCause(e);
+                // [이전] GameLog.Ops.Warn(LogEvent.UgsBridgeFailed, "Auth", nameof(LoginUseCase),
+                //                         "UGS 브릿지 실패 — 멀티플레이 제한. 로그인은 성공 처리된다", e);
                 GameLog.Ops.Warn(LogEvent.UgsBridgeFailed, "Auth", nameof(LoginUseCase),
-                                 "UGS 브릿지 실패 — 멀티플레이 제한. 로그인은 성공 처리된다", e);
+                                 LastUgsBridgeFailedByNetwork
+                                     ? "UGS 브릿지 실패 — 인터넷 연결 문제. 로그인을 멈추고 안내한다"
+                                     : "UGS 브릿지 실패 — 멀티플레이 제한. 로그인은 성공 처리된다",
+                                 e,
+                                 $"Cause={(LastUgsBridgeFailedByNetwork ? "Network" : "Other")}");
                 return false;
             }
+        }
+
+        /// <summary>
+        /// 브릿지 실패가 인터넷 연결 문제인지 판정한다.
+        ///   - Firebase ID Token 발급 단계: FirebaseAuthService 가 인터넷 오류를 AuthException(NetworkError)로 바꿔 던진다.
+        ///   - UGS 초기화 · 로그인 단계: SDK 예외 판정은 IUgsAuthenticationService 구현체가 한다.
+        /// </summary>
+        private bool IsNetworkCause(Exception e)
+        {
+            if (e is AuthException authError && authError.Reason == AuthErrorReason.NetworkError)
+                return true;
+            try
+            {
+                return _ugsAuthenticationService.IsNetworkFailure(e);
+            }
+            catch (Exception)
+            {
+                // 판정 자체가 실패하면 종전 동작(규칙 3, 성공 처리)으로 둔다 — 판정 때문에 로그인이 막히지 않게.
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 브릿지 결과를 받아, 인터넷 원인 실패면 true(호출부가 로그인을 멈춤)를 돌려준다.
+        /// 그 밖의 실패는 종전 경고를 남기고 false(로그인 계속)를 돌려준다.
+        /// </summary>
+        /// <param name="bridged">BridgeToUGSAsync 반환값.</param>
+        /// <param name="path">로그 구분용 로그인 경로(AutoLogin · Anonymous · Google · Email · EmailVerified).</param>
+        private bool StopForNetworkFailure(bool bridged, string path)
+        {
+            if (bridged) return false;
+
+            // [진단] Plan 6절 T1 · T4 · T5 — 테스트 뒤 존속 여부를 사용자가 정한다.
+            GameLog.Dev.Info("Auth", nameof(LoginUseCase), "[LOGIN-OFFLINE] BridgeFailed",
+                             "Diag=login-offline-notice, DiagRev=1, " +
+                             $"Path={path}, Cause={(LastUgsBridgeFailedByNetwork ? "Network" : "Other")}");
+
+            if (LastUgsBridgeFailedByNetwork)
+                return true;
+
+            GameLog.Dev.Warn("Auth", nameof(LoginUseCase), "UGS 미연결 — 멀티플레이 기능이 제한될 수 있다",
+                              $"Path={path}");
+            return false;
         }
     }
 }
