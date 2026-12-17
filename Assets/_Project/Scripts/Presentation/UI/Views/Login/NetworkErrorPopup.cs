@@ -107,9 +107,21 @@ namespace Hexiege.Presentation
         /// </param>
         public void Show(Action onClosed = null)
         {
+            Show(DefaultMessage, onClosed);
+        }
+
+        /// <summary>
+        /// 본문 글자를 지정해 팝업을 표시한다.
+        /// [2026-12-17 — Plan 12절] 자동 로그인 중 예상 못 한 오류가 나면 네트워크 문구 대신
+        /// 「로그인 중 문제가 생겼어요」 문구로 같은 팝업을 띄우기 위해 추가했다.
+        /// </summary>
+        /// <param name="message">본문에 넣을 안내 문구. 비어 있으면 네트워크 안내 문구를 쓴다.</param>
+        /// <param name="onClosed">확인 또는 닫기(X)로 팝업을 닫은 뒤 할 일. 생략하면 닫기만 한다.</param>
+        public void Show(string message, Action onClosed)
+        {
             _onClosed = onClosed;
             if (_messageText != null)
-                _messageText.text = DefaultMessage;
+                _messageText.text = string.IsNullOrEmpty(message) ? DefaultMessage : message;
 
             // UIManager 단일 소유 BlockingOverlay 를 표시(뒤쪽 입력 차단).
             UIManager.Instance?.ShowBlockingOverlay();

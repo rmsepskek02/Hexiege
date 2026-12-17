@@ -151,6 +151,16 @@ namespace Hexiege.Application
         /// <summary>UGS 브릿지 실패. 로그인은 성공 처리되어 플레이어는 통지받지 못한다.</summary>
         UgsBridgeFailed,
 
+        // ── LoginBootstrapper (2026-12-17 로그인 인터넷 없음 안내 Task 12절) ──────
+        /// <summary>
+        /// 자동 로그인 분기(앱 첫 실행 또는 네트워크 오류 팝업 뒤 다시 시도) 진행 중 예상하지 못한 예외가 올라왔다.
+        /// 화면에는 「로그인 중 문제가 생겼어요」 팝업만 뜨고 예외 원문은 보이지 않으므로,
+        /// 이 키가 실제 원인을 알 수 있는 유일한 기록이다.
+        /// UgsBridgeUnhandledException(브릿지에서 새어 나온 예외)과는 발생 범위가 달라 섞지 않는다.
+        /// 발생 지점: Bootstrap/LoginBootstrapper.cs — RunAutoLoginDispatchAsync
+        /// </summary>
+        AutoLoginUnexpectedException,
+
         // ── FirebaseAuthService (4단계 4/8) ───────────────────────────
         /// <summary>Firebase 의존성 해결 실패. Google Play 서비스 상태는 기기마다 달라 재현되지 않는다.</summary>
         FirebaseDependencyUnavailable,

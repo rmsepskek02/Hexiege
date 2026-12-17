@@ -224,3 +224,45 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
 - 쓰기 전에 대상이 모두 있는지 검사하고, 하나라도 없으면 아무것도 바꾸지 않는다. 여러 번 실행해도 결과가 같다.
 - 실행 · 확인 뒤 WORKFLOW [5-2] · [4] 절차로 정리한다(삭제는 사용자 승인 후).
 
+
+---
+
+## 12. 추가 — 자동 로그인 중 예상 못 한 오류 안내 (2026-12-17)
+
+### 12-1. 무엇을 왜
+
+앱을 켜서 자동 로그인을 하는 동안, 또는 네트워크 오류 팝업의 확인을 눌러 **다시 시도하는 동안** 예상하지 못한 오류가 **만약** 올라오면, 지금 코드로는 화면이 스플래시 「로딩 중...」에서 **그대로 멈춘다.** 팝업도 Tap to Start도 나오지 않아 앱을 껐다 켜야 한다.
+
+- 원인: 자동 로그인 분기(`LoginBootstrapper.DispatchLoginAsync`)를 부르는 두 곳 — 첫 실행(`InitializeAndDispatchAsync`)과 다시 시도(`OnAutoLoginRetryRequested`) — 에 오류를 잡는 처리가 없다.
+- ⚠️ **지금 그런 오류를 내는 지점은 코드에서 찾지 못했다(2026-12-17 코드 확인).** 분기 안에서 부르는 것들은 스스로 오류를 잡는다 — `TryAutoLoginAsync` 는 `catch (Exception)` 로 `Failed` 를 돌려주고, `IsFirstLogin` 이 쓰는 `LoadProfileAsync(false)` 는 실패 시 빈 프로필을 돌려준다. 따라서 이 12절은 **앞으로 코드가 바뀌어 오류가 새어 나와도 멈추지 않게 하는 안전장치**다. (처음 보고 때 「`IsFirstLogin` 에서 난 오류」를 예로 들었으나 코드 확인 결과 틀린 예라 지웠다.)
+- 이렇게 바뀐다: 두 곳 모두 오류를 잡아 **네트워크 오류 팝업과 같은 팝업**에 「로그인 중 문제가 생겼어요. 잠시 후 다시 시도하세요.」를 띄운다. 확인 · X를 누르면 자동 로그인을 다시 시도한다. 오류 원문(영어 개발용 문장)은 화면에 보이지 않고 로그에만 남는다. 인터넷 원인 실패는 지금 문구(「네트워크 설정을 확인하고 다시 시도하세요.」) 그대로다.
+
+### 12-2. 결정 `[사용자 결정]`
+
+| # | 내용 | 원문 · 날짜 |
+|---|---|---|
+| D-8 | 다시 시도 중 오류 처리를 이번 작업에 넣는다. 오류가 나면 안내한다 | 「그럼 이번 작업에 추가하자 무슨 오류든 실패하면 해당 오류 안내하는방향으로」(2026-12-17) |
+| D-9 | 첫 실행 · 다시 시도 두 곳 모두, 공통 문구로 | 「두군데 다 해」(2026-12-17 — 제안 1번 「두 군데 다, 공통 문구」에 대한 답) |
+| D-10 | 팝업은 **진행이 안 되는 경우에만** 띄운다 | 「진행이 안되는 경우에만 해야지」(2026-12-17) |
+
+> D-10 기준으로 판단이 갈리는 두 경우(실계정의 인터넷 아닌 UGS 실패 · 프로필 읽기만 실패 — 둘 다 기존 유저가 닉네임 화면으로 감)는 **사용자 확인 대기**이고 이 12절 구현에 넣지 않는다.
+
+### 12-3. 파일별 변경
+
+| 파일 | 변경 |
+|---|---|
+| `Scripts/Application/Interfaces/ILogSink.cs` | 운영 로그 키 `AutoLoginUnexpectedException` 신설(LogRules §1.5 — 기존 키 `UgsBridgeUnhandledException` 은 「브릿지에서 새어 나온 예외」 뜻이라 섞지 않는다) |
+| `Scripts/Presentation/UI/Views/Login/NetworkErrorPopup.cs` | `Show(message, onClosed)` 추가 — 본문을 지정해 띄운다. 기존 `Show(onClosed)` 는 네트워크 문구 그대로 |
+| `Scripts/Presentation/UI/Views/Login/LoginRootView.cs` | `ShowLoginErrorPopup(onClosed)` 추가 — 공통 문구로 같은 팝업을 띄운다. 진단 로그 `PopupShown Mode=RetryUnexpected` |
+| `Scripts/Bootstrap/LoginBootstrapper.cs` | 첫 실행 · 다시 시도의 `DispatchLoginAsync` 호출을 오류 처리로 감싼다. 오류 → 운영 로그(예외 포함) → 로딩 끄기 → 팝업 → 닫으면 다시 시도. 팝업이 연결 안 돼 있으면 종전 실패 경로(Tap to Start → 로그인 선택)로 간다 |
+
+- 다시 시도에 넘기는 Firebase 초기화 결과(`fbReady`)는 첫 실행 값을 기억해 쓴다(종전 다시 시도는 인터넷 원인 팝업에서만 와서 `true` 고정이었다).
+- 오류를 잡는 범위는 **자동 로그인 분기**까지다. 그 앞의 Firebase 초기화 실패는 이미 `false` 로 처리돼 로그인 선택 화면으로 가므로(진행 가능) 바꾸지 않는다.
+
+### 12-4. 테스트 항목 ↔ 진단 로그
+
+| 테스트 항목 | 로그 | 정상 판정 값 |
+|---|---|---|
+| T7 자동 로그인 · 다시 시도 중 예상 못 한 오류 → 공통 문구 팝업, 확인 시 다시 시도 | 운영 `AutoLoginUnexpectedException`(예외 포함) · `[LOGIN-OFFLINE] UnexpectedError` · `PopupShown` | `Stage=First|Retry` 다음 `PopupShown Mode=RetryUnexpected` |
+
+- 실기에서 예상 못 한 오류를 일부러 만들 수단이 없다. 코드 검토로 대신하고, 이 한계를 테스트 안내에 적는다(6절 T5와 같은 처리).

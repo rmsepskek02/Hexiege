@@ -218,7 +218,60 @@ namespace Hexiege.Bootstrap
 
             // 4) 자동 로그인 시도 ~ 5) 다음 화면 결정
             //    [2026-12-17] 인터넷 원인 실패 뒤 「다시 시도」가 같은 분기를 다시 타도록 별도 메서드로 옮겼다.
-            await DispatchLoginAsync(fbReady, 0);
+            //    [2026-12-17 Plan 12절] 예상 못 한 오류로 「로딩 중...」에서 멈추지 않도록 오류 처리로 감싼다.
+            //      Firebase 초기화 결과는 다시 시도 때도 같은 값을 쓰도록 기억해 둔다.
+            // [이전] await DispatchLoginAsync(fbReady, 0);
+            _fbReady = fbReady;
+            await RunAutoLoginDispatchAsync(0);
+        }
+
+        /// <summary>
+        /// 자동 로그인 분기(DispatchLoginAsync)를 실행하고, 예상하지 못한 오류가 나면 안내 팝업을 띄운다.
+        /// 첫 실행(attempt 0)과 팝업 확인 뒤 다시 시도(attempt 1 이상) 모두 이 메서드를 거친다.
+        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 12절]
+        ///   - 이전에는 오류를 잡는 곳이 없어, 오류가 나면 스플래시 「로딩 중...」에서 화면이 멈췄다.
+        ///   - 오류 원문은 화면에 보이지 않고 운영 로그(AutoLoginUnexpectedException)에만 남는다.
+        /// </summary>
+        /// <param name="attempt">다시 시도 횟수(첫 실행은 0).</param>
+        private async Task RunAutoLoginDispatchAsync(int attempt)
+        {
+            try
+            {
+                await DispatchLoginAsync(_fbReady, attempt);
+            }
+            catch (System.Exception e)
+            {
+                // 오류 사이에 씬이 바뀌어 이 오브젝트가 사라졌다면 더 할 일이 없다.
+                if (this == null) return;
+
+                // [운영] 화면에는 공통 문구만 나오므로, 실제 원인은 이 기록이 유일하다(LogRules §1.5 — 신설 키).
+                GameLog.Ops.Error(LogEvent.AutoLoginUnexpectedException, "Bootstrap", nameof(LoginBootstrapper),
+                                  "자동 로그인 중 예상하지 못한 오류 — 안내 팝업을 띄우고 다시 시도하게 한다", e,
+                                  $"Attempt={attempt}");
+                // [진단] Plan 12-4 T7 — 테스트 뒤 존속 여부를 사용자가 정한다.
+                GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] UnexpectedError",
+                                 "Diag=login-offline-notice, DiagRev=1, " +
+                                 $"Stage={(attempt == 0 ? "First" : "Retry")}, Attempt={attempt}");
+
+                ShowAutoLoginUnexpectedError();
+            }
+        }
+
+        /// <summary>
+        /// 자동 로그인 중 예상 못 한 오류 안내. 네트워크 오류 팝업에 공통 문구(「로그인 중 문제가 생겼어요…」)를 띄우고,
+        /// 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
+        /// 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 종전 실패 경로(Tap to Start → 로그인 선택)로 간다.
+        /// </summary>
+        private void ShowAutoLoginUnexpectedError()
+        {
+            // 「로딩 중...」 글자와 로딩 표시가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 정리한다.
+            _splashOverlay?.SetStatus(string.Empty);
+            UIManager.Instance?.ShowLoading(false);
+
+            if (_rootView != null && _rootView.ShowLoginErrorPopup(OnAutoLoginRetryRequested))
+                return;
+
+            ShowTapToStartForLoginSelect();
         }
 
         /// <summary>
@@ -332,6 +385,17 @@ namespace Hexiege.Bootstrap
             }
 
             // 5) 자동 로그인 실패 또는 세션 없음
+            //    [2026-12-17 Plan 12절] 아래 내용은 그대로 ShowTapToStartForLoginSelect 로 옮겼다
+            //      — 예상 못 한 오류 안내 팝업이 연결 안 돼 있을 때도 같은 경로를 쓰기 위해서다.
+            ShowTapToStartForLoginSelect();
+        }
+
+        /// <summary>
+        /// 자동 로그인 실패 · 세션 없음 경로: "Tap to Start"를 띄우고, 탭하면 로그인 선택 화면을 보여 준다.
+        /// [2026-12-17 Plan 12절] DispatchLoginAsync 의 5) 단계를 내용 그대로 옮겼다.
+        /// </summary>
+        private void ShowTapToStartForLoginSelect()
+        {
             //    "Tap to Start"를 표시하고, 사용자가 탭하면 오버레이가 페이드아웃된 뒤
             //    그 완료 콜백(ShowLoginSelect)으로 로그인 선택 화면을 노출한다.
             //    → 탭 콜백을 먼저 주입(SetTapCallback)한 다음 ShowTapToStart()를 호출한다.
@@ -365,6 +429,9 @@ namespace Hexiege.Bootstrap
         private int _autoLoginRetryAttempt;
         private bool _autoLoginRetrying;
 
+        // 첫 실행 때 Firebase 초기화가 성공했는지. 다시 시도 때도 같은 값으로 분기한다(Plan 12절).
+        private bool _fbReady;
+
         /// <summary>
         /// 스플래시 위에 네트워크 오류 팝업을 띄운다. 팝업을 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
         /// 팝업이 연결돼 있지 않으면 false 를 돌려준다(호출부가 종전 실패 경로로 간다).
@@ -395,8 +462,11 @@ namespace Hexiege.Bootstrap
             _splashOverlay?.SetStatus("로딩 중...");
             try
             {
-                // 이 경로는 Firebase 초기화가 끝나고 세션이 있을 때만 온다(fbReady = true).
-                await DispatchLoginAsync(true, attempt);
+                // [이전] 이 경로는 Firebase 초기화가 끝나고 세션이 있을 때만 온다(fbReady = true).
+                // [이전] await DispatchLoginAsync(true, attempt);
+                // [2026-12-17 Plan 12절] 예상 못 한 오류 팝업에서도 이 메서드로 다시 시도하므로,
+                //   첫 실행 때 기억한 Firebase 초기화 결과(_fbReady)를 그대로 쓰고 오류 처리도 함께 거친다.
+                await RunAutoLoginDispatchAsync(attempt);
             }
             finally
             {

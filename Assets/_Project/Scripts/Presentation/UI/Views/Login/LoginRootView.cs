@@ -364,6 +364,25 @@ namespace Hexiege.Presentation
             return true;
         }
 
+        // 자동 로그인 중 예상 못 한 오류가 났을 때의 안내 문구(Plan 12절 — 사용자 결정 D-9 「공통 문구」).
+        // 오류 원문은 영어 개발용 문장이라 화면에 보여 주지 않고 로그에만 남긴다(LoginBootstrapper).
+        private const string LoginErrorMessage = "로그인 중 문제가 생겼어요. 잠시 후 다시 시도하세요.";
+
+        /// <summary>
+        /// 자동 로그인 중 예상 못 한 오류가 났을 때 같은 네트워크 오류 팝업에 공통 문구를 띄우고,
+        /// 사용자가 닫으면 onClosed 를 실행한다(다시 시도). 팝업이 연결돼 있지 않으면 false.
+        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 12절]
+        /// </summary>
+        public bool ShowLoginErrorPopup(System.Action onClosed)
+        {
+            if (_networkErrorPopup == null) return false;
+            _networkErrorPopup.Show(LoginErrorMessage, onClosed);
+            // [진단] Plan 12-4 T7.
+            GameLog.Dev.Info("Auth", nameof(LoginRootView), "[LOGIN-OFFLINE] PopupShown",
+                             "Diag=login-offline-notice, DiagRev=1, Mode=RetryUnexpected");
+            return true;
+        }
+
         // ====================================================================
         // 내부 헬퍼
         // ====================================================================
