@@ -608,7 +608,15 @@ namespace Hexiege.Bootstrap
             });
 
             // 생산 시스템
-            _resource = new ResourceUseCase(_config.StartingGold);
+            // 시작 골드는 맵 준비 결과(InitialGold = 800 - 100 × 중립 광산 수, 200~700)를 쓴다.
+            // LoadMap 순서상 PrepareAndProjectMap()이 CreateUseCases()보다 먼저라
+            // 이 시점에 _mapPreparation이 확정돼 있다(멀티는 인계받은 결과 포함).
+            // 맵 준비 실패 등으로 값이 없으면 GameConfig.StartingGold 폴백을 쓴다.
+            int startingGold = (_mapPreparation != null && _mapPreparation.IsSucceeded
+                                && _mapPreparation.InitialGold > 0)
+                ? _mapPreparation.InitialGold
+                : _config.StartingGold;
+            _resource = new ResourceUseCase(startingGold);
             _population = new PopulationUseCase(_grid, _unitSpawn, _buildingPlacement);
             _unitProduction = new UnitProductionUseCase(
                 _grid, _unitSpawn, _resource, _population, _buildingPlacement);
