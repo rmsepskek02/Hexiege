@@ -38,6 +38,23 @@ namespace Hexiege.Application
     }
 
     /// <summary>
+    /// 로그인 직후 닉네임 확인 결과.
+    /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 13절]
+    ///   종전 IsFirstLogin 은 「읽기 실패」를 「닉네임 없음」으로 처리해,
+    ///   프로필을 잠깐 못 읽은 기존 유저도 닉네임 설정 화면으로 보냈다.
+    ///   이 결과값은 두 경우를 나눠, 읽기 실패면 닉네임 화면 대신 안내 팝업을 띄우게 한다.
+    /// </summary>
+    public enum NicknameCheckResult
+    {
+        /// <summary>저장된 닉네임이 있다 → 로비로 간다.</summary>
+        HasNickname,
+        /// <summary>닉네임 키가 없거나 빈 값이다(실제 미설정) → 닉네임 설정 화면으로 간다.</summary>
+        NeedsNickname,
+        /// <summary>프로필을 읽지 못했다(응답 없음 · 값 손상 · 통신 실패 등) → 닉네임 화면으로 보내지 않는다.</summary>
+        ReadFailed
+    }
+
+    /// <summary>
     /// 플레이어 프로필/닉네임 관련 UseCase.
     /// </summary>
     public class PlayerProfileUseCase
@@ -98,6 +115,30 @@ namespace Hexiege.Application
         {
             PlayerProfileData profile = await _profileService.LoadProfileAsync();
             return profile == null || !profile.HasNickname;
+        }
+
+        /// <summary>
+        /// 로그인 직후 닉네임을 「엄격하게」 확인한다. 읽기 실패와 실제 미설정을 구분한다.
+        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 13절]
+        ///   - 게스트 로비 진입(LoginBootstrapper.GoToNextScene)이 이미 쓰는 엄격 조회
+        ///     LoadProfileAsync(true) 를 Google · 이메일 계정에도 쓴다.
+        ///   - 엄격 조회는 실패하면 예외를 던지므로, 여기서 잡아 ReadFailed 로 바꿔 돌려준다.
+        ///     실패 원인(예외)은 PlayerProfileService 가 운영 로그(CloudSaveOperationFailed)로 이미 남긴다.
+        /// </summary>
+        public async Task<NicknameCheckResult> CheckNicknameAsync()
+        {
+            try
+            {
+                PlayerProfileData profile = await _profileService.LoadProfileAsync(true);
+                return profile != null && profile.HasNickname
+                    ? NicknameCheckResult.HasNickname
+                    : NicknameCheckResult.NeedsNickname;
+            }
+            catch (Exception)
+            {
+                // 원인 기록은 PlayerProfileService 의 운영 로그가 맡는다(같은 사건을 두 번 남기지 않는다 — LogRules 1.14).
+                return NicknameCheckResult.ReadFailed;
+            }
         }
 
         // ====================================================================

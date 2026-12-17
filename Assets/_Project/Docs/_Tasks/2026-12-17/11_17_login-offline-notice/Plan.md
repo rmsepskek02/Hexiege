@@ -253,7 +253,7 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
 |---|---|
 | `Scripts/Application/Interfaces/ILogSink.cs` | 운영 로그 키 `AutoLoginUnexpectedException` 신설(LogRules §1.5 — 기존 키 `UgsBridgeUnhandledException` 은 「브릿지에서 새어 나온 예외」 뜻이라 섞지 않는다) |
 | `Scripts/Presentation/UI/Views/Login/NetworkErrorPopup.cs` | `Show(message, onClosed)` 추가 — 본문을 지정해 띄운다. 기존 `Show(onClosed)` 는 네트워크 문구 그대로 |
-| `Scripts/Presentation/UI/Views/Login/LoginRootView.cs` | `ShowLoginErrorPopup(onClosed)` 추가 — 공통 문구로 같은 팝업을 띄운다. 진단 로그 `PopupShown Mode=RetryUnexpected` |
+| `Scripts/Presentation/UI/Views/Login/LoginRootView.cs` | `ShowLoginErrorPopup(onClosed)` 추가 — 공통 문구로 같은 팝업을 띄운다. 진단 로그 `PopupShown Mode=RetryOther`(13절에서 이름 변경 — 종전 `RetryUnexpected`) |
 | `Scripts/Bootstrap/LoginBootstrapper.cs` | 첫 실행 · 다시 시도의 `DispatchLoginAsync` 호출을 오류 처리로 감싼다. 오류 → 운영 로그(예외 포함) → 로딩 끄기 → 팝업 → 닫으면 다시 시도. 팝업이 연결 안 돼 있으면 종전 실패 경로(Tap to Start → 로그인 선택)로 간다 |
 
 - 다시 시도에 넘기는 Firebase 초기화 결과(`fbReady`)는 첫 실행 값을 기억해 쓴다(종전 다시 시도는 인터넷 원인 팝업에서만 와서 `true` 고정이었다).
@@ -263,6 +263,61 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
 
 | 테스트 항목 | 로그 | 정상 판정 값 |
 |---|---|---|
-| T7 자동 로그인 · 다시 시도 중 예상 못 한 오류 → 공통 문구 팝업, 확인 시 다시 시도 | 운영 `AutoLoginUnexpectedException`(예외 포함) · `[LOGIN-OFFLINE] UnexpectedError` · `PopupShown` | `Stage=First|Retry` 다음 `PopupShown Mode=RetryUnexpected` |
+| T7 자동 로그인 · 다시 시도 중 예상 못 한 오류 → 공통 문구 팝업, 확인 시 다시 시도 | 운영 `AutoLoginUnexpectedException`(예외 포함) · `[LOGIN-OFFLINE] UnexpectedError` · `PopupShown` | `Stage=First|Retry` 다음 `PopupShown Mode=RetryOther` |
 
 - 실기에서 예상 못 한 오류를 일부러 만들 수단이 없다. 코드 검토로 대신하고, 이 한계를 테스트 안내에 적는다(6절 T5와 같은 처리).
+
+
+---
+
+## 13. 추가 — 로그인 「그 외」 실패 때 엉뚱한 화면으로 가지 않게 하기 (2026-12-17)
+
+### 13-1. 무엇을 왜
+
+로그인이 성공으로 처리됐는데도 **기존 유저가 닉네임 설정 화면으로 가는** 경우가 코드에 있었다. 실패를 세 가지(인터넷 문제 · 계정 정보 틀림 · 그 외)로 나누고, 「그 외」에 해당하는 아래 세 경우는 화면을 넘기지 않고 안내 팝업을 띄운다.
+
+| # | 경우 (Google · 이메일 계정) | 종전 | 이제 |
+|---|---|---|---|
+| 1 | 인터넷이 아닌 원인으로 서버(UGS) 연결 실패 | 로그인 성공 처리 → 프로필 읽기 → 못 읽으면 닉네임 화면 | 서버 연결 실패를 먼저 확인해 안내 팝업 |
+| 2 | 서버 연결은 됐는데 프로필 읽기만 실패 | 빈 프로필 → 닉네임 화면. 저장 · 건너뛰기를 누르면 기존 닉네임 확인 없이 새 닉네임 · 새 코드 저장 요청 | 게스트가 이미 쓰는 엄격 조회로 「읽기 실패」를 가려 안내 팝업 |
+| 5 | (게스트) 인터넷이 아닌 원인으로 게스트 시작 실패 | 경고 팝업이 닫히고 아무 안내 없음 | 안내 팝업 |
+
+- 팝업: 12절과 같은 팝업 · 같은 문구 「로그인 중 문제가 생겼어요. 잠시 후 다시 시도하세요.」
+- 닫은 뒤: **자동 로그인**은 다시 시도(12절 · 3-3과 같은 흐름), **버튼 로그인**(Google · 이메일 · 인증 확인 · 게스트)은 그 화면에 머문다 — 버튼을 다시 누르면 다시 시도. 로그아웃하지 않으므로 다음 앱 실행 때 자동 로그인이 그대로 된다.
+- 바꾸지 않는 것: 인터넷 문제(네트워크 팝업) · 계정 정보 틀림(그 화면에 글자 안내) · 3번(로비에서 프로필 읽기 실패 시 「게스트」 · 전적 0 표시 — 로비 화면 일) · 4번(게스트의 서버 연결 · 닉네임 준비 실패 시 로비 진입 — 의도된 동작) · 버튼 로그인의 Firebase 쪽 기타 오류(「일시적인 오류가 발생했습니다…」 등 — 지금도 그 화면 글자로 안내).
+- 서버 문제가 계속되면 자동 로그인은 확인을 누를 때마다 같은 팝업이 다시 뜬다(네트워크 팝업과 같은 동작, 자동 반복 없음).
+
+### 13-2. 결정 `[사용자 결정]`
+
+| # | 내용 | 원문 · 날짜 |
+|---|---|---|
+| D-11 | 실패를 인터넷 문제 · 계정 정보 틀림 · 그 외, 세 가지로 나눈다 | 「인터넷문제 계정정보틀림 그외 3가지로 나누면 될거같고」(2026-12-17) |
+| D-12 | 「그 외」(1 · 2 · 5번)는 팝업 뒤 지금 화면에서 다시 시도(추천안 1번). 3 · 4번은 제외. 규칙 문서는 Google · 이메일 계정 부분만 바꾸고 게스트는 그대로 | 「그래그럼 추천대로하자」(2026-12-17 — 추천안 「팝업 후 지금 화면에서 다시 시도」에 대한 답) |
+
+### 13-3. 파일별 변경
+
+| 파일 | 변경 |
+|---|---|
+| `Scripts/Application/UseCases/PlayerProfileUseCase.cs` | `NicknameCheckResult`(HasNickname · NeedsNickname · ReadFailed) · `CheckNicknameAsync()` 추가 — 엄격 조회 `LoadProfileAsync(true)` 를 쓰고 예외는 `ReadFailed` 로 바꾼다. 원인 기록은 `PlayerProfileService` 의 운영 로그 `CloudSaveOperationFailed` 가 이미 맡는다. `IsFirstLogin()` 은 지우지 않았다(호출부는 이제 없음) |
+| `Scripts/Bootstrap/LoginBootstrapper.cs` | `AfterLoginStep`(Lobby · NicknameSetup · Failed) · `DecideNextAfterLoginAsync(path)` 추가 — 게스트는 항상 Lobby(종전 그대로), Google · 이메일 계정은 ① `LastUgsBridgeSucceeded` ② `CheckNicknameAsync` 를 확인. 자동 로그인 성공 분기가 이것을 쓰고, Failed 면 `ShowAutoLoginOtherError()`(12절의 `ShowAutoLoginUnexpectedError` 를 이름만 바꿈) |
+| `Scripts/Presentation/UI/Views/Login/LoginSelectView.cs` · `EmailLoginView.cs` · `EmailVerifyView.cs` | 로그인 성공 뒤 `IsFirstLogin()` 대신 `DecideNextAfterLoginAsync` 사용. Failed 면 `ShowLoginErrorPopup()`(닫기만) |
+| `Scripts/Presentation/UI/Views/Login/AnonymousWarningPopup.cs` | 인터넷이 아닌 실패면 `ShowLoginErrorPopup()` |
+| `Scripts/Presentation/UI/Views/Login/LoginRootView.cs` | `ShowLoginErrorPopup(onClosed = null)` — 다시 시도 없이도 부를 수 있게. 진단 `Mode=RetryOther`(다시 시도) · `CloseOther`(닫기만) |
+| `Docs/AuthSystemRules.md` | 자동 로그인 규칙 2 표 · 오류 처리 규칙 3 · 인증 대기 절의 닉네임 확인 문장을 Google · 이메일 계정 기준으로 고침. 게스트 문장은 그대로 |
+
+- `AuthSystemRules.md` 오류 처리 규칙 3의 **이전 원문**(2026-12-17 변경 전, 보존):
+  > **규칙 3. UGS 연결 오류** — Firebase 로그인 성공 후 UGS PlayerId 발급(OIDC Bridge 또는 익명 로그인)에 실패한 경우 멀티플레이 기능이 동작하지 않을 수 있음을 안내한다. 로그인 자체는 성공으로 처리하고 Lobby 씬으로 이동한다. (`LoginUseCase.BridgeToUGSAsync()` 는 UGS 브릿지 예외를 잡아 경고 로그만 남기고, 로그인 결과를 실패로 바꾸지 않는다.)
+  - 참고: 변경 전 코드도 Google·이메일 계정은 프로필을 못 읽으면 Lobby가 아니라 닉네임 화면으로 가서 이 원문과 달랐다(13-1 표 1번).
+- 운영 로그 키는 새로 만들지 않는다. 실패 원인은 하위 계층이 이미 운영으로 남긴다(`UgsBridgeFailed` Cause=Other · `CloudSaveOperationFailed` Operation=LoadProfile). 이 분기는 결과만 진단 로그로 남긴다(LogRules 1.3 원칙 1).
+- 남은 일(범위 밖, 사용자 확인 전 손대지 않음): 세 화면의 `_profileUseCase` 칸은 이제 읽는 곳이 없다(컴파일 경고 CS0414 가 날 수 있음). `IsFirstLogin()` 도 호출부가 없다.
+
+### 13-4. 테스트 항목 ↔ 진단 로그
+
+| 테스트 항목 | 로그 | 정상 판정 값 |
+|---|---|---|
+| T8 Google · 이메일 계정, 서버 연결이 인터넷이 아닌 원인으로 실패 → 닉네임 화면 대신 팝업 | 운영 `UgsBridgeFailed`(Cause=Other) · `[LOGIN-OFFLINE] AfterLoginCheck` · `PopupShown` | `Result=Failed, Reason=BridgeFailed` 다음 자동 로그인은 `Mode=RetryOther`, 버튼 로그인은 `Mode=CloseOther` |
+| T9 Google · 이메일 계정, 프로필 읽기만 실패 → 닉네임 화면 대신 팝업 | 운영 `CloudSaveOperationFailed`(Operation=LoadProfile) · `AfterLoginCheck` · `PopupShown` | `Reason=ProfileReadFailed` 다음 위와 같은 `Mode` |
+| T10 기존 Google · 이메일 계정 정상 로그인 → 로비 · 새 계정 → 닉네임 화면(종전과 같음) | `AfterLoginCheck` 없음 | 화면이 종전과 같다 |
+| T11 게스트 시작이 인터넷이 아닌 원인으로 실패 → 팝업 | `PopupShown` | `Mode=CloseOther` |
+
+- T8 · T9 · T11은 실기에서 일부러 만들 수단이 없다(인터넷을 끊으면 인터넷 원인으로 판정돼 네트워크 팝업이 뜬다). 코드 검토로 대신한다. T10은 실기에서 확인한다(회귀 확인).

@@ -152,14 +152,22 @@ namespace Hexiege.Presentation
 
                 if (verified)
                 {
-                    bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
-                    if (isFirst)
+                    // [이전] bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
+                    // [2026-12-17 Plan 13절] 서버 연결 · 닉네임을 확인해 다음 화면을 정한다.
+                    //   「그 외」 실패면 안내 팝업만 띄우고 인증 화면에 머문다(확인 버튼을 다시 누르면 다시 시도).
+                    LoginBootstrapper.AfterLoginStep step = await _bootstrapper.DecideNextAfterLoginAsync("EmailVerified");
+                    if (this == null) return;
+                    if (step == LoginBootstrapper.AfterLoginStep.NicknameSetup)
                     {
                         _rootView.ShowNicknameSetup(isGooglePath: false);
                     }
-                    else
+                    else if (step == LoginBootstrapper.AfterLoginStep.Lobby)
                     {
                         _bootstrapper.GoToNextScene();
+                    }
+                    else if (_rootView != null)
+                    {
+                        _rootView.ShowLoginErrorPopup();
                     }
                     return;
                 }

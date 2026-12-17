@@ -253,16 +253,18 @@ namespace Hexiege.Bootstrap
                                  "Diag=login-offline-notice, DiagRev=1, " +
                                  $"Stage={(attempt == 0 ? "First" : "Retry")}, Attempt={attempt}");
 
-                ShowAutoLoginUnexpectedError();
+                ShowAutoLoginOtherError();
             }
         }
 
         /// <summary>
-        /// 자동 로그인 중 예상 못 한 오류 안내. 네트워크 오류 팝업에 공통 문구(「로그인 중 문제가 생겼어요…」)를 띄우고,
+        /// 자동 로그인 「그 외」 실패 안내. 네트워크 오류 팝업에 공통 문구(「로그인 중 문제가 생겼어요…」)를 띄우고,
         /// 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
+        /// 쓰는 곳: 예상 못 한 오류(Plan 12절) · 서버 연결 실패나 닉네임 확인 실패(Plan 13절).
         /// 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 종전 실패 경로(Tap to Start → 로그인 선택)로 간다.
+        /// [2026-12-17 Plan 13절] 이름을 ShowAutoLoginUnexpectedError 에서 바꿨다 — 「예상 못 한 오류」만 쓰는 곳이 아니게 돼서다.
         /// </summary>
-        private void ShowAutoLoginUnexpectedError()
+        private void ShowAutoLoginOtherError()
         {
             // 「로딩 중...」 글자와 로딩 표시가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 정리한다.
             _splashOverlay?.SetStatus(string.Empty);
@@ -315,9 +317,19 @@ namespace Hexiege.Bootstrap
 
                 if (autoResult == AutoLoginResult.Success)
                 {
-                    bool isFirst = !_loginUseCase.IsAnonymous &&
-                                   _playerProfileUseCase != null &&
-                                   await _playerProfileUseCase.IsFirstLogin();
+                    // [이전] bool isFirst = !_loginUseCase.IsAnonymous &&
+                    // [이전]                _playerProfileUseCase != null &&
+                    // [이전]                await _playerProfileUseCase.IsFirstLogin();
+                    // [2026-12-17 Plan 13절] 프로필을 못 읽은 기존 유저가 닉네임 화면으로 가지 않도록,
+                    //   서버 연결 · 닉네임을 확인해 「그 외」 실패면 안내 팝업을 띄우고 닫으면 다시 시도한다.
+                    AfterLoginStep step = await DecideNextAfterLoginAsync("AutoLogin");
+                    if (this == null) return;
+                    if (step == AfterLoginStep.Failed)
+                    {
+                        ShowAutoLoginOtherError();
+                        return;
+                    }
+                    bool isFirst = step == AfterLoginStep.NicknameSetup;
 
                     // [개발] 정상 흐름 통보 → Info + 개발.
                     //   ⚠️ IsFirstLogin 결과는 닉네임 설정 화면으로 갈지를 가르는 분기값이라 함께 남긴다.
@@ -543,6 +555,75 @@ namespace Hexiege.Bootstrap
         // ====================================================================
         // 외부 호출 API
         // ====================================================================
+
+        // ====================================================================
+        // 로그인 성공 뒤 다음 화면 정하기 (Google · 이메일 계정)
+        // [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 13절]
+        // ====================================================================
+
+        /// <summary>로그인 성공 뒤 갈 곳.</summary>
+        public enum AfterLoginStep
+        {
+            /// <summary>로비로 간다(GoToNextScene). 게스트는 항상 이것 — 게스트 처리는 GoToNextScene 이 맡는다.</summary>
+            Lobby,
+            /// <summary>닉네임이 실제로 없다 → 닉네임 설정 화면.</summary>
+            NicknameSetup,
+            /// <summary>「그 외」 실패(서버 연결 실패 · 닉네임 확인 실패) → 안내 팝업. 화면은 넘기지 않는다.</summary>
+            Failed
+        }
+
+        /// <summary>
+        /// 로그인(자동 · Google · 이메일 · 인증 확인)이 성공한 직후, 다음 화면을 정한다.
+        /// 종전에는 프로필을 못 읽어도 「닉네임 없음」으로 처리해 기존 유저도 닉네임 설정 화면으로 갔다.
+        /// 이제는 Google · 이메일 계정에 한해 아래 두 가지를 먼저 확인하고, 하나라도 실패하면 Failed 를 돌려준다.
+        ///   ① 서버(UGS) 연결이 됐는가 — LoginUseCase.LastUgsBridgeSucceeded.
+        ///      인터넷 원인 실패는 이미 앞단계에서 네트워크 팝업으로 멈추므로, 여기 오는 실패는 인터넷이 아닌 원인이다.
+        ///   ② 닉네임을 제대로 읽었는가 — PlayerProfileUseCase.CheckNicknameAsync(엄격 조회).
+        /// 게스트는 바꾸지 않는다(AuthSystemRules 오류 처리 규칙 3 — 게스트는 서버 연결이 안 돼도 로비로 간다).
+        /// </summary>
+        /// <param name="path">진단 로그에 남길 경로 이름(AutoLogin · Google · Email · EmailVerified).</param>
+        public async Task<AfterLoginStep> DecideNextAfterLoginAsync(string path)
+        {
+            // 게스트(익명): 종전 그대로 로비로. 닉네임 자동 부여 · 실패 처리는 GoToNextScene 이 한다.
+            if (_loginUseCase == null || _loginUseCase.IsAnonymous)
+                return AfterLoginStep.Lobby;
+
+            // ① 서버 연결 확인. 실패 원인은 LoginUseCase 가 운영 로그 UgsBridgeFailed(Cause=Other)로 이미 남겼다.
+            if (!_loginUseCase.LastUgsBridgeSucceeded)
+            {
+                LogAfterLoginCheck(path, AfterLoginStep.Failed, "BridgeFailed");
+                return AfterLoginStep.Failed;
+            }
+
+            // 프로필 UseCase 가 없으면(개발 중 직접 진입 등) 종전처럼 닉네임 확인 없이 로비로 간다.
+            if (_playerProfileUseCase == null)
+                return AfterLoginStep.Lobby;
+
+            // ② 닉네임 확인. 읽기 실패 원인은 PlayerProfileService 가 운영 로그 CloudSaveOperationFailed 로 이미 남겼다.
+            NicknameCheckResult check = await _playerProfileUseCase.CheckNicknameAsync();
+            switch (check)
+            {
+                case NicknameCheckResult.HasNickname:
+                    return AfterLoginStep.Lobby;
+                case NicknameCheckResult.NeedsNickname:
+                    return AfterLoginStep.NicknameSetup;
+                default:
+                    LogAfterLoginCheck(path, AfterLoginStep.Failed, "ProfileReadFailed");
+                    return AfterLoginStep.Failed;
+            }
+        }
+
+        /// <summary>
+        /// 다음 화면 확인 실패를 남긴다.
+        /// [개발] 실패 원인은 하위 계층이 운영 로그로 이미 남기므로(LogRules 1.3 원칙 1), 여기는 결과만 개발 로그로 둔다.
+        /// [진단] Plan 13-4 — 테스트 뒤 존속 여부를 사용자가 정한다.
+        /// </summary>
+        private static void LogAfterLoginCheck(string path, AfterLoginStep step, string reason)
+        {
+            GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] AfterLoginCheck",
+                             "Diag=login-offline-notice, DiagRev=1, " +
+                             $"Path={path}, Result={step}, Reason={reason}");
+        }
 
         /// <summary>
         /// 로그인 성공 후 다음 씬(Lobby)으로 이동한다.

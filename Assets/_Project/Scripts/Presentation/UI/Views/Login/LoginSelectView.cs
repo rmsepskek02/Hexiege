@@ -116,11 +116,19 @@ namespace Hexiege.Presentation
                     //   재로그인 → 곧바로 Lobby 씬 이동
                     // ⚠️ 이 최초 로그인 분기는 AuthSystemRules.md 에 해당 규칙 조항이 없다.
                     //    (Google 로그인 절에는 규칙이 두 개뿐이고 닉네임 설정 분기를 다루지 않는다.)
-                    bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
-                    if (isFirst)
+                    // [이전] bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
+                    // [이전] if (isFirst) _rootView.ShowNicknameSetup(isGooglePath: true);
+                    // [이전] else _bootstrapper.GoToNextScene();
+                    // [2026-12-17 Plan 13절] 서버 연결 · 닉네임을 확인해 다음 화면을 정한다.
+                    //   「그 외」 실패면 안내 팝업만 띄우고 이 화면에 머문다(버튼을 다시 누르면 다시 시도).
+                    LoginBootstrapper.AfterLoginStep step = await _bootstrapper.DecideNextAfterLoginAsync("Google");
+                    if (this == null) return;
+                    if (step == LoginBootstrapper.AfterLoginStep.NicknameSetup)
                         _rootView.ShowNicknameSetup(isGooglePath: true);
-                    else
+                    else if (step == LoginBootstrapper.AfterLoginStep.Lobby)
                         _bootstrapper.GoToNextScene();
+                    else if (_rootView != null)
+                        _rootView.ShowLoginErrorPopup();
                     return;
                 }
 

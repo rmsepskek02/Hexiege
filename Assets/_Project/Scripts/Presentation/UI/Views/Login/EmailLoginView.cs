@@ -145,19 +145,26 @@ namespace Hexiege.Presentation
                 switch (result)
                 {
                     case LoginResult.Success:
-                        // 로그인 성공 = UGS 브릿지까지 완료된 상태(토큰 존재).
+                        // [이전 주석] 로그인 성공 = UGS 브릿지까지 완료된 상태(토큰 존재).
+                        //   ⚠️ 2026-12-17 확인: 인터넷이 아닌 원인으로 UGS 브릿지가 실패해도 Success 가 온다.
+                        //   그래서 아래 DecideNextAfterLoginAsync 가 브릿지 성공 여부부터 확인한다.
                         //   최초 로그인(Cloud Save 에 닉네임 없음)이면 닉네임 설정 화면을 먼저 표시하고,
                         //   재로그인이면 곧바로 로비로 이동한다. (Google 경로와 동일 패턴)
-                        //   _profileUseCase 가 주입되지 않은 개발 환경을 대비해 null 검사를 함께 둔다.
-                        bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
+                        //   프로필 UseCase 가 없을 때의 처리는 DecideNextAfterLoginAsync 안에서 한다.
+                        // [이전] bool isFirst = _profileUseCase != null && await _profileUseCase.IsFirstLogin();
+                        // [2026-12-17 Plan 13절] 서버 연결 · 닉네임을 확인해 다음 화면을 정한다.
+                        //   「그 외」 실패면 안내 팝업만 띄우고 이 화면에 머문다(로그인을 다시 누르면 다시 시도).
+                        LoginBootstrapper.AfterLoginStep step = await _bootstrapper.DecideNextAfterLoginAsync("Email");
                         if (this == null || !_inputForm.IsCurrent(session)) return;
-                        if (isFirst)
+                        if (step == LoginBootstrapper.AfterLoginStep.NicknameSetup)
                             // 이메일 경로 최초 로그인 → 닉네임 화면.
                             //   isGooglePath 는 이제 "라우팅"이 아니라 스킵 시 자동닉네임 접두사 구분용이다.
                             //   이메일 경로이므로 false → 스킵 시 "사용자_" 접두사가 사용된다.
                             _rootView.ShowNicknameSetup(isGooglePath: false);
-                        else
+                        else if (step == LoginBootstrapper.AfterLoginStep.Lobby)
                             _bootstrapper.GoToNextScene();
+                        else if (_rootView != null)
+                            _rootView.ShowLoginErrorPopup();
                         return;
 
                     case LoginResult.NeedsEmailVerification:

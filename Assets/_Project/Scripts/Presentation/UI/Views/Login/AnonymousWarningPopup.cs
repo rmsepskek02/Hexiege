@@ -168,6 +168,13 @@ namespace Hexiege.Presentation
                 {
                     _rootView.ShowNetworkErrorPopup();
                 }
+                else if (_rootView != null)
+                {
+                    // [2026-12-17 Plan 13절] 인터넷이 아닌 실패(「그 외」)는 종전에 아무 안내 없이
+                    //   경고 팝업만 닫히고 로그인 선택 화면에 머물렀다(위 주석의 「상태 텍스트 안내」는 실제로 없었다).
+                    //   이제 공통 문구 팝업으로 알려 준다. 닫으면 로그인 선택 화면에 머문다(게스트 버튼을 다시 누르면 다시 시도).
+                    _rootView.ShowLoginErrorPopup();
+                }
             }
             finally
             {
