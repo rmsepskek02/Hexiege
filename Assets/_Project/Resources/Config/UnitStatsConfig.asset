@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.UnitStatsConfig
   _stats:
   - unitType: 0
-    maxHp: 300
-    attackPower: 60
+    maxHp: 380
+    attackPower: 48
     attackRange: 1
     detectRange: 1
     moveSpeed: 0.5
@@ -28,8 +28,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 1
-    maxHp: 400
-    attackPower: 10
+    maxHp: 500
+    attackPower: 8
     attackRange: 2
     detectRange: 2
     moveSpeed: 1
@@ -42,8 +42,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 2
-    maxHp: 300
-    attackPower: 180
+    maxHp: 380
+    attackPower: 144
     attackRange: 5
     detectRange: 5
     moveSpeed: 0.25
@@ -56,8 +56,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 3
-    maxHp: 350
-    attackPower: 40
+    maxHp: 440
+    attackPower: 32
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -71,8 +71,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 4
-    maxHp: 500
-    attackPower: 100
+    maxHp: 620
+    attackPower: 80
     attackRange: 1
     detectRange: 1.5
     moveSpeed: 1
@@ -85,8 +85,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 5
-    maxHp: 800
-    attackPower: 150
+    maxHp: 1000
+    attackPower: 120
     attackRange: 0.75
     detectRange: 1
     moveSpeed: 1
@@ -99,8 +99,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 6
-    maxHp: 1000
-    attackPower: 300
+    maxHp: 1250
+    attackPower: 240
     attackRange: 3
     detectRange: 4
     moveSpeed: 1
@@ -113,8 +113,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 7
-    maxHp: 500
-    attackPower: 200
+    maxHp: 620
+    attackPower: 160
     attackRange: 3
     detectRange: 4
     moveSpeed: 1
@@ -127,8 +127,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 10
-    maxHp: 350
-    attackPower: 30
+    maxHp: 440
+    attackPower: 24
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -146,8 +146,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 11
-    maxHp: 350
-    attackPower: 60
+    maxHp: 440
+    attackPower: 48
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -160,8 +160,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 12
-    maxHp: 600
-    attackPower: 250
+    maxHp: 750
+    attackPower: 200
     attackRange: 4
     detectRange: 4
     moveSpeed: 1
@@ -174,8 +174,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 13
-    maxHp: 500
-    attackPower: 60
+    maxHp: 620
+    attackPower: 48
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -188,8 +188,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 14
-    maxHp: 800
-    attackPower: 80
+    maxHp: 1000
+    attackPower: 64
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -202,8 +202,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 16
-    maxHp: 300
-    attackPower: 70
+    maxHp: 380
+    attackPower: 56
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -216,8 +216,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 17
-    maxHp: 300
-    attackPower: 60
+    maxHp: 380
+    attackPower: 48
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -230,8 +230,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 18
-    maxHp: 1000
-    attackPower: 200
+    maxHp: 1250
+    attackPower: 160
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -244,8 +244,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 20
-    maxHp: 1000
-    attackPower: 60
+    maxHp: 1250
+    attackPower: 48
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -258,8 +258,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 21
-    maxHp: 200
-    attackPower: 150
+    maxHp: 250
+    attackPower: 120
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -272,8 +272,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 22
-    maxHp: 500
-    attackPower: 90
+    maxHp: 620
+    attackPower: 72
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -287,8 +287,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 23
-    maxHp: 600
-    attackPower: 100
+    maxHp: 750
+    attackPower: 80
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -301,8 +301,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 24
-    maxHp: 350
-    attackPower: 60
+    maxHp: 440
+    attackPower: 48
     attackRange: 3
     detectRange: 3
     moveSpeed: 1
@@ -315,8 +315,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 25
-    maxHp: 200
-    attackPower: 100
+    maxHp: 250
+    attackPower: 80
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -329,7 +329,7 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 27
-    maxHp: 500
+    maxHp: 620
     attackPower: 0
     attackRange: 4
     detectRange: 4
@@ -343,8 +343,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 1
   - unitType: 26
-    maxHp: 400
-    attackPower: 100
+    maxHp: 500
+    attackPower: 80
     attackRange: 2
     detectRange: 2
     moveSpeed: 1
@@ -357,8 +357,8 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 15
-    maxHp: 2500
-    attackPower: 200
+    maxHp: 3120
+    attackPower: 160
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5

@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.BuildingStatsConfig
   _stats:
   - buildingType: 0
-    humanMaxHp: 2000
-    spiritMaxHp: 1500
-    transcendenceMaxHp: 3000
+    humanMaxHp: 4000
+    spiritMaxHp: 4000
+    transcendenceMaxHp: 4000
     humanGoldCost: 0
     spiritGoldCost: 0
     transcendenceGoldCost: 0
@@ -148,7 +148,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 100
+    upgradeCost: 150
   - buildingType: 8
     humanMaxHp: 2000
     spiritMaxHp: 0
@@ -165,7 +165,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 250
   - buildingType: 9
     humanMaxHp: 3000
     spiritMaxHp: 0
@@ -199,7 +199,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 100
+    upgradeCost: 150
   - buildingType: 11
     humanMaxHp: 2000
     spiritMaxHp: 0
@@ -216,7 +216,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 250
   - buildingType: 12
     humanMaxHp: 3000
     spiritMaxHp: 0
@@ -250,7 +250,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 100
+    upgradeCost: 150
   - buildingType: 14
     humanMaxHp: 2000
     spiritMaxHp: 0
@@ -284,7 +284,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 16
     humanMaxHp: 0
     spiritMaxHp: 1000
@@ -301,7 +301,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 400
+    upgradeCost: 275
   - buildingType: 17
     humanMaxHp: 0
     spiritMaxHp: 4000
@@ -335,7 +335,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 19
     humanMaxHp: 0
     spiritMaxHp: 1000
@@ -352,7 +352,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 400
+    upgradeCost: 275
   - buildingType: 20
     humanMaxHp: 0
     spiritMaxHp: 4000
@@ -386,7 +386,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 22
     humanMaxHp: 0
     spiritMaxHp: 1000
@@ -403,7 +403,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 400
+    upgradeCost: 275
   - buildingType: 23
     humanMaxHp: 0
     spiritMaxHp: 4000
@@ -437,7 +437,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 25
     humanMaxHp: 0
     spiritMaxHp: 0
@@ -454,7 +454,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 300
+    upgradeCost: 225
   - buildingType: 26
     humanMaxHp: 0
     spiritMaxHp: 0
@@ -488,7 +488,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 28
     humanMaxHp: 0
     spiritMaxHp: 0
@@ -505,7 +505,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 300
+    upgradeCost: 225
   - buildingType: 29
     humanMaxHp: 0
     spiritMaxHp: 0
@@ -539,7 +539,7 @@ MonoBehaviour:
     humanAttackRange: 0
     spiritAttackRange: 0
     transcendenceAttackRange: 0
-    upgradeCost: 200
+    upgradeCost: 150
   - buildingType: 31
     humanMaxHp: 0
     spiritMaxHp: 0

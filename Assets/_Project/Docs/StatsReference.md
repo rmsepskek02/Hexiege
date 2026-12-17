@@ -9,7 +9,7 @@
 
 > 날짜별 타격 교정·native·실기 인계 원문 및 TorrentSpirit 표현 교정 기록은 [구현·검증 이력](History/ImplementationVerificationHistory.md#stats-handoff)에 보존했다.
 
-**최종 수정일:** 2026-10-14
+**최종 수정일:** 2026-12-18
 
 ## 수치 해석 기준
 
@@ -23,7 +23,7 @@
 |------|----|
 | 시작 골드 (맵 사양 기준) | 무작위 맵의 중립 광산 1~6개에 각각 700/600/500/400/300/200. [무작위 맵 규칙](GameSystemRules/GameSystemRules_RandomMap.md) 규칙 3이 원본이며, 런타임 적용·검증 완료 여부는 PROJECT_STATUS에서 확인한다. |
 | 기본 수입 | 0 골드/초 |
-| 채굴소 수입 | 10 골드/초 (채굴소 1개당, 전 팩션 동일) |
+| 채굴소 수입 | 5 골드/초 (채굴소 1개당, 전 팩션 동일) |
 
 ---
 
@@ -38,8 +38,8 @@
 | 유닛 | 현재 튜닝·피해 수치 | 동작 원본에서 확인할 차이 |
 |---|---|---|
 | MushroomBomber | 직접100, blastRadius 기본1.0 | 원형 범위 DoT는 적 유닛만, 건물은 직접 피해만 |
-| QuakeSpirit | 공격력200, radius1.0, splashRatio0.5, 주변 피해100(올림) | 주 타깃100% 한 번, 주변 적 유닛·건물50% |
-| BattleAxe | 공격력150, sweepReach0.75, 반각120° | 전방 부채꼴 적 유닛; 주 타깃 중복·건물 AoE 제외 |
+| QuakeSpirit | 공격력160, radius1.0, splashRatio0.5, 주변 피해80(올림) | 주 타깃100% 한 번, 주변 적 유닛·건물50% |
+| BattleAxe | 공격력120, sweepReach0.75, 반각120° | 전방 부채꼴 적 유닛; 주 타깃 중복·건물 AoE 제외 |
 
 방어 감쇄는 직격·스플래시에 적용하고 DoT 틱값에는 적용하지 않는다. Torrent 파도는 발사 offset과 이후 전선 접촉을 구분한다. 현재 수용은 [Matrix](Assets/UnitCombatAssetMatrix.md), 이전 메커니즘·검증 설명 사본은 [이력](History/ImplementationVerificationHistory.md#role-maintenance-20261016-r2-stats-aoe-copy)에 보존한다.
 
@@ -52,14 +52,14 @@
 
 | 유닛 | HP | 공격력 | 공격 사거리 (타일) | 감지 사거리 (타일) | 이동속도 (칸/초) | 타격·발동 시점 (초) | 전체 주기 (초) | 투사체 속도 (초기값) | 생산 시간 | 골드 비용 | 인구 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 권총병 (Pistoleer) | 300 | 60 | 1 | 1 | 0.5 | 0.8 | 2 | — | 5초 | 50 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 돌격소총병 (Assault) | 400 | 10 | 2 | 2 | 1 | 0.16666667 | 0.33333334 | — | 10초 | 100 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 저격총병 (Sniper) | 300 | 180 | 5 | 5 | 0.25 | 1.7333333 | 3 | — | 20초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 근접기사 (LittleKnight) | 350 | 40 | 0.5 | 1 | 1 | 0.25, 1.15 | 3.0000002 | — | 5초 | 50 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 창병 (SpearMan) | 500 | 100 | 1 | 1.5 | 1 | 0.8333333 | 2 | — | 10초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| 도끼병 (BattleAxe) | 800 | 150 | 0.75 | 1 | 1 | 1.02 | 3.1666667 | — | 20초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 전차 (Tank) | 1000 | 300 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 포격수레 (CannonCart) | 500 | 200 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 20초 | 150 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 권총병 (Pistoleer) | 380 | 48 | 1 | 1 | 0.5 | 0.8 | 2 | — | 5초 | 50 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 돌격소총병 (Assault) | 500 | 8 | 2 | 2 | 1 | 0.16666667 | 0.33333334 | — | 10초 | 100 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 저격총병 (Sniper) | 380 | 144 | 5 | 5 | 0.25 | 1.7333333 | 3 | — | 20초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 근접기사 (LittleKnight) | 440 | 32 | 0.5 | 1 | 1 | 0.25, 1.15 | 3.0000002 | — | 5초 | 50 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 창병 (SpearMan) | 620 | 80 | 1 | 1.5 | 1 | 0.8333333 | 2 | — | 10초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| 도끼병 (BattleAxe) | 1000 | 120 | 0.75 | 1 | 1 | 1.02 | 3.1666667 | — | 20초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 전차 (Tank) | 1250 | 240 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 포격수레 (CannonCart) | 620 | 160 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 20초 | 150 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 
 
@@ -67,28 +67,28 @@
 
 | 유닛 | HP | 공격력 | 공격 사거리 (타일) | 감지 사거리 (타일) | 이동속도 (칸/초) | 타격·발동 시점 (초) | 전체 주기 (초) | 투사체 속도 (초기값) | 생산 시간 | 골드 비용 | 인구 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| EmberSpirit | 350 | 60 | 0.5 | 1 | 0.5 | 1 | 2.6666667 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| FlameSpirit | 350 | 30 | 0.5 | 1 | 2 | 0.6666667, 1.1666667, 1.4333334, 1.6666667, 1.9, 2.1 | 3 | — | 10초 | 100 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| InfernoSpirit | 600 | 250 | 4 | 4 | 1 | 1.5 (피해·발사; charge 0.1667) | 3 | 5 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| DustSpirit | 500 | 60 | 0.5 | 1 | 0.5 | 1.04 | 3 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| BoulderSpirit | 800 | 80 | 0.5 | 1 | 0.5 | 1.3333333 | 4 | — | 15초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| QuakeSpirit | 2500 | 200 | 0.5 | 1 | 0.5 | 1.667 | 5 | — | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| TideSpirit | 300 | 70 | 0.5 | 1 | 1 | 1.5 | 3 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| StreamSpirit | 300 | 60 | 3 | 3 | 0.5 | 0.5 | 1.5 | 4 | 10초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| TorrentSpirit | 1000 | 200 | 3 | 3 | 0.5 | 2.3333333 (파도 발사) | 4 | — | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| EmberSpirit | 440 | 48 | 0.5 | 1 | 0.5 | 1 | 2.6666667 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| FlameSpirit | 440 | 24 | 0.5 | 1 | 2 | 0.6666667, 1.1666667, 1.4333334, 1.6666667, 1.9, 2.1 | 3 | — | 10초 | 100 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| InfernoSpirit | 750 | 200 | 4 | 4 | 1 | 1.5 (피해·발사; charge 0.1667) | 3 | 5 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| DustSpirit | 620 | 48 | 0.5 | 1 | 0.5 | 1.04 | 3 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| BoulderSpirit | 1000 | 64 | 0.5 | 1 | 0.5 | 1.3333333 | 4 | — | 15초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| QuakeSpirit | 3120 | 160 | 0.5 | 1 | 0.5 | 1.667 | 5 | — | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| TideSpirit | 380 | 56 | 0.5 | 1 | 1 | 1.5 | 3 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| StreamSpirit | 380 | 48 | 3 | 3 | 0.5 | 0.5 | 1.5 | 4 | 10초 | 100 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| TorrentSpirit | 1250 | 160 | 3 | 3 | 0.5 | 2.3333333 (파도 발사) | 4 | — | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 ## 유닛 — 초월계 (Transcendence)
 
 | 유닛 | HP | 공격력 | 공격 사거리 (타일) | 감지 사거리 (타일) | 이동속도 (칸/초) | 타격·발동 시점 (초) | 전체 주기 (초) | 투사체 속도 (초기값) | 생산 시간 | 골드 비용 | 인구 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FoxMagician | 200 | 150 | 3 | 3 | 0.5 | 2.8333333 (피해·발사; charge 1) | 4 | 5 | 5초 | 70 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| BearGuard | 1000 | 60 | 0.5 | 1 | 1 | 0.43333334 | 1.6666666 | — | 25초 | 300 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| LionKnight | 500 | 90 | 0.5 | 1 | 2 | 0.6, 1.4333333 | 2 | — | 15초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| RhinoBreaker | 600 | 100 | 0.5 | 1 | 2 | 1.05 | 2 | — | 20초 | 200 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| EagleArcher | 350 | 60 | 3 | 3 | 1 | 0.2 (2026-10-20 갱신 — 종전 0.1) | Attack 1 (2026-10-20 갱신 — 종전 「Attack 1 / Attack2 0.70000005 (선택 순서 미확인)」, 컨트롤러 Attack2 상태 삭제) | 6 | 15초 | 150 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| RabbitTrickster | 200 | 100 | 0.5 | 1 | 2 | 0.6666667 | 2 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| MushroomBomber | 400 | 100 | 2 | 2 | 1 | 1 | 3 | 5 | 15초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| BloomFairy | 500 | 0 (공격 불가) | 4 | 4 | 1 | 1 (힐 발동) | 4 (명목: 준비 1 + 발동 후 3) | — | 20초 | 150 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| FoxMagician | 250 | 120 | 3 | 3 | 0.5 | 2.8333333 (피해·발사; charge 1) | 4 | 5 | 5초 | 70 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| BearGuard | 1250 | 48 | 0.5 | 1 | 1 | 0.43333334 | 1.6666666 | — | 25초 | 300 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| LionKnight | 620 | 72 | 0.5 | 1 | 2 | 0.6, 1.4333333 | 2 | — | 15초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| RhinoBreaker | 750 | 80 | 0.5 | 1 | 2 | 1.05 | 2 | — | 20초 | 200 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| EagleArcher | 440 | 48 | 3 | 3 | 1 | 0.2 (2026-10-20 갱신 — 종전 0.1) | Attack 1 (2026-10-20 갱신 — 종전 「Attack 1 / Attack2 0.70000005 (선택 순서 미확인)」, 컨트롤러 Attack2 상태 삭제) | 6 | 15초 | 150 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| RabbitTrickster | 250 | 80 | 0.5 | 1 | 2 | 0.6666667 | 2 | — | 5초 | 50 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| MushroomBomber | 500 | 80 | 2 | 2 | 1 | 1 | 3 | 5 | 15초 | 200 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| BloomFairy | 620 | 0 (공격 불가) | 4 | 4 | 1 | 1 (힐 발동) | 4 (명목: 준비 1 + 발동 후 3) | — | 20초 | 150 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 ---
 
@@ -151,20 +151,20 @@ Fox의 원래 `2:25@30fps`는85/30초이며 이전2.25초 환산값을 현재값
 
 | 건물 | BuildingType | HP | 건설 비용 | 수입(골드/초) |
 |------|-------------|-----|-----------|--------------|
-| 본기지 (Castle) | Castle | 2000 | - | - |
-| 채굴소 (MiningPost) | MiningPost | 1000 | 50 | 10 |
+| 본기지 (Castle) | Castle | 4000 | - | - |
+| 채굴소 (MiningPost) | MiningPost | 1000 | 50 | 5 |
 
 ### 생산 건물
 
 | 건물 | BuildingType | HP | 건설 비용 | 업그레이드 비용 |
 |------|-------------|-----|-----------|----------------|
-| 근거리A 1단계 (TrainingCamp) | TrainingCamp | 1000 | 100 | 100 |
-| 근거리A 2단계 (WarAcademy) | WarAcademy | 2000 | - | 200 |
+| 근거리A 1단계 (TrainingCamp) | TrainingCamp | 1000 | 100 | 150 |
+| 근거리A 2단계 (WarAcademy) | WarAcademy | 2000 | - | 250 |
 | 근거리A 3단계 (HumanBarracks) | HumanBarracks | 3000 | - | - |
-| 총기류 1단계 (Gunsmith) | Gunsmith | 1000 | 100 | 100 |
-| 총기류 2단계 (Armory) | Armory | 2000 | - | 200 |
+| 총기류 1단계 (Gunsmith) | Gunsmith | 1000 | 100 | 150 |
+| 총기류 2단계 (Armory) | Armory | 2000 | - | 250 |
 | 총기류 3단계 (WeaponForge) | WeaponForge | 3000 | - | - |
-| 탈것류 1단계 (Garage) | Garage | 1000 | 100 | 100 |
+| 탈것류 1단계 (Garage) | Garage | 1000 | 100 | 150 |
 | 탈것류 2단계 (VehicleBay) | VehicleBay | 2000 | - | - |
 
 ### 방어 건물
@@ -190,21 +190,21 @@ Fox의 원래 `2:25@30fps`는85/30초이며 이전2.25초 환산값을 현재값
 
 | 건물 | BuildingType | HP | 건설 비용 | 수입(골드/초) |
 |------|-------------|-----|-----------|--------------|
-| 본기지 (SpiritNexus) | Castle | 1500 | - | - |
-| 채굴소 (ManaRift) | MiningPost | 500 | 50 | 10 |
+| 본기지 (SpiritNexus) | Castle | 4000 | - | - |
+| 채굴소 (ManaRift) | MiningPost | 500 | 50 | 5 |
 
 ### 생산 건물
 
 | 건물 | BuildingType | HP | 건설 비용 | 업그레이드 비용 |
 |------|-------------|-----|-----------|----------------|
-| 불 1단계 (FireSpire) | FireSpire | 500 | 75 | 200 |
-| 불 2단계 (BlazeConduit) | BlazeConduit | 1000 | - | 400 |
+| 불 1단계 (FireSpire) | FireSpire | 500 | 75 | 150 |
+| 불 2단계 (BlazeConduit) | BlazeConduit | 1000 | - | 275 |
 | 불 3단계 (InfernoCore) | InfernoCore | 4000 | - | - |
-| 물 1단계 (AquaSpring) | AquaSpring | 500 | 75 | 200 |
-| 물 2단계 (TidalNexus) | TidalNexus | 1000 | - | 400 |
+| 물 1단계 (AquaSpring) | AquaSpring | 500 | 75 | 150 |
+| 물 2단계 (TidalNexus) | TidalNexus | 1000 | - | 275 |
 | 물 3단계 (OceanicHeart) | OceanicHeart | 4000 | - | - |
-| 땅 1단계 (StoneMound) | StoneMound | 500 | 75 | 200 |
-| 땅 2단계 (TerraForge) | TerraForge | 1000 | - | 400 |
+| 땅 1단계 (StoneMound) | StoneMound | 500 | 75 | 150 |
+| 땅 2단계 (TerraForge) | TerraForge | 1000 | - | 275 |
 | 땅 3단계 (GaeaSanctum) | GaeaSanctum | 4000 | - | - |
 
 ### 방어 건물
@@ -228,20 +228,20 @@ Fox의 원래 `2:25@30fps`는85/30초이며 이전2.25초 환산값을 현재값
 
 | 건물 | BuildingType | HP | 건설 비용 | 수입(골드/초) |
 |------|-------------|-----|-----------|--------------|
-| 본기지 (ElderTree) | Castle | 3000 | - | - |
-| 채굴소 (FungalNode) | MiningPost | 1500 | 100 | 10 |
+| 본기지 (ElderTree) | Castle | 4000 | - | - |
+| 채굴소 (FungalNode) | MiningPost | 1500 | 100 | 5 |
 
 ### 생산 건물
 
 | 건물 | BuildingType | HP | 건설 비용 | 업그레이드 비용 |
 |------|-------------|-----|-----------|----------------|
-| 동물A 1단계 (PrimalAltar) | PrimalAltar | 1500 | 125 | 200 |
-| 동물A 2단계 (PrimalDen) | PrimalDen | 3000 | - | 300 |
+| 동물A 1단계 (PrimalAltar) | PrimalAltar | 1500 | 125 | 150 |
+| 동물A 2단계 (PrimalDen) | PrimalDen | 3000 | - | 225 |
 | 동물A 3단계 (PrimalSanctuary) | PrimalSanctuary | 4000 | - | - |
-| 동물B 1단계 (FeralAltar) | FeralAltar | 1500 | 125 | 200 |
-| 동물B 2단계 (FeralDen) | FeralDen | 3000 | - | 300 |
+| 동물B 1단계 (FeralAltar) | FeralAltar | 1500 | 125 | 150 |
+| 동물B 2단계 (FeralDen) | FeralDen | 3000 | - | 225 |
 | 동물B 3단계 (FeralSanctuary) | FeralSanctuary | 4000 | - | - |
-| 식물 1단계 (SporePatch) | SporePatch | 1500 | 125 | 200 |
+| 식물 1단계 (SporePatch) | SporePatch | 1500 | 125 | 150 |
 | 식물 2단계 (FloralNursery) | FloralNursery | 3000 | - | - |
 
 ### 방어 건물

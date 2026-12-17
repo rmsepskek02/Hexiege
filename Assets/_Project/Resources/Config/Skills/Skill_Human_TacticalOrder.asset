@@ -37,7 +37,7 @@ MonoBehaviour:
   _extraEffects:
   - target: 2
     statusKind: 7
-    magnitude: 1.5
+    magnitude: 1.25
   _buildingStatusVfxPrefab: {fileID: 5668302615360221959, guid: 4339e61a540bacf44980e6f89b5c06f7, type: 3}
   _buildingStatusVfxScale: 1
   _buildingStatusVfxOffsetY: 0

@@ -23,7 +23,7 @@ MonoBehaviour:
   _mechanic: 5
   _radius: 2
   _duration: 0
-  _totalDamage: 150
+  _totalDamage: 100
   _damagePerSecond: 0
   _statusKind: 0
   _magnitude: 0
