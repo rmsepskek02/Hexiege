@@ -284,6 +284,9 @@ namespace Hexiege.Infrastructure
         /// <summary>[2-2] 서든데스 구간(체크포인트~강제 판정)에 들어와 있는가.</summary>
         private bool _inSuddenDeath;
 
+        /// <summary>[2-3] 타일 점령 변경 구독 해제용 Disposable(Host 전용, 서든데스 70% 감지).</summary>
+        private System.IDisposable _tileOwnerChangedSubscription;
+
         // ====================================================================
         // NetworkBehaviour 생명주기
         // ====================================================================
@@ -361,6 +364,14 @@ namespace Hexiege.Infrastructure
             var services = GameServicesLocator.Current;
             if (services != null && services.IsNetworkGameStarted)
                 StartMatchTimer();
+
+            // [2-3] 서든데스 70% 달성 감지는 점령 이벤트 기반이다(매 프레임 전체 계산 금지).
+            //   판정은 Host 만 하므로 Host 에서만 구독한다.
+            if (IsServer)
+            {
+                _tileOwnerChangedSubscription = GameEvents.OnTileOwnerChanged
+                    .Subscribe(OnTileOwnerChangedDuringSuddenDeath);
+            }
         }
 
         // ====================================================================
@@ -501,7 +512,7 @@ namespace Hexiege.Infrastructure
                 GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
                     "체크포인트 판정 불가 — 그리드를 읽지 못해 서든데스로 넘긴다",
                     $"ElapsedSec={_matchTimer.ElapsedSec:F1}");
-                _inSuddenDeath = true;
+                EnterSuddenDeath();
                 return;
             }
 
@@ -513,11 +524,58 @@ namespace Hexiege.Infrastructure
 
             if (winner == TeamId.Neutral)
             {
-                _inSuddenDeath = true;
+                EnterSuddenDeath();
                 return;
             }
 
             // Host 에서 OnGameEnd 를 발행하면 OnGameEndServer 가 AnnounceWinner 로 전파한다.
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-3] 서든데스 구간에 들어간다(Host 전용).
+        /// 구간 중에는 본기지 파괴(기존 경로) 또는 타일 70% 달성(점령 이벤트 감지)으로
+        /// 즉시 승패가 갈리고, 12분에 강제 판정을 한다(2-4).
+        /// </summary>
+        private void EnterSuddenDeath()
+        {
+            if (_inSuddenDeath) return;
+            _inSuddenDeath = true;
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "서든데스 진입",
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, ForcedSec={MatchTimeJudgment.ForcedSec}");
+            EnterSuddenDeathClientRpc();
+        }
+
+        /// <summary>
+        /// [양쪽에서 실행] 서든데스 진입을 알린다. 표시 상태를 켜고 BGM 전환 이벤트를 발행한다.
+        /// ClientRpc 본문은 Host 에서도 로컬 실행되므로 양쪽 BGM 이 함께 바뀐다.
+        /// </summary>
+        [ClientRpc]
+        private void EnterSuddenDeathClientRpc()
+        {
+            MatchClockState.SetSuddenDeath(true);
+            GameEvents.OnSuddenDeathStarted.OnNext(Unit.Default);
+        }
+
+        /// <summary>
+        /// [2-3] 서든데스 중 타일 점령이 바뀔 때마다 70% 달성을 확인한다(Host 전용).
+        /// 보유 타일 수는 그리드 카운터(O(1))로 읽으므로 점령 이벤트마다 확인해도 가볍다.
+        /// 확정 뒤에는 _announced·결과 확정 가드가 다시 판정하지 않게 막는다.
+        /// </summary>
+        private void OnTileOwnerChangedDuringSuddenDeath(TileOwnerChangedEvent e)
+        {
+            if (!IsServer || !_inSuddenDeath) return;
+            if (_announced || _localConclusionDone || NetworkLinkState.IsMatchResultDecided) return;
+            if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)) return;
+
+            TeamId winner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, totalTiles);
+            if (winner == TeamId.Neutral) return;
+
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "서든데스 70% 달성 판정",
+                $"BlueTiles={blueTiles}, RedTiles={redTiles}, TotalTiles={totalTiles}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Winner={winner}");
             GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
         }
 
@@ -563,6 +621,8 @@ namespace Hexiege.Infrastructure
             //   재경기 씬 재로드·연결 종료 어느 쪽이든 지난 판 타이머가 다음 판에 남지 않게 한다.
             _gameStartedSubscription?.Dispose();
             _gameStartedSubscription = null;
+            _tileOwnerChangedSubscription?.Dispose();
+            _tileOwnerChangedSubscription = null;
             _matchElapsedSync.OnValueChanged -= OnMatchElapsedSyncChanged;
             _matchTimer.Stop();
             _matchTimerStarted = false;

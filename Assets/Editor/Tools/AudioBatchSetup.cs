@@ -4,7 +4,7 @@
 // 인게임/서든데스 BGM·전장 환경음·UI 사운드 배치 도구 (2026-12-14, 사용자 결정).
 //   - 전투 BGM 2곡 교대: bgm_battle_1.ogg(촘촘한 타악 v9) / bgm_battle_2.ogg(북+신스 v10)
 //   - 서든데스 BGM 2곡 교대: bgm_suddendeath_1.ogg(풍부한 버전 v3b) / bgm_suddendeath_2.ogg(전투 고조형 v3d)
-//     서든데스 판정/이벤트가 코드에 아직 없어 전환 호출처는 없음 — AudioManager.PlaySuddenDeathBgm() 준비만.
+//     서든데스 진입 이벤트(OnSuddenDeathStarted) 구독으로 AudioManager.PlaySuddenDeathBgm() 전환 (2026-12-17 판정 2단계).
 //   - 전장 환경음: amb_battlefield.ogg(전장 먼 소리 amb-v2) — 전투/서든데스 중 낮은 볼륨 루프
 //   - UI 세트4(돌/금속 중세풍): 클릭/확인/취소만 연결. 골드·타이머는 연결하지 않음(사용자 결정).
 // 타이틀(bgm_login)·로비(bgm_lobby) 연결은 건드리지 않는다. 재실행해도 결과가 같다(멱등).

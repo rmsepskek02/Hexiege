@@ -295,10 +295,14 @@ namespace Hexiege.Presentation
             }
             if (!visible) return;
 
-            int second = (int)MatchClockState.ElapsedSec;
+            // 서든데스 구간에서는 짧은 표시를 앞에 붙인다. 캐시 키에도 구간을 섞어
+            // 구간이 바뀌는 순간 같은 초라도 다시 그리게 한다.
+            int second = (int)MatchClockState.ElapsedSec
+                + (MatchClockState.IsSuddenDeath ? 100000 : 0);
             if (second == _lastTimerSecond) return;
             _lastTimerSecond = second;
-            _timerText.text = MatchTimeJudgment.FormatElapsed(MatchClockState.ElapsedSec);
+            _timerText.text = (MatchClockState.IsSuddenDeath ? "서든 " : string.Empty)
+                + MatchTimeJudgment.FormatElapsed(MatchClockState.ElapsedSec);
         }
 
         /// <summary>

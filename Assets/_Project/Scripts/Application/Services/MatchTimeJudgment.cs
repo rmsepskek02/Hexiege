@@ -189,6 +189,9 @@ namespace Hexiege.Application
         /// <summary>표시용 경기 경과 시간(초, Host 기준).</summary>
         public static double ElapsedSec { get; private set; }
 
+        /// <summary>서든데스 구간인가(HUD 표시용).</summary>
+        public static bool IsSuddenDeath { get; private set; }
+
         /// <summary>표시 상태를 갱신한다(NetworkGameEndController 전용).</summary>
         public static void Set(bool isRunning, double elapsedSec)
         {
@@ -196,11 +199,18 @@ namespace Hexiege.Application
             ElapsedSec = double.IsNaN(elapsedSec) || elapsedSec < 0d ? 0d : elapsedSec;
         }
 
+        /// <summary>서든데스 표시 상태를 바꾼다(NetworkGameEndController 전용).</summary>
+        public static void SetSuddenDeath(bool isSuddenDeath)
+        {
+            IsSuddenDeath = isSuddenDeath;
+        }
+
         /// <summary>경기 밖 상태로 되돌린다(디스폰·씬 종료 시).</summary>
         public static void Clear()
         {
             IsRunning = false;
             ElapsedSec = 0d;
+            IsSuddenDeath = false;
         }
     }
 }
