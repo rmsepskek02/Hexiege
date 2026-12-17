@@ -158,6 +158,18 @@ namespace Hexiege.Bootstrap
 
             bool isNetworkMode = IsNetworkMode();
 
+            // [밸런싱] 하네스 모드: 지정 종족 쌍을 이번 판에 적용하고
+            // UnityEngine.Random 순서를 경기 단위로 고정한다.
+            // 재경기(하네스가 LoadMap을 직접 호출)에서도 종족이 바뀌어야 하므로
+            // Start()가 아니라 여기(LoadMap 앞부분)가 적용 지점이다.
+            if (!isNetworkMode && BalancingMatchOverride.Enabled)
+            {
+                GameRaceContext.Set(
+                    BalancingMatchOverride.BlueRace,
+                    BalancingMatchOverride.RedRace);
+                UnityEngine.Random.InitState(BalancingMatchOverride.UnityRandomSeed);
+            }
+
             if (_config == null)
             {
                 // [개발] Inspector 배선 누락 = 설정 오류다.
@@ -513,6 +525,11 @@ namespace Hexiege.Bootstrap
             //     게임 시작/재경기 등으로 다른 곳에서 켜둔 전역 로딩 인디케이터를 여기서 끈다(UI 규칙 L-3).
             //     어디서 켰든 목적지 씬(Game)이 준비되면 자동으로 꺼지도록 책임을 일원화한다.
             UIManager.Instance?.ShowLoading(false);
+
+            // [밸런싱] 하네스 모드: 지정 배율로 시간 가속을 건다.
+            // LoadMap 앞부분에서 timeScale을 1로 복원하므로 적용은 반드시 끝에서 한다.
+            if (!isNetworkMode && BalancingMatchOverride.Enabled)
+                Time.timeScale = BalancingMatchOverride.TimeScale;
         }
 
         // ====================================================================
@@ -1443,8 +1460,18 @@ namespace Hexiege.Bootstrap
             // if (IsNetworkMode())
             //     return NetworkInterimRootSeed;
 
+            // [밸런싱] 하네스 모드에서 seed가 지정됐으면 그 값을 쓴다.
+            // 같은 seed = 같은 맵이므로 종족 조합 간 동일 맵 비교가 가능해진다.
+            if (BalancingMatchOverride.Enabled && BalancingMatchOverride.HasMapSeed)
+            {
+                BalancingMatchOverride.RecordMapSeedUsed(BalancingMatchOverride.MapSeed);
+                return BalancingMatchOverride.MapSeed;
+            }
+
             // ── 싱글플레이: 매 판 다른 값 ───────────────────────────────────
-            return MapRootSeed.Create();
+            ulong seed = MapRootSeed.Create();
+            BalancingMatchOverride.RecordMapSeedUsed(seed);
+            return seed;
         }
 
         // ====================================================================

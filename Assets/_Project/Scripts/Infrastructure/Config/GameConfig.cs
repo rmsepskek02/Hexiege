@@ -119,8 +119,12 @@ namespace Hexiege.Infrastructure
 
         [Header("Economy")]
 
-        /// <summary> 게임 시작 시 각 팀의 초기 골드. </summary>
-        [Tooltip("게임 시작 골드")]
+        /// <summary>
+        /// 시작 골드 폴백. 실제 시작 골드는 맵 준비 결과의 InitialGold
+        /// (800 - 100 × 중립 광산 수, 200~700)이며, 이 값은 맵 준비 실패 등으로
+        /// InitialGold를 얻을 수 없을 때만 쓰인다(GameBootstrapper.CreateUseCases).
+        /// </summary>
+        [Tooltip("게임 시작 골드 폴백 (맵 준비 실패 시에만 사용)")]
         [SerializeField] private int _startingGold = 500;
         public int StartingGold => _startingGold;
 
@@ -160,9 +164,11 @@ namespace Hexiege.Infrastructure
         //      2026-09-14 개정 블록 — 무엇을 왜 지웠는지의 단일 소스), 코드가 그 뒤를 따랐다.
         //      이제 초기 골드는 규칙 3의 광산 수 표 하나만을 따른다.
         //
-        // 🔴🔴 위쪽 Economy 의 _startingGold(값 5000)는 이 삭제와 **아무 관계가 없다.**
+        // 🔴🔴 위쪽 Economy 의 _startingGold(에셋 값 5000)는 이 삭제와 **아무 관계가 없다.**
         //      값이 우연히 같았을 뿐 완전히 다른 필드이며, 그대로 살아 있다.
         //      (에셋에서도 _startingGold: 5000 은 그대로 두고 아래 두 키만 지웠다.)
+        //      단, 2026-12-18부터 실제 시작 골드는 맵 준비 결과 InitialGold(200~700)를 쓰고
+        //      _startingGold는 맵 준비 실패 시 폴백으로만 쓰인다.
         // ====================================================================
 
         // ====================================================================

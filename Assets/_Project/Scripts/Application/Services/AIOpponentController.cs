@@ -1,6 +1,8 @@
 // ============================================================================
 // AIOpponentController.cs
-// 싱글플레이 AI 상대(Red 팀)의 두뇌. 빌드오더 스크립트 + 반응 시스템을 구동한다.
+// 싱글플레이 AI 상대의 두뇌. 빌드오더 스크립트 + 반응 시스템을 구동한다.
+// 조종 팀은 생성자 인자로 받는다(기본 Red — 일반 싱글플레이).
+// 밸런싱 자동 대전에서는 Blue/Red 양쪽에 하나씩 만들어 AI 대 AI로 돌린다.
 //
 // 두 계층 구조 (GameSystemRules_AI.md 규칙 3):
 //   1) 빌드오더 스크립트 — 사전 정의된 시간표대로 건물 짓고/업글하고/생산 시작 (TickBuildOrder)
@@ -8,14 +10,21 @@
 //   + MiningPost 병행 트랙 — Phase 2/4 진입 시 금광 점령을 독립적으로 처리 (TickMineTrack)
 //
 // 동작 원칙:
-//   - Red 팀만 제어. Blue(플레이어)에는 관여하지 않는다 (규칙 2).
+//   - 생성자로 받은 자기 팀만 조종한다(기본 Red). 상대 팀에는 관여하지 않는다 (규칙 2).
 //   - UseCase를 통해서만 게임 상태를 변경. Domain을 직접 조작하지 않는다 (규칙 28).
 //   - 멀티플레이에서는 절대 동작하지 않는다. GameBootstrapper가 싱글플레이에서만 생성한다 (규칙 1).
 //
 // 유닛 연속 생산 (규칙 12):
-//   StartProduction 단계가 실행되면 _lineProduction[barracksId]=unitType를 기록하고
-//   EnqueueUnit 1회로 시드한다. 이후 GameEvents.OnUnitProduced 구독 콜백에서
-//   같은 배럭에 EnqueueUnit을 재호출하여 타이머 없이 생산이 끊기지 않게 유지한다.
+//   StartProduction 단계가 실행되면 라인 생산 패턴(_lineProduction)을 기록하고
+//   EnqueueUnit 1회로 시드한다. 패턴이 있으면 목록을 순환하고, 없으면 1종 고정이다.
+//   이후 GameEvents.OnUnitProduced 콜백과 주기 재시도(TickProductionRetry)가
+//   큐를 채워 생산이 끊기지 않게 유지한다.
+//
+// 스킬 사용:
+//   스킬 건물(FlightFacility/MagicBuilding) 쿨다운이 돌면 시나리오의
+//   skillSlotPriority 순서로 발동을 시도한다. 지점 조준 스킬은 가장 밀집한
+//   적(또는 아군) 유닛 무리 중심을 노리고, 즉시 버프는 아군 유닛이
+//   일정 수 이상일 때 쓴다. HealShrine(MistShrine)은 자동 모드를 켠다.
 //
 // Application 레이어 — Domain UseCase에 의존.
 //   난이도는 Bootstrap이 선택된 설정에서 복사한 Application의 불변 값으로 주입받고,
@@ -32,7 +41,8 @@ using Hexiege.Domain;
 namespace Hexiege.Application.Services
 {
     /// <summary>
-    /// 싱글플레이 AI(Red 팀) 컨트롤러. 매 프레임 Tick()으로 구동된다.
+    /// 싱글플레이 AI 컨트롤러. 매 프레임 Tick()으로 구동된다.
+    /// 조종 팀은 생성자 인자(기본 Red)로 정해진다.
     /// </summary>
     public class AIOpponentController : IDisposable
     {
@@ -45,12 +55,25 @@ namespace Hexiege.Application.Services
         private readonly ResourceUseCase _resource;
         private readonly UnitSpawnUseCase _unitSpawn;
         private readonly HexGrid _grid;
-        // 종족 값을 생성 시 고정하지 않고, 필요할 때 현재 Red 팀 종족을 조회한다.
+        // 종족 값을 생성 시 고정하지 않고, 필요할 때 현재 자기 팀 종족을 조회한다.
         private readonly Func<RaceId> _aiRaceProvider;
 
         // [Phase 5] 연구소 강화 UseCase(선택 주입). StartResearch 스텝 실행에 사용.
         // null이면 연구 스텝은 조용히 무시(하위호환 — 연구 미도입 빌드에서도 안전).
         private readonly UnitUpgradeUseCase _upgrade;
+
+        // 스킬 발동 UseCase(선택 주입). null이면 AI는 스킬을 쓰지 않는다.
+        private readonly SkillActivationUseCase _skillActivation;
+
+        // MistShrine(HealShrine) UseCase(선택 주입). 자동 모드 활성화에 사용.
+        private readonly MistShrineUseCase _mistShrine;
+
+        // 헥스 좌표 → 월드 좌표 변환(선택 주입). 스킬 조준 지점 계산에 사용.
+        private readonly IHexCoordinateMapper _hexMapper;
+
+        // 시나리오 컨셉의 스킬 슬롯 우선순위와 랠리 경유 방식.
+        private readonly IReadOnlyList<int> _skillSlotPriority;
+        private readonly AIRallyMode _rallyMode;
 
         // 난이도 파라미터(값 복사본)와 시나리오 데이터.
         private readonly AIDifficultyParameters _params;
@@ -60,8 +83,18 @@ namespace Hexiege.Application.Services
         private readonly string _scenarioName;
         private readonly DifficultyLevel _difficulty;
 
-        // AI가 제어하는 팀. 현재는 항상 Red.
-        private const TeamId AiTeam = TeamId.Red;
+        // AI가 제어하는 팀. 생성자 인자로 받으며 기본값은 Red(일반 싱글플레이).
+        // 밸런싱 자동 대전에서는 Blue 팀 AI도 같은 클래스로 만든다.
+        private readonly TeamId AiTeam;
+
+        // 상대 팀. 자기 팀에서 파생하므로 팀을 바꿔도 하드코딩이 남지 않는다.
+        private TeamId OpponentTeam => AiTeam == TeamId.Blue ? TeamId.Red : TeamId.Blue;
+
+        /// <summary>이 컨트롤러가 조종하는 팀.</summary>
+        public TeamId Team => AiTeam;
+
+        /// <summary>선택된 빌드오더 시나리오 이름(로깅·측정 기록용).</summary>
+        public string ScenarioName => _scenarioName;
 
         // ====================================================================
         // 빌드오더 진행 상태
@@ -94,8 +127,42 @@ namespace Hexiege.Application.Services
         // 연속 생산 상태 (규칙 12)
         // ====================================================================
 
-        // barracksId → 그 배럭이 자동으로 이어서 생산할 유닛 타입.
-        private readonly Dictionary<int, UnitType> _lineProduction = new Dictionary<int, UnitType>();
+        // barracksId → 그 배럭의 연속 생산 패턴 상태.
+        private readonly Dictionary<int, LineProduction> _lineProduction =
+            new Dictionary<int, LineProduction>();
+
+        /// <summary>
+        /// 한 라인의 연속 생산 패턴. 목록을 순환하며, enqueue 성공 시에만 다음으로 넘어간다.
+        /// 패턴이 1개면 종전의 1종 고정 생산과 같다.
+        /// </summary>
+        private sealed class LineProduction
+        {
+            private readonly List<UnitType> _pattern;
+            private int _index;
+
+            public LineProduction(List<UnitType> pattern)
+            {
+                _pattern = pattern != null && pattern.Count > 0
+                    ? new List<UnitType>(pattern)
+                    : new List<UnitType> { UnitType.LittleKnight };
+            }
+
+            /// <summary>다음에 생산할 유닛 타입(인덱스를 넘기지 않음).</summary>
+            public UnitType Peek() => _pattern[_index % _pattern.Count];
+
+            /// <summary>enqueue 성공 후 다음 패턴으로 진행.</summary>
+            public void Advance() => _index = (_index + 1) % _pattern.Count;
+
+            /// <summary>패턴 길이.</summary>
+            public int Count => _pattern.Count;
+
+            /// <summary>현재 인덱스에서 offset만큼 떨어진 패턴 유닛.</summary>
+            public UnitType PeekAt(int offset) => _pattern[(_index + offset) % _pattern.Count];
+
+            /// <summary>offset 위치 유닛을 생산한 것으로 보고 그 다음으로 진행.</summary>
+            public void AdvancePast(int offset) =>
+                _index = (_index + offset + 1) % _pattern.Count;
+        }
 
         // ====================================================================
         // 반응 시스템 상태
@@ -121,6 +188,27 @@ namespace Hexiege.Application.Services
 
         // 맵의 모든 금광 타일 좌표 (초기화 시 1회 조회).
         private readonly List<HexCoord> _mineTiles = new List<HexCoord>();
+
+        // 금광 정렬 완료 여부. 컨트롤러 생성 시점에는 성이 아직 배치되지 않아
+        // (PlaceCastles가 InitializeAI보다 뒤) 거리 기준을 잡을 수 없으므로,
+        // 정렬은 성이 존재하는 첫 사용 시점까지 미룬다(EnsureMineTilesSorted).
+        private bool _mineTilesSorted;
+
+        // 현재 랠리 의도. 광산 트랙이 설정한 경유지이며, 이후 새로 짓거나
+        // 업그레이드한 생산 건물에도 재적용한다. null이면 의도 없음(직행).
+        private HexCoord? _rallyIntent;
+
+        // 생산 큐 재시도 폴링 타이머. enqueue 실패(골드 부족 등)로 큐가 비면
+        // OnUnitProduced 콜백이 오지 않으므로 주기적으로 다시 채운다.
+        private float _productionRetryTimer;
+
+        // 스킬 판단 폴링 타이머와 랠리 유지 폴링 타이머.
+        private float _skillTimer;
+        private float _rallyTimer;
+
+        // 마지막으로 전 건물에 적용한 유효 랠리(변경 감지용).
+        private HexCoord? _lastAppliedRally;
+        private bool _rallyAppliedOnce;
 
         // 현재 트랙이 노리는 금광 타일. 트랙 비활성화 시 default.
         private HexCoord _phase2TargetMine;
@@ -150,7 +238,14 @@ namespace Hexiege.Application.Services
         /// <param name="scenarioSteps">사용할 빌드오더 시나리오의 항목 목록.</param>
         /// <param name="scenarioName">선택된 시나리오 이름 (로깅용).</param>
         /// <param name="difficulty">현재 난이도 단계 (delaySeconds 선택에 사용).</param>
-        /// <param name="aiRaceProvider">필요한 시점의 현재 Red 팀 종족을 반환하는 함수. null은 허용하지 않는다.</param>
+        /// <param name="aiRaceProvider">필요한 시점의 현재 자기 팀 종족을 반환하는 함수. null은 허용하지 않는다.</param>
+        /// <param name="upgrade">연구소 강화 UseCase(선택 주입). null이면 연구 스텝을 건너뛴다.</param>
+        /// <param name="aiTeam">조종할 팀. 기본 Red(일반 싱글플레이). 밸런싱 자동 대전의 Blue AI는 Blue를 넘긴다.</param>
+        /// <param name="skillActivation">스킬 발동 UseCase(선택 주입). null이면 스킬 미사용.</param>
+        /// <param name="mistShrine">MistShrine UseCase(선택 주입). HealShrine 자동 모드용.</param>
+        /// <param name="hexMapper">헥스→월드 좌표 변환(선택 주입). 스킬 조준용.</param>
+        /// <param name="skillSlotPriority">컨셉 스킬 슬롯 우선순위. null/빈 목록이면 0→4 순서.</param>
+        /// <param name="rallyMode">컨셉 랠리 경유 방식.</param>
         public AIOpponentController(
             BuildingPlacementUseCase buildingPlacement,
             UnitProductionUseCase unitProduction,
@@ -162,8 +257,15 @@ namespace Hexiege.Application.Services
             string scenarioName,
             DifficultyLevel difficulty,
             Func<RaceId> aiRaceProvider,
-            UnitUpgradeUseCase upgrade = null)
+            UnitUpgradeUseCase upgrade = null,
+            TeamId aiTeam = TeamId.Red,
+            SkillActivationUseCase skillActivation = null,
+            MistShrineUseCase mistShrine = null,
+            IHexCoordinateMapper hexMapper = null,
+            IReadOnlyList<int> skillSlotPriority = null,
+            AIRallyMode rallyMode = AIRallyMode.None)
         {
+            AiTeam = aiTeam;
             _buildingPlacement = buildingPlacement;
             _unitProduction = unitProduction;
             _resource = resource;
@@ -175,6 +277,11 @@ namespace Hexiege.Application.Services
             _scenarioSteps = scenarioSteps;
             _scenarioName  = scenarioName;
             _difficulty = difficulty;
+            _skillActivation = skillActivation;
+            _mistShrine = mistShrine;
+            _hexMapper = hexMapper;
+            _skillSlotPriority = skillSlotPriority;
+            _rallyMode = rallyMode;
 
             BuildPhaseGroups();
             CacheMineTiles();
@@ -216,11 +323,13 @@ namespace Hexiege.Application.Services
 
         /// <summary>
         /// 맵의 모든 금광 타일을 1회 조회하여 캐시한다 (규칙 27 — 고정 좌표 미사용).
-        /// Red 성채 거리 기준으로 정렬하여, Phase 2는 가까운 금광부터 노리도록 한다.
+        /// 정렬은 여기서 하지 않는다 — 생성 시점에는 성이 아직 배치되지 않아
+        /// 거리 기준이 (0,0) 폴백이 되어 진영 편향이 생기기 때문이다.
         /// </summary>
         private void CacheMineTiles()
         {
             _mineTiles.Clear();
+            _mineTilesSorted = false;
             if (_grid == null) return;
 
             foreach (var kvp in _grid.Tiles)
@@ -228,24 +337,52 @@ namespace Hexiege.Application.Services
                 if (kvp.Value.MineKind != MineKind.None)
                     _mineTiles.Add(kvp.Key);
             }
-
-            // Red 성채 위치 기준 가까운 순으로 정렬.
-            HexCoord castle = FindAiCastlePosition();
-            _mineTiles.Sort((a, b) =>
-                HexCoord.Distance(a, castle).CompareTo(HexCoord.Distance(b, castle)));
         }
 
         /// <summary>
-        /// AI(Red) 성채의 위치를 찾는다. 없으면 (0,0) 폴백.
+        /// 금광 목록을 자기 성 거리순으로 정렬한다(최초 1회, 성이 배치된 뒤에만).
+        /// 동거리면 좌표(Q→R) 순으로 갈라 양 진영에서 결정적으로 같은 규칙이 되게 한다.
+        /// 성이 아직 없으면 정렬을 미루고 다음 호출에서 다시 시도한다.
         /// </summary>
-        private HexCoord FindAiCastlePosition()
+        private void EnsureMineTilesSorted()
+        {
+            if (_mineTilesSorted) return;
+            if (!TryFindCastlePosition(AiTeam, out HexCoord castle)) return;
+
+            _mineTiles.Sort((a, b) =>
+            {
+                int byDistance = HexCoord.Distance(a, castle)
+                    .CompareTo(HexCoord.Distance(b, castle));
+                if (byDistance != 0) return byDistance;
+                int byQ = a.Q.CompareTo(b.Q);
+                return byQ != 0 ? byQ : a.R.CompareTo(b.R);
+            });
+            _mineTilesSorted = true;
+        }
+
+        /// <summary>지정 팀 성채 위치를 찾는다. 없으면 false.</summary>
+        private bool TryFindCastlePosition(TeamId team, out HexCoord position)
         {
             foreach (var kvp in _buildingPlacement.Buildings)
             {
-                if (kvp.Value.Team == AiTeam && kvp.Value.Type == BuildingType.Castle)
-                    return kvp.Value.Position;
+                if (kvp.Value.Team == team && kvp.Value.Type == BuildingType.Castle)
+                {
+                    position = kvp.Value.Position;
+                    return true;
+                }
             }
-            return new HexCoord(0, 0);
+            position = default;
+            return false;
+        }
+
+        /// <summary>
+        /// AI(자기 팀) 성채의 위치를 찾는다. 없으면 (0,0) 폴백.
+        /// </summary>
+        private HexCoord FindAiCastlePosition()
+        {
+            return TryFindCastlePosition(AiTeam, out HexCoord position)
+                ? position
+                : new HexCoord(0, 0);
         }
 
         // ====================================================================
@@ -261,6 +398,9 @@ namespace Hexiege.Application.Services
         {
             TickBuildOrder(deltaTime);
             TickMineTrack(deltaTime);
+            TickProductionRetry(deltaTime);
+            TickRallyMaintenance(deltaTime);
+            TickSkill(deltaTime);
             TickReactionSystem(deltaTime);
 
             // 쿨다운 감소 (음수로 내려가도 무방 — 0 이하면 사용 가능으로 판정).
@@ -453,6 +593,8 @@ namespace Hexiege.Application.Services
             {
                 _lineBarracks[step.targetBuildingLine] = placed.Id;
                 _unitProduction.RegisterBarracks(placed);
+                // 새 라인도 현재 랠리 의도(광산 경유 등)를 따르게 한다.
+                ApplyRallyIntent(placed.Id);
             }
             return true;
         }
@@ -509,12 +651,38 @@ namespace Hexiege.Application.Services
             if (!_lineBarracks.TryGetValue(step.targetBuildingLine, out int barracksId))
                 return false; // 해당 라인 배럭이 아직 없음 → 재시도
 
-            // 라인의 연속 생산 타입 등록/갱신.
-            _lineProduction[barracksId] = step.unitType;
+            // 라인의 연속 생산 패턴 등록/갱신. 패턴이 없으면 unitType 1종 고정.
+            var pattern = step.pattern != null && step.pattern.Count > 0
+                ? step.pattern
+                : new List<UnitType> { step.unitType };
+            var line = new LineProduction(pattern);
+            _lineProduction[barracksId] = line;
 
             // 초기 큐 시드 (성공 여부와 무관하게 매핑은 유지된다).
-            _unitProduction.EnqueueUnit(barracksId, step.unitType);
+            if (_unitProduction.EnqueueUnit(barracksId, line.Peek()))
+                line.Advance();
             return true;
+        }
+
+        /// <summary>
+        /// 패턴의 다음 유닛을 enqueue 시도한다. 성공하면 패턴을 진행시킨다.
+        /// 골드 예약(ShouldReserveGoldForNextStep) 중이면 시도하지 않는다.
+        /// </summary>
+        private bool TryEnqueuePatternUnit(int barracksId, LineProduction line)
+        {
+            // 패턴 선두가 비싸서 못 사면(Tank 400 등) 뒤의 싼 유닛으로 건너뛰어
+            // 라인이 통째로 멈추지 않게 한다. 골드 예약 판정은 유닛별로 적용한다.
+            for (int offset = 0; offset < line.Count; offset++)
+            {
+                UnitType type = line.PeekAt(offset);
+                if (ShouldReserveGoldForNextStep(type)) continue;
+                if (_resource.GetGold(AiTeam) < UnitProductionStats.GetGoldCost(type))
+                    continue;
+                if (!_unitProduction.EnqueueUnit(barracksId, type)) return false;
+                line.AdvancePast(offset);
+                return true;
+            }
+            return false;
         }
 
         // ====================================================================
@@ -531,11 +699,82 @@ namespace Hexiege.Application.Services
             if (e.Unit == null || e.Unit.Team != AiTeam) return;
             if (e.BarracksId < 0) return;
 
-            if (_lineProduction.TryGetValue(e.BarracksId, out UnitType type))
+            if (_lineProduction.TryGetValue(e.BarracksId, out LineProduction line))
             {
-                // 골드 부족 시 EnqueueUnit이 false를 반환하지만, 그 경우 다음 완료 시점에 다시 시도되므로
-                // 별도 재시도 로직이 필요 없다.
-                _unitProduction.EnqueueUnit(e.BarracksId, type);
+                // 기한이 된 비싼 빌드 스텝을 위해 골드를 모으는 중이면 생산을 잠시 미룬다.
+                // 큐가 비어도 TickProductionRetry가 스텝 실행 후 다시 채운다.
+                TryEnqueuePatternUnit(e.BarracksId, line);
+            }
+        }
+
+        /// <summary>
+        /// 생산 큐 재시도. enqueue 실패(골드 부족 등)로 큐가 비면 완료 콜백이
+        /// 오지 않아 생산이 영구히 멈출 수 있으므로, 2초마다 빈 큐를 다시 채운다.
+        /// </summary>
+        private void TickProductionRetry(float deltaTime)
+        {
+            if (_lineProduction.Count == 0) return;
+            _productionRetryTimer += deltaTime;
+            if (_productionRetryTimer < 2f) return;
+            _productionRetryTimer = 0f;
+
+            foreach (var kvp in _lineProduction)
+            {
+                ProductionState state = _unitProduction.GetState(kvp.Key);
+                if (state == null) continue;
+                // 대기 큐가 비어 있을 때만 채운다(생산 중 항목 뒤에 1개 예약 유지).
+                if (state.PendingQueue.Count > 0) continue;
+                TryEnqueuePatternUnit(kvp.Key, kvp.Value);
+            }
+        }
+
+        /// <summary>
+        /// 기한이 된 빌드 스텝(건물/업그레이드/연구) 비용을 모으는 동안
+        /// 생산 enqueue를 미뤄야 하는지 판정한다.
+        /// 시작 골드가 200~700으로 낮아 연속 생산이 수입을 전부 소진하면
+        /// 비싼 스텝이 영원히 실행되지 않으므로, 스텝 기한 도달 후에만
+        /// "enqueue하면 스텝 비용 아래로 떨어지는" 경우를 막는다.
+        /// 골드가 비용+유닛값을 넘으면(타일 없음 등 다른 사유로 막힌 경우)
+        /// 생산을 재개해 교착을 피한다.
+        /// </summary>
+        private bool ShouldReserveGoldForNextStep(UnitType unitType)
+        {
+            if (_buildOrderComplete) return false;
+            List<BuildOrderStep> phase = _phases[_currentPhaseIndex];
+            if (_currentStepIndex >= phase.Count) return false;
+
+            BuildOrderStep step = phase[_currentStepIndex];
+            bool due = _retryTimer > 0f
+                       || _stepTimer >= step.GetDelaySeconds(_difficulty);
+            if (!due) return false;
+
+            int stepCost = NextStepGoldCost(step);
+            if (stepCost <= 0) return false;
+
+            int unitCost = UnitProductionStats.GetGoldCost(unitType);
+            return _resource.GetGold(AiTeam) < stepCost + unitCost;
+        }
+
+        /// <summary>빌드 스텝 실행에 필요한 골드. 골드가 들지 않는 스텝은 0.</summary>
+        private int NextStepGoldCost(BuildOrderStep step)
+        {
+            switch (step.actionType)
+            {
+                case AIActionType.PlaceBuilding:
+                    return BuildingStats.GetGoldCost(step.buildingType, GameRaceForAi());
+                case AIActionType.UpgradeBuilding:
+                    if (_lineBarracks.TryGetValue(step.targetBuildingLine, out int barracksId))
+                    {
+                        BuildingData old = _buildingPlacement.GetBuilding(barracksId);
+                        if (old != null) return BuildingStats.GetUpgradeCost(old.Type);
+                    }
+                    return 0;
+                case AIActionType.StartResearch:
+                    if (_upgrade == null) return 0;
+                    int cost = _upgrade.GetNextLevelCost(AiTeam, step.upgradeGroup, step.upgradeStat);
+                    return cost > 0 ? cost : 0;
+                default:
+                    return 0;
             }
         }
 
@@ -553,10 +792,17 @@ namespace Hexiege.Application.Services
             if (b == null || b.Team != AiTeam || b.Type != BuildingType.MiningPost) return;
 
             // 어느 트랙의 타겟이 파괴됐는지 확인하여 그 트랙만 재활성화.
+            // 재점령 행군을 위해 랠리 의도도 그 광산으로 되돌린다.
             if (_hasPhase2Target && b.Position == _phase2TargetMine)
+            {
                 _isPhase2MineTrackActive = true;
+                SetRallyToMine(_phase2TargetMine);
+            }
             else if (_hasPhase4Target && b.Position == _phase4TargetMine)
+            {
                 _isPhase4MineTrackActive = true;
+                SetRallyToMine(_phase4TargetMine);
+            }
         }
 
         // ====================================================================
@@ -607,34 +853,65 @@ namespace Hexiege.Application.Services
             _mineTrackTimer = 0f;
 
             if (_isPhase2MineTrackActive && _hasPhase2Target)
-                TryCaptureMine(_phase2TargetMine, ref _isPhase2MineTrackActive);
+                TickOneMineTrack(ref _phase2TargetMine, ref _hasPhase2Target,
+                    ref _isPhase2MineTrackActive);
 
             if (_isPhase4MineTrackActive && _hasPhase4Target)
-                TryCaptureMine(_phase4TargetMine, ref _isPhase4MineTrackActive);
+                TickOneMineTrack(ref _phase4TargetMine, ref _hasPhase4Target,
+                    ref _isPhase4MineTrackActive);
+        }
+
+        /// <summary>
+        /// 한 트랙의 점령 시도. 상대가 먼저 채굴소를 세운 광산이면
+        /// 다음 미점령 광산으로 타겟을 바꾸고 랠리 의도도 그쪽으로 옮긴다.
+        /// </summary>
+        private void TickOneMineTrack(ref HexCoord target, ref bool hasTarget,
+            ref bool trackActive)
+        {
+            int result = TryCaptureMine(target);
+            if (result == 0) return; // 아직 점령 전 — 다음 주기 재시도
+
+            if (result == 2)
+            {
+                // 상대 점유 → 재선정. 다른 트랙 타겟과 겹치지 않게 먼저 비운다.
+                hasTarget = false;
+                HexCoord? next = SelectUncapturedMine();
+                if (next.HasValue)
+                {
+                    target = next.Value;
+                    hasTarget = true;
+                    SetRallyToMine(target);
+                    return;
+                }
+                // 남은 광산이 없으면 트랙 종료.
+            }
+
+            trackActive = false;
+            // 다른 트랙이 아직 활성이면 그 타겟 랠리를 유지하고, 아니면 해제한다.
+            if (_isPhase2MineTrackActive && _hasPhase2Target)
+                SetRallyToMine(_phase2TargetMine);
+            else if (_isPhase4MineTrackActive && _hasPhase4Target)
+                SetRallyToMine(_phase4TargetMine);
+            else
+                ClearAllRally();
         }
 
         /// <summary>
         /// 지정 금광에 MiningPost 배치를 시도한다.
-        /// 성공 시 랠리포인트 해제 + 트랙 비활성화. 실패 시 다음 주기에 재시도.
+        /// 반환: 0=아직 점령 전(재시도), 1=점령 완료, 2=상대 점유(재선정 필요).
         /// </summary>
-        private void TryCaptureMine(HexCoord mine, ref bool trackActive)
+        private int TryCaptureMine(HexCoord mine)
         {
-            // 이미 AI 소유 건물이 있으면(직전 주기에 점령됨) 트랙 종료 처리.
             BuildingData existing = _buildingPlacement.GetBuildingAt(mine);
-            if (existing != null && existing.Team == AiTeam && existing.Type == BuildingType.MiningPost)
+            if (existing != null && existing.Type == BuildingType.MiningPost)
             {
-                ClearAllRally();
-                trackActive = false;
-                return;
+                if (existing.Team == AiTeam) return 1;
+                if (existing.Team == OpponentTeam) return 2;
             }
 
             BuildingData placed = _buildingPlacement.PlaceMiningPost(AiTeam, mine, GameRaceForAi());
-            if (placed != null)
-            {
-                ClearAllRally();
-                trackActive = false;
-            }
-            // 실패(인접 타일 미점령/Blue 점령 중) → 유닛들이 계속 행군하며 자연 점령을 기다린다.
+            return placed != null ? 1 : 0;
+            // 실패(인접 타일 미점령) → 유닛들이 계속 행군하며 자연 점령을 기다린다.
         }
 
         /// <summary>
@@ -644,6 +921,7 @@ namespace Hexiege.Application.Services
         /// </summary>
         private HexCoord? SelectUncapturedMine()
         {
+            EnsureMineTilesSorted();
             foreach (var mine in _mineTiles)
             {
                 // 다른 트랙이 이미 노리는 금광은 제외 (Phase 2/4가 서로 다른 금광을 점령하도록).
@@ -651,8 +929,9 @@ namespace Hexiege.Application.Services
                 if (_hasPhase4Target && mine == _phase4TargetMine) continue;
 
                 BuildingData b = _buildingPlacement.GetBuildingAt(mine);
-                // AI가 이미 점령한 금광은 제외.
-                if (b != null && b.Team == AiTeam && b.Type == BuildingType.MiningPost) continue;
+                // 채굴소가 이미 있는 광산은 제외한다(자기 것·상대 것 모두).
+                // 상대 채굴소를 노리는 것은 점령이 아니라 파괴가 필요해 트랙 목적과 다르다.
+                if (b != null && b.Type == BuildingType.MiningPost) continue;
 
                 return mine;
             }
@@ -665,17 +944,350 @@ namespace Hexiege.Application.Services
         /// </summary>
         private void SetRallyToMine(HexCoord mine)
         {
-            foreach (var barracksId in CollectAiBarracksIds())
-                _unitProduction.SetRallyPoint(barracksId, mine);
+            _rallyIntent = mine;
+            ApplyEffectiveRallyToAll();
         }
 
         /// <summary>
-        /// AI의 모든 생산 건물의 랠리포인트를 해제한다.
+        /// 광산 트랙 랠리 의도를 해제한다. 컨셉 랠리가 있으면 그쪽으로 돌아간다.
         /// </summary>
         private void ClearAllRally()
         {
+            _rallyIntent = null;
+            ApplyEffectiveRallyToAll();
+        }
+
+        /// <summary>
+        /// 현재 유효 랠리 = 광산 트랙 의도(활성 시) 우선, 없으면 컨셉 랠리.
+        /// </summary>
+        private HexCoord? EffectiveRally()
+        {
+            return _rallyIntent ?? ResolveConceptRally();
+        }
+
+        /// <summary>유효 랠리를 모든 생산 건물에 적용하고 변경 감지 기준을 갱신한다.</summary>
+        private void ApplyEffectiveRallyToAll()
+        {
+            HexCoord? effective = EffectiveRally();
             foreach (var barracksId in CollectAiBarracksIds())
+                ApplyRallyValue(barracksId, effective);
+            _lastAppliedRally = effective;
+            _rallyAppliedOnce = true;
+        }
+
+        private void ApplyRallyValue(int barracksId, HexCoord? rally)
+        {
+            if (rally.HasValue)
+                _unitProduction.SetRallyPoint(barracksId, rally.Value);
+            else
                 _unitProduction.ClearRallyPoint(barracksId);
+        }
+
+        /// <summary>
+        /// 현재 유효 랠리를 한 생산 건물에 적용한다.
+        /// 새 라인 건설·업그레이드 직후 호출해 의도가 끊기지 않게 한다.
+        /// 의도가 없으면 기존 랠리를 해제한다(업그레이드 자동 복원된 옛 랠리 포함).
+        /// </summary>
+        private void ApplyRallyIntent(int barracksId)
+        {
+            ApplyRallyValue(barracksId, EffectiveRally());
+        }
+
+        /// <summary>
+        /// 컨셉 랠리 경유지를 현재 맵 상태에서 계산한다.
+        /// 광산 점유 상태가 바뀌면 경유지도 바뀌므로 고정하지 않고 매번 계산한다
+        /// (TickRallyMaintenance가 변경을 감지해 재적용).
+        /// </summary>
+        private HexCoord? ResolveConceptRally()
+        {
+            switch (_rallyMode)
+            {
+                case AIRallyMode.OwnMine:
+                    EnsureMineTilesSorted();
+                    return _mineTiles.Count > 0 ? _mineTiles[0] : (HexCoord?)null;
+
+                case AIRallyMode.ExpansionMine:
+                {
+                    EnsureMineTilesSorted();
+                    foreach (var mine in _mineTiles)
+                    {
+                        BuildingData b = _buildingPlacement.GetBuildingAt(mine);
+                        if (b == null || b.Type != BuildingType.MiningPost)
+                            return mine;
+                    }
+                    return _mineTiles.Count > 0 ? _mineTiles[0] : (HexCoord?)null;
+                }
+
+                case AIRallyMode.OpponentMine:
+                {
+                    if (!TryFindCastlePosition(OpponentTeam, out HexCoord opponentCastle))
+                        return null;
+                    HexCoord? best = null;
+                    int bestDistance = int.MaxValue;
+                    foreach (var mine in _mineTiles)
+                    {
+                        int d = HexCoord.Distance(mine, opponentCastle);
+                        if (d < bestDistance
+                            || (d == bestDistance && best.HasValue
+                                && (mine.Q < best.Value.Q
+                                    || (mine.Q == best.Value.Q && mine.R < best.Value.R))))
+                        {
+                            best = mine;
+                            bestDistance = d;
+                        }
+                    }
+                    return best;
+                }
+
+                case AIRallyMode.Center:
+                {
+                    if (!TryFindCastlePosition(AiTeam, out HexCoord ownCastle)) return null;
+                    if (!TryFindCastlePosition(OpponentTeam, out HexCoord opponentCastle)) return null;
+                    var center = new HexCoord(
+                        (ownCastle.Q + opponentCastle.Q) / 2,
+                        (ownCastle.R + opponentCastle.R) / 2);
+                    return FindRallyableNear(center);
+                }
+
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// 랠리를 꽂을 수 있는 가장 가까운 타일을 찾는다(중심이 막힌 타일인 경우 대비).
+        /// BFS로 반경 3까지 탐색하고, 없으면 null(직행).
+        /// </summary>
+        private HexCoord? FindRallyableNear(HexCoord center)
+        {
+            if (_unitProduction.CanSetRallyPointAt(center)) return center;
+            if (_grid == null) return null;
+
+            var visited = new HashSet<HexCoord> { center };
+            var queue = new Queue<(HexCoord coord, int depth)>();
+            queue.Enqueue((center, 0));
+            var neighbors = new List<HexTile>();
+            while (queue.Count > 0)
+            {
+                var (current, depth) = queue.Dequeue();
+                if (depth >= 3) continue;
+                _grid.GetNeighbors(current, neighbors);
+                foreach (var neighbor in neighbors)
+                {
+                    HexCoord nc = neighbor.Coord;
+                    if (!visited.Add(nc)) continue;
+                    if (_unitProduction.CanSetRallyPointAt(nc)) return nc;
+                    queue.Enqueue((nc, depth + 1));
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 유효 랠리가 바뀌었으면(광산 점유 변화·성 배치 완료 등) 전 건물에 재적용한다.
+        /// 5초 폴링이라 매 프레임 비용은 없다.
+        /// </summary>
+        private void TickRallyMaintenance(float deltaTime)
+        {
+            _rallyTimer += deltaTime;
+            if (_rallyTimer < 5f) return;
+            _rallyTimer = 0f;
+
+            HexCoord? effective = EffectiveRally();
+            if (_rallyAppliedOnce && effective.Equals(_lastAppliedRally)) return;
+            ApplyEffectiveRallyToAll();
+        }
+
+        // ====================================================================
+        // 스킬 사용
+        // ====================================================================
+
+        /// <summary>
+        /// 1초마다 스킬 사용을 판단한다.
+        /// - HealShrine이 있으면 MistShrine 자동 모드를 켠다.
+        /// - 쿨다운이 돈 스킬 건물마다 컨셉 우선순위 순서로 발동을 시도한다.
+        ///   건물별 글로벌 쿨다운이라 건물당 한 번에 하나만 나가며,
+        ///   같은 틱에 건물 여러 개가 같은 슬롯을 중복 발동하지 않게 막는다.
+        /// </summary>
+        private void TickSkill(float deltaTime)
+        {
+            if (_skillActivation == null && _mistShrine == null) return;
+            _skillTimer += deltaTime;
+            if (_skillTimer < 1f) return;
+            _skillTimer = 0f;
+
+            // MistShrine 자동 모드 — 신전이 새로 지어질 때마다 켜준다.
+            if (_mistShrine != null)
+            {
+                foreach (var kvp in _buildingPlacement.Buildings)
+                {
+                    BuildingData b = kvp.Value;
+                    if (b.Team != AiTeam || b.Type != BuildingType.HealShrine || !b.IsAlive)
+                        continue;
+                    if (!_mistShrine.GetAutoMode(b.Id))
+                        _mistShrine.SetAutoMode(b.Id, true);
+                }
+            }
+
+            if (_skillActivation == null || _hexMapper == null) return;
+
+            // 쿨다운이 돈 자기 스킬 건물 수집(Id 순 — 결정적 순서).
+            var readyBuildings = new List<BuildingData>();
+            foreach (var kvp in _buildingPlacement.Buildings)
+            {
+                BuildingData b = kvp.Value;
+                if (b.Team != AiTeam || !b.IsAlive) continue;
+                if (b.Type != BuildingType.FlightFacility
+                    && b.Type != BuildingType.MagicBuilding) continue;
+                if (_skillActivation.GetCooldownRemaining(b.Id) > 0f) continue;
+                readyBuildings.Add(b);
+            }
+            if (readyBuildings.Count == 0) return;
+            readyBuildings.Sort((a, b) => a.Id.CompareTo(b.Id));
+
+            var usedSlots = new HashSet<int>();
+            foreach (var building in readyBuildings)
+            {
+                foreach (int slot in SkillSlotOrder())
+                {
+                    if (usedSlots.Contains(slot)) continue;
+                    SkillData skill = _skillActivation.FindSkillData(AiTeam, slot);
+                    if (skill == null || !skill.IsAvailable) continue;
+                    if (TryActivateSkill(building, slot, skill))
+                    {
+                        usedSlots.Add(slot);
+                        break; // 글로벌 쿨다운 — 이 건물은 이번 틱에 여기까지
+                    }
+                }
+            }
+        }
+
+        /// <summary>컨셉 우선순위 슬롯 순서. 비어 있으면 0→4.</summary>
+        private IEnumerable<int> SkillSlotOrder()
+        {
+            if (_skillSlotPriority != null && _skillSlotPriority.Count > 0)
+            {
+                foreach (int slot in _skillSlotPriority)
+                    if (slot >= 0 && slot <= 4) yield return slot;
+            }
+            else
+            {
+                for (int slot = 0; slot <= 4; slot++) yield return slot;
+            }
+        }
+
+        /// <summary>
+        /// 한 스킬의 발동 조건을 보고 발동한다. 조건이 안 맞으면 false(다음 슬롯 시도).
+        /// 지점 조준: 반경 내 대상 유닛이 3기 이상 모인 가장 밀집한 지점.
+        /// 즉시 버프: 아군 유닛 5기 이상일 때(초반 낭비 방지).
+        /// </summary>
+        private bool TryActivateSkill(BuildingData building, int slot, SkillData skill)
+        {
+            if (skill.AimType != SkillAimType.PointTarget)
+            {
+                if (CountAliveUnits(AiTeam) < 5) return false;
+                return _skillActivation.Activate(building.Id, slot, null);
+            }
+
+            TeamId targetTeam = skill.TargetsAllies ? AiTeam : OpponentTeam;
+            float radius = skill.Radius > 0f ? skill.Radius : 2f;
+            if (!FindBestCluster(targetTeam, radius, 3, out Vector3 aim))
+            {
+                // 인간 EMP(슬롯 2)는 유닛 무리가 없어도 적 타워를 노린다.
+                if (GameRaceForAi() == RaceId.Human && slot == 2
+                    && FindEnemyTowerAim(out aim))
+                {
+                    return _skillActivation.Activate(
+                        building.Id, slot, aim, AimDirectionFromCastle(aim));
+                }
+                return false;
+            }
+
+            return _skillActivation.Activate(
+                building.Id, slot, aim, AimDirectionFromCastle(aim));
+        }
+
+        /// <summary>공습 등 방향 조준용 — 자기 성에서 조준점 방향.</summary>
+        private Vector3 AimDirectionFromCastle(Vector3 aim)
+        {
+            Vector3 from = _hexMapper.HexToWorld(FindAiCastlePosition());
+            Vector3 direction = aim - from;
+            direction.y = 0f;
+            return direction.sqrMagnitude > 0.0001f ? direction : Vector3.forward;
+        }
+
+        /// <summary>
+        /// 지정 팀 유닛 중 반경 내 이웃이 가장 많은 무리의 중심을 찾는다.
+        /// 최소 인원에 못 미치면 false. 동률이면 좌표(Q→R)가 작은 쪽을 골라 결정적으로 만든다.
+        /// 유닛 위치는 타일 좌표 기준이라 조준은 타일 중심 단위다.
+        /// </summary>
+        private bool FindBestCluster(TeamId team, float radius, int minCount, out Vector3 aim)
+        {
+            aim = default;
+            var positions = new List<(HexCoord coord, Vector3 world)>();
+            foreach (var kvp in _unitSpawn.Units)
+            {
+                UnitData unit = kvp.Value;
+                if (unit.Team != team || !unit.IsAlive) continue;
+                positions.Add((unit.Position, _hexMapper.HexToWorld(unit.Position)));
+            }
+            if (positions.Count < minCount) return false;
+
+            float radiusSq = radius * radius;
+            int bestCount = 0;
+            HexCoord bestCoord = default;
+            Vector3 bestAim = default;
+            for (int i = 0; i < positions.Count; i++)
+            {
+                int count = 0;
+                Vector3 sum = Vector3.zero;
+                for (int j = 0; j < positions.Count; j++)
+                {
+                    Vector3 delta = positions[j].world - positions[i].world;
+                    delta.y = 0f;
+                    if (delta.sqrMagnitude > radiusSq) continue;
+                    count++;
+                    sum += positions[j].world;
+                }
+                if (count < minCount) continue;
+                bool better = count > bestCount
+                    || (count == bestCount
+                        && (positions[i].coord.Q < bestCoord.Q
+                            || (positions[i].coord.Q == bestCoord.Q
+                                && positions[i].coord.R < bestCoord.R)));
+                if (!better) continue;
+                bestCount = count;
+                bestCoord = positions[i].coord;
+                bestAim = sum / count;
+            }
+            if (bestCount < minCount) return false;
+            aim = bestAim;
+            return true;
+        }
+
+        /// <summary>살아 있는 적 타워 하나의 위치를 조준점으로 반환한다(Id 최소).</summary>
+        private bool FindEnemyTowerAim(out Vector3 aim)
+        {
+            aim = default;
+            BuildingData best = null;
+            foreach (var kvp in _buildingPlacement.Buildings)
+            {
+                BuildingData b = kvp.Value;
+                if (b.Team != OpponentTeam || b.Type != BuildingType.AutoTower || !b.IsAlive)
+                    continue;
+                if (best == null || b.Id < best.Id) best = b;
+            }
+            if (best == null) return false;
+            aim = _hexMapper.HexToWorld(best.Position);
+            return true;
+        }
+
+        private int CountAliveUnits(TeamId team)
+        {
+            int count = 0;
+            foreach (var kvp in _unitSpawn.Units)
+                if (kvp.Value.Team == team && kvp.Value.IsAlive) count++;
+            return count;
         }
 
         // ====================================================================
@@ -709,7 +1321,7 @@ namespace Hexiege.Application.Services
         private bool TryReactionR1()
         {
             // 이전 팀별 전수 조회: int aiUnits = CountUnits(AiTeam);
-            // 이전 팀별 전수 조회: int playerUnits = CountUnits(TeamId.Blue);
+            // 이전 팀별 전수 조회: int playerUnits = CountUnits(OpponentTeam);
             CountReactionUnits(out int aiUnits, out int playerUnits);
 
             if (aiUnits >= playerUnits * _params.unitCountThreshold)
@@ -719,10 +1331,8 @@ namespace Hexiege.Application.Services
             bool acted = false;
             foreach (var kvp in _lineProduction)
             {
-                int barracksId = kvp.Key;
-                UnitType type = kvp.Value;
-                // 골드/큐가 가득 차면 EnqueueUnit이 자동으로 false 반환 — 상태 확인 불필요(규칙 16).
-                if (_unitProduction.EnqueueUnit(barracksId, type))
+                // 골드 예약/큐 가득 참이면 TryEnqueuePatternUnit이 false 반환(규칙 16).
+                if (TryEnqueuePatternUnit(kvp.Key, kvp.Value))
                     acted = true;
             }
 
@@ -777,13 +1387,13 @@ namespace Hexiege.Application.Services
         private bool _placementScratchInUse;
 
         /// <summary>
-        /// Red 성채에서 BFS로 가장 가까운 배치 가능 타일을 찾는다(규칙 26).
+        /// 자기 팀 성채에서 BFS로 가장 가까운 배치 가능 타일을 찾는다(규칙 26).
         /// 조건:
-        ///   - Red 소유 + 일반 건물을 받아들이는 타일(HexTile.AcceptsGeneralBuilding=true)
+        ///   - 자기 팀 소유 + 일반 건물을 받아들이는 타일(HexTile.AcceptsGeneralBuilding=true)
         ///     🔴 이동 가능(IsWalkable)이 아니다. 건설 불가 타일(TileKind.NoBuild)은
         ///        이동은 되지만 일반 건설은 막아야 하므로 두 판정은 서로 다르다.
         ///        (2026-09-08 이전에는 IsWalkable 을 봐서 AI 가 빗금 타일에 건물을 지었다.)
-        ///   - 기존 Red 생산 건물의 인접 6타일이 아님 (스폰 블로킹 방지)
+        ///   - 기존 자기 팀 생산 건물의 인접 6타일이 아님 (스폰 블로킹 방지)
         /// 조건을 만족하는 첫 번째 타일을 반환. 없으면 null.
         /// </summary>
         private HexCoord? FindPlacementTile()
@@ -799,7 +1409,7 @@ namespace Hexiege.Application.Services
             if (!temporary) _placementScratchInUse = true;
             try
             {
-                // 기존 Red 생산 건물의 인접 타일 집합 (제외 대상) 구성.
+                // 기존 자기 팀 생산 건물의 인접 타일 집합 (제외 대상) 구성.
                 // 이전 호출별 생성: var reservedTiles = new HashSet<HexCoord>();
                 foreach (var kvp in _buildingPlacement.Buildings)
                 {
@@ -831,7 +1441,7 @@ namespace Hexiege.Application.Services
                         if (visited.Contains(nc)) continue;
                         visited.Add(nc);
 
-                        // 배치 가능 후보 판정: Red 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
+                        // 배치 가능 후보 판정: 자기 팀 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
                         // 🔴 IsWalkable(이동 가능)이 아니라 AcceptsGeneralBuilding 을 본다.
                         bool placeable = neighbor.AcceptsGeneralBuilding
                                          && neighbor.Owner == AiTeam
@@ -840,7 +1450,7 @@ namespace Hexiege.Application.Services
                         if (placeable)
                             return nc;
 
-                        // 탐색 확장: Red 소유 영역 안에서만 BFS를 넓힌다.
+                        // 탐색 확장: 자기 팀 소유 영역 안에서만 BFS를 넓힌다.
                         // (적/중립 영역으로 새어나가지 않도록 — 거기엔 배치할 수 없으므로)
                         // 🔴 여기를 위의 배치 조건(AcceptsGeneralBuilding)으로 좁히지 말 것.
                         //    건설 불가 타일(NoBuild)도 점령되므로 그 위를 지나 탐색이 이어져야 한다.
@@ -905,7 +1515,7 @@ namespace Hexiege.Application.Services
         // ====================================================================
 
         /// <summary>
-        /// AI(Red) 소유의 모든 생산 건물 barracksId 목록을 수집한다.
+        /// AI(자기 팀) 소유의 모든 생산 건물 barracksId 목록을 수집한다.
         /// </summary>
         private List<int> CollectAiBarracksIds()
         {
@@ -933,7 +1543,7 @@ namespace Hexiege.Application.Services
                 {
                     if (unit.IsAlive) aiUnits++;
                 }
-                else if (team == TeamId.Blue && unit.IsAlive)
+                else if (team == OpponentTeam && unit.IsAlive)
                     playerUnits++;
             }
         }
@@ -956,23 +1566,28 @@ namespace Hexiege.Application.Services
         /// </summary>
         private void MigrateBarracksId(int oldId, BuildingData newBuilding)
         {
-            // 연속 생산 타입 매핑 이전.
-            if (_lineProduction.TryGetValue(oldId, out UnitType type))
+            // 연속 생산 패턴 매핑 이전.
+            if (_lineProduction.TryGetValue(oldId, out LineProduction line))
             {
                 _lineProduction.Remove(oldId);
-                _lineProduction[newBuilding.Id] = type;
+                _lineProduction[newBuilding.Id] = line;
             }
 
             // 새 배럭 ProductionState 등록 (업그레이드 시 새 Id로 생성됨).
             _unitProduction.RegisterBarracks(newBuilding);
+            // 랠리 의도 재적용(자동 복원된 옛 랠리보다 현재 의도가 우선).
+            ApplyRallyIntent(newBuilding.Id);
 
             // 업그레이드 직후 새 배럭에 연속 생산을 즉시 시드하여 생산이 끊기지 않게 한다.
-            if (_lineProduction.TryGetValue(newBuilding.Id, out UnitType seedType))
-                _unitProduction.EnqueueUnit(newBuilding.Id, seedType);
+            if (_lineProduction.TryGetValue(newBuilding.Id, out LineProduction seedLine))
+            {
+                if (_unitProduction.EnqueueUnit(newBuilding.Id, seedLine.Peek()))
+                    seedLine.Advance();
+            }
         }
 
         /// <summary>
-        /// AI(Red) 팀의 종족을 반환한다.
+        /// AI(자기 팀)의 종족을 반환한다.
         /// 주입받은 함수를 매번 호출하여 건물 비용 조회·배치·업그레이드 시점의 종족을 읽는다.
         /// 생성 시점의 값을 저장하지 않으므로 이후 종족 정보가 바뀌어도 현재 값을 사용한다.
         /// </summary>

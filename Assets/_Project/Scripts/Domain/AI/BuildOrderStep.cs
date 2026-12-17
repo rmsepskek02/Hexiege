@@ -22,6 +22,7 @@
 // ============================================================================
 
 using System; // [Serializable] 속성을 사용하기 위함 (System.Serializable).
+using System.Collections.Generic; // 생산 패턴(List<UnitType>)용.
 
 namespace Hexiege.Domain
 {
@@ -49,6 +50,25 @@ namespace Hexiege.Domain
     }
 
     /// <summary>
+    /// 시나리오 컨셉의 랠리 경유 방식. 랠리는 집결 대기가 아니라 경유지이므로
+    /// "어느 구역을 지나며 점령·교전을 일으킬지"를 정한다.
+    /// 광산 트랙 랠리가 활성인 동안은 그쪽이 우선하고, 점령 후 컨셉 랠리로 돌아간다.
+    /// </summary>
+    public enum AIRallyMode
+    {
+        /// <summary>랠리 없음 — 생산 즉시 상대 성으로 직행.</summary>
+        None = 0,
+        /// <summary>상대 성에 가장 가까운 광산(상대 시작 광산) 경유 — 채굴소 근처 교전 유도.</summary>
+        OpponentMine = 1,
+        /// <summary>양 성 중간 지점 경유 — 경로 단축·중앙 점령.</summary>
+        Center = 2,
+        /// <summary>자기 성에 가장 가까운 광산 경유 — 지나가는 길에 수비 교전 근사.</summary>
+        OwnMine = 3,
+        /// <summary>채굴소가 없는 가장 가까운 광산 경유 — 확장 방향 점령.</summary>
+        ExpansionMine = 4
+    }
+
+    /// <summary>
     /// 빌드오더 한 단계(Step)의 직렬화 데이터.
     ///
     /// [Serializable] 속성이 있어야 Inspector 리스트(AIScenarioConfig의 steps)에
@@ -67,6 +87,11 @@ namespace Hexiege.Domain
         // 생산할 유닛 타입 (StartProduction 시 사용).
         public UnitType unitType;
 
+        // 생산 패턴 (StartProduction 시 사용, 선택). 비어 있으면 unitType 1종 고정.
+        // 값이 있으면 이 목록을 순서대로 순환 생산한다(예: [Knight, Knight, Pistoleer]).
+        // enqueue에 성공한 경우에만 다음 패턴으로 넘어간다.
+        public List<UnitType> pattern;
+
         // 연구할 강화 그룹 (StartResearch 시 사용). Regen 스탯이면 그룹은 무시된다.
         public UpgradeGroup upgradeGroup;
 
@@ -81,13 +106,14 @@ namespace Hexiege.Domain
         // 0=Phase1(초반), 1=Phase2(중반), 2=Phase3(중후반), 3=Phase4(후반).
         public int phaseIndex;
 
-        // 쉬움 난이도에서 이 단계 실행까지의 대기 시간(초). Phase 시작 기준 누적 시간.
+        // 쉬움 난이도 대기 시간(초). 직전 스텝 성공 후 이만큼 지나면 실행을 시도한다
+        // (Phase 시작 기준 누적이 아니다 — AIOpponentController.TickBuildOrder 참조).
         public float delaySecondsEasy;
 
-        // 보통 난이도에서 이 단계 실행까지의 대기 시간(초).
+        // 보통 난이도 대기 시간(초). 직전 스텝 성공 후 간격.
         public float delaySecondsNormal;
 
-        // 어려움 난이도에서 이 단계 실행까지의 대기 시간(초).
+        // 어려움 난이도 대기 시간(초). 직전 스텝 성공 후 간격.
         public float delaySecondsHard;
 
         /// <summary>
