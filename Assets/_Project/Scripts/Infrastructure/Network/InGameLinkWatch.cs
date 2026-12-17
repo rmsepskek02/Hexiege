@@ -146,7 +146,7 @@ namespace Hexiege.Infrastructure
         private double _lastPeerSentAt = -1d;            // 상대가 보낸 마지막 신호의 「상대 시계」 송신 시각(-1 = 없음)
         private double _lastPeerReceivedAt;              // 그 신호를 내가 받은 시각(내 realtime 초)
 
-        private long _lastAliveUtcMs;                    // 마지막으로 살아 있던(Update 를 돈) 기기 시각(UtcMs). 앱 정지 측정용
+        private double _lastAliveMonotonicSec;           // [2026-12-17 1-4] 마지막으로 살아 있던(Update 를 돈) 단조 시계 시각(초). 앱 정지 측정용
 
         private InternetReachabilityProbe _probe;        // 인터넷 도달 확인기(판정 때만 쓰므로 그때 만든다)
         private Task<InternetReachabilityResult> _probeTask; // 진행 중인 도달 확인(null = 없음)
@@ -359,7 +359,7 @@ namespace Hexiege.Infrastructure
             _nextHeartbeatAt = now;      // 첫 틱에서 곧바로 한 번 보낸다
             _lastPeerSentAt = -1d;
             _lastPeerReceivedAt = 0d;
-            _lastAliveUtcMs = DisconnectDiag.UtcMsNow();
+            _lastAliveMonotonicSec = DisconnectDiag.MonotonicSecNow();
             _probeTask = null;
             _concluded = false;
             _matchEndLogged = false;
@@ -448,7 +448,9 @@ namespace Hexiege.Infrastructure
                     // [2026-12-07 QA 수정 BUG-2 — DiagRev=7] 성 파괴 규칙 구간을 여는 최소 무응답 시간(정상 값 3.0).
                     + ", FaultCastleRuleMinSilenceSec=" + Sec(FaultCastleRuleMinSilenceSec)
                     // [2026-12-07 QA 수정 BUG-1 — DiagRev=7] 앱 정지 복귀를 「내 쪽 문제」로 기록하는 규칙이 들어 있다는 표시.
-                    + ", SelfPauseRule=SelfCause"));
+                    + ", SelfPauseRule=SelfCause"
+                    // [2026-12-17 1-4 — DiagRev=8] 판정 시계 기준(ElapsedRealtime | RealtimeSinceStartup).
+                    + ", ClockBasis=" + DisconnectDiag.MonotonicClockBasis));
         }
 
         /// <summary>구독을 풀고 상태를 정리한다. LinkWatchStop 을 남긴다.</summary>
@@ -511,13 +513,13 @@ namespace Hexiege.Infrastructure
         {
             try
             {
-                long nowUtc = DisconnectDiag.UtcMsNow();
+                double nowMonotonic = DisconnectDiag.MonotonicSecNow();
                 // ① 앱 정지 검사 — 「내가 얼마나 멈췄나」를 「상대가 얼마나 조용했나」보다 먼저 본다.
                 //    멈춘 쪽이 돌아온 프레임에 상대를 침묵으로 오판하지 않게 하기 위함이다(Research 5-9).
                 //    OnApplicationPause(false) 가 Update 보다 먼저 오든 나중에 오든(순서 미확인 — Research 8절)
-                //    「마지막으로 살아 있던 기기 시각」 하나로 재므로 한 번만 처리된다.
-                CheckFreeze(nowUtc, "FrameGap");
-                _lastAliveUtcMs = nowUtc;
+                //    「마지막으로 살아 있던 단조 시계 시각」 하나로 재므로 한 번만 처리된다.
+                CheckFreeze(nowMonotonic, "FrameGap");
+                _lastAliveMonotonicSec = nowMonotonic;
 
                 // [2026-12-07 3차 추가분] 성 파괴 결론(SelfFaultCastleVoided · 추가분 2의 PeerFaultCastle)이 미뤄 둔 연결 종료를 여기서 한다.
                 //   🔴 아래 「Ended 면 return」보다 앞이어야 한다 — 결론을 내면 감시 상태가 곧바로 Ended 가 되기 때문이다.
@@ -579,21 +581,22 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// 앱이 내려가거나(true) 돌아왔다(false). 돌아왔을 때 정지 시간을 재서 스스로 패배 / 「연결 복구 중」을 정한다.
-        /// 🔴 정지 시간은 기기 시계(UtcNow) 차로 잰다 — realtimeSinceStartup 이 백그라운드 동안 흐르는지 미확인이다(Research 8절).
+        /// 🔴 [2026-12-17 1-4] 정지 시간은 단조 시계(MonotonicSecNow) 차로 잰다. 종전 기기 벽시계(UtcNow) 차는
+        ///    경기 중 시계 변경으로 오판할 수 있었다. Android 단조 시계(elapsedRealtime)는 백그라운드·깊은 잠 동안에도 흐른다.
         /// </summary>
         private void OnApplicationPause(bool paused)
         {
             try
             {
-                long nowUtc = DisconnectDiag.UtcMsNow();
+                double nowMonotonic = DisconnectDiag.MonotonicSecNow();
                 if (paused)
                 {
                     // 내려가는 순간을 「마지막으로 살아 있던 시각」으로 적는다 — 돌아왔을 때 이 값과의 차가 정지 시간이다.
-                    _lastAliveUtcMs = nowUtc;
+                    _lastAliveMonotonicSec = nowMonotonic;
                     return;
                 }
-                CheckFreeze(nowUtc, "AppPause");
-                _lastAliveUtcMs = nowUtc;
+                CheckFreeze(nowMonotonic, "AppPause");
+                _lastAliveMonotonicSec = nowMonotonic;
             }
             catch (Exception e)
             {
@@ -808,17 +811,17 @@ namespace Hexiege.Infrastructure
         // ====================================================================
 
         /// <summary>
-        /// 마지막으로 살아 있던 기기 시각과 지금의 차로 「앱이 멈춰 있었나」를 본다.
+        /// 마지막으로 살아 있던 단조 시계 시각과 지금의 차로 「앱이 멈춰 있었나」를 본다.
         /// 13초 이상 → 스스로 패배. 2초 이상 13초 미만 → 「연결 복구 중」.
         /// </summary>
-        /// <param name="nowUtc">지금 기기 시각(UtcMs).</param>
+        /// <param name="nowMonotonic">지금 단조 시계 시각(초).</param>
         /// <param name="source">어디서 알아챘나(AppPause / FrameGap) — 로그용.</param>
-        private void CheckFreeze(long nowUtc, string source)
+        private void CheckFreeze(double nowMonotonic, string source)
         {
-            if (_monitor == null || _concluded || _lastAliveUtcMs <= 0) return;
+            if (_monitor == null || _concluded || double.IsNaN(_lastAliveMonotonicSec)) return;
             if (_monitor.Phase == InGameLinkPhase.Ended) return;
 
-            double pausedSec = (nowUtc - _lastAliveUtcMs) / 1000d;
+            double pausedSec = nowMonotonic - _lastAliveMonotonicSec;
             if (pausedSec < InGameLinkMonitor.FreezeDetectSec) return;
 
             // 🔴 상대 첫 신호를 받기 전(대기 상태)에는 정지를 판정하지 않는다.
@@ -1841,8 +1844,11 @@ namespace Hexiege.Infrastructure
             return _endController;
         }
 
-        /// <summary>앱 시작 후 실제 경과(초). Time.timeScale 의 영향을 받지 않는다(결과 화면에서 0 이 될 수 있다).</summary>
-        private static double Now() => Time.realtimeSinceStartupAsDouble;
+        /// <summary>
+        /// [2026-12-17 1-4] 판정 공용 단조 시계(초). 마지막 신호 · 구간 시작/종료 · 앱 정지 측정이 모두 이 기준을 쓴다.
+        /// 기기 벽시계(UtcMs)는 조작 도장(CommandStamp) 같은 진단 증거에만 남는다.
+        /// </summary>
+        private static double Now() => DisconnectDiag.MonotonicSecNow();
 
         /// <summary>상대 팀(Blue ↔ Red).</summary>
         private static TeamId Opponent(TeamId team) => team == TeamId.Blue ? TeamId.Red : TeamId.Blue;

@@ -34,7 +34,8 @@
 //                    (2026-12-07 6→7: QA 수정 BUG-1 · BUG-2 — 앱 정지 복귀 「내 쪽 문제」 기록(SelfFaultFromPause · LinkVerdict SelfPause)과
 //                     성 파괴 규칙 구간 최소 무응답 3.0초(Begin 줄 MinSilenceSec · LinkWatchStart FaultCastleRuleMinSilenceSec).)
 //                    (2026-12-17 7→8: 판정 1단계 — Host 복구 중에도 자기 문제 구간이 열려 SelfFaultEpisode Begin Reason=Recovering 이
-//                     나올 수 있고, LinkWatchStart 에 ProbeFailureRecordHoldSec · LinkGapEpisode 에 CarriedFailed 키가 생겼다.
+//                     나올 수 있고, LinkWatchStart 에 ProbeFailureRecordHoldSec · ClockBasis · LinkGapEpisode 에 CarriedFailed 키가 생겼다.
+//                     판정 시각은 단조 시계(MonotonicSecNow)로 통일됐다(UtcMs 는 증거 보조).
 //                     이후 같은 단계 항목의 로그 변경도 이 번호에 함께 기록한다.)
 //   Event=…          무슨 일이 일어났는지(MatchStart, PeerDisconnected …). 한 번 정하면 바꾸지 않는다.
 //   Role=Host|Client 이 기기의 역할. 경기 시작(MatchStart) 때 정해 둔 값. 경기 밖이면 `-`.
@@ -163,7 +164,65 @@ namespace Hexiege.Infrastructure
         }
 
         /// <summary>기기 시계 기준 현재 시각(1970-01-01 UTC 부터 ms). 두 기기 비교용.</summary>
+        /// <remarks>[2026-12-17 판정 1단계 1-4] 벽시계는 진단 증거 보조로만 쓴다. 판정 시각은 <see cref="MonotonicSecNow"/> 를 쓴다.</remarks>
         public static long UtcMsNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        // ====================================================================
+        // [2026-12-17 판정 1단계 1-4] 판정 공용 단조 시계
+        //
+        // [초급자용 설명 — 왜 필요한가]
+        //   종전 앱 정지 측정은 기기 벽시계(UtcMs) 차로 했다. 경기 중 기기 시계를 앞뒤로 바꾸면
+        //   멈추지 않았는데 13초 자진 패배가 되거나, 오래 멈췄는데도 정지로 잡히지 않을 수 있었다.
+        //   단조 시계는 뒤로 가지 않고 벽시계 변경의 영향을 받지 않는다.
+        //   Android 에서는 SystemClock.elapsedRealtimeNanos(부팅 후 경과, 깊은 잠 포함)를 쓰고,
+        //   그 밖(에디터 등)에서는 Time.realtimeSinceStartupAsDouble(앱 시작 후 경과)을 쓴다.
+        //   두 값 모두 「차이」로만 쓰므로 원점이 달라도 된다. 상대와 주고받는 하트비트 시각도
+        //   보낸 기기 자기 시계로 되돌아와 비교하므로 원점이 기기마다 달라도 된다.
+        //   2단계 경기 타이머도 이 시계를 기준으로 삼으면 판정과 표시가 같은 기준을 쓴다.
+        // ====================================================================
+
+        private static AndroidJavaClass s_systemClock;          // android.os.SystemClock (Android 에서만 만든다)
+        private static bool s_monotonicAndroidFailed;           // Android 단조 시계 호출이 실패했는가
+        private static double s_lastMonotonicSec = double.NaN;  // 마지막으로 돌려준 값(뒤로 가지 않게 붙잡는다)
+
+        /// <summary>지금 쓰는 단조 시계 기준 이름(진단 로그용).</summary>
+        public static string MonotonicClockBasis =>
+            !s_monotonicAndroidFailed && Application.platform == RuntimePlatform.Android
+                ? "ElapsedRealtime"
+                : "RealtimeSinceStartup";
+
+        /// <summary>
+        /// [2026-12-17 1-4] 단조 증가 시계의 현재 값(초). 판정에 쓰는 모든 시각(마지막 신호 · 구간 시작/종료 ·
+        /// 앱 정지 측정)은 이 값 하나로 통일한다. 벽시계 변경의 영향을 받지 않는다.
+        /// </summary>
+        /// <returns>단조 시계 초. 원점은 플랫폼마다 다르므로 차이로만 쓴다.</returns>
+        public static double MonotonicSecNow()
+        {
+            if (!s_monotonicAndroidFailed && Application.platform == RuntimePlatform.Android)
+            {
+                try
+                {
+                    if (s_systemClock == null) s_systemClock = new AndroidJavaClass("android.os.SystemClock");
+                    double sec = s_systemClock.CallStatic<long>("elapsedRealtimeNanos") / 1000000000d;
+                    return RememberMonotonic(sec);
+                }
+                catch (Exception)
+                {
+                    s_monotonicAndroidFailed = true;
+                    // 이미 Android 기준으로 재던 중이면 기준을 바꾸지 않는다(값이 갑자기 튀어 오판하는 쪽이 더 나쁘다).
+                    // 마지막 값을 그대로 돌려주면 판정은 멈추지만, 벽시계로 되돌아가지는 않는다.
+                    if (!double.IsNaN(s_lastMonotonicSec)) return s_lastMonotonicSec;
+                }
+            }
+            return RememberMonotonic(Time.realtimeSinceStartupAsDouble);
+        }
+
+        /// <summary>단조 시계 값이 뒤로 가지 않게 마지막 값을 붙잡고 돌려준다.</summary>
+        private static double RememberMonotonic(double sec)
+        {
+            if (double.IsNaN(s_lastMonotonicSec) || sec > s_lastMonotonicSec) s_lastMonotonicSec = sec;
+            return s_lastMonotonicSec;
+        }
 
         /// <summary>앱 시작 후 실제 경과 ms. Time.timeScale(결과 화면에서 0)의 영향을 받지 않는다.</summary>
         public static long RtMsNow() => (long)(Time.realtimeSinceStartupAsDouble * 1000d);
