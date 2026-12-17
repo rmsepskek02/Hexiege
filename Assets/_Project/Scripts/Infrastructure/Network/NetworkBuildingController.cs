@@ -201,9 +201,9 @@ namespace Hexiege.Infrastructure
 
             // ----------------------------------------------------------------
             // 3. 팀 소유권 검증 (발신자 ClientId → 기대 팀 매핑)
-            //    Host(ClientId=0) → Blue, Client(ClientId!=0) → Red
+            //    발신자가 Host면 Host 배정 팀, 아니면 반대 팀
             // ----------------------------------------------------------------
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (team != expectedTeam)
             {
                 // 요청만 거부하고 게임은 계속된다 → Warn. 다만 정상 클라이언트는 보낼 수 없는 요청이다.
@@ -469,7 +469,7 @@ namespace Hexiege.Infrastructure
             }
 
             // 2) 소유권 검증 (발신자 ClientId → 기대 팀 매핑과 건물 팀이 일치해야 함)
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (old.Team != expectedTeam)
             {
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkBuildingController),
@@ -681,7 +681,7 @@ namespace Hexiege.Infrastructure
             }
 
             // 3) 소유권 검증 (발신자 ClientId → 기대 팀 매핑과 건물 팀이 일치해야 함)
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (building.Team != expectedTeam)
             {
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkBuildingController),

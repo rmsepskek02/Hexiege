@@ -53,6 +53,27 @@ namespace Hexiege.Infrastructure
             IsAssigned = true;
         }
 
+        /// <summary>반대 팀을 돌려준다(Blue ↔ Red).</summary>
+        /// <param name="team">기준 팀.</param>
+        /// <returns>반대 팀.</returns>
+        public static TeamId OpponentOf(TeamId team) => team == TeamId.Blue ? TeamId.Red : TeamId.Blue;
+
+        /// <summary>
+        /// [2026-12-17 판정 1단계 1-2] Host 기기에서 ClientId 의 배정 팀을 조회한다.
+        /// <para>
+        /// [초급자용] 종전에는 여러 곳에서 「ClientId 0 = Blue, 그 외 = Red」로 가정했다. 지금 배정
+        /// (NetworkGameFlow 가 Host=Blue 로 <see cref="Set"/> 한다)에서는 맞지만, 진영 배정이 바뀌면
+        /// 포기 판정과 소유권 검증이 한꺼번에 뒤집힌다. 그래서 Host 본인의 배정 팀(<see cref="Current"/>)을
+        /// 기준으로 삼는다 — 발신자가 Host 본인이면 그 팀, 아니면 반대 팀이다.
+        /// 🔴 Host 기기에서만 부른다. Client 기기의 <see cref="Current"/> 는 Client 본인 팀이라 기준이 반대가 된다.
+        /// </para>
+        /// </summary>
+        /// <param name="clientId">팀을 조회할 발신자 ClientId.</param>
+        /// <param name="hostClientId">Host 본인의 ClientId(NetworkManager.LocalClientId).</param>
+        /// <returns>발신자의 배정 팀.</returns>
+        public static TeamId TeamOfClientOnHost(ulong clientId, ulong hostClientId)
+            => clientId == hostClientId ? Current : OpponentOf(Current);
+
         /// <summary>
         /// 팀을 기본값(Blue)으로 초기화.
         /// 씬 전환이나 연결 해제 시 호출.

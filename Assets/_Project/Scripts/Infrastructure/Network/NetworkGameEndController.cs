@@ -716,7 +716,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// 클라이언트의 포기 요청을 서버에서 처리.
-        /// 포기자의 ClientId로 팀을 식별하고(Host=0=Blue, Client=Red), 반대 팀을 승리자로 전체 클라이언트에 발표.
+        /// 포기자의 ClientId로 배정 팀을 식별하고(LocalPlayerTeam.TeamOfClientOnHost), 반대 팀을 승리자로 전체 클라이언트에 발표.
         /// 이미 결과가 발표된 상태(_announced==true)라면 무시 — Castle 파괴 직후 포기 클릭 등의 경쟁 상황 방어.
         ///
         /// RequireOwnership=false: 이 NetworkObject는 서버 소유이므로
@@ -730,12 +730,10 @@ namespace Hexiege.Infrastructure
 
             ulong forfeiterId = rpcParams.Receive.SenderClientId;
 
-            // ClientId → TeamId 매핑.
-            //   Host(서버 호스트) = ClientId 0 = Blue 팀
-            //   Client(접속자)     = Red 팀
-            // 이 매핑은 NetworkGameManager에서도 동일하게 사용 중인 규약.
-            TeamId forfeitTeam = (forfeiterId == 0) ? TeamId.Blue : TeamId.Red;
-            TeamId winnerTeam = (forfeitTeam == TeamId.Blue) ? TeamId.Red : TeamId.Blue;
+            // [2026-12-17 1-2] ClientId → 배정 팀 조회. 종전의 「ClientId 0 = Blue」 가정은
+            //   진영 배정이 바뀌면 승패를 뒤집으므로, Host 배정 팀(LocalPlayerTeam.Current) 기준으로 바꾼다.
+            TeamId forfeitTeam = LocalPlayerTeam.TeamOfClientOnHost(forfeiterId, NetworkManager.LocalClientId);
+            TeamId winnerTeam = LocalPlayerTeam.OpponentOf(forfeitTeam);
 
             _announced = true;
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
