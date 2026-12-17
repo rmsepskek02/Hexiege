@@ -240,6 +240,45 @@ namespace Hexiege.Infrastructure
         private bool _commandStampSendFailureLogged;
 
         // ====================================================================
+        // 경기 타이머 — 상태 (2026-12-17 판정 2단계 2-1)
+        //
+        // [초급자용 설명]
+        //   경기 경과 시간은 Host 가 재서 Client 에 전파한다. 판정(10분/12분)은
+        //   Host 값으로만 하고, Client 값은 화면 표시용이다. 그래서 양쪽 화면의
+        //   타이머가 어긋나지 않고, Client 가 자기 시계를 바꿔도 판정에 닿지 않는다.
+        //   시작 시점은 맵 준비가 끝나 경기가 개시되는 OnGameStarted 다.
+        //   생산 큐용 ElapsedTime 과는 별개이며 건드리지 않는다.
+        // ====================================================================
+
+        /// <summary>Host 가 전파하는 경기 경과 시간(초). 쓰기는 서버만, 읽기는 모두.</summary>
+        private readonly NetworkVariable<double> _matchElapsedSync = new NetworkVariable<double>(
+            0d, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        /// <summary>Host 전용 경기 시계. Client 에서는 쓰지 않는다.</summary>
+        private readonly MatchTimerClock _matchTimer = new MatchTimerClock();
+
+        /// <summary>이번 경기에서 타이머를 이미 시작했는가(중복 시작 방지).</summary>
+        private bool _matchTimerStarted;
+
+        /// <summary>Host 가 지난 프레임에 본 단조 시계 시각(초). 프레임 차이 누적용.</summary>
+        private double _lastTimerTickMonotonicSec;
+
+        /// <summary>Host 가 다음 경과 시간 전파를 보낼 단조 시계 시각(초).</summary>
+        private double _nextElapsedSyncMonotonicSec;
+
+        /// <summary>경기 개시(OnGameStarted) 구독 해제용 Disposable.</summary>
+        private System.IDisposable _gameStartedSubscription;
+
+        /// <summary>Client 표시용 기준점 — 마지막으로 전파받은 경과 시간(초).</summary>
+        private double _clientElapsedAnchorSec;
+
+        /// <summary>Client 표시용 기준점을 받은 단조 시계 시각(초).</summary>
+        private double _clientAnchorMonotonicSec;
+
+        /// <summary>Client 가 전파값을 한 번이라도 받았는가.</summary>
+        private bool _hasClientElapsedAnchor;
+
+        // ====================================================================
         // NetworkBehaviour 생명주기
         // ====================================================================
 
@@ -306,6 +345,129 @@ namespace Hexiege.Infrastructure
             //   ⚠️ IsServer 가드 밖에 둔다 — Host 와 Client 가 모두 이 알림을 받을 수 있다.
             _opponentLeftSub = GameEvents.OnNetworkOpponentLeft
                 .Subscribe(_ => OnOpponentLeftSignal());
+
+            // [2026-12-17 판정 2단계 2-1] 경기 타이머 시작 신호를 듣는다.
+            //   시작 시점은 맵 준비 완료·경기 개시(OnGameStarted)다. 스폰보다 먼저
+            //   개시된 경우를 대비해, 이미 시작된 경기면 그 자리에서 타이머를 켠다.
+            _matchElapsedSync.OnValueChanged += OnMatchElapsedSyncChanged;
+            _gameStartedSubscription = GameEvents.OnGameStarted
+                .Subscribe(_ => StartMatchTimer());
+            var services = GameServicesLocator.Current;
+            if (services != null && services.IsNetworkGameStarted)
+                StartMatchTimer();
+        }
+
+        // ====================================================================
+        // 경기 타이머 (2026-12-17 판정 2단계 2-1)
+        // ====================================================================
+
+        /// <summary>Host 가 경과 시간을 Client 에 전파하는 간격(초). 표시 오차를 이 안으로 묶는다.</summary>
+        private const double MatchElapsedSyncIntervalSec = 0.5d;
+
+        /// <summary>
+        /// Client 표시가 마지막 전파값에서 이어 붙일 수 있는 최대 시간(초).
+        /// Host 가 멈추면 전파도 멈추므로, 이 값을 넘겨 표시만 앞서 가지 않게 잘라 낸다.
+        /// </summary>
+        private const double ClientElapsedExtrapolateCapSec = 1d;
+
+        /// <summary>
+        /// 경기 타이머를 시작한다. Host 는 시계를 0부터 돌리고, Client 는 전파값을 기다린다.
+        /// 같은 경기에서 두 번 불러도 한 번만 시작한다.
+        /// </summary>
+        private void StartMatchTimer()
+        {
+            if (_matchTimerStarted || !IsSpawned) return;
+            _matchTimerStarted = true;
+
+            ApplyDebugMatchTimeOverrides();
+
+            double now = DisconnectDiag.MonotonicSecNow();
+            _lastTimerTickMonotonicSec = now;
+            _nextElapsedSyncMonotonicSec = now;
+            if (IsServer)
+            {
+                _matchTimer.Start();
+                _matchElapsedSync.Value = 0d;
+                MatchClockState.Set(true, 0d);
+            }
+            else
+            {
+                _clientElapsedAnchorSec = _matchElapsedSync.Value;
+                _clientAnchorMonotonicSec = now;
+                _hasClientElapsedAnchor = true;
+                MatchClockState.Set(true, _clientElapsedAnchorSec);
+            }
+
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "경기 타이머 시작",
+                $"IsServer={IsServer}, CheckpointSec={MatchTimeJudgment.CheckpointSec}, " +
+                $"ForcedSec={MatchTimeJudgment.ForcedSec}, DebugOverrides={MatchTimeJudgment.HasDebugOverrides}");
+        }
+
+        /// <summary>
+        /// [테스트 전용] 에디터·개발 빌드에서만 PlayerPrefs 의 단축값을 읽어 적용한다.
+        /// 릴리스 빌드에서는 이 메서드 본문이 컴파일되지 않아 기본값(600초/720초)만 쓴다.
+        /// 키: Hexiege.DebugCheckpointSec / Hexiege.DebugForcedSec (초, 없거나 0 이하면 기본값)
+        /// </summary>
+        private void ApplyDebugMatchTimeOverrides()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            float checkpoint = PlayerPrefs.GetFloat("Hexiege.DebugCheckpointSec", 0f);
+            float forced = PlayerPrefs.GetFloat("Hexiege.DebugForcedSec", 0f);
+            if (checkpoint > 0f && forced > checkpoint)
+            {
+                MatchTimeJudgment.ApplyDebugOverrides(checkpoint, forced);
+                GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                    "테스트용 시간 단축 적용 — 체크포인트/강제 판정 시각이 기본값과 다르다",
+                    $"CheckpointSec={checkpoint}, ForcedSec={forced}");
+            }
+            else
+            {
+                MatchTimeJudgment.ResetDebugOverrides();
+            }
+#endif
+        }
+
+        /// <summary>Client 가 Host 전파값을 받을 때마다 표시 기준점을 새로 잡는다.</summary>
+        private void OnMatchElapsedSyncChanged(double previous, double current)
+        {
+            if (IsServer) return;
+            _clientElapsedAnchorSec = current;
+            _clientAnchorMonotonicSec = DisconnectDiag.MonotonicSecNow();
+            _hasClientElapsedAnchor = true;
+        }
+
+        /// <summary>
+        /// 매 프레임 경기 타이머를 진행한다.
+        /// Host: 단조 시계 차이를 누적하고 0.5초마다 전파한다. 결과가 정해지면 멈춘다.
+        /// Client: 마지막 전파값에 지난 시간을 이어 붙여 표시값만 갱신한다(판정에는 쓰지 않는다).
+        /// </summary>
+        private void Update()
+        {
+            if (!IsSpawned || !_matchTimerStarted) return;
+
+            double now = DisconnectDiag.MonotonicSecNow();
+            if (IsServer)
+            {
+                double delta = now - _lastTimerTickMonotonicSec;
+                _lastTimerTickMonotonicSec = now;
+                if (!_announced && !_localConclusionDone && !NetworkLinkState.IsMatchResultDecided)
+                    _matchTimer.Advance(delta);
+                MatchClockState.Set(true, _matchTimer.ElapsedSec);
+                if (now >= _nextElapsedSyncMonotonicSec)
+                {
+                    _nextElapsedSyncMonotonicSec = now + MatchElapsedSyncIntervalSec;
+                    _matchElapsedSync.Value = _matchTimer.ElapsedSec;
+                }
+            }
+            else if (_hasClientElapsedAnchor)
+            {
+                double sinceAnchor = now - _clientAnchorMonotonicSec;
+                if (sinceAnchor < 0d) sinceAnchor = 0d;
+                if (sinceAnchor > ClientElapsedExtrapolateCapSec)
+                    sinceAnchor = ClientElapsedExtrapolateCapSec;
+                MatchClockState.Set(true, _clientElapsedAnchorSec + sinceAnchor);
+            }
         }
 
         /// <summary>
@@ -331,6 +493,16 @@ namespace Hexiege.Infrastructure
             _opponentLeftSub?.Dispose();
             _opponentLeftSub = null;
             StopResultScreenLeaveWatch("네트워크 디스폰");
+
+            // [2026-12-17 판정 2단계 2-1] 경기 타이머 뒷정리.
+            //   재경기 씬 재로드·연결 종료 어느 쪽이든 지난 판 타이머가 다음 판에 남지 않게 한다.
+            _gameStartedSubscription?.Dispose();
+            _gameStartedSubscription = null;
+            _matchElapsedSync.OnValueChanged -= OnMatchElapsedSyncChanged;
+            _matchTimer.Stop();
+            _matchTimerStarted = false;
+            _hasClientElapsedAnchor = false;
+            MatchClockState.Clear();
 
             _rematchRequesterId = ulong.MaxValue;
 
