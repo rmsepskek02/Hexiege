@@ -14,297 +14,596 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.AIScenarioConfig
   scenarioName: Spirit
   scenarios:
-  - scenarioName: Spirit-Inferno
+  - scenarioName: Spirit-ElementalRush
     steps:
     - actionType: 0
       buildingType: 15
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 0
-      delaySecondsEasy: 5
+      delaySecondsEasy: 7.5
       delaySecondsNormal: 5
-      delaySecondsHard: 5
+      delaySecondsHard: 4
     - actionType: 2
       buildingType: 0
       unitType: 11
       targetBuildingLine: 0
       phaseIndex: 0
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 18
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 1
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 2
+      buildingType: 0
+      unitType: 16
+      targetBuildingLine: 1
+      phaseIndex: 1
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 1
       buildingType: 16
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 2
       buildingType: 0
       unitType: 10
+      pattern:
+      - 10
+      - 11
+      - 11
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 4
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 3
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 0
       buildingType: 21
       unitType: 0
       targetBuildingLine: 2
-      phaseIndex: 1
-      delaySecondsEasy: 70
-      delaySecondsNormal: 70
-      delaySecondsHard: 70
+      phaseIndex: 2
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 2
       buildingType: 0
       unitType: 13
       targetBuildingLine: 2
-      phaseIndex: 1
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 1
       buildingType: 17
       unitType: 0
       targetBuildingLine: 0
-      phaseIndex: 2
-      delaySecondsEasy: 15
-      delaySecondsNormal: 15
-      delaySecondsHard: 15
+      phaseIndex: 3
+      delaySecondsEasy: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
     - actionType: 2
       buildingType: 0
       unitType: 12
+      pattern:
+      - 12
+      - 10
       targetBuildingLine: 0
-      phaseIndex: 2
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
+      phaseIndex: 3
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 3
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
+    - actionType: 1
+      buildingType: 19
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 3
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 2
+      buildingType: 0
+      unitType: 17
+      pattern:
+      - 17
+      - 16
+      targetBuildingLine: 1
+      phaseIndex: 3
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    skillSlotPriority:
+    - 0
+    - 2
+    - 1
+    - 3
+    - 4
+    rallyMode: 1
+  - scenarioName: Spirit-TowerElite
+    steps:
+    - actionType: 0
+      buildingType: 21
+      unitType: 0
+      targetBuildingLine: 2
+      phaseIndex: 0
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 2
+      buildingType: 0
+      unitType: 13
+      targetBuildingLine: 2
+      phaseIndex: 0
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 2
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 1
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 1
       buildingType: 22
       unitType: 0
       targetBuildingLine: 2
-      phaseIndex: 2
-      delaySecondsEasy: 60
-      delaySecondsNormal: 60
-      delaySecondsHard: 60
+      phaseIndex: 1
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
     - actionType: 2
       buildingType: 0
       unitType: 14
+      pattern:
+      - 14
+      - 13
       targetBuildingLine: 2
+      phaseIndex: 1
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 4
+      unitType: 0
+      targetBuildingLine: 0
       phaseIndex: 2
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 5
+      upgradeStat: 1
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
+    - actionType: 0
+      buildingType: 15
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
+    - actionType: 2
+      buildingType: 0
+      unitType: 11
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 1
       buildingType: 23
       unitType: 0
       targetBuildingLine: 2
       phaseIndex: 3
       delaySecondsEasy: 30
-      delaySecondsNormal: 30
-      delaySecondsHard: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
     - actionType: 2
       buildingType: 0
       unitType: 15
+      pattern:
+      - 15
+      - 14
       targetBuildingLine: 2
       phaseIndex: 3
-      delaySecondsEasy: 70
-      delaySecondsNormal: 70
-      delaySecondsHard: 70
-  - scenarioName: Spirit-Torrent
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 2
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 5
+      upgradeStat: 1
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
+    skillSlotPriority:
+    - 3
+    - 0
+    - 1
+    - 2
+    - 4
+    rallyMode: 3
+  - scenarioName: Spirit-AreaAttrition
+    steps:
+    - actionType: 0
+      buildingType: 15
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 0
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 2
+      buildingType: 0
+      unitType: 11
+      targetBuildingLine: 0
+      phaseIndex: 0
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 18
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 1
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 2
+      buildingType: 0
+      unitType: 16
+      targetBuildingLine: 1
+      phaseIndex: 1
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 1
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 0
+      buildingType: 4
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 1
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 3
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 1
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 1
+      buildingType: 16
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 2
+      buildingType: 0
+      unitType: 10
+      pattern:
+      - 10
+      - 11
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 1
+      buildingType: 19
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 2
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 2
+      buildingType: 0
+      unitType: 17
+      pattern:
+      - 17
+      - 16
+      targetBuildingLine: 1
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 4
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 1
+      buildingType: 17
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
+    - actionType: 2
+      buildingType: 0
+      unitType: 12
+      pattern:
+      - 12
+      - 10
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 1
+      buildingType: 20
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 3
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 2
+      buildingType: 0
+      unitType: 18
+      pattern:
+      - 18
+      - 17
+      targetBuildingLine: 1
+      phaseIndex: 3
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    skillSlotPriority:
+    - 1
+    - 0
+    - 2
+    - 3
+    - 4
+    rallyMode: 2
+  - scenarioName: Spirit-Expansion
     steps:
     - actionType: 0
       buildingType: 18
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 0
-      delaySecondsEasy: 5
+      delaySecondsEasy: 7.5
       delaySecondsNormal: 5
-      delaySecondsHard: 5
+      delaySecondsHard: 4
     - actionType: 2
       buildingType: 0
       unitType: 16
       targetBuildingLine: 1
       phaseIndex: 0
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
-    - actionType: 1
-      buildingType: 19
-      unitType: 0
-      targetBuildingLine: 1
-      phaseIndex: 1
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
-    - actionType: 2
-      buildingType: 0
-      unitType: 17
-      targetBuildingLine: 1
-      phaseIndex: 1
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 0
       buildingType: 15
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 70
-      delaySecondsNormal: 70
-      delaySecondsHard: 70
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
     - actionType: 2
       buildingType: 0
       unitType: 11
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
-    - actionType: 1
-      buildingType: 20
-      unitType: 0
-      targetBuildingLine: 1
-      phaseIndex: 2
-      delaySecondsEasy: 15
-      delaySecondsNormal: 15
-      delaySecondsHard: 15
-    - actionType: 2
-      buildingType: 0
-      unitType: 18
-      targetBuildingLine: 1
-      phaseIndex: 2
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
-    - actionType: 1
-      buildingType: 16
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 2
-      delaySecondsEasy: 60
-      delaySecondsNormal: 60
-      delaySecondsHard: 60
-    - actionType: 2
-      buildingType: 0
-      unitType: 10
-      targetBuildingLine: 0
-      phaseIndex: 2
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
-    - actionType: 1
-      buildingType: 17
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 30
-      delaySecondsNormal: 30
-      delaySecondsHard: 30
-    - actionType: 2
-      buildingType: 0
-      unitType: 12
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 65
-      delaySecondsNormal: 65
-      delaySecondsHard: 65
-  - scenarioName: Spirit-Quake
-    steps:
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 0
       buildingType: 21
       unitType: 0
       targetBuildingLine: 2
-      phaseIndex: 0
-      delaySecondsEasy: 5
-      delaySecondsNormal: 5
-      delaySecondsHard: 5
+      phaseIndex: 1
+      delaySecondsEasy: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
     - actionType: 2
       buildingType: 0
       unitType: 13
       targetBuildingLine: 2
-      phaseIndex: 0
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
-    - actionType: 1
-      buildingType: 22
-      unitType: 0
-      targetBuildingLine: 2
       phaseIndex: 1
-      delaySecondsEasy: 20
-      delaySecondsNormal: 20
-      delaySecondsHard: 20
-    - actionType: 2
-      buildingType: 0
-      unitType: 14
-      targetBuildingLine: 2
-      phaseIndex: 1
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 0
-      buildingType: 18
+      buildingType: 4
       unitType: 0
-      targetBuildingLine: 1
-      phaseIndex: 1
-      delaySecondsEasy: 70
-      delaySecondsNormal: 70
-      delaySecondsHard: 70
-    - actionType: 2
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 3
       buildingType: 0
-      unitType: 16
-      targetBuildingLine: 1
-      phaseIndex: 1
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
-    - actionType: 1
-      buildingType: 23
       unitType: 0
-      targetBuildingLine: 2
+      upgradeGroup: 4
+      upgradeStat: 0
+      targetBuildingLine: 0
       phaseIndex: 2
       delaySecondsEasy: 15
-      delaySecondsNormal: 15
-      delaySecondsHard: 15
-    - actionType: 2
-      buildingType: 0
-      unitType: 15
-      targetBuildingLine: 2
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
       phaseIndex: 2
-      delaySecondsEasy: 50
-      delaySecondsNormal: 50
-      delaySecondsHard: 50
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 1
       buildingType: 19
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 2
-      delaySecondsEasy: 60
-      delaySecondsNormal: 60
-      delaySecondsHard: 60
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 2
       buildingType: 0
       unitType: 17
+      pattern:
+      - 17
+      - 16
       targetBuildingLine: 1
       phaseIndex: 2
-      delaySecondsEasy: 90
-      delaySecondsNormal: 90
-      delaySecondsHard: 90
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 1
-      buildingType: 20
+      buildingType: 16
       unitType: 0
-      targetBuildingLine: 1
+      targetBuildingLine: 0
       phaseIndex: 3
-      delaySecondsEasy: 30
-      delaySecondsNormal: 30
-      delaySecondsHard: 30
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
-      unitType: 18
-      targetBuildingLine: 1
+      unitType: 10
+      pattern:
+      - 10
+      - 11
+      targetBuildingLine: 0
       phaseIndex: 3
-      delaySecondsEasy: 65
-      delaySecondsNormal: 65
-      delaySecondsHard: 65
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 1
+      buildingType: 22
+      unitType: 0
+      targetBuildingLine: 2
+      phaseIndex: 3
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 2
+      buildingType: 0
+      unitType: 14
+      pattern:
+      - 14
+      - 13
+      targetBuildingLine: 2
+      phaseIndex: 3
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 5
+      upgradeStat: 1
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 30
+      delaySecondsNormal: 20
+      delaySecondsHard: 14
+    skillSlotPriority:
+    - 4
+    - 0
+    - 1
+    - 2
+    - 3
+    rallyMode: 4
