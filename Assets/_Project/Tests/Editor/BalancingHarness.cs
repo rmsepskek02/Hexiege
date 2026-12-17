@@ -34,8 +34,9 @@
 //
 // 측정 조건 고정:
 //   - 양쪽 AI 난이도 Normal (수입 배율 1.0, 생산 배율 1.0)
-//   - 시작 골드는 현행 GameConfig 값 그대로 (기준선 시점 5000 고정)
-//   - AI는 스킬을 사용하지 않는다 (현행 AI 한계 — 결과 해석 시 유의)
+//   - 시작 골드는 맵 InitialGold (800 - 100 × 중립 광산 수, 200~700)
+//   - AI는 컨셉 시나리오(스킬 우선순위·랠리·생산 패턴 포함)를 사용한다
+//   - preset의 시나리오 인덱스는 i % 4 (종족당 컨셉 4개 순환)
 // ============================================================================
 
 using System;
@@ -83,6 +84,8 @@ namespace Hexiege.Tests
         public string BlueScenarioName;
         public string RedScenarioName;
         public ulong ActualMapSeed;
+        public int NeutralMineCount = -1;
+        public int InitialGold = -1;
         public string Winner = "None";       // Blue / Red / Draw / Timeout / Error
         public string EndReason = "None";    // CastleDestroyed / Checkpoint70 / SuddenDeath70 /
                                              // ForcedTiles / ForcedCastleHp / ForcedGold / ForcedKills /
@@ -384,8 +387,8 @@ namespace Hexiege.Tests
                             BlueRace = blue,
                             RedRace = red,
                             MapSeed = seedBase + (ulong)i,
-                            BlueScenarioIndex = i % 3,
-                            RedScenarioIndex = i % 3,
+                            BlueScenarioIndex = i % 4,
+                            RedScenarioIndex = i % 4,
                         });
                     }
                 }
@@ -537,6 +540,14 @@ namespace Hexiege.Tests
                 record.BlueScenarioName = BalancingMatchOverride.LastBlueScenarioName;
                 record.RedScenarioName = BalancingMatchOverride.LastRedScenarioName;
                 record.ActualMapSeed = BalancingMatchOverride.LastMapSeedUsed;
+                var preparation = UnityEngine.Object
+                    .FindFirstObjectByType<GameBootstrapper>()
+                    ?.GetLastMapPreparation();
+                if (preparation != null)
+                {
+                    record.NeutralMineCount = preparation.NeutralMineCount;
+                    record.InitialGold = preparation.InitialGold;
+                }
 
                 if (record.BlueScenarioName == null || record.RedScenarioName == null)
                 {
@@ -792,7 +803,7 @@ namespace Hexiege.Tests
             string dir = LogsDir();
             File.WriteAllText(Path.Combine(dir, s_outName + ".jsonl"), "");
             File.WriteAllText(Path.Combine(dir, s_outName + ".csv"),
-                "index,blueRace,redRace,mapSeed,blueScenarioIndex,blueScenario,redScenarioIndex,redScenario," +
+                "index,blueRace,redRace,mapSeed,neutralMineCount,initialGold,blueScenarioIndex,blueScenario,redScenarioIndex,redScenario," +
                 "timeScale,winner,endReason,durationGameSec,durationRealSec,firstCombatSec,firstDamageSec,firstDeathSec," +
                 "producedBlue,producedRed,diedBlue,diedRed,buildingsPlacedBlue,buildingsPlacedRed," +
                 "finalTilesBlue,finalTilesRed,totalTiles,finalGoldBlue,finalGoldRed,castleHpBlue,castleHpRed\n");
@@ -823,7 +834,7 @@ namespace Hexiege.Tests
                 sb.Append($"  \"checkpointSec\": {F(s_checkpointSec)},\n");
                 sb.Append($"  \"forcedSec\": {F(s_forcedSec)},\n");
                 sb.Append("  \"difficulty\": \"Normal\",\n");
-                sb.Append("  \"startingGoldNote\": \"GameConfig _startingGold as-is (5000 at baseline)\",\n");
+                sb.Append("  \"startingGoldNote\": \"Map InitialGold = 800 - 100 * neutralMineCount (200-700)\",\n");
                 sb.Append($"  \"plannedMatches\": {s_specs.Count},\n");
                 sb.Append($"  \"completedMatches\": {s_records.Count},\n");
                 sb.Append("  \"matches\": [\n");
@@ -847,7 +858,7 @@ namespace Hexiege.Tests
             var sb = new StringBuilder();
             sb.AppendLine($"Balancing harness run {s_runStartedAt} timeScale={s_timeScale} " +
                           $"checkpoint={s_checkpointSec}s forced={s_forcedSec}s difficulty=Normal");
-            sb.AppendLine("Starting gold: GameConfig as-is (5000 at baseline). AI does not use skills.");
+            sb.AppendLine("Starting gold: map InitialGold (800-100*neutral mines, 200-700). AI uses concept scenarios with skills.");
             if (note != null) sb.AppendLine("NOTE: " + note);
             sb.AppendLine($"Matches completed {s_records.Count}/{s_specs.Count}");
             sb.AppendLine();
@@ -919,6 +930,7 @@ namespace Hexiege.Tests
             sb.Append($"\"index\":{r.Index},");
             sb.Append($"\"blueRace\":\"{r.Spec.BlueRace}\",\"redRace\":\"{r.Spec.RedRace}\",");
             sb.Append($"\"mapSeed\":{r.Spec.MapSeed},\"actualMapSeed\":{r.ActualMapSeed},");
+            sb.Append($"\"neutralMineCount\":{r.NeutralMineCount},\"initialGold\":{r.InitialGold},");
             sb.Append($"\"blueScenarioIndex\":{r.Spec.BlueScenarioIndex},\"blueScenario\":\"{Escape(r.BlueScenarioName)}\",");
             sb.Append($"\"redScenarioIndex\":{r.Spec.RedScenarioIndex},\"redScenario\":\"{Escape(r.RedScenarioName)}\",");
             sb.Append($"\"timeScale\":{F(r.TimeScale)},");
@@ -967,6 +979,8 @@ namespace Hexiege.Tests
                 r.Index.ToString(CultureInfo.InvariantCulture),
                 r.Spec.BlueRace.ToString(), r.Spec.RedRace.ToString(),
                 r.Spec.MapSeed.ToString(CultureInfo.InvariantCulture),
+                r.NeutralMineCount.ToString(CultureInfo.InvariantCulture),
+                r.InitialGold.ToString(CultureInfo.InvariantCulture),
                 r.Spec.BlueScenarioIndex.ToString(CultureInfo.InvariantCulture),
                 Escape(r.BlueScenarioName),
                 r.Spec.RedScenarioIndex.ToString(CultureInfo.InvariantCulture),
