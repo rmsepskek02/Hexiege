@@ -187,7 +187,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>지금 쓰는 단조 시계 기준 이름(진단 로그용).</summary>
         public static string MonotonicClockBasis =>
-            !s_monotonicAndroidFailed && Application.platform == RuntimePlatform.Android
+            !s_monotonicAndroidFailed && UnityEngine.Application.platform == RuntimePlatform.Android
                 ? "ElapsedRealtime"
                 : "RealtimeSinceStartup";
 
@@ -198,7 +198,7 @@ namespace Hexiege.Infrastructure
         /// <returns>단조 시계 초. 원점은 플랫폼마다 다르므로 차이로만 쓴다.</returns>
         public static double MonotonicSecNow()
         {
-            if (!s_monotonicAndroidFailed && Application.platform == RuntimePlatform.Android)
+            if (!s_monotonicAndroidFailed && UnityEngine.Application.platform == RuntimePlatform.Android)
             {
                 try
                 {

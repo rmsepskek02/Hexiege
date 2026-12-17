@@ -273,7 +273,7 @@ namespace Hexiege.Infrastructure
             try
             {
                 if (UnityServices.State != ServicesInitializationState.Initialized) return string.Empty;
-                AuthenticationService auth = AuthenticationService.Instance;
+                var auth = AuthenticationService.Instance;
                 if (auth == null || !auth.IsSignedIn) return string.Empty;
                 return auth.PlayerId ?? string.Empty;
             }
