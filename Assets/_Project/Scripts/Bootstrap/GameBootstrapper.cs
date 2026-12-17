@@ -302,9 +302,17 @@ namespace Hexiege.Bootstrap
         private HitPresentationQueue _hitPresentationQueue;
         private UnitAttackResultPresentationShadow _unitAttackResultPresentationShadow;
 
-        // [AI 시스템] 싱글플레이 AI 컨트롤러. InitializeAI()에서 생성, 매 프레임 Update()에서 Tick.
+        // [AI 시스템] 싱글플레이 AI 컨트롤러(Red 팀). InitializeAI()에서 생성, 매 프레임 Update()에서 Tick.
         // 싱글플레이 + AIConfig.enableAI=true일 때만 생성된다. 멀티플레이에서는 항상 null.
         private AIOpponentController _aiController;
+
+        // [밸런싱] 자동 대전 하네스 모드에서만 생성되는 Blue 팀 AI 컨트롤러.
+        // 일반 싱글/멀티에서는 항상 null이라 기존 동작에 영향이 없다.
+        private AIOpponentController _blueAiController;
+
+        // [밸런싱] 양쪽 AI를 매 프레임 번갈아 먼저 Tick 하기 위한 토글.
+        // 한쪽이 항상 먼저 행동하는 선공 편향을 줄인다(하네스 모드 전용).
+        private bool _aiTickBlueFirst;
 
         // ────────────────────────────────────────────────────────────────────
         // 패스파인딩 인프라 (2026-04-25 플로우 필드 도입)
@@ -626,6 +634,11 @@ namespace Hexiege.Bootstrap
 #endif
             _unitCombat?.CloseTorrentLaunches("bootstrap-destroy");
             _unitCombat?.CloseProjectiles("bootstrap-destroy");
+            // AI 컨트롤러의 정적 이벤트 구독 정리(씬 언로드 시 잔존 방지).
+            _aiController?.Dispose();
+            _aiController = null;
+            _blueAiController?.Dispose();
+            _blueAiController = null;
             GameServicesLocator.Unregister();
         }
 
@@ -670,9 +683,19 @@ namespace Hexiege.Bootstrap
                 // 새 종족이 추가되어도 자동으로 후보에 포함됨.
                 // UnitFactory.CreateUnitObject()에서 GameRaceContext를 참조하여
                 // 종족에 맞는 프리팹 세트를 선택하므로, LoadMap() 호출 전에 반드시 설정해야 함.
-                RaceId[] allRaces = (RaceId[])System.Enum.GetValues(typeof(RaceId));
-                RaceId opponentRace = allRaces[UnityEngine.Random.Range(0, allRaces.Length)];
-                GameRaceContext.Set(LocalPlayerRace.Current, opponentRace);
+                // [밸런싱] 하네스 모드에서는 지정된 종족 쌍을 그대로 쓴다.
+                if (BalancingMatchOverride.Enabled)
+                {
+                    GameRaceContext.Set(
+                        BalancingMatchOverride.BlueRace,
+                        BalancingMatchOverride.RedRace);
+                }
+                else
+                {
+                    RaceId[] allRaces = (RaceId[])System.Enum.GetValues(typeof(RaceId));
+                    RaceId opponentRace = allRaces[UnityEngine.Random.Range(0, allRaces.Length)];
+                    GameRaceContext.Set(LocalPlayerRace.Current, opponentRace);
+                }
 
                 // 싱글플레이 모드: 기존 로직 그대로 실행
                 LoadMap(HexOrientation.FlatTop);
@@ -857,7 +880,27 @@ namespace Hexiege.Bootstrap
             // _aiController는 싱글플레이 + AIConfig.enableAI일 때만 생성되므로(InitializeAI),
             // 여기서는 null 체크만으로 충분하다 (멀티플레이에서는 항상 null).
             // ────────────────────────────────────────────────────────────────
-            _aiController?.Tick(Time.deltaTime);
+            // [밸런싱] 하네스 모드에서는 Blue AI도 함께 구동하되, 매 프레임
+            // 먼저 Tick 하는 쪽을 번갈아 선공 편향을 줄인다.
+            if (_blueAiController != null && _aiController != null)
+            {
+                _aiTickBlueFirst = !_aiTickBlueFirst;
+                if (_aiTickBlueFirst)
+                {
+                    _blueAiController.Tick(Time.deltaTime);
+                    _aiController.Tick(Time.deltaTime);
+                }
+                else
+                {
+                    _aiController.Tick(Time.deltaTime);
+                    _blueAiController.Tick(Time.deltaTime);
+                }
+            }
+            else
+            {
+                _blueAiController?.Tick(Time.deltaTime);
+                _aiController?.Tick(Time.deltaTime);
+            }
         }
 
         // ====================================================================

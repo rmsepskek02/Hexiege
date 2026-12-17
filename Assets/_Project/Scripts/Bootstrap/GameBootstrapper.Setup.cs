@@ -497,7 +497,12 @@ namespace Hexiege.Bootstrap
             //   (2026-11-24 정정 — 직전 「지금(S-2)은 … Hitscan 관문만 쓴다. 투사체(S-3) · 즉발 탑(S-4)도 같은 인스턴스를 받게 된다」는 S-2 때 상태였다.)
             //   ⚠️ 이 배선만으로 게임 동작은 바뀌지 않는다 — 연막 구성원이 없으면 확률 0이라 판정 자체가 없다.
             // ────────────────────────────────────────────────────────────
-            _skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, MapRootSeed.Create());
+            // [밸런싱] 하네스 모드에서는 맵 seed에서 파생한 고정값을 써서
+            // 같은 조건의 재실행이 같은 회피 판정을 받게 한다.
+            ulong skillEvasionSeed = BalancingMatchOverride.Enabled && BalancingMatchOverride.HasMapSeed
+                ? BalancingMatchOverride.MapSeed ^ 0x9E3779B97F4A7C15UL
+                : MapRootSeed.Create();
+            _skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, skillEvasionSeed);
             _unitCombat.SetSkillEvasionSystem(_skillEvasionSystem);
             // [2026-11-23 연막탄 단계 S-4 — Plan P-2 · P-8] 즉발 탑(정령 RuneSpire · 초월 VineTower)도 같은 회피 서비스로 판정한다.
             //   같은 인스턴스를 주므로 경기 seed · 연막 확률이 투사체 · 총잡이 판정과 같다. 설정자 주입이라 탑 UseCase 생성자는 그대로다
@@ -984,16 +989,24 @@ namespace Hexiege.Bootstrap
         // ====================================================================
 
         /// <summary>
-        /// 싱글플레이 AI(Red 팀)를 초기화한다.
+        /// 싱글플레이 AI를 초기화한다.
         /// LoadMap()의 SetupProduction() 직후, 싱글플레이일 때 호출된다.
         /// AI On/Off는 이 메서드 내부에서 AIConfig.enableAI를 점검해 결정한다.
         ///
         /// 동작:
         ///   1. Resources에서 AIConfig / AIScenarioConfig 에셋 로드
-        ///   2. LocalPlayerDifficulty.Current에 해당하는 DifficultyParams 선택
-        ///   3. Human 시나리오 A/B/C 중 무작위 1개 선택 (규칙 11 — 다양성)
-        ///   4. ResourceUseCase에 Red 팀 수입 배율 적용 (규칙 34)
-        ///   5. AIOpponentController 생성 + 의존성 주입 → _aiController에 보관
+        ///   2. 난이도에 해당하는 DifficultyParams 선택
+        ///      (일반 싱글: LocalPlayerDifficulty.Current,
+        ///       밸런싱 하네스: BalancingMatchOverride.Difficulty)
+        ///   3. 종족 시나리오 3개 중 1개 선택 (규칙 11 — 무작위, 하네스에서는 인덱스 지정 가능)
+        ///   4. ResourceUseCase에 AI 팀 수입 배율 적용 (규칙 34)
+        ///   5. AIOpponentController 생성 + 의존성 주입
+        ///
+        /// 일반 싱글에서는 Red AI 하나만 만든다(기존 동작).
+        /// 밸런싱 하네스 모드(BalancingMatchOverride.Enabled)에서는 Blue AI도
+        /// 같은 난이도 파라미터로 만들어 AI 대 AI 자동 대전이 된다.
+        /// 이 모드에서는 enableAI 토글을 무시한다 — 측정 모드에서 AI가 꺼진 채
+        /// 전 경기가 타임아웃으로 망가지는 일을 막기 위해서다.
         ///
         /// 에셋이 없으면 에러 로그 후 AI를 생성하지 않는다(게임은 정상 진행, AI만 비활성).
         /// </summary>
@@ -1002,6 +1015,10 @@ namespace Hexiege.Bootstrap
             // 재경기 안전성: 이전 AI 컨트롤러가 남아있으면 구독 해제 후 폐기.
             _aiController?.Dispose();
             _aiController = null;
+            _blueAiController?.Dispose();
+            _blueAiController = null;
+
+            bool harnessMode = BalancingMatchOverride.Enabled;
 
             // 1. AIConfig 로드 (Resources/Config/AIConfig)
             AIConfig aiConfig = Resources.Load<AIConfig>("Config/AIConfig");
@@ -1021,7 +1038,8 @@ namespace Hexiege.Bootstrap
             // 1-A. AI On/Off 토글 점검 (구 _enableAI를 대체).
             //   AIConfig.enableAI = false이면 AI 컨트롤러를 만들지 않고 조기 반환한다.
             //   에러가 아닌 정상 동작이므로 LogError가 아닌 Log로 남긴다.
-            if (!aiConfig.enableAI)
+            //   [밸런싱] 하네스 모드는 측정 전용이라 이 토글을 무시한다.
+            if (!aiConfig.enableAI && !harnessMode)
             {
                 // [개발] 설정대로 동작한 것이므로 에러가 아니다 → 축 A Info / 축 B 개발.
                 GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper),
@@ -1031,28 +1049,65 @@ namespace Hexiege.Bootstrap
             }
 
             // 2. 난이도 파라미터 선택
-            DifficultyLevel difficulty = LocalPlayerDifficulty.Current;
+            DifficultyLevel difficulty = harnessMode
+                ? BalancingMatchOverride.Difficulty
+                : LocalPlayerDifficulty.Current;
             DifficultyParams aiParams = aiConfig.GetParams(difficulty);
 
-            // 3. AI(Red 팀) 종족에 맞는 시나리오 에셋을 로드하고 3개 중 하나를 무작위 선택.
-            //    종족 결정은 GameRaceContext.RedRace를 따른다 (LoadScenarioBundleForRace 내부).
-            var (scenarioSteps, scenarioName) = LoadScenarioBundleForRace();
+            // 3. Red AI 생성 (일반 싱글의 기존 경로).
+            _aiController = CreateAiController(
+                TeamId.Red,
+                GameRaceContext.RedRace,
+                harnessMode ? BalancingMatchOverride.RedScenarioIndex : -1,
+                difficulty,
+                aiParams);
+            if (_aiController == null)
+                return;
+
+            // 4. [밸런싱] 하네스 모드에서는 Blue AI도 같은 조건으로 만든다.
+            if (harnessMode)
+            {
+                _blueAiController = CreateAiController(
+                    TeamId.Blue,
+                    GameRaceContext.BlueRace,
+                    BalancingMatchOverride.BlueScenarioIndex,
+                    difficulty,
+                    aiParams);
+            }
+        }
+
+        /// <summary>
+        /// 한 팀의 AI 컨트롤러를 만든다. 시나리오 로드에 실패하면 null을 반환한다.
+        /// 팀 수입 배율 적용(규칙 34)도 여기서 팀별로 수행한다.
+        /// </summary>
+        private AIOpponentController CreateAiController(
+            TeamId team,
+            RaceId race,
+            int scenarioIndex,
+            DifficultyLevel difficulty,
+            DifficultyParams aiParams)
+        {
+            // 종족에 맞는 시나리오 에셋을 로드하고 1개를 선택.
+            // scenarioIndex가 -1이면 무작위(기존 동작), 0 이상이면 그 인덱스로 고정.
+            var (scenarioSteps, scenarioName, selectedIndex) =
+                LoadScenarioBundleForRace(race, scenarioIndex);
             if (scenarioSteps == null)
             {
                 // [개발] AIConfig 누락(위)과 같은 성격의 에셋 설정 오류 → Warn + 개발.
-                //   실제 누락 사유(경로 없음 / scenarios 배열이 빔)는 LoadScenarioBundleForRace 가
-                //   종족과 함께 이미 남기므로, 여기서는 "AI 를 껐다"는 결과만 남긴다.
+                //   실제 누락 사유는 LoadScenarioBundleForRace 가 종족과 함께 이미 남기므로,
+                //   여기서는 "AI 를 껐다"는 결과만 남긴다.
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "AI 시나리오 에셋을 찾을 수 없어 AI 를 비활성화한다 — " +
                                  "AIScenarioConfig_(종족).asset 이 Resources/Config/ 에 있는지 확인할 것",
-                                 $"AiRace={GameRaceContext.RedRace}");
-                return;
+                                 $"AiTeam={team}, AiRace={race}");
+                BalancingMatchOverride.RecordScenario(team, -1, null);
+                return null;
             }
 
-            // 4. Red 팀 채굴소 수입 배율 적용 (규칙 34 — 게임 시작 시 1회).
-            _resource.SetIncomeMultiplier(TeamId.Red, aiParams.goldIncomeMultiplier);
+            // AI 팀 채굴소 수입 배율 적용 (규칙 34 — 게임 시작 시 1회).
+            _resource.SetIncomeMultiplier(team, aiParams.goldIncomeMultiplier);
 
-            // 5. AIOpponentController 생성 + 주입.
+            // AIOpponentController 생성 + 주입.
             var difficultyParameters = new AIDifficultyParameters(
                 goldIncomeMultiplier: aiParams.goldIncomeMultiplier,
                 productionTimeMultiplier: aiParams.productionTimeMultiplier,
@@ -1063,7 +1118,14 @@ namespace Hexiege.Bootstrap
                 productionActivationCooldown: aiParams.productionActivationCooldown,
                 retryInterval: aiParams.retryInterval,
                 mineCheckInterval: aiParams.mineCheckInterval);
-            _aiController = new AIOpponentController(
+
+            // 종족 조회 함수는 팀별로 고정한다. GameRaceContext 값은 경기 중
+            // 바뀌지 않지만, 기존처럼 호출 시점에 읽는 형태를 유지한다.
+            Func<RaceId> raceProvider = team == TeamId.Blue
+                ? (Func<RaceId>)(() => GameRaceContext.BlueRace)
+                : () => GameRaceContext.RedRace;
+
+            var controller = new AIOpponentController(
                 _buildingPlacement,
                 _unitProduction,
                 _resource,
@@ -1073,35 +1135,36 @@ namespace Hexiege.Bootstrap
                 scenarioSteps,
                 scenarioName,
                 difficulty,
-                () => GameRaceContext.RedRace,
-                _unitUpgrade); // [Phase 5] 연구 스텝(StartResearch) 실행용. null이면 연구 스텝은 스킵.
+                raceProvider,
+                _unitUpgrade, // [Phase 5] 연구 스텝(StartResearch) 실행용. null이면 연구 스텝은 스킵.
+                team);
+
+            BalancingMatchOverride.RecordScenario(team, selectedIndex, scenarioName);
 
             // [개발] 초기화 완료 통보 → Info + 개발.
             GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper), "AI 초기화 완료",
-                             $"Difficulty={difficulty}, Scenario={scenarioName}, " +
+                             $"AiTeam={team}, Difficulty={difficulty}, Scenario={scenarioName}, " +
+                             $"ScenarioIndex={selectedIndex}, " +
                              $"GoldIncomeMultiplier={aiParams.goldIncomeMultiplier}");
+            return controller;
         }
 
         /// <summary>
-        /// AI(Red 팀)의 종족에 맞는 시나리오 에셋을 로드하고,
-        /// 그 안에 담긴 3개 시나리오 중 하나를 무작위로 선택해 반환한다.
+        /// 지정 종족의 시나리오 에셋을 로드하고 그 안의 시나리오 1개를 선택해 반환한다.
         ///
-        /// 종족 결정:
-        ///   GameRaceContext.RedRace(현재 AI 팀 종족)에 따라 로드할 에셋 경로가 달라진다.
+        /// 종족 → 에셋 경로:
         ///     - RaceId.Human         → "Config/AIScenarioConfig_Human"
         ///     - RaceId.Spirit        → "Config/AIScenarioConfig_Spirit"
         ///     - RaceId.Transcendence → "Config/AIScenarioConfig_Transcendence"
         ///
-        /// 타이밍 안전성:
-        ///   GameRaceContext.Set(...)이 InitializeAI()보다 먼저 실행되므로,
-        ///   이 메서드 호출 시점에는 RedRace 값이 이미 확정되어 있다.
+        /// scenarioIndex가 -1이면 무작위 선택(기존 동작).
+        /// 0 이상이면 그 인덱스로 고정한다(밸런싱 하네스). 범위 밖이면
+        /// 조용히 다른 시나리오로 바꾸지 않고 실패(null)로 돌려 측정 오염을 막는다.
         /// </summary>
-        /// <returns>선택된 BuildOrderStep 목록과 시나리오 이름. 에셋 없으면 (null, null).</returns>
-        private (IReadOnlyList<BuildOrderStep> steps, string name) LoadScenarioBundleForRace()
+        /// <returns>선택된 단계 목록·이름·인덱스. 실패하면 (null, null, -1).</returns>
+        private (IReadOnlyList<BuildOrderStep> steps, string name, int index)
+            LoadScenarioBundleForRace(RaceId aiRace, int scenarioIndex)
         {
-            // AI(Red 팀)의 종족을 기준으로 로드할 에셋 경로를 결정한다.
-            RaceId aiRace = GameRaceContext.RedRace;
-
             // 종족 → Resources 경로(확장자 제외) 매핑.
             // 새 종족이 추가되면 이 switch에 한 줄만 더하면 된다.
             string path;
@@ -1123,7 +1186,7 @@ namespace Hexiege.Bootstrap
                     GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                      "알 수 없는 AI 종족 — 시나리오를 로드할 수 없다",
                                      $"AiRace={aiRace}");
-                    return (null, null);
+                    return (null, null, -1);
             }
 
             var config = Resources.Load<AIScenarioConfig>(path);
@@ -1134,7 +1197,7 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "AI 시나리오 에셋을 찾을 수 없다",
                                  $"AiRace={aiRace}, Asset={path}");
-                return (null, null);
+                return (null, null, -1);
             }
 
             if (config.scenarios == null || config.scenarios.Count == 0)
@@ -1144,15 +1207,31 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "AI 시나리오 에셋의 scenarios 배열이 비어 있다",
                                  $"AiRace={aiRace}, Asset={path}");
-                return (null, null);
+                return (null, null, -1);
             }
 
-            int idx = UnityEngine.Random.Range(0, config.scenarios.Count);
+            int idx;
+            if (scenarioIndex < 0)
+            {
+                idx = UnityEngine.Random.Range(0, config.scenarios.Count);
+            }
+            else if (scenarioIndex >= config.scenarios.Count)
+            {
+                GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
+                                 "지정한 AI 시나리오 인덱스가 범위를 벗어났다",
+                                 $"AiRace={aiRace}, Index={scenarioIndex}, Count={config.scenarios.Count}");
+                return (null, null, -1);
+            }
+            else
+            {
+                idx = scenarioIndex;
+            }
+
             var bundle = config.scenarios[idx];
-            // [개발] 무작위 선택 결과 추적용 → Info + 개발.
+            // [개발] 선택 결과 추적용 → Info + 개발.
             GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper), "AI 시나리오 선택",
                              $"AiRace={aiRace}, Scenario={bundle.scenarioName}, Index={idx}");
-            return (bundle.steps, bundle.scenarioName);
+            return (bundle.steps, bundle.scenarioName, idx);
         }
     }
 }

@@ -1,6 +1,8 @@
 // ============================================================================
 // AIOpponentController.cs
-// 싱글플레이 AI 상대(Red 팀)의 두뇌. 빌드오더 스크립트 + 반응 시스템을 구동한다.
+// 싱글플레이 AI 상대의 두뇌. 빌드오더 스크립트 + 반응 시스템을 구동한다.
+// 조종 팀은 생성자 인자로 받는다(기본 Red — 일반 싱글플레이).
+// 밸런싱 자동 대전에서는 Blue/Red 양쪽에 하나씩 만들어 AI 대 AI로 돌린다.
 //
 // 두 계층 구조 (GameSystemRules_AI.md 규칙 3):
 //   1) 빌드오더 스크립트 — 사전 정의된 시간표대로 건물 짓고/업글하고/생산 시작 (TickBuildOrder)
@@ -8,7 +10,7 @@
 //   + MiningPost 병행 트랙 — Phase 2/4 진입 시 금광 점령을 독립적으로 처리 (TickMineTrack)
 //
 // 동작 원칙:
-//   - Red 팀만 제어. Blue(플레이어)에는 관여하지 않는다 (규칙 2).
+//   - 생성자로 받은 자기 팀만 조종한다(기본 Red). 상대 팀에는 관여하지 않는다 (규칙 2).
 //   - UseCase를 통해서만 게임 상태를 변경. Domain을 직접 조작하지 않는다 (규칙 28).
 //   - 멀티플레이에서는 절대 동작하지 않는다. GameBootstrapper가 싱글플레이에서만 생성한다 (규칙 1).
 //
@@ -32,7 +34,8 @@ using Hexiege.Domain;
 namespace Hexiege.Application.Services
 {
     /// <summary>
-    /// 싱글플레이 AI(Red 팀) 컨트롤러. 매 프레임 Tick()으로 구동된다.
+    /// 싱글플레이 AI 컨트롤러. 매 프레임 Tick()으로 구동된다.
+    /// 조종 팀은 생성자 인자(기본 Red)로 정해진다.
     /// </summary>
     public class AIOpponentController : IDisposable
     {
@@ -45,7 +48,7 @@ namespace Hexiege.Application.Services
         private readonly ResourceUseCase _resource;
         private readonly UnitSpawnUseCase _unitSpawn;
         private readonly HexGrid _grid;
-        // 종족 값을 생성 시 고정하지 않고, 필요할 때 현재 Red 팀 종족을 조회한다.
+        // 종족 값을 생성 시 고정하지 않고, 필요할 때 현재 자기 팀 종족을 조회한다.
         private readonly Func<RaceId> _aiRaceProvider;
 
         // [Phase 5] 연구소 강화 UseCase(선택 주입). StartResearch 스텝 실행에 사용.
@@ -60,8 +63,18 @@ namespace Hexiege.Application.Services
         private readonly string _scenarioName;
         private readonly DifficultyLevel _difficulty;
 
-        // AI가 제어하는 팀. 현재는 항상 Red.
-        private const TeamId AiTeam = TeamId.Red;
+        // AI가 제어하는 팀. 생성자 인자로 받으며 기본값은 Red(일반 싱글플레이).
+        // 밸런싱 자동 대전에서는 Blue 팀 AI도 같은 클래스로 만든다.
+        private readonly TeamId AiTeam;
+
+        // 상대 팀. 자기 팀에서 파생하므로 팀을 바꿔도 하드코딩이 남지 않는다.
+        private TeamId OpponentTeam => AiTeam == TeamId.Blue ? TeamId.Red : TeamId.Blue;
+
+        /// <summary>이 컨트롤러가 조종하는 팀.</summary>
+        public TeamId Team => AiTeam;
+
+        /// <summary>선택된 빌드오더 시나리오 이름(로깅·측정 기록용).</summary>
+        public string ScenarioName => _scenarioName;
 
         // ====================================================================
         // 빌드오더 진행 상태
@@ -150,7 +163,9 @@ namespace Hexiege.Application.Services
         /// <param name="scenarioSteps">사용할 빌드오더 시나리오의 항목 목록.</param>
         /// <param name="scenarioName">선택된 시나리오 이름 (로깅용).</param>
         /// <param name="difficulty">현재 난이도 단계 (delaySeconds 선택에 사용).</param>
-        /// <param name="aiRaceProvider">필요한 시점의 현재 Red 팀 종족을 반환하는 함수. null은 허용하지 않는다.</param>
+        /// <param name="aiRaceProvider">필요한 시점의 현재 자기 팀 종족을 반환하는 함수. null은 허용하지 않는다.</param>
+        /// <param name="upgrade">연구소 강화 UseCase(선택 주입). null이면 연구 스텝을 건너뛴다.</param>
+        /// <param name="aiTeam">조종할 팀. 기본 Red(일반 싱글플레이). 밸런싱 자동 대전의 Blue AI는 Blue를 넘긴다.</param>
         public AIOpponentController(
             BuildingPlacementUseCase buildingPlacement,
             UnitProductionUseCase unitProduction,
@@ -162,8 +177,10 @@ namespace Hexiege.Application.Services
             string scenarioName,
             DifficultyLevel difficulty,
             Func<RaceId> aiRaceProvider,
-            UnitUpgradeUseCase upgrade = null)
+            UnitUpgradeUseCase upgrade = null,
+            TeamId aiTeam = TeamId.Red)
         {
+            AiTeam = aiTeam;
             _buildingPlacement = buildingPlacement;
             _unitProduction = unitProduction;
             _resource = resource;
@@ -229,14 +246,14 @@ namespace Hexiege.Application.Services
                     _mineTiles.Add(kvp.Key);
             }
 
-            // Red 성채 위치 기준 가까운 순으로 정렬.
+            // 자기 팀 성채 위치 기준 가까운 순으로 정렬.
             HexCoord castle = FindAiCastlePosition();
             _mineTiles.Sort((a, b) =>
                 HexCoord.Distance(a, castle).CompareTo(HexCoord.Distance(b, castle)));
         }
 
         /// <summary>
-        /// AI(Red) 성채의 위치를 찾는다. 없으면 (0,0) 폴백.
+        /// AI(자기 팀) 성채의 위치를 찾는다. 없으면 (0,0) 폴백.
         /// </summary>
         private HexCoord FindAiCastlePosition()
         {
@@ -709,7 +726,7 @@ namespace Hexiege.Application.Services
         private bool TryReactionR1()
         {
             // 이전 팀별 전수 조회: int aiUnits = CountUnits(AiTeam);
-            // 이전 팀별 전수 조회: int playerUnits = CountUnits(TeamId.Blue);
+            // 이전 팀별 전수 조회: int playerUnits = CountUnits(OpponentTeam);
             CountReactionUnits(out int aiUnits, out int playerUnits);
 
             if (aiUnits >= playerUnits * _params.unitCountThreshold)
@@ -777,13 +794,13 @@ namespace Hexiege.Application.Services
         private bool _placementScratchInUse;
 
         /// <summary>
-        /// Red 성채에서 BFS로 가장 가까운 배치 가능 타일을 찾는다(규칙 26).
+        /// 자기 팀 성채에서 BFS로 가장 가까운 배치 가능 타일을 찾는다(규칙 26).
         /// 조건:
-        ///   - Red 소유 + 일반 건물을 받아들이는 타일(HexTile.AcceptsGeneralBuilding=true)
+        ///   - 자기 팀 소유 + 일반 건물을 받아들이는 타일(HexTile.AcceptsGeneralBuilding=true)
         ///     🔴 이동 가능(IsWalkable)이 아니다. 건설 불가 타일(TileKind.NoBuild)은
         ///        이동은 되지만 일반 건설은 막아야 하므로 두 판정은 서로 다르다.
         ///        (2026-09-08 이전에는 IsWalkable 을 봐서 AI 가 빗금 타일에 건물을 지었다.)
-        ///   - 기존 Red 생산 건물의 인접 6타일이 아님 (스폰 블로킹 방지)
+        ///   - 기존 자기 팀 생산 건물의 인접 6타일이 아님 (스폰 블로킹 방지)
         /// 조건을 만족하는 첫 번째 타일을 반환. 없으면 null.
         /// </summary>
         private HexCoord? FindPlacementTile()
@@ -799,7 +816,7 @@ namespace Hexiege.Application.Services
             if (!temporary) _placementScratchInUse = true;
             try
             {
-                // 기존 Red 생산 건물의 인접 타일 집합 (제외 대상) 구성.
+                // 기존 자기 팀 생산 건물의 인접 타일 집합 (제외 대상) 구성.
                 // 이전 호출별 생성: var reservedTiles = new HashSet<HexCoord>();
                 foreach (var kvp in _buildingPlacement.Buildings)
                 {
@@ -831,7 +848,7 @@ namespace Hexiege.Application.Services
                         if (visited.Contains(nc)) continue;
                         visited.Add(nc);
 
-                        // 배치 가능 후보 판정: Red 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
+                        // 배치 가능 후보 판정: 자기 팀 소유 + 일반 건설 가능 타일 + 예약 타일 아님.
                         // 🔴 IsWalkable(이동 가능)이 아니라 AcceptsGeneralBuilding 을 본다.
                         bool placeable = neighbor.AcceptsGeneralBuilding
                                          && neighbor.Owner == AiTeam
@@ -840,7 +857,7 @@ namespace Hexiege.Application.Services
                         if (placeable)
                             return nc;
 
-                        // 탐색 확장: Red 소유 영역 안에서만 BFS를 넓힌다.
+                        // 탐색 확장: 자기 팀 소유 영역 안에서만 BFS를 넓힌다.
                         // (적/중립 영역으로 새어나가지 않도록 — 거기엔 배치할 수 없으므로)
                         // 🔴 여기를 위의 배치 조건(AcceptsGeneralBuilding)으로 좁히지 말 것.
                         //    건설 불가 타일(NoBuild)도 점령되므로 그 위를 지나 탐색이 이어져야 한다.
@@ -905,7 +922,7 @@ namespace Hexiege.Application.Services
         // ====================================================================
 
         /// <summary>
-        /// AI(Red) 소유의 모든 생산 건물 barracksId 목록을 수집한다.
+        /// AI(자기 팀) 소유의 모든 생산 건물 barracksId 목록을 수집한다.
         /// </summary>
         private List<int> CollectAiBarracksIds()
         {
@@ -933,7 +950,7 @@ namespace Hexiege.Application.Services
                 {
                     if (unit.IsAlive) aiUnits++;
                 }
-                else if (team == TeamId.Blue && unit.IsAlive)
+                else if (team == OpponentTeam && unit.IsAlive)
                     playerUnits++;
             }
         }
@@ -972,7 +989,7 @@ namespace Hexiege.Application.Services
         }
 
         /// <summary>
-        /// AI(Red) 팀의 종족을 반환한다.
+        /// AI(자기 팀)의 종족을 반환한다.
         /// 주입받은 함수를 매번 호출하여 건물 비용 조회·배치·업그레이드 시점의 종족을 읽는다.
         /// 생성 시점의 값을 저장하지 않으므로 이후 종족 정보가 바뀌어도 현재 값을 사용한다.
         /// </summary>
