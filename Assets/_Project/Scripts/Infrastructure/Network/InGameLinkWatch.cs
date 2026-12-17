@@ -432,6 +432,8 @@ namespace Hexiege.Infrastructure
                     // [2026-11-26 2차 — DiagRev=3] 새 값: 확인 간격 · 최소 쉼 · 앱 정지 감지 기준 · RTT 진입 기준
                     + ", ProbeIntervalSec=" + Sec(InGameLinkProbeSchedule.ProbeIntervalSec)
                     + ", ProbeMinGapSec=" + Sec(InGameLinkProbeSchedule.ProbeMinGapSec)
+                    // [2026-12-17 1-3 — DiagRev=8] 실패 기록을 지우기 위한 정상 신호 유지 시간(정상 값 5.0).
+                    + ", ProbeFailureRecordHoldSec=" + Sec(InGameLinkProbeSchedule.ProbeFailureRecordHoldSec)
                     // [2026-11-26 2차 보완] Host 「확인 결과 없음」 띠 최대 시간(이 뒤 Overlay / ProbeTimeout)
                     + ", PendingProbeBannerMaxSec=" + Sec(InGameLinkBlockPolicy.PendingProbeBannerMaxSec)
                     + ", FreezeDetectSec=" + Sec(InGameLinkMonitor.FreezeDetectSec)
@@ -1042,7 +1044,8 @@ namespace Hexiege.Infrastructure
             {
                 if (gap && !_probeSchedule.EpisodeActive)
                 {
-                    _probeSchedule.BeginEpisode(now);
+                    // [2026-12-17 1-3] 마지막 신호 시각을 함께 넘겨 정상 신호 유지 시간(5.0초)을 정확히 잰다.
+                    _probeSchedule.BeginEpisode(now, _monitor.LastSignalAt);
                     LogGapEpisode("Begin", now);
                 }
                 else if (!gap && _probeSchedule.EpisodeActive && phase != InGameLinkPhase.Judging)
@@ -1052,7 +1055,7 @@ namespace Hexiege.Infrastructure
                     EndSelfFaultEpisode("Recovered", now);
                     EndPeerFaultEpisode("Recovered", now); // [2026-12-07 3차 추가분 2] Client 쪽 문제 구간도 함께 끝난다.
                     LogGapEpisode("End", now);
-                    _probeSchedule.EndEpisode();
+                    _probeSchedule.EndEpisode(now); // [2026-12-17 1-3] 실패 기록은 5초 유지 확인 전까지 남긴다
                 }
             }
 
@@ -1129,6 +1132,8 @@ namespace Hexiege.Infrastructure
                     + ", ProbeCompleted=" + _probeSchedule.CompletedCount.ToString(CultureInfo.InvariantCulture)
                     + ", AnyFailed=" + (_probeSchedule.AnyFailed ? "True" : "False")
                     + ", ProbeInFlight=" + (_probeSchedule.InFlight ? "True" : "False")
+                    // [2026-12-17 1-3 — DiagRev=8] Begin 줄에서 지난 구간 실패 기록을 이어받았는지(0 이면 새로 센다).
+                    + ", CarriedFailed=" + _probeSchedule.CarriedFailedCount.ToString(CultureInfo.InvariantCulture)
                     + ", SilenceSec=" + Sec(_monitor.SilenceSeconds(now))));
         }
 

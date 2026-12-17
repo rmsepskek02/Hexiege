@@ -34,7 +34,8 @@
 //                    (2026-12-07 6→7: QA 수정 BUG-1 · BUG-2 — 앱 정지 복귀 「내 쪽 문제」 기록(SelfFaultFromPause · LinkVerdict SelfPause)과
 //                     성 파괴 규칙 구간 최소 무응답 3.0초(Begin 줄 MinSilenceSec · LinkWatchStart FaultCastleRuleMinSilenceSec).)
 //                    (2026-12-17 7→8: 판정 1단계 — Host 복구 중에도 자기 문제 구간이 열려 SelfFaultEpisode Begin Reason=Recovering 이
-//                     나올 수 있다. 이후 같은 단계 항목의 로그 변경도 이 번호에 함께 기록한다.)
+//                     나올 수 있고, LinkWatchStart 에 ProbeFailureRecordHoldSec · LinkGapEpisode 에 CarriedFailed 키가 생겼다.
+//                     이후 같은 단계 항목의 로그 변경도 이 번호에 함께 기록한다.)
 //   Event=…          무슨 일이 일어났는지(MatchStart, PeerDisconnected …). 한 번 정하면 바꾸지 않는다.
 //   Role=Host|Client 이 기기의 역할. 경기 시작(MatchStart) 때 정해 둔 값. 경기 밖이면 `-`.
 //   UtcMs            기기 시계(1970-01-01 UTC 기준 ms). 🔴 두 기기를 비교할 때는 이 값의 차를 쓴다.
