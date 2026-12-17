@@ -953,6 +953,22 @@ namespace Hexiege.Infrastructure
                 // [2026-12-07 QA 수정 BUG-1] 종전에는 인터넷 확인 실패(AnyFailed)만 봤다.
                 //   앱 정지 복귀 기록(SelfPauseMarked)도 「내 쪽 문제」로 센다 — 정지 동안 상대가 이미 결론을 냈을 수 있다.
                 bool selfLeft = _probeSchedule.SelfCauseRecorded;
+
+                // [2026-12-17 판정 3단계 3-3] 증거 부족이면 승리로 확정하지 않는다(결정 4번).
+                //   상대 신호를 한 번도 받지 못한 채 끊김 통보만으로 여기까지 왔거나
+                //   도달 확인 이력이 모자라면 무효 경기로 끝낸다(전적 미반영).
+                //   내 이탈(selfLeft) 쪽은 증거 요건과 무관하게 종전대로 패배 확정이다 —
+                //   자기 쪽 문제 기록 자체가 그 결론의 증거이기 때문이다.
+                bool evidenceOk = MatchRecordPolicy.HasOpponentLeftEvidence(
+                    _monitor.HasFirstSignal, _probeSchedule.CompletedCount,
+                    _probeSchedule.FailedCount, _probeSchedule.JudgeProbeCompleted,
+                    _probeSchedule.SelfCauseRecorded);
+                if (!selfLeft && !evidenceOk)
+                {
+                    Conclude(selfLeft: false, MatchEndCause.Invalid, _lastJudgeProbeText, now,
+                        invalid: true);
+                    return;
+                }
                 Conclude(selfLeft: selfLeft,
                          selfLeft ? MatchEndCause.SelfDisconnected : MatchEndCause.OpponentLeft,
                          _lastJudgeProbeText, now);
@@ -1539,11 +1555,13 @@ namespace Hexiege.Infrastructure
         /// <param name="cause">결과 화면 사유.</param>
         /// <param name="probeText">도달 확인 결과 글자(로그용). 확인하지 않았으면 "-".</param>
         /// <param name="now">현재 시각(초).</param>
+        /// <param name="invalid">[3-3] 증거 부족 무효 결론인가. true 면 승자 없이(Neutral) 끝낸다.</param>
         /// <param name="deferShutdown">
         /// [2026-12-07 3차 추가분] true 면 연결 종료를 이 감시기의 다음 Update 로 미룬다(Unity 의 스크립트 Update 순서에 따라 같은 프레임 뒤쪽 또는 다음 프레임) — 성 파괴 이벤트 처리 도중에 결론을 낼 때만 쓴다
         /// (NetworkGameEndController.PublishLocalConclusion 의 같은 인자 설명 참조). 기본값 false — 종전 경로는 그대로다.
         /// </param>
-        private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now, bool deferShutdown = false)
+        private void Conclude(bool selfLeft, MatchEndCause cause, string probeText, double now,
+            bool deferShutdown = false, bool invalid = false)
         {
             if (_concluded) return;
             _concluded = true;
@@ -1563,9 +1581,10 @@ namespace Hexiege.Infrastructure
             }
 
             // LinkVerdict — 결론(T-5 · T-6). SinceLastSignalSec 은 판정 순간의 마지막 상대 신호 후 경과.
+            // [3-3] 증거 부족 무효는 Verdict=Invalid 로 가른다.
             GameLog.Dev.Warn(LogSystem, nameof(InGameLinkWatch), DisconnectDiag.MessagePrefix + " LinkVerdict",
                 DisconnectDiag.Keys("LinkVerdict",
-                    "Verdict=" + (selfLeft ? "SelfLeft" : "OpponentLeft")
+                    "Verdict=" + (invalid ? "Invalid" : selfLeft ? "SelfLeft" : "OpponentLeft")
                     + ", Cause=" + cause
                     + ", Probe=" + probeText
                     + ", SinceLastSignalSec=" + Sec(_monitor != null ? _monitor.SilenceSeconds(now) : double.NaN)
@@ -1582,7 +1601,8 @@ namespace Hexiege.Infrastructure
                     + ", SelfPauseSec=" + Sec(_probeSchedule != null && _probeSchedule.EpisodeActive ? _probeSchedule.SelfPauseSec : 0d)));
 
             TeamId myTeam = LocalPlayerTeam.Current;
-            TeamId winner = selfLeft ? Opponent(myTeam) : myTeam;
+            // [3-3] 무효는 승자가 없다(Neutral) — 결과 화면·전적 모두 승패로 세지 않는다.
+            TeamId winner = invalid ? TeamId.Neutral : selfLeft ? Opponent(myTeam) : myTeam;
 
             NetworkGameEndController controller = ResolveController();
             if (controller != null)

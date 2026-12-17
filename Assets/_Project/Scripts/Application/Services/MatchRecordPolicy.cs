@@ -109,9 +109,36 @@ namespace Hexiege.Application
         /// <param name="cause">종료 사유.</param>
         public static MatchRecordOutcome DecideOutcome(TeamId winner, TeamId localTeam, MatchEndCause cause)
         {
+            if (cause == MatchEndCause.Invalid)
+                return MatchRecordOutcome.Invalid;
             if (cause == MatchEndCause.Draw || winner == TeamId.Neutral)
                 return MatchRecordOutcome.Draw;
             return winner == localTeam ? MatchRecordOutcome.Win : MatchRecordOutcome.Loss;
+        }
+
+        /// <summary>
+        /// [3-3] 「상대 이탈 → 내 승리」로 확정할 증거가 충분한가(결정 4번).
+        /// 요건은 셋이다.
+        ///   ① 상대 신호를 한 번이라도 받았다(마지막 신호 시각이 있다).
+        ///      첫 신호 전에 끊김 통보만 온 경기는 상대가 실제로 있었는지
+        ///      이 기기 증거만으로 확정할 수 없어 무효로 본다.
+        ///   ② 판정 시점 도달 확인이 끝났고, 끝난 확인이 1회 이상이다.
+        ///   ③ 실패한 확인·앱 정지 기록 같은 자기 쪽 문제 기록이 없다.
+        ///      (있으면 승리 확정이 아니라 내 이탈 판정으로 간다.)
+        /// 하나라도 모자라면 승리로 확정하지 않고 무효 처리한다(전적 미반영).
+        /// </summary>
+        /// <param name="hasFirstSignal">상대 신호를 한 번이라도 받았는가.</param>
+        /// <param name="completedProbes">이번 끊김 구간에서 끝난 도달 확인 수.</param>
+        /// <param name="failedProbes">이번 끊김 구간에서 실패한 도달 확인 수.</param>
+        /// <param name="judgeProbeCompleted">판정 시점 도달 확인이 끝났는가.</param>
+        /// <param name="selfCauseRecorded">자기 쪽 문제 기록(확인 실패·앱 정지)이 있는가.</param>
+        public static bool HasOpponentLeftEvidence(bool hasFirstSignal, int completedProbes,
+            int failedProbes, bool judgeProbeCompleted, bool selfCauseRecorded)
+        {
+            if (!hasFirstSignal) return false;
+            if (!judgeProbeCompleted || completedProbes < 1) return false;
+            if (failedProbes > 0 || selfCauseRecorded) return false;
+            return true;
         }
 
         /// <summary>이 결과를 wins/losses 에 반영해야 하는가(승/패만 true).</summary>
