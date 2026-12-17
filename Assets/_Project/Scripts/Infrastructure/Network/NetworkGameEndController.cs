@@ -287,6 +287,18 @@ namespace Hexiege.Infrastructure
         /// <summary>[2-3] 타일 점령 변경 구독 해제용 Disposable(Host 전용, 서든데스 70% 감지).</summary>
         private System.IDisposable _tileOwnerChangedSubscription;
 
+        /// <summary>[2-4] 12분 강제 판정을 이미 했는가(한 번만 판정).</summary>
+        private bool _forcedJudged;
+
+        /// <summary>[2-4] Blue 가 처치한 Red 유닛 수(Host 집계, 강제 판정 비교값).</summary>
+        private int _blueKills;
+
+        /// <summary>[2-4] Red 가 처치한 Blue 유닛 수(Host 집계, 강제 판정 비교값).</summary>
+        private int _redKills;
+
+        /// <summary>[2-4] 유닛 사망 구독 해제용 Disposable(Host 전용, 킬 집계).</summary>
+        private System.IDisposable _unitDiedSubscription;
+
         // ====================================================================
         // NetworkBehaviour 생명주기
         // ====================================================================
@@ -371,6 +383,10 @@ namespace Hexiege.Infrastructure
             {
                 _tileOwnerChangedSubscription = GameEvents.OnTileOwnerChanged
                     .Subscribe(OnTileOwnerChangedDuringSuddenDeath);
+                // [2-4] 강제 판정 비교값인 킬 수를 Host 에서 집계한다.
+                //   킬 = 상대 유닛 처치 수. 건물 파괴·철거는 세지 않는다.
+                _unitDiedSubscription = GameEvents.OnUnitDied
+                    .Subscribe(OnUnitDiedForKillCount);
             }
         }
 
@@ -397,6 +413,9 @@ namespace Hexiege.Infrastructure
             _matchTimerStarted = true;
             _checkpointJudged = false;
             _inSuddenDeath = false;
+            _forcedJudged = false;
+            _blueKills = 0;
+            _redKills = 0;
 
             ApplyDebugMatchTimeOverrides();
 
@@ -477,6 +496,11 @@ namespace Hexiege.Infrastructure
                     //   위 조건에서 이미 걸러지므로, 동시 발생 시 먼저 도착한 판정이 유효하다.
                     if (!_checkpointJudged && _matchTimer.ElapsedSec >= MatchTimeJudgment.CheckpointSec)
                         JudgeCheckpoint();
+                    // [2-4] 12분 강제 판정. 체크포인트에서 승자가 정해졌으면 _announced 가
+                    //   서 있어 여기서 다시 판정하지 않는다(먼저 확정된 판정 우선).
+                    if (!_announced && _checkpointJudged && !_forcedJudged
+                        && _matchTimer.ElapsedSec >= MatchTimeJudgment.ForcedSec)
+                        JudgeForced();
                 }
                 MatchClockState.Set(true, _matchTimer.ElapsedSec);
                 if (now >= _nextElapsedSyncMonotonicSec)
@@ -579,6 +603,68 @@ namespace Hexiege.Infrastructure
             GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
         }
 
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-4] 12분 강제 판정(Host 전용).
+        /// 타일 수 → 본기지 체력 → 보유 골드 → 킬 수 순으로 비교하고, 전부 동률이면 무승부다.
+        /// 발표는 성 파괴·포기와 같은 확정 경로(OnGameEnd → AnnounceWinner)를 탄다.
+        /// 무승부는 승자 Neutral 로 발표되며 전적에는 넣지 않는다(3단계 연동).
+        /// </summary>
+        private void JudgeForced()
+        {
+            _forcedJudged = true;
+
+            TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles);
+            var blue = new MatchTimeJudgment.ForcedJudgmentStats(
+                blueTiles, GetCastleHp(TeamId.Blue), GetGold(TeamId.Blue), _blueKills);
+            var red = new MatchTimeJudgment.ForcedJudgmentStats(
+                redTiles, GetCastleHp(TeamId.Red), GetGold(TeamId.Red), _redKills);
+
+            TeamId winner = MatchTimeJudgment.EvaluateForced(blue, red,
+                out MatchTimeJudgment.ForcedCriterion criterion);
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "12분 강제 판정",
+                $"BlueTiles={blue.Tiles}, RedTiles={red.Tiles}, TotalTiles={totalTiles}, " +
+                $"BlueCastleHp={blue.CastleHp}, RedCastleHp={red.CastleHp}, " +
+                $"BlueGold={blue.Gold}, RedGold={red.Gold}, " +
+                $"BlueKills={blue.Kills}, RedKills={red.Kills}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Criterion={criterion}, Winner={winner}");
+
+            if (winner == TeamId.Neutral)
+                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>그 팀 본기지(Castle)의 현재 체력. 찾지 못하면 0으로 본다.</summary>
+        private int GetCastleHp(TeamId team)
+        {
+            var placement = GameServicesLocator.Current?.GetBuildingPlacement();
+            if (placement == null) return 0;
+            foreach (var building in placement.Buildings.Values)
+            {
+                if (building.Type == BuildingType.Castle && building.Team == team)
+                    return building.Hp;
+            }
+            return 0;
+        }
+
+        /// <summary>그 팀의 판정 시점 보유 골드. 읽지 못하면 0으로 본다.</summary>
+        private int GetGold(TeamId team)
+        {
+            var resource = GameServicesLocator.Current?.GetResource();
+            return resource != null ? resource.GetGold(team) : 0;
+        }
+
+        /// <summary>
+        /// [2-4] 유닛이 죽을 때마다 상대 팀 킬 수를 올린다(Host 전용).
+        /// 경기 타이머가 시작된 뒤의 사망만 센다(맵 준비 중 사망 제외).
+        /// </summary>
+        private void OnUnitDiedForKillCount(UnitDiedEvent e)
+        {
+            if (!_matchTimerStarted || e.Unit == null) return;
+            if (e.Unit.Team == TeamId.Blue) _redKills++;
+            else if (e.Unit.Team == TeamId.Red) _blueKills++;
+        }
+
         /// <summary>Host 그리드에서 팀별 보유 타일 수와 전체 타일 수(중립 포함)를 읽는다.</summary>
         private bool TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)
         {
@@ -623,6 +709,8 @@ namespace Hexiege.Infrastructure
             _gameStartedSubscription = null;
             _tileOwnerChangedSubscription?.Dispose();
             _tileOwnerChangedSubscription = null;
+            _unitDiedSubscription?.Dispose();
+            _unitDiedSubscription = null;
             _matchElapsedSync.OnValueChanged -= OnMatchElapsedSyncChanged;
             _matchTimer.Stop();
             _matchTimerStarted = false;
@@ -744,6 +832,11 @@ namespace Hexiege.Infrastructure
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
                 "AnnounceWinnerClientRpc 수신",
                 $"WinnerTeam={winnerTeam}, LocalTeam={LocalPlayerTeam.Current}, IsRandomMatch={isRandomMatch}");
+
+            // [2-4] 승자가 Neutral 이면 12분 강제 판정 전부 동률 무승부다.
+            //   결과 화면·BGM 이 무승부로 그리도록 사유를 적어 둔다(Host 는 발행 전에 이미 적었다).
+            if (winnerTeam == TeamId.Neutral)
+                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
 
             // 클라이언트(비서버)에서는 OnGameEnd가 발행되지 않았으므로 여기서 발행한다.
             // (서버에서는 OnGameEndServer 호출 직전 이미 OnGameEnd가 발행된 상태)

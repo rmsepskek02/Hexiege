@@ -343,7 +343,10 @@ namespace Hexiege.Presentation
             //   승패 판정은 GameEndUI와 동일: 멀티는 LocalPlayerTeam.Current, 싱글은 Blue 고정.
             //   연결 판정으로 끝난 경우도 결과 화면과 같게 맞춘다(상대 이탈=승리, 그 외 판정=패배).
             GameEvents.OnGameEnd
-                .Subscribe(e => PlayBgm(IsLocalWin(e) ? BgmType.Victory : BgmType.Defeat))
+                .Subscribe(e => PlayBgm(
+                    // [2-4] 무승부(승자 Neutral)는 승리/패배가 아닌 종료 BGM 을 쓴다.
+                    e.Winner == TeamId.Neutral ? BgmType.GameEnd
+                    : IsLocalWin(e) ? BgmType.Victory : BgmType.Defeat))
                 .AddTo(_disposables);
         }
 
@@ -548,7 +551,7 @@ namespace Hexiege.Presentation
                 MatchEndCause endCause = NetworkLinkState.MatchEndCause;
                 if (endCause == MatchEndCause.OpponentLeft || endCause == MatchEndCause.PeerFaultCastle)
                     isWin = true;
-                else if (endCause != MatchEndCause.Normal)
+                else if (endCause != MatchEndCause.Normal && endCause != MatchEndCause.Draw)
                     isWin = false;
             }
 

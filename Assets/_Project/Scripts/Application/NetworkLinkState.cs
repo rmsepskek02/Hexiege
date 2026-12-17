@@ -159,7 +159,15 @@ namespace Hexiege.Application
         /// (GameEndUI 가 이 값을 OpponentLeft 와 같은 갈래로 그린다). OpponentLeft 를 다시 쓰지 않은 이유: 진단 로그 ResultShown Cause= 로
         /// 「15초 판정 승리」와 「Client 끊김 중 성 파괴 승리」를 가르기 위함이다.
         /// </summary>
-        PeerFaultCastle = 6
+        PeerFaultCastle = 6,
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-4] 12분 강제 판정에서 타일·본기지 체력·골드·킬이
+        /// 전부 동률이라 무승부로 끝났다(결정 8번). 승자는 TeamId.Neutral 로 발표되며,
+        /// 결과 화면은 「무승부」를 보여 준다. 연결 판정이 아니므로 재경기·카운트다운은
+        /// 정상 종료와 같게 동작하고, 전적에는 승패 어느 쪽으로도 넣지 않는다(3단계).
+        /// </summary>
+        Draw = 7
     }
 
     /// <summary>

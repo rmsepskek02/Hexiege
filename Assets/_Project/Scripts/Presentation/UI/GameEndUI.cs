@@ -1217,7 +1217,10 @@ namespace Hexiege.Presentation
             //   🔴 싱글플레이에서는 사유가 항상 Normal 이다(감시기가 없다).
             // ----------------------------------------------------------------
             MatchEndCause endCause = isNetworkMatch ? NetworkLinkState.MatchEndCause : MatchEndCause.Normal;
-            bool endedByLinkVerdict = endCause != MatchEndCause.Normal;
+            // [2026-12-17 판정 2단계 2-4] 무승부(승자 Neutral)는 연결 판정이 아니다.
+            //   재경기·카운트다운은 정상 종료와 같게 두고 글자만 「무승부」로 바꾼다.
+            bool isDraw = e.Winner == TeamId.Neutral || endCause == MatchEndCause.Draw;
+            bool endedByLinkVerdict = endCause != MatchEndCause.Normal && !isDraw;
             // [2026-12-07 인게임 이탈 판정 3차 추가분 2] PeerFaultCastle(Client 가 끊겨 있는 동안 성이 무너져 Host 승리)도
             //   「승리 + 상대방이 떠났습니다」 화면이다(사용자 결정 — OpponentLeft 화면 재사용). 사유 값만 달라 로그로 구분된다.
             //   SelfFaultCastleVoided(Host 자기 문제 중 성 파괴)는 아래 끊긴 쪽 갈래(else if)로 간다.
@@ -1238,13 +1241,16 @@ namespace Hexiege.Presentation
             }
             else if (_resultText != null)
             {
-                _resultText.text = isWin ? "승리!" : "패배!";
+                _resultText.text = isDraw ? "무승부!" : isWin ? "승리!" : "패배!";
                 // 색상 설정 에셋이 연결되어 있으면 그 값을, 아니면 합리적인 폴백 색을 사용한다.
                 // (Inspector 미연결 시에도 시각적으로 승/패 구분이 가능하도록 안전 가드.)
+                // 무승부는 승/패 색이 아닌 일반 텍스트 색을 쓴다.
                 if (_colorConfig != null)
-                    _resultText.color = isWin ? _colorConfig.winColor : _colorConfig.loseColor;
+                    _resultText.color = isDraw ? _colorConfig.normalTextColor
+                        : isWin ? _colorConfig.winColor : _colorConfig.loseColor;
                 else
-                    _resultText.color = isWin ? new Color(0.3f, 0.5f, 0.9f) : new Color(0.9f, 0.3f, 0.3f);
+                    _resultText.color = isDraw ? Color.white
+                        : isWin ? new Color(0.3f, 0.5f, 0.9f) : new Color(0.9f, 0.3f, 0.3f);
             }
 
             ShowResultWithInputBlock();

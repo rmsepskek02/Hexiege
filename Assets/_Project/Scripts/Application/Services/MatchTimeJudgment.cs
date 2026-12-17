@@ -113,6 +113,78 @@ namespace Hexiege.Application
             return TeamId.Neutral;
         }
 
+        /// <summary>
+        /// 12분 강제 판정에서 비교하는 팀별 값 묶음.
+        /// 자원 = 판정 시점 보유 골드, 킬 = 상대 유닛을 처치한 수(건물 파괴·철거 제외)다.
+        /// </summary>
+        public readonly struct ForcedJudgmentStats
+        {
+            /// <summary>보유 타일 수.</summary>
+            public readonly int Tiles;
+
+            /// <summary>본기지(Castle) 현재 체력.</summary>
+            public readonly int CastleHp;
+
+            /// <summary>판정 시점 보유 골드.</summary>
+            public readonly int Gold;
+
+            /// <summary>상대 유닛 처치 수.</summary>
+            public readonly int Kills;
+
+            public ForcedJudgmentStats(int tiles, int castleHp, int gold, int kills)
+            {
+                Tiles = tiles;
+                CastleHp = castleHp;
+                Gold = gold;
+                Kills = kills;
+            }
+        }
+
+        /// <summary>12분 강제 판정에서 승패를 가른 기준(진단 로그용).</summary>
+        public enum ForcedCriterion
+        {
+            Tiles = 0,
+            CastleHp = 1,
+            Gold = 2,
+            Kills = 3,
+            Draw = 4
+        }
+
+        /// <summary>
+        /// 12분 강제 판정. 타일 수 → 본기지 체력 → 보유 골드 → 킬 수 순으로 비교하고,
+        /// 전부 동률이면 무승부(TeamId.Neutral)다(결정 8번).
+        /// </summary>
+        /// <param name="blue">Blue 팀 비교값.</param>
+        /// <param name="red">Red 팀 비교값.</param>
+        /// <param name="criterion">승패를 가른 기준. 전부 동률이면 Draw.</param>
+        /// <returns>승자 팀. 무승부면 TeamId.Neutral.</returns>
+        public static TeamId EvaluateForced(ForcedJudgmentStats blue, ForcedJudgmentStats red,
+            out ForcedCriterion criterion)
+        {
+            if (blue.Tiles != red.Tiles)
+            {
+                criterion = ForcedCriterion.Tiles;
+                return blue.Tiles > red.Tiles ? TeamId.Blue : TeamId.Red;
+            }
+            if (blue.CastleHp != red.CastleHp)
+            {
+                criterion = ForcedCriterion.CastleHp;
+                return blue.CastleHp > red.CastleHp ? TeamId.Blue : TeamId.Red;
+            }
+            if (blue.Gold != red.Gold)
+            {
+                criterion = ForcedCriterion.Gold;
+                return blue.Gold > red.Gold ? TeamId.Blue : TeamId.Red;
+            }
+            if (blue.Kills != red.Kills)
+            {
+                criterion = ForcedCriterion.Kills;
+                return blue.Kills > red.Kills ? TeamId.Blue : TeamId.Red;
+            }
+            criterion = ForcedCriterion.Draw;
+            return TeamId.Neutral;
+        }
+
         /// <summary>경과 시간을 HUD 표시용 "분:초" 문자열로 만든다(예: 9:05, 12:00).</summary>
         /// <param name="elapsedSec">경기 경과 시간(초). 음수는 0으로 본다.</param>
         public static string FormatElapsed(double elapsedSec)
