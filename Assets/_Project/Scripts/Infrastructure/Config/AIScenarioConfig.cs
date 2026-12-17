@@ -13,7 +13,7 @@
 //   phaseIndex로 그룹핑하여 Phase 단위로 순차 실행한다.
 //
 // 종족별 단일 에셋 구조 (신규):
-//   각 종족 1개의 .asset에 3개 시나리오를 ScenarioBundle 배열로 담는다.
+//   각 종족 1개의 .asset에 4개 컨셉 시나리오를 ScenarioBundle 배열로 담는다.
 //     - AIScenarioConfig_Human.asset       (scenarios[0/1/2] = A/B/C)
 //     - AIScenarioConfig_Spirit.asset      (scenarios[0/1/2] = Inferno/Torrent/Quake)
 //     - AIScenarioConfig_Transcendence.asset (scenarios[0/1/2] = Rush/Flora/Beast)
@@ -55,6 +55,18 @@ namespace Hexiege.Infrastructure
         /// <summary>빌드오더 항목 목록. 여러 Phase의 항목을 하나의 평탄 리스트로 보관.</summary>
         [Tooltip("빌드오더 항목 목록. 여러 Phase의 항목을 하나의 평탄 리스트로 보관.")]
         public List<BuildOrderStep> steps = new List<BuildOrderStep>();
+
+        /// <summary>
+        /// 스킬 슬롯 우선순위(0~4). 스킬 건물 쿨다운은 건물별 글로벌이라
+        /// 한 번에 하나만 쓸 수 있으므로, 컨셉마다 먼저 쓸 슬롯 순서를 정한다.
+        /// 비어 있으면 0→4 순서로 시도한다.
+        /// </summary>
+        [Tooltip("스킬 슬롯 우선순위(0~4). 비어 있으면 0부터 순서대로 시도.")]
+        public List<int> skillSlotPriority = new List<int>();
+
+        /// <summary>컨셉 랠리 경유 방식. 광산 트랙 랠리가 우선하고 점령 후 이 방식으로 돌아간다.</summary>
+        [Tooltip("컨셉 랠리 경유 방식 (없음/상대 광산/중앙/자기 광산/확장 광산).")]
+        public AIRallyMode rallyMode = AIRallyMode.None;
     }
 
     /// <summary>
@@ -69,10 +81,9 @@ namespace Hexiege.Infrastructure
         public string scenarioName = "Unnamed";
 
         /// <summary>
-        /// 이 종족이 보유한 시나리오 배열(3개). 게임 시작 시 무작위로 하나를 선택한다.
-        /// Human: Rush/Tech/Balance / Spirit: Inferno/Torrent/Quake / Transcendence: Rush/Flora/Beast
+        /// 이 종족이 보유한 컨셉 시나리오 배열(4개). 게임 시작 시 무작위로 하나를 선택한다.
         /// </summary>
-        [Tooltip("종족 에셋이 담는 3개 시나리오 배열. 게임 시작 시 무작위로 하나를 선택한다.")]
+        [Tooltip("종족 에셋이 담는 컨셉 시나리오 배열. 게임 시작 시 무작위로 하나를 선택한다.")]
         public List<ScenarioBundle> scenarios = new List<ScenarioBundle>();
     }
 }

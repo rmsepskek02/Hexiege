@@ -1006,7 +1006,7 @@ namespace Hexiege.Bootstrap
         ///   2. 난이도에 해당하는 DifficultyParams 선택
         ///      (일반 싱글: LocalPlayerDifficulty.Current,
         ///       밸런싱 하네스: BalancingMatchOverride.Difficulty)
-        ///   3. 종족 시나리오 3개 중 1개 선택 (규칙 11 — 무작위, 하네스에서는 인덱스 지정 가능)
+        ///   3. 종족 컨셉 시나리오 중 1개 선택 (규칙 11 — 무작위, 하네스에서는 인덱스 지정 가능)
         ///   4. ResourceUseCase에 AI 팀 수입 배율 적용 (규칙 34)
         ///   5. AIOpponentController 생성 + 의존성 주입
         ///
@@ -1097,9 +1097,8 @@ namespace Hexiege.Bootstrap
         {
             // 종족에 맞는 시나리오 에셋을 로드하고 1개를 선택.
             // scenarioIndex가 -1이면 무작위(기존 동작), 0 이상이면 그 인덱스로 고정.
-            var (scenarioSteps, scenarioName, selectedIndex) =
-                LoadScenarioBundleForRace(race, scenarioIndex);
-            if (scenarioSteps == null)
+            var (bundle, selectedIndex) = LoadScenarioBundleForRace(race, scenarioIndex);
+            if (bundle == null)
             {
                 // [개발] AIConfig 누락(위)과 같은 성격의 에셋 설정 오류 → Warn + 개발.
                 //   실제 누락 사유는 LoadScenarioBundleForRace 가 종족과 함께 이미 남기므로,
@@ -1140,18 +1139,25 @@ namespace Hexiege.Bootstrap
                 _unitSpawn,
                 _grid,
                 difficultyParameters,
-                scenarioSteps,
-                scenarioName,
+                bundle.steps,
+                bundle.scenarioName,
                 difficulty,
                 raceProvider,
                 _unitUpgrade, // [Phase 5] 연구 스텝(StartResearch) 실행용. null이면 연구 스텝은 스킵.
-                team);
+                team,
+                // 스킬 AI: 발동 UseCase + MistShrine 자동 모드 + 조준 좌표 변환.
+                // 컨셉 프로필(스킬 우선순위·랠리 방식)은 시나리오 번들에서 온다.
+                _skillActivation,
+                _mistShrine,
+                new HexMetricsCoordinateMapper(),
+                bundle.skillSlotPriority,
+                bundle.rallyMode);
 
-            BalancingMatchOverride.RecordScenario(team, selectedIndex, scenarioName);
+            BalancingMatchOverride.RecordScenario(team, selectedIndex, bundle.scenarioName);
 
             // [개발] 초기화 완료 통보 → Info + 개발.
             GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper), "AI 초기화 완료",
-                             $"AiTeam={team}, Difficulty={difficulty}, Scenario={scenarioName}, " +
+                             $"AiTeam={team}, Difficulty={difficulty}, Scenario={bundle.scenarioName}, " +
                              $"ScenarioIndex={selectedIndex}, " +
                              $"GoldIncomeMultiplier={aiParams.goldIncomeMultiplier}");
             return controller;
@@ -1169,8 +1175,8 @@ namespace Hexiege.Bootstrap
         /// 0 이상이면 그 인덱스로 고정한다(밸런싱 하네스). 범위 밖이면
         /// 조용히 다른 시나리오로 바꾸지 않고 실패(null)로 돌려 측정 오염을 막는다.
         /// </summary>
-        /// <returns>선택된 단계 목록·이름·인덱스. 실패하면 (null, null, -1).</returns>
-        private (IReadOnlyList<BuildOrderStep> steps, string name, int index)
+        /// <returns>선택된 시나리오 번들과 인덱스. 실패하면 (null, -1).</returns>
+        private (ScenarioBundle bundle, int index)
             LoadScenarioBundleForRace(RaceId aiRace, int scenarioIndex)
         {
             // 종족 → Resources 경로(확장자 제외) 매핑.
@@ -1194,7 +1200,7 @@ namespace Hexiege.Bootstrap
                     GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                      "알 수 없는 AI 종족 — 시나리오를 로드할 수 없다",
                                      $"AiRace={aiRace}");
-                    return (null, null, -1);
+                    return (null, -1);
             }
 
             var config = Resources.Load<AIScenarioConfig>(path);
@@ -1205,7 +1211,7 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "AI 시나리오 에셋을 찾을 수 없다",
                                  $"AiRace={aiRace}, Asset={path}");
-                return (null, null, -1);
+                return (null, -1);
             }
 
             if (config.scenarios == null || config.scenarios.Count == 0)
@@ -1215,7 +1221,7 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "AI 시나리오 에셋의 scenarios 배열이 비어 있다",
                                  $"AiRace={aiRace}, Asset={path}");
-                return (null, null, -1);
+                return (null, -1);
             }
 
             int idx;
@@ -1228,7 +1234,7 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
                                  "지정한 AI 시나리오 인덱스가 범위를 벗어났다",
                                  $"AiRace={aiRace}, Index={scenarioIndex}, Count={config.scenarios.Count}");
-                return (null, null, -1);
+                return (null, -1);
             }
             else
             {
@@ -1239,7 +1245,7 @@ namespace Hexiege.Bootstrap
             // [개발] 선택 결과 추적용 → Info + 개발.
             GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper), "AI 시나리오 선택",
                              $"AiRace={aiRace}, Scenario={bundle.scenarioName}, Index={idx}");
-            return (bundle.steps, bundle.scenarioName, idx);
+            return (bundle, idx);
         }
     }
 }
