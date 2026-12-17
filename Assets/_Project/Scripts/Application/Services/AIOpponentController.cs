@@ -341,7 +341,8 @@ namespace Hexiege.Application.Services
 
         /// <summary>
         /// 금광 목록을 자기 성 거리순으로 정렬한다(최초 1회, 성이 배치된 뒤에만).
-        /// 동거리면 좌표(Q→R) 순으로 갈라 양 진영에서 결정적으로 같은 규칙이 되게 한다.
+        /// 동거리면 팀 상대 좌표(Q→R, Red는 회전 좌표) 순으로 갈라
+        /// 회전 대칭 위치의 광산이 양 진영에서 같은 규칙으로 뽑히게 한다.
         /// 성이 아직 없으면 정렬을 미루고 다음 호출에서 다시 시도한다.
         /// </summary>
         private void EnsureMineTilesSorted()
@@ -354,8 +355,7 @@ namespace Hexiege.Application.Services
                 int byDistance = HexCoord.Distance(a, castle)
                     .CompareTo(HexCoord.Distance(b, castle));
                 if (byDistance != 0) return byDistance;
-                int byQ = a.Q.CompareTo(b.Q);
-                return byQ != 0 ? byQ : a.R.CompareTo(b.R);
+                return HexDirectionExtensions.CompareTeamRelative(AiTeam, a, b);
             });
             _mineTilesSorted = true;
         }
@@ -1029,8 +1029,8 @@ namespace Hexiege.Application.Services
                         int d = HexCoord.Distance(mine, opponentCastle);
                         if (d < bestDistance
                             || (d == bestDistance && best.HasValue
-                                && (mine.Q < best.Value.Q
-                                    || (mine.Q == best.Value.Q && mine.R < best.Value.R))))
+                                && HexDirectionExtensions.CompareTeamRelative(
+                                       AiTeam, mine, best.Value) < 0))
                         {
                             best = mine;
                             bestDistance = d;
@@ -1066,15 +1066,17 @@ namespace Hexiege.Application.Services
             var visited = new HashSet<HexCoord> { center };
             var queue = new Queue<(HexCoord coord, int depth)>();
             queue.Enqueue((center, 0));
-            var neighbors = new List<HexTile>();
             while (queue.Count > 0)
             {
                 var (current, depth) = queue.Dequeue();
                 if (depth >= 3) continue;
-                _grid.GetNeighbors(current, neighbors);
-                foreach (var neighbor in neighbors)
+                // 이웃 탐색 순서는 팀 상대 방향 순서(Blue NE부터, Red SW부터).
+                // 절대 순서를 쓰면 회전 대칭 위치에서도 진영마다 다른 타일이 뽑힌다.
+                for (int order = 0; order < HexDirectionExtensions.Count; order++)
                 {
-                    HexCoord nc = neighbor.Coord;
+                    HexCoord nc = HexDirectionExtensions
+                        .DirectionForTeamOrder(AiTeam, order).Neighbor(current);
+                    if (_grid.GetTile(nc) == null) continue;
                     if (!visited.Add(nc)) continue;
                     if (_unitProduction.CanSetRallyPointAt(nc)) return nc;
                     queue.Enqueue((nc, depth + 1));
@@ -1433,11 +1435,16 @@ namespace Hexiege.Application.Services
                     HexCoord current = queue.Dequeue();
 
                     // 시작점(성채 타일) 자체는 배치 후보가 아니므로 이웃만 검사.
-                    // 이전 호출별 목록: foreach (var neighbor in _grid.GetNeighbors(current))
-                    _grid.GetNeighbors(current, neighbors);
-                    foreach (var neighbor in neighbors)
+                    // 이웃 순서는 팀 상대 방향 순서(Blue NE→E→SE→SW→W→NW 현행,
+                    // Red SW→W→NW→NE→E→SE 회전). 절대 순서를 양 진영에 쓰면
+                    // Blue는 전방, Red는 후방(내륙)부터 건물을 지어 건물 인접
+                    // 점령 타일 수에서 Red가 우세해지는 진영 편향이 생긴다.
+                    for (int order = 0; order < HexDirectionExtensions.Count; order++)
                     {
-                        HexCoord nc = neighbor.Coord;
+                        HexCoord nc = HexDirectionExtensions
+                            .DirectionForTeamOrder(AiTeam, order).Neighbor(current);
+                        HexTile neighbor = _grid.GetTile(nc);
+                        if (neighbor == null) continue;
                         if (visited.Contains(nc)) continue;
                         visited.Add(nc);
 

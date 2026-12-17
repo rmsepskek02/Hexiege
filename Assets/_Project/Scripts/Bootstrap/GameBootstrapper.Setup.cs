@@ -1026,6 +1026,11 @@ namespace Hexiege.Bootstrap
             _blueAiController?.Dispose();
             _blueAiController = null;
 
+            // AI Tick 선공 토글을 경기마다 리셋한다. 리셋하지 않으면 이전 경기
+            // 프레임 수의 패리티가 다음 경기 첫 Tick 선공을 결정한다.
+            // false에서 시작하면 첫 프레임 토글로 Blue가 먼저 Tick하고 이후 교대한다.
+            _aiTickBlueFirst = false;
+
             bool harnessMode = BalancingMatchOverride.Enabled;
 
             // 1. AIConfig 로드 (Resources/Config/AIConfig)

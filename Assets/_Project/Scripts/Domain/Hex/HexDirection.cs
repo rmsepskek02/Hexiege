@@ -93,5 +93,38 @@ namespace Hexiege.Domain
         {
             return (HexDirection)(((int)dir + 3) % Count);
         }
+
+        /// <summary>
+        /// 팀 상대 방향 순서의 시작 오프셋. Blue는 0(NE부터), Red는 3(SW부터).
+        /// 맵이 180도 회전 대칭이라 절대 방향 순서를 양 진영에 똑같이 쓰면
+        /// 한쪽은 전방(NE=적 방향) 우선, 다른 쪽은 후방 우선이 되어 진영 편향이 된다.
+        /// Red 순서를 +3 회전하면 양쪽 모두 자기 기준 전방부터 같은 순서로 탐색한다.
+        /// </summary>
+        public static int TeamOrderOffset(TeamId team)
+        {
+            return team == TeamId.Red ? 3 : 0;
+        }
+
+        /// <summary>
+        /// 팀 상대 순서 orderIndex(0~5)번째 방향.
+        /// Blue: NE→E→SE→SW→W→NW (기존 절대 순서 그대로)
+        /// Red:  SW→W→NW→NE→E→SE (180도 회전)
+        /// </summary>
+        public static HexDirection DirectionForTeamOrder(TeamId team, int orderIndex)
+        {
+            return (HexDirection)((TeamOrderOffset(team) + orderIndex) % Count);
+        }
+
+        /// <summary>
+        /// 동거리 타이브레이크용 팀 상대 좌표 비교(Q→R).
+        /// Blue는 절대 좌표 그대로, Red는 180도 회전 좌표(-Q,-R)로 비교해
+        /// 회전 대칭 위치의 후보가 양 진영에서 같은 규칙으로 뽑히게 한다.
+        /// </summary>
+        public static int CompareTeamRelative(TeamId team, HexCoord a, HexCoord b)
+        {
+            int sign = team == TeamId.Red ? -1 : 1;
+            int byQ = (sign * a.Q).CompareTo(sign * b.Q);
+            return byQ != 0 ? byQ : (sign * a.R).CompareTo(sign * b.R);
+        }
     }
 }

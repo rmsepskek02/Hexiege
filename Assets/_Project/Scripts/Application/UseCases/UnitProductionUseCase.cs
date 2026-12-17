@@ -554,7 +554,7 @@ namespace Hexiege.Application
                 bool wasAuto = state.CurrentIsAuto;
 
                 // 스폰 위치 결정 (배럭 인접 이동 가능 타일)
-                HexCoord? spawnTile = FindSpawnTile(state.BarracksPosition);
+                HexCoord? spawnTile = FindSpawnTile(state.BarracksPosition, state.Team);
                 if (!spawnTile.HasValue)
                 {
                     // 스폰 불가 시 대기 (다음 프레임에 재시도)
@@ -634,12 +634,18 @@ namespace Hexiege.Application
 
         /// <summary>
         /// 배럭 인접 6타일 중 이동 가능하고 유닛이 없는 빈 타일을 찾아 반환.
+        /// 탐색 순서는 팀 상대 방향 순서(Blue NE→E→SE→SW→W→NW 현행,
+        /// Red SW→W→NW→NE→E→SE 회전) — 절대 순서를 쓰면 Blue는 전방,
+        /// Red는 후방 타일에 스폰되는 진영 편향이 생긴다.
         /// </summary>
-        private HexCoord? FindSpawnTile(HexCoord barracksPos)
+        private HexCoord? FindSpawnTile(HexCoord barracksPos, TeamId team)
         {
-            var walkable = _grid.GetWalkableNeighborCoords(barracksPos);
-            foreach (var coord in walkable)
+            for (int order = 0; order < HexDirectionExtensions.Count; order++)
             {
+                HexCoord coord = HexDirectionExtensions
+                    .DirectionForTeamOrder(team, order).Neighbor(barracksPos);
+                HexTile tile = _grid.GetTile(coord);
+                if (tile == null || !tile.IsWalkable) continue;
                 if (_unitSpawn.GetUnitAt(coord) == null)
                     return coord;
             }
