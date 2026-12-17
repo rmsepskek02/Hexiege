@@ -278,6 +278,12 @@ namespace Hexiege.Infrastructure
         /// <summary>Client 가 전파값을 한 번이라도 받았는가.</summary>
         private bool _hasClientElapsedAnchor;
 
+        /// <summary>[2-2] 10분 체크포인트를 이미 판정했는가(한 번만 판정).</summary>
+        private bool _checkpointJudged;
+
+        /// <summary>[2-2] 서든데스 구간(체크포인트~강제 판정)에 들어와 있는가.</summary>
+        private bool _inSuddenDeath;
+
         // ====================================================================
         // NetworkBehaviour 생명주기
         // ====================================================================
@@ -378,6 +384,8 @@ namespace Hexiege.Infrastructure
         {
             if (_matchTimerStarted || !IsSpawned) return;
             _matchTimerStarted = true;
+            _checkpointJudged = false;
+            _inSuddenDeath = false;
 
             ApplyDebugMatchTimeOverrides();
 
@@ -452,7 +460,13 @@ namespace Hexiege.Infrastructure
                 double delta = now - _lastTimerTickMonotonicSec;
                 _lastTimerTickMonotonicSec = now;
                 if (!_announced && !_localConclusionDone && !NetworkLinkState.IsMatchResultDecided)
+                {
                     _matchTimer.Advance(delta);
+                    // [2-2] 10분 체크포인트 — 먼저 확정된 판정(성 파괴·포기·이탈)이 있으면
+                    //   위 조건에서 이미 걸러지므로, 동시 발생 시 먼저 도착한 판정이 유효하다.
+                    if (!_checkpointJudged && _matchTimer.ElapsedSec >= MatchTimeJudgment.CheckpointSec)
+                        JudgeCheckpoint();
+                }
                 MatchClockState.Set(true, _matchTimer.ElapsedSec);
                 if (now >= _nextElapsedSyncMonotonicSec)
                 {
@@ -468,6 +482,57 @@ namespace Hexiege.Infrastructure
                     sinceAnchor = ClientElapsedExtrapolateCapSec;
                 MatchClockState.Set(true, _clientElapsedAnchorSec + sinceAnchor);
             }
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-2] 10분 체크포인트 판정(Host 전용).
+        /// 타일 점유율 70% 이상인 쪽이 이기고, 양쪽 모두 미만이면 서든데스로 들어간다.
+        /// 점유율 분모는 중립 타일을 포함한 맵 전체 타일 수다.
+        /// 승자 발표는 성 파괴·포기와 같은 확정 경로(OnGameEnd → AnnounceWinner)를 탄다.
+        /// </summary>
+        private void JudgeCheckpoint()
+        {
+            _checkpointJudged = true;
+
+            if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles))
+            {
+                // 그리드를 못 읽으면 승자를 정할 근거가 없다. 경기를 임의로 끝내지 않고
+                // 서든데스로 넘겨 12분 강제 판정에서 다시 본다.
+                GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                    "체크포인트 판정 불가 — 그리드를 읽지 못해 서든데스로 넘긴다",
+                    $"ElapsedSec={_matchTimer.ElapsedSec:F1}");
+                _inSuddenDeath = true;
+                return;
+            }
+
+            TeamId winner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, totalTiles);
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "10분 체크포인트 판정",
+                $"BlueTiles={blueTiles}, RedTiles={redTiles}, TotalTiles={totalTiles}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Winner={winner}");
+
+            if (winner == TeamId.Neutral)
+            {
+                _inSuddenDeath = true;
+                return;
+            }
+
+            // Host 에서 OnGameEnd 를 발행하면 OnGameEndServer 가 AnnounceWinner 로 전파한다.
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>Host 그리드에서 팀별 보유 타일 수와 전체 타일 수(중립 포함)를 읽는다.</summary>
+        private bool TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)
+        {
+            blueTiles = 0;
+            redTiles = 0;
+            totalTiles = 0;
+            var grid = GameServicesLocator.Current?.GetGrid();
+            if (grid == null) return false;
+            blueTiles = grid.CountTilesOwnedBy(TeamId.Blue);
+            redTiles = grid.CountTilesOwnedBy(TeamId.Red);
+            totalTiles = grid.Tiles.Count;
+            return totalTiles > 0;
         }
 
         /// <summary>
