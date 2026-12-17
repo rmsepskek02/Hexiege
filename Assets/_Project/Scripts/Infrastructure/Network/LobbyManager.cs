@@ -29,6 +29,63 @@ using Hexiege.Application;
 namespace Hexiege.Infrastructure
 {
     /// <summary>
+    /// [2026-12-17 판정 1단계 1-5] 경기 프로토콜 버전. 스토어 앱 버전과는 별개 상수다.
+    /// <para>
+    /// [초급자용 설명] 두 기기의 빌드가 다르면 판정·동기화 규약이 어긋나 경기가 깨질 수 있다.
+    /// 그래서 매칭/로비 단계에서 양쪽 버전을 대조하고, 다르면 경기를 시작하지 않는다.
+    /// 대조는 두 겹이다 — ① 참가하는 쪽이 Lobby Data 의 Host 버전을 읽어 확인(구버전 Host 차단),
+    /// ② Host 가 NGO 연결 승인(ConnectionApproval) payload 의 참가자 버전을 확인(구버전 참가자 차단).
+    /// 버전을 올리는 기준: 판정·동기화 규약(RPC 인자, 판정 규칙, 동기화 데이터 형식)이 바뀌어
+    /// 구버전과 같은 경기를 하면 결과가 어긋날 수 있을 때 올린다. 밸런스·표현만 바뀌면 올리지 않는다.
+    /// </para>
+    /// </summary>
+    public static class GameProtocolVersion
+    {
+        /// <summary>현재 빌드의 프로토콜 버전.</summary>
+        public const int Current = 1;
+
+        /// <summary>Lobby Data 에서 Host 프로토콜 버전을 저장하는 키 이름.</summary>
+        public const string LobbyDataKey = "GameProtocolVersion";
+
+        // 연결 승인 payload 앞머리 표식("HXGP") — 다른 용도의 데이터와 섞이지 않게 한다.
+        private static readonly byte[] PayloadMagic = { (byte)'H', (byte)'X', (byte)'G', (byte)'P' };
+
+        /// <summary>연결 승인 payload(표식 + 버전 int32)를 만든다.</summary>
+        /// <returns>payload 바이트.</returns>
+        public static byte[] CreateConnectionPayload()
+        {
+            var payload = new byte[PayloadMagic.Length + 4];
+            Array.Copy(PayloadMagic, payload, PayloadMagic.Length);
+            payload[4] = (byte)(Current & 0xFF);
+            payload[5] = (byte)((Current >> 8) & 0xFF);
+            payload[6] = (byte)((Current >> 16) & 0xFF);
+            payload[7] = (byte)((Current >> 24) & 0xFF);
+            return payload;
+        }
+
+        /// <summary>연결 승인 payload 에서 프로토콜 버전을 읽는다.</summary>
+        /// <param name="payload">상대가 보낸 payload. null·형식 불일치면 false.</param>
+        /// <param name="version">읽은 버전(실패하면 0).</param>
+        /// <returns>읽었으면 true.</returns>
+        public static bool TryParseConnectionPayload(byte[] payload, out int version)
+        {
+            version = 0;
+            if (payload == null || payload.Length != PayloadMagic.Length + 4) return false;
+            for (int i = 0; i < PayloadMagic.Length; i++)
+            {
+                if (payload[i] != PayloadMagic[i]) return false;
+            }
+            version = payload[4] | (payload[5] << 8) | (payload[6] << 16) | (payload[7] << 24);
+            return true;
+        }
+
+        /// <summary>상대 버전이 내 버전과 같은가. 값을 모르면(null) 호환되지 않는 것으로 본다(구버전은 키가 없다).</summary>
+        /// <param name="peerVersion">상대 프로토콜 버전. 모르면 null.</param>
+        /// <returns>같으면 true.</returns>
+        public static bool IsCompatible(int? peerVersion) => peerVersion.HasValue && peerVersion.Value == Current;
+    }
+
+    /// <summary>
     /// Unity Lobby 서비스 조작 클래스.
     /// 방 생성/참가/나가기 및 Heartbeat 관리.
     /// </summary>
@@ -80,23 +137,28 @@ namespace Hexiege.Infrastructure
         {
             try
             {
-                var options = new CreateLobbyOptions { IsPrivate = false };
+                // [2026-12-17 1-5] Host 프로토콜 버전을 항상 Lobby Data 에 기록한다(참가 쪽이 대조한다).
+                var options = new CreateLobbyOptions
+                {
+                    IsPrivate = false,
+                    Data = new Dictionary<string, DataObject>
+                    {
+                        [GameProtocolVersion.LobbyDataKey] = new DataObject(
+                            DataObject.VisibilityOptions.Public,
+                            GameProtocolVersion.Current.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    }
+                };
 
                 // Relay Join Code 가 있으면 바로 Lobby Data 에 포함
                 if (!string.IsNullOrEmpty(relayJoinCode))
                 {
-                    options.Data = new Dictionary<string, DataObject>
-                    {
-                        [RelayJoinCodeKey] = new DataObject(
-                            DataObject.VisibilityOptions.Public, relayJoinCode)
-                    };
+                    options.Data[RelayJoinCodeKey] = new DataObject(
+                        DataObject.VisibilityOptions.Public, relayJoinCode);
                 }
 
                 // MatchId 가 있으면 S1 인덱스 필드로 저장 (매칭 검색용)
                 if (!string.IsNullOrEmpty(matchId))
                 {
-                    if (options.Data == null)
-                        options.Data = new Dictionary<string, DataObject>();
                     options.Data[MatchIdKey] = new DataObject(
                         DataObject.VisibilityOptions.Public,
                         matchId,
@@ -177,7 +239,11 @@ namespace Hexiege.Infrastructure
                         [MatchIdKey] = new DataObject(
                             DataObject.VisibilityOptions.Public,
                             matchId,
-                            DataObject.IndexOptions.S1)
+                            DataObject.IndexOptions.S1),
+                        // [2026-12-17 1-5] 생성한 쪽(Host)의 프로토콜 버전. 참가한 쪽이 이 값으로 대조한다.
+                        [GameProtocolVersion.LobbyDataKey] = new DataObject(
+                            DataObject.VisibilityOptions.Public,
+                            GameProtocolVersion.Current.ToString(System.Globalization.CultureInfo.InvariantCulture))
                     }
                 };
 
@@ -468,6 +534,22 @@ namespace Hexiege.Infrastructure
                 return dataObj.Value;
 
             return null;
+        }
+
+        /// <summary>
+        /// [2026-12-17 1-5] 현재 Lobby Data 에서 Host 프로토콜 버전을 읽어옴.
+        /// 키가 없으면(구버전 Host) null — 호출부는 호환되지 않는 것으로 처리한다.
+        /// </summary>
+        /// <returns>Host 프로토콜 버전. 없거나 숫자가 아니면 null.</returns>
+        public int? GetHostProtocolVersion()
+        {
+            if (CurrentLobby?.Data == null) return null;
+            if (!CurrentLobby.Data.TryGetValue(GameProtocolVersion.LobbyDataKey, out DataObject dataObj))
+                return null;
+            return int.TryParse(dataObj.Value, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int version)
+                ? version
+                : (int?)null;
         }
 
         // ====================================================================

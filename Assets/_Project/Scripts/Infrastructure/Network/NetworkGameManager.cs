@@ -48,6 +48,10 @@ namespace Hexiege.Infrastructure
                  "목록에도 반드시 등록되어 있어야 한다(등록되지 않으면 Spawn 이 실패한다).")]
         [SerializeField] private GameObject _mapTransferPrefab;
 
+        /// <summary>[2026-12-17 1-5] 프로토콜 버전이 다를 때 사용자에게 보이는 안내.</summary>
+        private const string ProtocolMismatchMessage =
+            "상대와 게임 버전이 다릅니다. 최신 버전으로 업데이트한 뒤 다시 시도해주세요.";
+
         // ====================================================================
         // 이벤트 — 외부 UI 가 구독하여 상태 갱신에 활용
         // ====================================================================
@@ -620,6 +624,20 @@ namespace Hexiege.Infrastructure
                     return;
                 }
 
+                // [2026-12-17 1-5] Host 프로토콜 버전 대조 — 다르면 경기를 시작하지 않고 안내 후 나간다.
+                //   구버전 Host 는 Lobby Data 에 버전 키가 없어 null 로 읽히고, 그것도 불일치로 본다.
+                int? hostProtocolVersion = _lobbyManager.GetHostProtocolVersion();
+                if (!GameProtocolVersion.IsCompatible(hostProtocolVersion))
+                {
+                    GameLog.Dev.Warn("Network", nameof(NetworkGameManager),
+                                     "프로토콜 버전 불일치 — 커스텀 참가 중단",
+                                     $"HostProtocolVersion={(hostProtocolVersion.HasValue ? hostProtocolVersion.Value.ToString() : "-")}, " +
+                                     $"LocalProtocolVersion={GameProtocolVersion.Current}");
+                    OnError?.Invoke(ProtocolMismatchMessage);
+                    await _lobbyManager.LeaveLobbyAsync();
+                    return;
+                }
+
                 // 2. Lobby Data 에서 Relay Join Code 추출
                 string relayJoinCode = _lobbyManager.GetRelayJoinCode();
                 if (string.IsNullOrEmpty(relayJoinCode))
@@ -1065,6 +1083,23 @@ namespace Hexiege.Infrastructure
             bool isHost = _lobbyManager.IsHost;
             GameLog.Dev.Info("Network", nameof(NetworkGameManager), "CreateOrJoin 으로 역할 확정",
                              $"Role={(isHost ? "Host" : "Client")}, MatchId={matchId}");
+
+            // [2026-12-17 1-5] 참가 쪽은 Host 프로토콜 버전을 대조한다. 다르면 경기를 시작하지 않는다.
+            //   Host 쪽은 연결 승인 payload 로 참가자 버전을 대조하므로(ApproveConnectionByProtocolVersion)
+            //   구버전 참가자도 여기서 막힌다. 안내는 기존 준비 실패 경로(팝업·로비 복귀)를 그대로 쓴다.
+            if (!isHost)
+            {
+                int? hostProtocolVersion = _lobbyManager.GetHostProtocolVersion();
+                if (!GameProtocolVersion.IsCompatible(hostProtocolVersion))
+                {
+                    GameLog.Dev.Warn("Network", nameof(NetworkGameManager),
+                                     "프로토콜 버전 불일치 — 랜덤 매칭 참가 중단",
+                                     $"HostProtocolVersion={(hostProtocolVersion.HasValue ? hostProtocolVersion.Value.ToString() : "-")}, " +
+                                     $"LocalProtocolVersion={GameProtocolVersion.Current}");
+                    FailRandomMatchPreparation(preparation, "ProtocolVersionMismatch");
+                    return;
+                }
+            }
 
             if (isHost)
                 await HostMatchmadeGameAsync(lobby.LobbyCode, preparation);
@@ -1793,6 +1828,7 @@ namespace Hexiege.Infrastructure
                 return false;
             }
 
+            ConfigureProtocolVersionApproval();
             bool result = NetworkManager.Singleton.StartHost();
 
             // 중괄호를 명시한다 — 원래 없었는데, 본문이 한 줄일 때 이후 편집에서
@@ -1830,6 +1866,7 @@ namespace Hexiege.Infrastructure
                 return false;
             }
 
+            ConfigureProtocolVersionApproval();
             bool result = NetworkManager.Singleton.StartClient();
 
             // 중괄호를 명시한다 — 위 StartNetworkHost 와 같은 이유다.
@@ -1844,6 +1881,55 @@ namespace Hexiege.Infrastructure
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// [2026-12-17 1-5] NGO 연결 승인으로 프로토콜 버전을 대조할 준비를 한다(Host·Client 공통, 시작 직전).
+        /// <para>
+        /// [초급자용] 참가하는 쪽은 ConnectionData 에 자기 프로토콜 버전을 실어 보내고, Host 는
+        /// ApproveConnectionByProtocolVersion 에서 그 값을 확인해 다르면 연결을 거절한다.
+        /// Host 본인도 승인 콜백을 거치므로(자기 ConnectionData 가 payload 로 들어온다) 양쪽 모두 같은 설정을 한다.
+        /// </para>
+        /// </summary>
+        private void ConfigureProtocolVersionApproval()
+        {
+            NetworkManager manager = NetworkManager.Singleton;
+            if (manager == null || manager.NetworkConfig == null) return;
+            manager.NetworkConfig.ConnectionApproval = true;
+            manager.NetworkConfig.ConnectionData = GameProtocolVersion.CreateConnectionPayload();
+            manager.ConnectionApprovalCallback = ApproveConnectionByProtocolVersion;
+        }
+
+        /// <summary>
+        /// [2026-12-17 1-5] 연결 승인 콜백 — 참가자 프로토콜 버전이 내 버전과 같을 때만 승인한다.
+        /// 구버전 참가자는 payload 가 없거나 형식이 달라 거절된다. 거절 사유는 상대에게 전달된다.
+        /// </summary>
+        /// <param name="request">연결 요청(ClientNetworkId · Payload).</param>
+        /// <param name="response">승인 응답(여기에 결과를 적는다).</param>
+        private void ApproveConnectionByProtocolVersion(
+            NetworkManager.ConnectionApprovalRequest request,
+            NetworkManager.ConnectionApprovalResponse response)
+        {
+            bool parsed = GameProtocolVersion.TryParseConnectionPayload(request.Payload, out int peerVersion);
+            bool compatible = parsed && GameProtocolVersion.IsCompatible(peerVersion);
+
+            response.Approved = compatible;
+            // PlayerPrefab 이 없는 현재 구성에서는 종전 기본 동작(플레이어 오브젝트 없음)을 그대로 유지한다.
+            response.CreatePlayerObject = compatible
+                && NetworkManager.Singleton != null
+                && NetworkManager.Singleton.NetworkConfig != null
+                && NetworkManager.Singleton.NetworkConfig.PlayerPrefab != null;
+            response.Pending = false;
+
+            if (!compatible)
+            {
+                response.Reason = ProtocolMismatchMessage;
+                GameLog.Dev.Warn("Network", nameof(NetworkGameManager),
+                                 "프로토콜 버전 불일치 — 연결 거절",
+                                 $"ClientId={request.ClientNetworkId}, " +
+                                 $"PeerProtocolVersion={(parsed ? peerVersion.ToString() : "-")}, " +
+                                 $"LocalProtocolVersion={GameProtocolVersion.Current}");
+            }
         }
 
         /// <summary>
