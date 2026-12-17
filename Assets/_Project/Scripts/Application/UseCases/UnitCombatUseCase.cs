@@ -380,6 +380,11 @@ namespace Hexiege.Application
         /// </summary>
         private readonly List<PendingHit> _pendingHits = new List<PendingHit>();
 
+        // TickPendingHits가 이번 틱 만료분을 모아 동시 적용하기 위한 재사용 버퍼.
+        // 수집 시점에 공격자가 살아 있었는지를 함께 기록한다.
+        private readonly List<(PendingHit hit, bool attackerAliveAtCollect)> _dueHits
+            = new List<(PendingHit hit, bool attackerAliveAtCollect)>();
+
         private sealed class SoloAttackOwner
         {
             public UnitData Unit;
@@ -1422,9 +1427,16 @@ namespace Hexiege.Application
         /// 이 메서드가 호출되어도 _pendingHits가 비어 있어 아무 동작도 하지 않는다
         /// (TryAttack 초입의 NetworkActive 가드로 인해 등록조차 되지 않음).
         ///
-        /// 순회 중 Remove 안정성:
-        ///   역순으로 순회하면서 만료 항목을 그 자리에서 RemoveAt 하므로,
-        ///   앞쪽 인덱스가 뒤로 밀릴 일이 없어 누락/중복 없이 안전하게 처리 가능.
+        /// 동시 적용(진영 편향 수정):
+        ///   예전에는 역순으로 즉시 적용해, 같은 틱에 만료된 맞교환에서 나중 등록 쪽이
+        ///   먼저 때리고 그 피해로 죽은 먼저 등록 쪽의 피해는 공격자 사망으로 취소됐다.
+        ///   등록 순서는 유닛 생성·틱 순서에 기대므로 한쪽 진영에 체계적으로 유리했다.
+        ///   이제 이번 틱 만료분을 먼저 수집하고(생존 판정은 수집 시점 기준),
+        ///   수집 시점에 살아 있던 공격자의 주 피해는 배치 안에서 먼저 죽어도
+        ///   취소되지 않는다. 수집 전에 이미 죽은 공격자의 피해는 예전처럼 취소되고,
+        ///   타겟이 배치 안에서 먼저 죽은 경우의 타겟 사망 게이트도 예전과 같다.
+        ///   특수 공격 AoE 핸들러의 공격자 사망 게이트(attackerMayBeInactive)도
+        ///   기존 그대로라, 동시 적용 범위는 주 피해까지다.
         /// </summary>
         /// <param name="dt">경과 시간 (초). 일반적으로 Time.deltaTime을 전달.</param>
         public void TickPendingHits(float dt)
@@ -1432,7 +1444,11 @@ namespace Hexiege.Application
 
         public void TickPendingHits(float dt, double now)
         {
-            // 역순 순회: 중간에 원소를 제거해도 남은 인덱스가 흔들리지 않음.
+            if (_pendingHits.Count == 0) return;
+            _dueHits.Clear();
+
+            // 1) 수집: 이번 틱 만료분을 분리한다. 역순 순회라 RemoveAt에도
+            //    남은 인덱스가 흔들리지 않고, 수집 뒤 등록 순서로 되돌린다.
             for (int i = _pendingHits.Count - 1; i >= 0; i--)
             {
                 PendingHit hit = _pendingHits[i];
@@ -1448,12 +1464,7 @@ namespace Hexiege.Application
                         _pendingHits.RemoveAt(i); continue;
                     }
                     if (double.IsNaN(now) || double.IsInfinity(now) || now < hit.DueAt) continue;
-                    int hpBefore = hit.CapturedTarget.Hp;
-                    AttackDamageObservation applied = ApplyAttackDamageCore(hit.Attacker,
-                        hit.TargetId, hit.TargetIsUnit, updateLegacyDomainFacing: true,
-                        presentationResultKey: default);
-                    SoloTimingTrace(hit.Owner, "hp-dispatch", now,
-                        System.FormattableString.Invariant($"Target={hit.TargetId}, TargetIsUnit={hit.TargetIsUnit}, ReservedEpoch={hit.Epoch}, ReservedSequence={hit.Sequence}, Loop={hit.Loop}, Hit={hit.HitIndex}, Due={hit.DueAt:G17}, LateMs={(now - hit.DueAt) * 1000:G17}, HpBefore={hpBefore}, HpAfter={applied.ResultingHp}, Status={applied.Status}, Damage={applied.AppliedAmount}"));
+                    _dueHits.Add((hit, true));
                     _pendingHits.RemoveAt(i); continue;
                 }
                 hit.RemainingDelay -= dt;
@@ -1465,14 +1476,39 @@ namespace Hexiege.Application
                     continue;
                 }
 
-                // 타이머 만료 → 실제 데미지 적용 후 리스트에서 제거.
-                // 쿨다운 리셋은 TryAttack()에서 이미 수행됐으므로 여기서는 하지 않음
-                // (ApplyAttackDamage 내부의 쿨다운 리셋 로직도 아래에서 제거됨).
-                //
-                // 공격자 생존/타겟 생존/타겟 재탐색(Id 기반)은 ApplyAttackDamage 내부에서 처리.
-                ApplyAttackDamage(hit.Attacker, hit.TargetId, hit.TargetIsUnit);
+                _dueHits.Add((hit, hit.Attacker.IsAlive));
                 _pendingHits.RemoveAt(i);
             }
+
+            // 수집은 역순이었으므로 등록 순서로 적용한다.
+            _dueHits.Reverse();
+
+            // 2) 동시 적용: 수집 시점에 살아 있던 공격자는 배치 안에서 먼저 죽어도
+            //    주 피해가 취소되지 않는다(allowInactiveAttacker).
+            //    쿨다운 리셋은 TryAttack()에서 이미 수행됐으므로 여기서는 하지 않음.
+            for (int i = 0; i < _dueHits.Count; i++)
+            {
+                PendingHit hit = _dueHits[i].hit;
+                bool allowInactive = _dueHits[i].attackerAliveAtCollect;
+                if (hit.AbsoluteSolo)
+                {
+                    int hpBefore = hit.CapturedTarget.Hp;
+                    AttackDamageObservation applied = ApplyAttackDamageCore(hit.Attacker,
+                        hit.TargetId, hit.TargetIsUnit, updateLegacyDomainFacing: true,
+                        presentationResultKey: default,
+                        allowInactiveAttacker: allowInactive);
+                    SoloTimingTrace(hit.Owner, "hp-dispatch", now,
+                        System.FormattableString.Invariant($"Target={hit.TargetId}, TargetIsUnit={hit.TargetIsUnit}, ReservedEpoch={hit.Epoch}, ReservedSequence={hit.Sequence}, Loop={hit.Loop}, Hit={hit.HitIndex}, Due={hit.DueAt:G17}, LateMs={(now - hit.DueAt) * 1000:G17}, HpBefore={hpBefore}, HpAfter={applied.ResultingHp}, Status={applied.Status}, Damage={applied.AppliedAmount}"));
+                }
+                else
+                {
+                    ApplyAttackDamageCore(hit.Attacker, hit.TargetId, hit.TargetIsUnit,
+                        updateLegacyDomainFacing: true,
+                        presentationResultKey: default,
+                        allowInactiveAttacker: allowInactive);
+                }
+            }
+            _dueHits.Clear();
         }
 
         /// <summary>
