@@ -76,6 +76,26 @@ namespace Hexiege.Application
         }
     }
 
+    /// <summary>
+    /// [2026-12-17 판정 3단계 3-2] 진행 중 경기 표시 1건.
+    /// 경기 시작 때 로컬에 적어 두고, 정상 확정·기록 때 지운다.
+    /// 다음 실행 때 남아 있으면 강제 종료 등으로 결론 없이 끝난 경기다.
+    /// </summary>
+    public readonly struct InProgressMatch
+    {
+        /// <summary>경기 식별자(전적 멱등 키와 같은 값).</summary>
+        public readonly string MatchId;
+
+        /// <summary>경기 당시 로그인 계정 식별자(UGS PlayerId). 비어 있을 수 있다.</summary>
+        public readonly string OwnerId;
+
+        public InProgressMatch(string matchId, string ownerId)
+        {
+            MatchId = matchId;
+            OwnerId = ownerId ?? string.Empty;
+        }
+    }
+
     /// <summary>전적 기록 규칙과 대기열 직렬화(순수 함수 모음).</summary>
     public static class MatchRecordPolicy
     {
@@ -177,6 +197,44 @@ namespace Hexiege.Application
                 TryEnqueue(queue, new PendingMatchRecord(parts[0], outcome, owner));
             }
             return queue;
+        }
+
+        /// <summary>진행 중 경기 표시를 로컬 저장용 문자열로 만든다("경기식별자|계정식별자").</summary>
+        public static string EncodeInProgress(InProgressMatch marker)
+        {
+            if (string.IsNullOrEmpty(marker.MatchId)) return string.Empty;
+            return marker.MatchId + "|" + (marker.OwnerId ?? string.Empty);
+        }
+
+        /// <summary>로컬 저장 문자열에서 진행 중 경기 표시를 읽는다. 없거나 깨졌으면 false.</summary>
+        public static bool TryDecodeInProgress(string encoded, out InProgressMatch marker)
+        {
+            marker = default;
+            if (string.IsNullOrEmpty(encoded)) return false;
+            string[] parts = encoded.Trim().Split('|');
+            if (parts.Length < 1 || parts[0].Length == 0) return false;
+            marker = new InProgressMatch(parts[0], parts.Length >= 2 ? parts[1] : string.Empty);
+            return true;
+        }
+
+        /// <summary>
+        /// 남아 있는 진행 중 표시를 패배 기록으로 바꿔야 하는가.
+        /// 지금 진행 중인 경기(activeMatchId)의 표시는 건드리지 않는다.
+        /// 그 밖의 표시는 결론 없이 끝난 경기(강제 종료 등)이므로 패배로 기록한다.
+        /// 화면 표시는 하지 않는다(결정 5번 — 전적만 수정).
+        /// </summary>
+        /// <param name="marker">로컬에 남아 있는 진행 중 표시.</param>
+        /// <param name="activeMatchId">이번 실행에서 진행 중인 경기 식별자(없으면 빈 값).</param>
+        /// <param name="lossRecord">바꿔야 하면 패배 대기 기록.</param>
+        /// <returns>패배로 기록해야 하면 true.</returns>
+        public static bool TryConvertStaleInProgress(InProgressMatch marker, string activeMatchId,
+            out PendingMatchRecord lossRecord)
+        {
+            lossRecord = default;
+            if (string.IsNullOrEmpty(marker.MatchId)) return false;
+            if (string.Equals(marker.MatchId, activeMatchId, StringComparison.Ordinal)) return false;
+            lossRecord = new PendingMatchRecord(marker.MatchId, MatchRecordOutcome.Loss, marker.OwnerId);
+            return true;
         }
 
         /// <summary>

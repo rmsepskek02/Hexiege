@@ -438,6 +438,10 @@ namespace Hexiege.Infrastructure
         {
             if (_matchTimerStarted || !IsSpawned) return;
             _matchTimerStarted = true;
+
+            // [2026-12-17 판정 3단계 3-2] 경기 개시 시점에 진행 중 표시를 적는다.
+            //   강제 종료하면 표시가 남아 다음 실행 때 패배로 기록된다.
+            MatchRecordService.BeginMatch(_matchRecordId);
             _checkpointJudged = false;
             _inSuddenDeath = false;
             _forcedJudged = false;

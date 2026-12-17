@@ -21,6 +21,13 @@
 //   - Leaderboards 점수 제출은 하지 않는다(조회 전용 유지 — 계획 범위 밖).
 //   - 화면 표시는 하지 않는다. 기록 성공/실패를 결과 화면에 알리지 않는다.
 //
+// [진행 중 경기 표시 — 2026-12-17 판정 3단계 3-2]
+//   경기 시작(OnGameStarted) 때 진행 중 표시를 로컬에 적고, 정상 확정 때 지운다.
+//   다음 실행·다음 접속 때 표시가 남아 있으면 강제 종료 등으로 결론 없이 끝난
+//   경기로 보고 패배를 전적에 기록한다. 화면 표시는 하지 않는다(결정 5번).
+//   앱 정지 13초 이상 자진 패배도 확정 경로(RecordConclusion)를 그대로 탄다.
+//   앱 데이터 삭제·개조로 표시를 지우면 회피할 수 있는 한계는 수용한다(설계 §5).
+//
 // [한계 — 서버 없음]
 //   전적은 클라이언트가 직접 기록하므로 개조 시 위조할 수 있다(설계 §5 수용 한계).
 //
@@ -48,6 +55,12 @@ namespace Hexiege.Infrastructure
         /// <summary>기록 대기열을 담는 PlayerPrefs 키(값 형식은 MatchRecordPolicy.EncodeQueue).</summary>
         private const string PendingPrefsKey = "Hexiege.MatchRecord.Pending.v1";
 
+        /// <summary>[3-2] 진행 중 경기 표시를 담는 PlayerPrefs 키(값 형식은 MatchRecordPolicy.EncodeInProgress).</summary>
+        private const string InProgressPrefsKey = "Hexiege.MatchRecord.InProgress.v1";
+
+        /// <summary>[3-2] 이번 실행에서 진행 중인 경기 식별자. 지난 실행 표시와 구분한다.</summary>
+        private static string _activeMatchId;
+
         /// <summary>대기열 반영을 한 번에 하나씩만 돌리기 위한 잠금(결론 시점·접속 시점 동시 실행 방지).</summary>
         private static readonly SemaphoreSlim FlushGate = new SemaphoreSlim(1, 1);
 
@@ -66,6 +79,10 @@ namespace Hexiege.Infrastructure
         {
             try
             {
+                // [3-2] 결과가 확정됐으므로 진행 중 표시는 결과 종류와 무관하게 지운다.
+                //   무승부·무효도 정상 확정이라 강제 종료 패배로 바뀌면 안 된다.
+                ClearInProgress(matchId);
+
                 MatchRecordOutcome outcome = MatchRecordPolicy.DecideOutcome(winner, localTeam, cause);
                 if (!MatchRecordPolicy.ShouldRecord(outcome))
                 {
@@ -103,6 +120,86 @@ namespace Hexiege.Infrastructure
                     "전적 기록 준비 실패 — 결과 화면 흐름은 계속한다",
                     $"MatchId={matchId}, Exception={e.GetType().Name}");
             }
+        }
+
+        /// <summary>
+        /// [3-2] 경기가 시작됐다 — 진행 중 표시를 로컬에 적는다.
+        /// 지난 경기 표시가 남아 있으면(결론 없이 끝난 경기) 먼저 패배 대기 기록으로
+        /// 바꿔 둔 뒤 새 표시로 덮는다. 예외를 밖으로 던지지 않는다.
+        /// </summary>
+        /// <param name="matchId">이번 경기 식별자.</param>
+        public static void BeginMatch(string matchId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(matchId)) return;
+                RecoverStaleInProgress();
+                _activeMatchId = matchId;
+                PlayerPrefs.SetString(InProgressPrefsKey,
+                    MatchRecordPolicy.EncodeInProgress(new InProgressMatch(matchId, CurrentOwnerId())));
+                // 강제 종료에도 표시가 남아야 하므로 즉시 저장한다.
+                PlayerPrefs.Save();
+                GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                    "진행 중 경기 표시를 적었다",
+                    $"MatchId={matchId}");
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "진행 중 경기 표시 실패 — 경기 흐름은 계속한다",
+                    $"MatchId={matchId}, Exception={e.GetType().Name}");
+            }
+        }
+
+        /// <summary>
+        /// [3-2] 남아 있는 진행 중 표시가 있으면 패배 기록으로 바꾸고 반영을 시도한다.
+        /// 다음 접속(로그인 후 로비 진입) 때 부른다. 화면 표시는 하지 않는다.
+        /// 지금 진행 중인 경기의 표시는 건드리지 않는다.
+        /// </summary>
+        public static void RecoverStaleInProgressInBackground()
+        {
+            try
+            {
+                RecoverStaleInProgress();
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "진행 중 표시 복구 실패 — 표시는 그대로 둔다",
+                    $"Exception={e.GetType().Name}");
+            }
+            FlushPendingInBackground();
+        }
+
+        /// <summary>남은 진행 중 표시를 패배 대기 기록으로 바꾼다(표시는 지운다).</summary>
+        private static void RecoverStaleInProgress()
+        {
+            string encoded = PlayerPrefs.GetString(InProgressPrefsKey, string.Empty);
+            if (!MatchRecordPolicy.TryDecodeInProgress(encoded, out InProgressMatch marker)) return;
+            if (!MatchRecordPolicy.TryConvertStaleInProgress(marker, _activeMatchId,
+                    out PendingMatchRecord lossRecord))
+                return;
+
+            List<PendingMatchRecord> queue = LoadQueue();
+            bool added = MatchRecordPolicy.TryEnqueue(queue, lossRecord);
+            if (added) SaveQueue(queue);
+            PlayerPrefs.DeleteKey(InProgressPrefsKey);
+            PlayerPrefs.Save();
+            GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                "결론 없이 끝난 경기 표시가 남아 있어 패배로 기록한다(화면 표시 없음)",
+                $"MatchId={marker.MatchId}, Enqueued={added}");
+        }
+
+        /// <summary>이 경기의 진행 중 표시를 지운다(다른 경기 표시는 건드리지 않는다).</summary>
+        private static void ClearInProgress(string matchId)
+        {
+            if (string.Equals(_activeMatchId, matchId, StringComparison.Ordinal))
+                _activeMatchId = null;
+            string encoded = PlayerPrefs.GetString(InProgressPrefsKey, string.Empty);
+            if (!MatchRecordPolicy.TryDecodeInProgress(encoded, out InProgressMatch marker)) return;
+            if (!string.Equals(marker.MatchId, matchId, StringComparison.Ordinal)) return;
+            PlayerPrefs.DeleteKey(InProgressPrefsKey);
+            PlayerPrefs.Save();
         }
 
         /// <summary>
