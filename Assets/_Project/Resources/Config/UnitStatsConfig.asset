@@ -23,8 +23,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.8
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 1
@@ -37,8 +37,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.16666667
     defense: 0
-    productionTime: 10
-    goldCost: 100
+    productionTime: 12.5
+    goldCost: 150
     populationCost: 1
     isHealer: 0
   - unitType: 2
@@ -51,8 +51,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.7333333
     defense: 0
-    productionTime: 20
-    goldCost: 200
+    productionTime: 25
+    goldCost: 300
     populationCost: 1
     isHealer: 0
   - unitType: 3
@@ -66,8 +66,8 @@ MonoBehaviour:
     - 0.25
     - 1.15
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 4
@@ -80,8 +80,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.8333333
     defense: 0
-    productionTime: 10
-    goldCost: 100
+    productionTime: 12.5
+    goldCost: 150
     populationCost: 1
     isHealer: 0
   - unitType: 5
@@ -94,8 +94,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.02
     defense: 0
-    productionTime: 20
-    goldCost: 200
+    productionTime: 25
+    goldCost: 300
     populationCost: 1
     isHealer: 0
   - unitType: 6
@@ -108,8 +108,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 4
     defense: 0
-    productionTime: 30
-    goldCost: 400
+    productionTime: 37.5
+    goldCost: 600
     populationCost: 1
     isHealer: 0
   - unitType: 7
@@ -122,13 +122,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 4
     defense: 0
-    productionTime: 20
-    goldCost: 150
+    productionTime: 25
+    goldCost: 225
     populationCost: 1
     isHealer: 0
   - unitType: 10
     maxHp: 440
-    attackPower: 24
+    attackPower: 28
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -141,13 +141,13 @@ MonoBehaviour:
     - 1.9
     - 2.1
     defense: 0
-    productionTime: 10
-    goldCost: 100
+    productionTime: 12.5
+    goldCost: 150
     populationCost: 1
     isHealer: 0
   - unitType: 11
     maxHp: 440
-    attackPower: 48
+    attackPower: 55
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -155,13 +155,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 12
     maxHp: 750
-    attackPower: 200
+    attackPower: 230
     attackRange: 4
     detectRange: 4
     moveSpeed: 1
@@ -169,13 +169,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.5
     defense: 0
-    productionTime: 30
-    goldCost: 400
+    productionTime: 37.5
+    goldCost: 600
     populationCost: 1
     isHealer: 0
   - unitType: 13
     maxHp: 620
-    attackPower: 48
+    attackPower: 55
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -183,13 +183,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.04
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 14
     maxHp: 1000
-    attackPower: 64
+    attackPower: 74
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -197,13 +197,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.3333333
     defense: 0
-    productionTime: 15
-    goldCost: 100
+    productionTime: 18.75
+    goldCost: 150
     populationCost: 1
     isHealer: 0
   - unitType: 16
     maxHp: 380
-    attackPower: 56
+    attackPower: 64
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -211,13 +211,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.5
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 17
     maxHp: 380
-    attackPower: 48
+    attackPower: 55
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -225,13 +225,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.5
     defense: 0
-    productionTime: 10
-    goldCost: 100
+    productionTime: 12.5
+    goldCost: 150
     populationCost: 1
     isHealer: 0
   - unitType: 18
     maxHp: 1250
-    attackPower: 160
+    attackPower: 184
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -239,13 +239,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 2.3333333
     defense: 0
-    productionTime: 30
-    goldCost: 400
+    productionTime: 37.5
+    goldCost: 600
     populationCost: 1
     isHealer: 0
   - unitType: 20
     maxHp: 1250
-    attackPower: 48
+    attackPower: 43
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -253,13 +253,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.43333334
     defense: 0
-    productionTime: 25
-    goldCost: 300
+    productionTime: 31.25
+    goldCost: 450
     populationCost: 1
     isHealer: 0
   - unitType: 21
     maxHp: 250
-    attackPower: 120
+    attackPower: 108
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -267,13 +267,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 2.8333333
     defense: 0
-    productionTime: 5
-    goldCost: 70
+    productionTime: 6.25
+    goldCost: 105
     populationCost: 1
     isHealer: 0
   - unitType: 22
     maxHp: 620
-    attackPower: 72
+    attackPower: 65
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -282,13 +282,13 @@ MonoBehaviour:
     - 0.6
     - 1.4333333
     defense: 0
-    productionTime: 15
-    goldCost: 200
+    productionTime: 18.75
+    goldCost: 300
     populationCost: 1
     isHealer: 0
   - unitType: 23
     maxHp: 750
-    attackPower: 80
+    attackPower: 72
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -296,13 +296,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.05
     defense: 0
-    productionTime: 20
-    goldCost: 200
+    productionTime: 25
+    goldCost: 300
     populationCost: 1
     isHealer: 0
   - unitType: 24
     maxHp: 440
-    attackPower: 48
+    attackPower: 43
     attackRange: 3
     detectRange: 3
     moveSpeed: 1
@@ -310,13 +310,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.2
     defense: 0
-    productionTime: 15
-    goldCost: 150
+    productionTime: 18.75
+    goldCost: 225
     populationCost: 1
     isHealer: 0
   - unitType: 25
     maxHp: 250
-    attackPower: 80
+    attackPower: 72
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -324,8 +324,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 0.6666667
     defense: 0
-    productionTime: 5
-    goldCost: 50
+    productionTime: 6.25
+    goldCost: 75
     populationCost: 1
     isHealer: 0
   - unitType: 27
@@ -338,13 +338,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1
     defense: 0
-    productionTime: 20
-    goldCost: 150
+    productionTime: 25
+    goldCost: 225
     populationCost: 1
     isHealer: 1
   - unitType: 26
     maxHp: 500
-    attackPower: 80
+    attackPower: 72
     attackRange: 2
     detectRange: 2
     moveSpeed: 1
@@ -352,13 +352,13 @@ MonoBehaviour:
     hitFrameTimes:
     - 1
     defense: 0
-    productionTime: 15
-    goldCost: 200
+    productionTime: 18.75
+    goldCost: 300
     populationCost: 1
     isHealer: 0
   - unitType: 15
     maxHp: 3120
-    attackPower: 160
+    attackPower: 184
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 0.5
@@ -366,7 +366,7 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.667
     defense: 0
-    productionTime: 30
-    goldCost: 400
+    productionTime: 37.5
+    goldCost: 600
     populationCost: 1
     isHealer: 0
