@@ -67,10 +67,9 @@ namespace Hexiege.Presentation
         private LoginBootstrapper _bootstrapper;
         private InputFormController _inputForm;
 
-        // 프로필/닉네임 UseCase. 로그인 성공 후 "최초 로그인" 여부(IsFirstLogin) 판정에 사용한다.
-        //   최초면 닉네임 설정 화면을 먼저 표시하고, 아니면 곧바로 로비로 이동한다.
-        //   (LoginSelectView 의 Google 로그인 경로와 동일한 패턴)
-        private PlayerProfileUseCase _profileUseCase;
+        // [2026-12-17 삭제] 프로필 UseCase 칸(_profileUseCase)은 지웠다. 로그인 뒤 다음 화면 판단을
+        //   LoginBootstrapper.DecideNextAfterLoginAsync() 한 곳이 하게 되면서 아무도 읽지 않게 됐다.
+        //   사용자 결정 「바로 삭제」(Plan 13절).
 
         // ====================================================================
         // 초기화
@@ -79,19 +78,12 @@ namespace Hexiege.Presentation
         /// <summary>
         /// LoginBootstrapper 에서 호출. 의존성 주입 + 버튼 리스너 등록.
         /// </summary>
-        /// <param name="profileUseCase">
-        /// 최초 로그인 판정(IsFirstLogin)에 사용하는 프로필 UseCase.
-        /// 이메일 로그인은 로그인 성공 시점에 이미 UGS 브릿지가 끝나 있어 토큰이 존재하므로,
-        /// 이 시점에 닉네임을 저장해도 토큰 에러가 발생하지 않는다.
-        /// </param>
         public void Initialize(
-            LoginRootView rootView, LoginUseCase loginUseCase, LoginBootstrapper bootstrapper,
-            PlayerProfileUseCase profileUseCase)
+            LoginRootView rootView, LoginUseCase loginUseCase, LoginBootstrapper bootstrapper)
         {
             _rootView = rootView;
             _loginUseCase = loginUseCase;
             _bootstrapper = bootstrapper;
-            _profileUseCase = profileUseCase;
 
             if (_loginButton != null) _loginButton.onClick.AddListener(OnLoginClicked);
             if (_signUpButton != null) _signUpButton.onClick.AddListener(() => _rootView.ShowSignUp());

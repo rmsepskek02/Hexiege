@@ -61,7 +61,9 @@ namespace Hexiege.Presentation
         private LoginRootView _rootView;
         private LoginUseCase _loginUseCase;
         private LoginBootstrapper _bootstrapper;
-        private PlayerProfileUseCase _profileUseCase;
+        // [2026-12-17 삭제] 프로필 UseCase 칸(_profileUseCase)은 지웠다. 로그인 뒤 다음 화면 판단을
+        //   LoginBootstrapper.DecideNextAfterLoginAsync() 한 곳이 하게 되면서 아무도 읽지 않게 됐다.
+        //   사용자 결정 「바로 삭제」(Plan 13절).
         private string _pendingEmail = string.Empty;
         private EmailVerificationOrigin _origin = EmailVerificationOrigin.ExistingUnverifiedLogin;
 
@@ -72,13 +74,11 @@ namespace Hexiege.Presentation
         public void Initialize(
             LoginRootView rootView,
             LoginUseCase loginUseCase,
-            LoginBootstrapper bootstrapper,
-            PlayerProfileUseCase profileUseCase)
+            LoginBootstrapper bootstrapper)
         {
             _rootView = rootView;
             _loginUseCase = loginUseCase;
             _bootstrapper = bootstrapper;
-            _profileUseCase = profileUseCase;
 
             if (_checkVerifyButton != null) _checkVerifyButton.onClick.AddListener(OnCheckVerifyClicked);
             if (_resendButton != null) _resendButton.onClick.AddListener(OnResendClicked);

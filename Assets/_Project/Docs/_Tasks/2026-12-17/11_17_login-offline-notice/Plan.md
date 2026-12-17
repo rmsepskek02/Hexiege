@@ -314,6 +314,7 @@ U-2를 B로 정하면 3번(씬 작업)이 없어진다.
   - 참고: 변경 전 코드도 Google·이메일 계정은 프로필을 못 읽으면 Lobby가 아니라 닉네임 화면으로 가서 이 원문과 달랐다(13-1 표 1번).
 - 운영 로그 키는 새로 만들지 않는다. 실패 원인은 하위 계층이 이미 운영으로 남긴다(`UgsBridgeFailed` Cause=Other · `CloudSaveOperationFailed` Operation=LoadProfile). 이 분기는 결과만 진단 로그로 남긴다(LogRules 1.3 원칙 1).
 - 남은 일(범위 밖, 사용자 확인 전 손대지 않음): 세 화면의 `_profileUseCase` 칸은 이제 읽는 곳이 없다(컴파일 경고 CS0414 가 날 수 있음). `IsFirstLogin()` 도 호출부가 없다.
+  - **2026-12-17 처리:** 세 화면(LoginSelectView · EmailLoginView · EmailVerifyView)의 `_profileUseCase` 칸과 `Initialize(...)` 의 `profileUseCase` 인자, `LoginBootstrapper.InjectDependencies()` 에서 넘기던 값을 **지웠다.** 사용자 지시 「지워줘」 · 「바로 삭제」 — WORKFLOW [4] 「기존 로직 제거 규칙」(검증 전에는 주석 처리, 테스트 통과 뒤 삭제)과 다르게 사용자 결정으로 바로 삭제했다. 근거: 세 칸은 9a413cf 이후 값을 받기만 하고 읽는 곳이 없었다(실행 동작 차이 없음). 다른 호출부는 저장소 검색으로 없음을 확인했다. **Unity 컴파일 미실행.** `IsFirstLogin()` 은 사용자 별도 결정 전까지 그대로 둔다.
 
 ### 13-4. 테스트 항목 ↔ 진단 로그
 

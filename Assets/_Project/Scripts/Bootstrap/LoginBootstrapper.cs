@@ -526,18 +526,18 @@ namespace Hexiege.Bootstrap
                 _rootView.Initialize(this, _loginUseCase, _emailVerifyView);
 
             if (_loginSelectView != null)
-                _loginSelectView.Initialize(_rootView, _loginUseCase, this, _playerProfileUseCase);
+                _loginSelectView.Initialize(_rootView, _loginUseCase, this);
 
             if (_emailLoginView != null)
-                // 이메일 로그인도 로그인 성공 후 "최초 로그인" 판정 → 닉네임 설정으로 분기하므로
-                //   Google 경로와 동일하게 _playerProfileUseCase 를 주입한다.
-                _emailLoginView.Initialize(_rootView, _loginUseCase, this, _playerProfileUseCase);
+                // 로그인 뒤 다음 화면 판단은 DecideNextAfterLoginAsync() 가 하므로 프로필 UseCase 를 넘기지 않는다
+                //   (2026-12-17 — 종전에는 _playerProfileUseCase 를 함께 넘겼다).
+                _emailLoginView.Initialize(_rootView, _loginUseCase, this);
 
             if (_signUpView != null)
                 _signUpView.Initialize(_rootView, _loginUseCase, this);
 
             if (_emailVerifyView != null)
-                _emailVerifyView.Initialize(_rootView, _loginUseCase, this, _playerProfileUseCase);
+                _emailVerifyView.Initialize(_rootView, _loginUseCase, this);
 
             if (_passwordResetView != null)
                 _passwordResetView.Initialize(_rootView, _loginUseCase);
