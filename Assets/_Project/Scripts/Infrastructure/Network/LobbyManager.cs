@@ -41,8 +41,12 @@ namespace Hexiege.Infrastructure
     /// </summary>
     public static class GameProtocolVersion
     {
-        /// <summary>현재 빌드의 프로토콜 버전.</summary>
-        public const int Current = 1;
+        /// <summary>
+        /// 현재 빌드의 프로토콜 버전.
+        /// 이력: 1 = 도입(2026-12-17 판정 1단계), 2 = 시간 판정 동기화 추가
+        /// (경기 타이머 전파 NetworkVariable · 서든데스 진입 RPC · 무승부 발표, 판정 2단계).
+        /// </summary>
+        public const int Current = 2;
 
         /// <summary>Lobby Data 에서 Host 프로토콜 버전을 저장하는 키 이름.</summary>
         public const string LobbyDataKey = "GameProtocolVersion";
