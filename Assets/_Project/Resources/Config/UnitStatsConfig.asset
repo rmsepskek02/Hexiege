@@ -174,7 +174,7 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 13
-    maxHp: 620
+    maxHp: 540
     attackPower: 59
     attackRange: 0.5
     detectRange: 1
@@ -188,7 +188,7 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 14
-    maxHp: 1000
+    maxHp: 880
     attackPower: 80
     attackRange: 0.5
     detectRange: 1
@@ -357,7 +357,7 @@ MonoBehaviour:
     populationCost: 1
     isHealer: 0
   - unitType: 15
-    maxHp: 3120
+    maxHp: 2600
     attackPower: 199
     attackRange: 0.5
     detectRange: 1
@@ -367,6 +367,6 @@ MonoBehaviour:
     - 1.667
     defense: 0
     productionTime: 45
-    goldCost: 620
+    goldCost: 540
     populationCost: 1
     isHealer: 0
