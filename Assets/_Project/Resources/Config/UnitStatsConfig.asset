@@ -245,7 +245,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 20
     maxHp: 1250
-    attackPower: 43
+    attackPower: 42
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 1
@@ -254,12 +254,12 @@ MonoBehaviour:
     - 0.43333334
     defense: 0
     productionTime: 32
-    goldCost: 440
+    goldCost: 470
     populationCost: 1
     isHealer: 0
   - unitType: 21
     maxHp: 250
-    attackPower: 108
+    attackPower: 105
     attackRange: 3
     detectRange: 3
     moveSpeed: 0.5
@@ -268,12 +268,12 @@ MonoBehaviour:
     - 2.8333333
     defense: 0
     productionTime: 7.5
-    goldCost: 150
+    goldCost: 155
     populationCost: 1
     isHealer: 0
   - unitType: 22
     maxHp: 620
-    attackPower: 65
+    attackPower: 63
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -283,12 +283,12 @@ MonoBehaviour:
     - 1.4333333
     defense: 0
     productionTime: 22.5
-    goldCost: 330
+    goldCost: 345
     populationCost: 1
     isHealer: 0
   - unitType: 23
     maxHp: 750
-    attackPower: 72
+    attackPower: 70
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -297,12 +297,12 @@ MonoBehaviour:
     - 1.05
     defense: 0
     productionTime: 25
-    goldCost: 330
+    goldCost: 345
     populationCost: 1
     isHealer: 0
   - unitType: 24
     maxHp: 440
-    attackPower: 43
+    attackPower: 42
     attackRange: 3
     detectRange: 3
     moveSpeed: 1
@@ -311,12 +311,12 @@ MonoBehaviour:
     - 0.2
     defense: 0
     productionTime: 18
-    goldCost: 260
+    goldCost: 275
     populationCost: 1
     isHealer: 0
   - unitType: 25
     maxHp: 250
-    attackPower: 72
+    attackPower: 70
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
@@ -339,12 +339,12 @@ MonoBehaviour:
     - 1
     defense: 0
     productionTime: 24
-    goldCost: 250
+    goldCost: 265
     populationCost: 1
     isHealer: 1
   - unitType: 26
     maxHp: 500
-    attackPower: 72
+    attackPower: 70
     attackRange: 2
     detectRange: 2
     moveSpeed: 1
@@ -353,7 +353,7 @@ MonoBehaviour:
     - 1
     defense: 0
     productionTime: 18
-    goldCost: 310
+    goldCost: 335
     populationCost: 1
     isHealer: 0
   - unitType: 15
