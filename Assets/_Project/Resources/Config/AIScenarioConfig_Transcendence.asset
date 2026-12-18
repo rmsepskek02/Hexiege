@@ -207,17 +207,17 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 37.5
-      delaySecondsNormal: 25
-      delaySecondsHard: 18
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 1
       buildingType: 31
       unitType: 0
       targetBuildingLine: 2
       phaseIndex: 1
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
       unitType: 27
@@ -285,13 +285,13 @@ MonoBehaviour:
       delaySecondsNormal: 15
       delaySecondsHard: 10
     - actionType: 0
-      buildingType: 6
+      buildingType: 2
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 3
-      delaySecondsEasy: 37.5
-      delaySecondsNormal: 25
-      delaySecondsHard: 18
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 1
       buildingType: 26
       unitType: 0
@@ -357,9 +357,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 1
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
+      delaySecondsEasy: 67.5
+      delaySecondsNormal: 45
+      delaySecondsHard: 32
     - actionType: 2
       buildingType: 0
       unitType: 24
@@ -558,9 +558,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 2
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
       unitType: 23
@@ -596,9 +596,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 3
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
       unitType: 24

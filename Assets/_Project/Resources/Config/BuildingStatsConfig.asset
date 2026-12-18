@@ -48,17 +48,17 @@ MonoBehaviour:
     transcendenceAttackRange: 0
     upgradeCost: 0
   - buildingType: 2
-    humanMaxHp: 1500
-    spiritMaxHp: 1500
-    transcendenceMaxHp: 1500
-    humanGoldCost: 150
-    spiritGoldCost: 200
-    transcendenceGoldCost: 175
-    humanAttackPower: 300
-    spiritAttackPower: 300
-    transcendenceAttackPower: 300
+    humanMaxHp: 1200
+    spiritMaxHp: 1200
+    transcendenceMaxHp: 1200
+    humanGoldCost: 200
+    spiritGoldCost: 250
+    transcendenceGoldCost: 225
+    humanAttackPower: 240
+    spiritAttackPower: 240
+    transcendenceAttackPower: 240
     humanAttackCooldown: 5
-    spiritAttackCooldown: 3.5
+    spiritAttackCooldown: 4.5
     transcendenceAttackCooldown: 5
     humanAttackRange: 4
     spiritAttackRange: 4
