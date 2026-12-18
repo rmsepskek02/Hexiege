@@ -1346,6 +1346,17 @@ namespace Hexiege.Presentation
             return tracer;
         }
 
+        /// <summary>
+        /// [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 4-2] 서버 투사체 트레이서의 포물선 최고 높이(월드 단위).
+        /// UnitEffectConfig 의 그 유닛 행 「tracerArcHeight」 칸을 그대로 돌려준다. 설정이 없거나 0이면 0(= 일직선).
+        /// </summary>
+        /// <param name="attackerType">쏜 유닛 종류.</param>
+        /// <returns>포물선 최고 높이. 0이면 일직선.</returns>
+        public float GetServerProjectileArcHeight(UnitType attackerType)
+        {
+            return _unitConfig != null ? _unitConfig.GetTracerArcHeight(attackerType) : 0f;
+        }
+
         /// <summary>외부 구동 트레이서를 거둔다(null·이미 파괴된 경우 무시).</summary>
         /// <param name="tracer">BeginServerProjectile이 돌려준 트레이서.</param>
         public void EndServerProjectile(TracerProjectile tracer)

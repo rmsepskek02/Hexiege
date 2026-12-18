@@ -141,6 +141,27 @@ namespace Hexiege.Application
             }
         }
 
+        /// <summary>
+        /// 프로필 저장·조회가 던진 예외가 인터넷 문제 때문인지 판정한다.
+        /// [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 2-2]
+        ///   - 닉네임 화면(NicknameSetupView)이 저장 실패 문구를 고를 때 쓴다.
+        ///     인터넷 원인이면 "인터넷 연결을 확인하고 다시 시도하세요.", 아니면 종전 문구.
+        ///   - 판정 자체가 예외를 내면 false 를 돌려준다 → 화면은 종전 문구를 쓴다(지금보다 나빠지지 않는 쪽).
+        ///     LoginUseCase.IsNetworkCause 와 같은 방식이다.
+        /// </summary>
+        /// <param name="error">SaveNicknameAsync · SaveAutoNicknameAsync 등이 던진 예외.</param>
+        public bool IsNetworkFailure(Exception error)
+        {
+            try
+            {
+                return _profileService.IsNetworkFailure(error);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         // ====================================================================
         // 저장
         // ====================================================================

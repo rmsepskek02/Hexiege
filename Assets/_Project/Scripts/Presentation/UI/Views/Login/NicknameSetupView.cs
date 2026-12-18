@@ -208,7 +208,9 @@ namespace Hexiege.Presentation
                 GameLog.Dev.Error("UI", nameof(NicknameSetupView),
                                   "닉네임 저장 실패 — 원인은 PlayerProfileService 가 운영 로그로 남긴다", e,
                                   "Operation=SaveNickname");
-                SetStatus("닉네임 저장 중 오류가 발생했습니다. 다시 시도하세요.");
+                // [2026-12-18 — Plan 2-2] 인터넷 원인이면 인터넷 안내, 아니면 종전 문구(사용자 결정 D-2).
+                // SetStatus("닉네임 저장 중 오류가 발생했습니다. 다시 시도하세요.");
+                SetStatus(SaveFailureMessage(e, "Manual", "닉네임 저장 중 오류가 발생했습니다. 다시 시도하세요."));
             }
             finally
             {
@@ -218,6 +220,32 @@ namespace Hexiege.Presentation
                     SetInteractable(true);
                 }
             }
+        }
+
+        // 닉네임 저장이 인터넷 문제로 실패했을 때 보여 줄 문구.
+        // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 2-2 · 사용자 결정 D-2 「전부 추천대로」]
+        private const string NetworkSaveFailureMessage = "인터넷 연결을 확인하고 다시 시도하세요.";
+
+        /// <summary>
+        /// 저장 실패 예외의 원인에 맞는 안내 문구를 고르고, 진단 로그를 한 줄 남긴다.
+        ///   - 인터넷 원인(서버에 닿지 못함 · 응답 시간 초과)이면 NetworkSaveFailureMessage.
+        ///   - 그 밖의 원인이면 호출자가 넘긴 종전 문구(otherMessage)를 그대로 쓴다.
+        ///   - 원인 판정은 PlayerProfileUseCase.IsNetworkFailure 가 한다(판정이 실패하면 false → 종전 문구).
+        /// [진단] Plan 5절 T1 — 테스트 뒤 존속 여부를 사용자가 정한다.
+        ///   Path = Manual(직접 입력 저장) | Auto(건너뛰기 — 자동 닉네임 저장),
+        ///   Cause = Network(인터넷 안내를 보임) | Other(종전 문구를 보임).
+        ///   실패 사건 자체의 기록은 위 catch 의 GameLog.Dev.Error 와 PlayerProfileService 운영 로그가 맡고,
+        ///   이 줄은 「어떤 문구를 골랐는가」만 남긴다.
+        /// </summary>
+        /// <param name="error">저장 호출이 던진 예외.</param>
+        /// <param name="path">로그용 경로 이름(Manual / Auto).</param>
+        /// <param name="otherMessage">인터넷 원인이 아닐 때 보여 줄 종전 문구.</param>
+        private string SaveFailureMessage(System.Exception error, string path, string otherMessage)
+        {
+            bool network = _profileUseCase != null && _profileUseCase.IsNetworkFailure(error);
+            GameLog.Dev.Info("UI", nameof(NicknameSetupView), "[NICKNAME-SAVE] Failed",
+                             $"Diag=code-only-followups, DiagRev=1, Path={path}, Cause={(network ? "Network" : "Other")}");
+            return network ? NetworkSaveFailureMessage : otherMessage;
         }
 
         /// <summary>
@@ -251,7 +279,9 @@ namespace Hexiege.Presentation
                 GameLog.Dev.Error("UI", nameof(NicknameSetupView),
                                   "자동 닉네임 저장 실패 — 원인은 PlayerProfileService 가 운영 로그로 남긴다", e,
                                   "Operation=SaveNickname");
-                SetStatus("닉네임 생성 중 오류가 발생했습니다. 다시 시도하세요.");
+                // [2026-12-18 — Plan 2-2] 인터넷 원인이면 인터넷 안내, 아니면 종전 문구(사용자 결정 D-2).
+                // SetStatus("닉네임 생성 중 오류가 발생했습니다. 다시 시도하세요.");
+                SetStatus(SaveFailureMessage(e, "Auto", "닉네임 생성 중 오류가 발생했습니다. 다시 시도하세요."));
             }
             finally
             {

@@ -74,6 +74,21 @@ namespace Hexiege.Presentation
         [Tooltip("Red 팀 공격자 전용 트레이서. 비워 두면 Red 팀도 위 tracerPreset을 쓴다(팀 색이 없는 파티클 트레이서는 비워 둔다). "
             + "EagleArcher 화살처럼 팀별 머티리얼이 다른 투사체만 채운다")]
         public EffectPreset redTeamTracerPreset;
+
+        // ────────────────────────────────────────────────────────────────
+        // [2026-12-18 코드만으로 할 수 있는 남은 작업 — 사용자 결정 D-4 「전부 추천대로」]
+        //   트레이서를 일직선이 아니라 위로 솟았다가 떨어지는 포물선으로 날리고 싶을 때 쓰는 "가장 높은 지점의 높이"다.
+        //   · 0(기본) = 지금처럼 일직선. 이 칸이 없는 옛 행도 0으로 읽혀 동작이 바뀌지 않는다.
+        //   · 0보다 크면 비행 한가운데(진행도 0.5)에서 직선보다 이만큼(월드 단위) 위로 지나간다.
+        //     출발점과 착탄 지점에서는 0이라 출발 · 착탄 위치는 그대로다.
+        //   · 화면 표현만 바뀐다 — 착탄 시각 · 착탄 지점 · 피해는 서버가 정한 그대로다(NET-DELIVERY-PROJECTILE).
+        //   지금은 MushroomBomber 행만 0.9(한 타일 폭 약 0.866 기준)로 채웠다. 실기에서 보고 Inspector에서 고친다.
+        //   Task: Assets/_Project/Docs/_Tasks/2026-12-18/09_14_code-only-followups/Plan.md 4-2.
+        // ────────────────────────────────────────────────────────────────
+        [Tooltip("포물선 최고 높이(월드 단위). 0이면 일직선으로 날아간다. 0보다 크면 비행 한가운데에서 직선보다 이만큼 위로 지나간다. "
+            + "출발 · 착탄 위치와 착탄 시각 · 피해는 바뀌지 않는다(화면 표현만). 한 타일 폭은 약 0.866")]
+        [Min(0f)]
+        public float tracerArcHeight;
     }
 
     // ========================================================================
@@ -368,6 +383,19 @@ namespace Hexiege.Presentation
             if (_cache == null || !_cache.TryGetValue(type, out UnitEffectEntry entry)) return null;
             if (team == TeamId.Red && entry.redTeamTracerPreset != null) return entry.redTeamTracerPreset;
             return entry.tracerPreset;
+        }
+
+        /// <summary>
+        /// [2026-12-18] 지정한 유닛 타입 트레이서의 포물선 최고 높이(월드 단위)를 반환한다.
+        /// 행이 없거나 값이 0 이하이면 0(= 일직선 — 지금까지와 같은 비행).
+        /// 서버 투사체 화면(ProjectilePresentationPresenter)이 투사체를 꺼낼 때 한 번 읽는다.
+        /// </summary>
+        /// <param name="type">쏜 유닛 타입.</param>
+        /// <returns>포물선 최고 높이. 0이면 일직선.</returns>
+        public float GetTracerArcHeight(UnitType type)
+        {
+            if (_cache == null || !_cache.TryGetValue(type, out UnitEffectEntry entry)) return 0f;
+            return entry.tracerArcHeight > 0f ? entry.tracerArcHeight : 0f;
         }
     }
 }

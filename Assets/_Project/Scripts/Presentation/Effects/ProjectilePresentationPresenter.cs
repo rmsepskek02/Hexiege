@@ -100,6 +100,9 @@ namespace Hexiege.Presentation
             public RaceId TowerRace;
             // [2026-11-23 연막탄 S-3] 서버가 발사 순간 「회피」로 정한 투사체인가(대상을 따라가지 않고 빗나간 지점으로 날아간다).
             public bool Evaded;
+            // [2026-12-18 포물선 — Plan 4-2] 포물선 최고 높이(월드 단위). 0 = 일직선(종전과 같음).
+            //   Begin에서 UnitEffectConfig 「tracerArcHeight」를 한 번 읽어 둔다(타워 공격자는 0).
+            public float ArcHeight;
         }
 
         private readonly ProjectilePresentationCoordinator _coordinator = new ProjectilePresentationCoordinator();
@@ -309,6 +312,8 @@ namespace Hexiege.Presentation
                     visual.LastEndpoint = SurfacePoint(visual.Start, visual.LastCenter, launch.TargetRadius);
                 }
                 EffectManager effects = EffectManager.Instance;
+                // [2026-12-18 포물선 — Plan 4-2] 유닛 공격자만 설정의 포물선 높이를 읽는다. 타워(건물) 공격자는 이 칸이 없어 0(일직선).
+                visual.ArcHeight = effects != null && launch.AttackerIsUnit ? effects.GetServerProjectileArcHeight(visual.AttackerType) : 0f;
                 // [2026-10-27 단계 E] 팀별 트레이서(EagleArcher 화살 Blue/Red 머티리얼)를 고르도록 서버 발사 기록의 Team을 넘기고,
                 //   메시 화살이 첫 프레임부터 대상 쪽을 보도록 처음 바라볼 지점(바로 위에서 정한 표면점)도 넘긴다.
                 //   Team은 서버가 채운 실제 팀이다(Red 관점 Client의 화면 뒤집기와 무관) → 양쪽 화면에서 같은 팀 색이 나온다.
@@ -357,7 +362,11 @@ namespace Hexiege.Presentation
                 //   서버 결과의 착탄 지점도 같은 빗나간 지점이라 결과 블렌드가 필요 없다(맞출 것이 없다).
                 if (visual.Evaded)
                 {
-                    if (visual.Tracer != null) visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, visual.LastEndpoint, progress));
+                    // [2026-12-18 포물선 — Plan 4-2] 직선 위치에 포물선 높이를 더한다(높이 0이면 종전과 같은 위치).
+                    //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
+                    // if (visual.Tracer != null) visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, visual.LastEndpoint, progress));
+                    if (visual.Tracer != null)
+                        visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, visual.LastEndpoint, progress) + ArcOffset(progress, visual.ArcHeight));
                     return;
                 }
                 if (TryReadTargetCenter(visual, out Vector3 center)) visual.LastCenter = center;
@@ -370,9 +379,31 @@ namespace Hexiege.Presentation
                     endpoint = Vector3.Lerp(endpoint, server, weight);
                 }
                 visual.LastEndpoint = endpoint;
-                if (visual.Tracer != null) visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, endpoint, progress));
+                // [2026-12-18 포물선 — Plan 4-2] 직선 위치에 포물선 높이를 더한다. 진행도 · 끝점 계산은 위 그대로다.
+                //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
+                // if (visual.Tracer != null) visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, endpoint, progress));
+                if (visual.Tracer != null)
+                    visual.Tracer.DriveTo(Vector3.Lerp(visual.Start, endpoint, progress) + ArcOffset(progress, visual.ArcHeight));
             }
             catch (Exception exception) { Fault("advance", slot, exception); }
+        }
+
+        /// <summary>
+        /// [2026-12-18 포물선 — Plan 4-2] 진행도에 따른 포물선 높이(위쪽 방향 벡터)를 돌려준다.
+        ///   높이 = 4 × 최고높이 × 진행도 × (1 − 진행도)
+        ///   · 진행도 0(출발) · 1(착탄)에서 0 → 출발점 · 착탄 지점은 직선 비행과 같다.
+        ///   · 진행도 0.5(한가운데)에서 최고높이 → 그때 직선보다 최고높이만큼 위를 지난다.
+        ///   (4를 곱하는 이유: 진행도 × (1 − 진행도)의 최댓값이 0.25라서, 4배 하면 한가운데 값이 정확히 최고높이가 된다.)
+        /// 최고높이가 0 이하이면 0 벡터 → 종전과 똑같은 일직선 비행.
+        /// 투사체 앞쪽 방향은 TracerProjectile.DriveTo가 움직인 방향으로 돌리므로, 올라갈 때는 위를, 내려올 때는 아래를 향한다.
+        /// </summary>
+        /// <param name="progress">비행 진행도(0~1 — 서버 발사 · 착탄 시각 기준).</param>
+        /// <param name="arcHeight">포물선 최고 높이(월드 단위).</param>
+        private static Vector3 ArcOffset(float progress, float arcHeight)
+        {
+            if (arcHeight <= 0f) return Vector3.zero;
+            float p = Mathf.Clamp01(progress);
+            return Vector3.up * (4f * arcHeight * p * (1f - p));
         }
 
         /// <summary>화면상 착탄 — 착탄 이펙트(+명중이면 숫자·피격 반응 1회). 결과가 없으면 투사체만 거둔다.</summary>
@@ -541,6 +572,7 @@ namespace Hexiege.Presentation
             visual.TowerType = default;
             visual.TowerRace = default;
             visual.Evaded = false;   // [연막탄 S-3] 다음 발에 회피 표시가 남지 않게
+            visual.ArcHeight = 0f;   // [2026-12-18 포물선] 다음 발에 이전 유닛의 포물선 높이가 남지 않게
             if (_visualPool.Count < ProjectilePresentationCoordinator.MaxSlots) _visualPool.Push(visual);
         }
 
@@ -626,8 +658,13 @@ namespace Hexiege.Presentation
             _view.Sampled.Add(slot.Key.Id);
             ProjectileLaunchPresentation launch = slot.Launch;
             // [연막탄 S-3] 아래 begin 표본 줄은 옛 줄 끝(sample=N/24)에 ", evaded=0|1" 한 칸만 붙였다(다른 칸은 그대로).
+            // [2026-12-18 포물선 — Plan 5절 T6 · T7] 그 뒤에 ", arcHeight=0.00" 한 칸을 더 붙였다(다른 칸은 그대로).
+            //   진단 칸이며 테스트 뒤 존속 여부를 사용자가 정한다. 옛 줄은 사용자 테스트 통과 뒤 지운다.
+            // GameLog.Dev.Info("Combat", nameof(ProjectilePresentationPresenter), "[PROJECTILE-VIEW]",
+            //     FormattableString.Invariant($"role={ServerProjectileDiagnostics.RoleName}, stage=begin, projectile={slot.Key}, attacker={launch.AttackerId}, type={launch.AttackerKind}, target={launch.TargetId}, targetIsUnit={launch.TargetIsUnit}, launch={launch.LaunchTime:G17}, impact={launch.ImpactTime:G17}, presentation={_tickPresentationTime:G17}, beginLag={beginLag:F3}, midFlight={(midFlight ? 1 : 0)}, tracer={(tracer ? 1 : 0)}, cue={cue}, local={Time.realtimeSinceStartupAsDouble:F3}, sample={_view.Samples}/{ViewSampleLimit}, evaded={(launch.Evaded ? 1 : 0)}"));
+            float arcHeight = slot.Visual is Visual sampledVisual ? sampledVisual.ArcHeight : 0f;
             GameLog.Dev.Info("Combat", nameof(ProjectilePresentationPresenter), "[PROJECTILE-VIEW]",
-                FormattableString.Invariant($"role={ServerProjectileDiagnostics.RoleName}, stage=begin, projectile={slot.Key}, attacker={launch.AttackerId}, type={launch.AttackerKind}, target={launch.TargetId}, targetIsUnit={launch.TargetIsUnit}, launch={launch.LaunchTime:G17}, impact={launch.ImpactTime:G17}, presentation={_tickPresentationTime:G17}, beginLag={beginLag:F3}, midFlight={(midFlight ? 1 : 0)}, tracer={(tracer ? 1 : 0)}, cue={cue}, local={Time.realtimeSinceStartupAsDouble:F3}, sample={_view.Samples}/{ViewSampleLimit}, evaded={(launch.Evaded ? 1 : 0)}"));
+                FormattableString.Invariant($"role={ServerProjectileDiagnostics.RoleName}, stage=begin, projectile={slot.Key}, attacker={launch.AttackerId}, type={launch.AttackerKind}, target={launch.TargetId}, targetIsUnit={launch.TargetIsUnit}, launch={launch.LaunchTime:G17}, impact={launch.ImpactTime:G17}, presentation={_tickPresentationTime:G17}, beginLag={beginLag:F3}, midFlight={(midFlight ? 1 : 0)}, tracer={(tracer ? 1 : 0)}, cue={cue}, local={Time.realtimeSinceStartupAsDouble:F3}, sample={_view.Samples}/{ViewSampleLimit}, evaded={(launch.Evaded ? 1 : 0)}, arcHeight={arcHeight:F2}"));
         }
 
         [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]

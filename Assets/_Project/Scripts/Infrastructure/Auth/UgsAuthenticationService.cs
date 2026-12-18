@@ -82,22 +82,29 @@ namespace Hexiege.Infrastructure
 
         public bool IsNetworkFailure(Exception error)
         {
+            // [2026-12-18] 판정 기준을 UgsRequestFailure.IsNetwork 한 곳으로 옮겼다 — 닉네임 저장(PlayerProfileService)도
+            //   같은 기준을 쓰게 하기 위해서다. 판정 내용은 아래 주석으로 남긴 옛 본문과 같다.
+            //   Task: Assets/_Project/Docs/_Tasks/2026-12-18/09_14_code-only-followups/Plan.md 2-2.
+            //   옛 본문은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
+            return UgsRequestFailure.IsNetwork(error);
+
+            // [옛 본문 — 2026-12-18 이전]
             // UGS SDK 는 요청 실패를 RequestFailedException(AuthenticationException 의 부모)로 던지고,
             // 연결 자체가 안 된 경우와 시간 초과를 공통 오류 코드로 구분한다.
             //   TransportError = 서버에 닿지 못함(인터넷 끊김 · DNS 실패 등), Timeout = 응답 시간 초과.
             // 비동기 호출이 예외를 감싸서 올려 보낼 수 있으므로 안쪽 예외까지 따라가며 본다.
             // ⚠️ 실기 확인 전(Plan W-1): 인터넷을 끊었을 때 실제로 이 두 코드가 오는지는
             //    진단 로그 [LOGIN-OFFLINE] BridgeFailed 의 Cause 값과 운영 로그 UgsBridgeFailed 의 예외로 확인한다.
-            for (Exception e = error; e != null; e = e.InnerException)
-            {
-                if (e is RequestFailedException requestFailed &&
-                    (requestFailed.ErrorCode == CommonErrorCodes.TransportError ||
-                     requestFailed.ErrorCode == CommonErrorCodes.Timeout))
-                {
-                    return true;
-                }
-            }
-            return false;
+            // for (Exception e = error; e != null; e = e.InnerException)
+            // {
+            //     if (e is RequestFailedException requestFailed &&
+            //         (requestFailed.ErrorCode == CommonErrorCodes.TransportError ||
+            //          requestFailed.ErrorCode == CommonErrorCodes.Timeout))
+            //     {
+            //         return true;
+            //     }
+            // }
+            // return false;
         }
     }
 }

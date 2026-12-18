@@ -65,7 +65,33 @@ namespace Hexiege.Presentation
                 _account.text = guest ? "닉네임 확인 불가" :
                     (!string.IsNullOrWhiteSpace(auth.DisplayName) ? auth.DisplayName : auth.Email);
                 if (guest) _values[0].text = "닉네임 확인 불가";
-                PlayerProfileData profile = guest ? await _profiles.LoadProfileAsync(true) : await _profiles.LoadProfileAsync();
+                // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 3-2 · 사용자 결정 D-3 「전부 추천대로」]
+                //   종전: 실계정은 느슨한 조회(실패하면 빈 프로필)를 써서, 읽기 실패 때 「게스트」와 전적 0이 보였다.
+                //   이제: 실계정도 엄격 조회를 쓰고, 실패하면 닉네임 칸만 「닉네임 확인 불가」로 바꾼다.
+                //         나머지 칸은 위에서 넣어 둔 「-」 그대로 둔다(로비 프로필 탭과 같은 표시).
+                //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
+                // PlayerProfileData profile = guest ? await _profiles.LoadProfileAsync(true) : await _profiles.LoadProfileAsync();
+                PlayerProfileData profile;
+                if (guest) profile = await _profiles.LoadProfileAsync(true);
+                else
+                {
+                    try
+                    {
+                        profile = await _profiles.LoadProfileAsync(true);
+                    }
+                    catch (Exception)
+                    {
+                        // 원인은 Cloud Save 계층(PlayerProfileService)이 운영 로그로 이미 남겼다 — 여기서는 화면만 바꾼다.
+                        // 응답 사이에 계정이 바뀌었으면(UGS PlayerId 또는 Firebase 계정) 아무것도 표시하지 않는다.
+                        if (!IsCurrent(version, owner) || !auth.IsLoggedIn || auth.IsAnonymous ||
+                            auth.FirebaseUID != firebaseOwner) return;
+                        _values[0].text = "닉네임 확인 불가";
+                        // [진단] Plan 5절 T4 — 테스트 뒤 존속 여부를 사용자가 정한다.
+                        GameLog.Dev.Info("UI", nameof(InGameProfileSummaryView), "[PROFILE-VIEW] ReadFailed",
+                                         "Diag=code-only-followups, DiagRev=1, View=InGame, Account=Real");
+                        return;
+                    }
+                }
                 if (!IsCurrent(version, owner) || profile == null ||
                     (guest && (!auth.IsLoggedIn || !auth.IsAnonymous || auth.FirebaseUID != firebaseOwner))) return;
                 // 익명 계정도 Login에서 처음 한 번 저장한 동일 Cloud Save 닉네임을 사용한다.

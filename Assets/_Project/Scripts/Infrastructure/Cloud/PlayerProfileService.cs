@@ -198,6 +198,14 @@ namespace Hexiege.Infrastructure
             }
         }
 
+        /// <summary>
+        /// Load/Save 가 던진 예외가 인터넷 문제(서버에 닿지 못함 · 응답 시간 초과) 때문이면 true.
+        ///   판정 기준은 로그인과 같은 UgsRequestFailure.IsNetwork 를 그대로 쓴다(2026-12-18).
+        ///   로그를 남기지 않는다 — 실패 사건은 위 catch 의 운영 로그(CloudSaveOperationFailed)가 이미 남겼다.
+        ///   Task: Assets/_Project/Docs/_Tasks/2026-12-18/09_14_code-only-followups/Plan.md 2-2.
+        /// </summary>
+        public bool IsNetworkFailure(Exception error) => UgsRequestFailure.IsNetwork(error);
+
         // ====================================================================
         // Cloud Save Item 파싱 헬퍼
         // ====================================================================

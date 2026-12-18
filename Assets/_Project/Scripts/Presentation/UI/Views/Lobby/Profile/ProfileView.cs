@@ -340,7 +340,27 @@ namespace Hexiege.Presentation
                 }
                 if (!IsGuestProfileOwnerCurrent(firebaseOwner, ugsOwner)) return;
             }
-            else profile = await _profileUseCase.LoadProfileAsync();
+            // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 3-2 · 사용자 결정 D-3 「전부 추천대로」]
+            //   종전: 실계정은 느슨한 조회(실패하면 빈 프로필)를 써서, 읽기 실패 때 「게스트」와 전적 0이 보였다.
+            //   이제: 게스트처럼 엄격 조회를 써서 실패를 구분하고, 「닉네임 확인 불가」와 「-」를 보여 준다.
+            //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
+            // else profile = await _profileUseCase.LoadProfileAsync();
+            else
+            {
+                // 응답이 오기 전에 로그아웃 · 계정 전환이 일어났는지 확인하려고 요청 시점의 계정을 기억한다.
+                string realOwner = _authService != null ? _authService.FirebaseUID : null;
+                try
+                {
+                    profile = await _profileUseCase.LoadProfileAsync(true);
+                }
+                catch (System.Exception)
+                {
+                    // 원인은 Cloud Save 계층(PlayerProfileService)이 운영 로그로 이미 남겼다 — 여기서는 화면만 바꾼다.
+                    if (IsRealProfileOwnerCurrent(realOwner))
+                        ShowProfileReadFailed();
+                    return;
+                }
+            }
             if (profile == null)
                 return;
 
@@ -364,6 +384,36 @@ namespace Hexiege.Presentation
 
             // 내 랭킹.
             await RefreshMyRankAsync(profile.TotalGames);
+        }
+
+        /// <summary>
+        /// 요청을 보낸 실계정(Google · 이메일)이 지금도 그대로 로그인돼 있는지 확인한다.
+        /// 응답이 늦게 와서 다른 계정의 화면에 실패 표시를 덮어쓰는 일을 막는다.
+        /// [2026-12-18 — Plan 3-2]
+        /// </summary>
+        private bool IsRealProfileOwnerCurrent(string firebaseOwner)
+        {
+            return this != null && _authService != null && _authService.IsLoggedIn && !_authService.IsAnonymous &&
+                !string.IsNullOrEmpty(firebaseOwner) && _authService.FirebaseUID == firebaseOwner;
+        }
+
+        /// <summary>
+        /// 프로필을 읽지 못했을 때의 표시 — 닉네임 「닉네임 확인 불가」, 숫자 칸과 랭킹은 모두 「-」.
+        /// 0을 보여 주면 「한 판도 안 했다」로 읽히므로, 모르는 값은 「-」로 둔다.
+        /// [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 3-2 · 사용자 결정 D-3]
+        /// [진단] Plan 5절 T3 — 테스트 뒤 존속 여부를 사용자가 정한다.
+        /// </summary>
+        private void ShowProfileReadFailed()
+        {
+            if (_nicknameText != null) _nicknameText.text = "닉네임 확인 불가";
+            if (_totalGamesText != null) _totalGamesText.text = "-";
+            if (_winsText != null) _winsText.text = "-";
+            if (_lossesText != null) _lossesText.text = "-";
+            if (_winRateText != null) _winRateText.text = "-";
+            if (_lastSessionText != null) _lastSessionText.text = "-";
+            if (_myRankText != null) _myRankText.text = "-";
+            GameLog.Dev.Info("UI", nameof(ProfileView), "[PROFILE-VIEW] ReadFailed",
+                             "Diag=code-only-followups, DiagRev=1, View=Lobby, Account=Real");
         }
 
         private bool IsGuestProfileOwnerCurrent(string firebaseOwner, string ugsOwner)
