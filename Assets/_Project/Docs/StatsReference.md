@@ -39,7 +39,7 @@
 |---|---|---|
 | MushroomBomber | 직접100, blastRadius 기본1.0 | 원형 범위 DoT는 적 유닛만, 건물은 직접 피해만 |
 | QuakeSpirit | 공격력199, radius1.0, splashRatio0.5, 주변 피해100(올림) | 주 타깃100% 한 번, 주변 적 유닛·건물50% |
-| BattleAxe | 공격력116, sweepReach0.75, 반각120° | 전방 부채꼴 적 유닛; 주 타깃 중복·건물 AoE 제외 |
+| BattleAxe | 공격력111, sweepReach0.75, 반각120° | 전방 부채꼴 적 유닛; 주 타깃 중복·건물 AoE 제외 |
 
 방어 감쇄는 직격·스플래시에 적용하고 DoT 틱값에는 적용하지 않는다. Torrent 파도는 발사 offset과 이후 전선 접촉을 구분한다. 현재 수용은 [Matrix](Assets/UnitCombatAssetMatrix.md), 이전 메커니즘·검증 설명 사본은 [이력](History/ImplementationVerificationHistory.md#role-maintenance-20261016-r2-stats-aoe-copy)에 보존한다.
 
@@ -52,12 +52,12 @@
 
 | 유닛 | HP | 공격력 | 공격 사거리 (타일) | 감지 사거리 (타일) | 이동속도 (칸/초) | 타격·발동 시점 (초) | 전체 주기 (초) | 투사체 속도 (초기값) | 생산 시간 | 골드 비용 | 인구 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 권총병 (Pistoleer) | 380 | 46 | 1 | 1 | 0.5 | 0.8 | 2 | — | 7.5초 | 115 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 돌격소총병 (Assault) | 500 | 8 | 2 | 2 | 1 | 0.16666667 | 0.33333334 | — | 15초 | 230 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 저격총병 (Sniper) | 380 | 140 | 5 | 5 | 0.25 | 1.7333333 | 3 | — | 30초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 근접기사 (LittleKnight) | 440 | 31 | 0.5 | 1 | 1 | 0.25, 1.15 | 3.0000002 | — | 7.5초 | 115 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 창병 (SpearMan) | 620 | 78 | 1 | 1.5 | 1 | 0.8333333 | 2 | — | 15초 | 230 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| 도끼병 (BattleAxe) | 1000 | 116 | 0.75 | 1 | 1 | 1.02 | 3.1666667 | — | 30초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 권총병 (Pistoleer) | 380 | 44 | 1 | 1 | 0.5 | 0.8 | 2 | — | 7.5초 | 130 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 돌격소총병 (Assault) | 500 | 8 | 2 | 2 | 1 | 0.16666667 | 0.33333334 | — | 15초 | 250 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 저격총병 (Sniper) | 380 | 134 | 5 | 5 | 0.25 | 1.7333333 | 3 | — | 30초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 근접기사 (LittleKnight) | 440 | 30 | 0.5 | 1 | 1 | 0.25, 1.15 | 3.0000002 | — | 7.5초 | 130 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 창병 (SpearMan) | 620 | 75 | 1 | 1.5 | 1 | 0.8333333 | 2 | — | 15초 | 250 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| 도끼병 (BattleAxe) | 1000 | 111 | 0.75 | 1 | 1 | 1.02 | 3.1666667 | — | 30초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | 전차 (Tank) | 1250 | 280 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | 포격수레 (CannonCart) | 620 | 186 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 25초 | 250 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
@@ -81,14 +81,14 @@
 
 | 유닛 | HP | 공격력 | 공격 사거리 (타일) | 감지 사거리 (타일) | 이동속도 (칸/초) | 타격·발동 시점 (초) | 전체 주기 (초) | 투사체 속도 (초기값) | 생산 시간 | 골드 비용 | 인구 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FoxMagician | 250 | 102 | 3 | 3 | 0.5 | 2.8333333 (피해·발사; charge 1) | 4 | 5 | 7.5초 | 161 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| BearGuard | 1250 | 41 | 0.5 | 1 | 1 | 0.43333334 | 1.6666666 | — | 37.5초 | 520 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| LionKnight | 620 | 61 | 0.5 | 1 | 2 | 0.6, 1.4333333 | 2 | — | 22.5초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| RhinoBreaker | 750 | 68 | 0.5 | 1 | 2 | 1.05 | 2 | — | 30초 | 380 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| EagleArcher | 440 | 41 | 3 | 3 | 1 | 0.2 (2026-10-20 갱신 — 종전 0.1) | Attack 1 (2026-10-20 갱신 — 종전 「Attack 1 / Attack2 0.70000005 (선택 순서 미확인)」, 컨트롤러 Attack2 상태 삭제) | 6 | 22.5초 | 300 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| RabbitTrickster | 250 | 68 | 0.5 | 1 | 2 | 0.6666667 | 2 | — | 7.5초 | 115 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| MushroomBomber | 500 | 68 | 2 | 2 | 1 | 1 | 3 | 5 | 22.5초 | 380 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| BloomFairy | 620 | 0 (공격 불가) | 4 | 4 | 1 | 1 (힐 발동) | 4 (명목: 준비 1 + 발동 후 3) | — | 30초 | 300 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| FoxMagician | 250 | 108 | 3 | 3 | 0.5 | 2.8333333 (피해·발사; charge 1) | 4 | 5 | 7.5초 | 150 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| BearGuard | 1250 | 43 | 0.5 | 1 | 1 | 0.43333334 | 1.6666666 | — | 32초 | 440 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| LionKnight | 620 | 65 | 0.5 | 1 | 2 | 0.6, 1.4333333 | 2 | — | 22.5초 | 330 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| RhinoBreaker | 750 | 72 | 0.5 | 1 | 2 | 1.05 | 2 | — | 25초 | 330 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| EagleArcher | 440 | 43 | 3 | 3 | 1 | 0.2 (2026-10-20 갱신 — 종전 0.1) | Attack 1 (2026-10-20 갱신 — 종전 「Attack 1 / Attack2 0.70000005 (선택 순서 미확인)」, 컨트롤러 Attack2 상태 삭제) | 6 | 18초 | 260 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| RabbitTrickster | 250 | 72 | 0.5 | 1 | 2 | 0.6666667 | 2 | — | 7.5초 | 115 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
+| MushroomBomber | 500 | 72 | 2 | 2 | 1 | 1 | 3 | 5 | 18초 | 310 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| BloomFairy | 620 | 0 (공격 불가) | 4 | 4 | 1 | 1 (힐 발동) | 4 (명목: 준비 1 + 발동 후 3) | — | 24초 | 250 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 ---
 
