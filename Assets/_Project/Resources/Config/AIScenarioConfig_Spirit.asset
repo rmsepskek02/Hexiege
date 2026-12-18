@@ -68,6 +68,25 @@ MonoBehaviour:
       delaySecondsEasy: 7.5
       delaySecondsNormal: 5
       delaySecondsHard: 4
+    - actionType: 1
+      buildingType: 17
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 2
+      buildingType: 0
+      unitType: 12
+      pattern:
+      - 12
+      - 10
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 0
       buildingType: 4
       unitType: 0
@@ -94,11 +113,30 @@ MonoBehaviour:
       delaySecondsEasy: 37.5
       delaySecondsNormal: 25
       delaySecondsHard: 18
+    - actionType: 1
+      buildingType: 19
+      unitType: 0
+      targetBuildingLine: 1
+      phaseIndex: 2
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 2
+      buildingType: 0
+      unitType: 17
+      pattern:
+      - 17
+      - 16
+      targetBuildingLine: 1
+      phaseIndex: 2
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
     - actionType: 0
       buildingType: 21
       unitType: 0
       targetBuildingLine: 2
-      phaseIndex: 2
+      phaseIndex: 3
       delaySecondsEasy: 37.5
       delaySecondsNormal: 25
       delaySecondsHard: 18
@@ -106,25 +144,6 @@ MonoBehaviour:
       buildingType: 0
       unitType: 13
       targetBuildingLine: 2
-      phaseIndex: 2
-      delaySecondsEasy: 7.5
-      delaySecondsNormal: 5
-      delaySecondsHard: 4
-    - actionType: 1
-      buildingType: 17
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 15
-      delaySecondsNormal: 10
-      delaySecondsHard: 7
-    - actionType: 2
-      buildingType: 0
-      unitType: 12
-      pattern:
-      - 12
-      - 10
-      targetBuildingLine: 0
       phaseIndex: 3
       delaySecondsEasy: 7.5
       delaySecondsNormal: 5
@@ -139,25 +158,6 @@ MonoBehaviour:
       delaySecondsEasy: 30
       delaySecondsNormal: 20
       delaySecondsHard: 14
-    - actionType: 1
-      buildingType: 19
-      unitType: 0
-      targetBuildingLine: 1
-      phaseIndex: 3
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
-    - actionType: 2
-      buildingType: 0
-      unitType: 17
-      pattern:
-      - 17
-      - 16
-      targetBuildingLine: 1
-      phaseIndex: 3
-      delaySecondsEasy: 7.5
-      delaySecondsNormal: 5
-      delaySecondsHard: 4
     skillSlotPriority:
     - 0
     - 2
@@ -330,37 +330,11 @@ MonoBehaviour:
       delaySecondsEasy: 7.5
       delaySecondsNormal: 5
       delaySecondsHard: 4
-    - actionType: 0
-      buildingType: 5
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 1
-      delaySecondsEasy: 22.5
-      delaySecondsNormal: 15
-      delaySecondsHard: 10
-    - actionType: 0
-      buildingType: 4
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 1
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
-    - actionType: 3
-      buildingType: 0
-      unitType: 0
-      upgradeGroup: 3
-      upgradeStat: 0
-      targetBuildingLine: 0
-      phaseIndex: 1
-      delaySecondsEasy: 15
-      delaySecondsNormal: 10
-      delaySecondsHard: 7
     - actionType: 1
       buildingType: 16
       unitType: 0
       targetBuildingLine: 0
-      phaseIndex: 2
+      phaseIndex: 1
       delaySecondsEasy: 15
       delaySecondsNormal: 10
       delaySecondsHard: 7
@@ -370,6 +344,52 @@ MonoBehaviour:
       pattern:
       - 10
       - 11
+      targetBuildingLine: 0
+      phaseIndex: 1
+      delaySecondsEasy: 7.5
+      delaySecondsNormal: 5
+      delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
+    - actionType: 0
+      buildingType: 4
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 3
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 1
+      buildingType: 17
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 2
+      delaySecondsEasy: 15
+      delaySecondsNormal: 10
+      delaySecondsHard: 7
+    - actionType: 2
+      buildingType: 0
+      unitType: 12
+      pattern:
+      - 12
+      - 12
+      - 10
       targetBuildingLine: 0
       phaseIndex: 2
       delaySecondsEasy: 7.5
@@ -394,44 +414,6 @@ MonoBehaviour:
       delaySecondsEasy: 7.5
       delaySecondsNormal: 5
       delaySecondsHard: 4
-    - actionType: 0
-      buildingType: 5
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 2
-      delaySecondsEasy: 45
-      delaySecondsNormal: 30
-      delaySecondsHard: 21
-    - actionType: 3
-      buildingType: 0
-      unitType: 0
-      upgradeGroup: 4
-      upgradeStat: 0
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 22.5
-      delaySecondsNormal: 15
-      delaySecondsHard: 10
-    - actionType: 1
-      buildingType: 17
-      unitType: 0
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 15
-      delaySecondsNormal: 10
-      delaySecondsHard: 7
-    - actionType: 2
-      buildingType: 0
-      unitType: 12
-      pattern:
-      - 12
-      - 12
-      - 10
-      targetBuildingLine: 0
-      phaseIndex: 3
-      delaySecondsEasy: 7.5
-      delaySecondsNormal: 5
-      delaySecondsHard: 4
     - actionType: 1
       buildingType: 20
       unitType: 0
@@ -452,6 +434,24 @@ MonoBehaviour:
       delaySecondsEasy: 7.5
       delaySecondsNormal: 5
       delaySecondsHard: 4
+    - actionType: 0
+      buildingType: 5
+      unitType: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 45
+      delaySecondsNormal: 30
+      delaySecondsHard: 21
+    - actionType: 3
+      buildingType: 0
+      unitType: 0
+      upgradeGroup: 4
+      upgradeStat: 0
+      targetBuildingLine: 0
+      phaseIndex: 3
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     skillSlotPriority:
     - 1
     - 0
