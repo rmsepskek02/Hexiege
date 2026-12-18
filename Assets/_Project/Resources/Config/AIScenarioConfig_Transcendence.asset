@@ -492,9 +492,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 2
       phaseIndex: 1
-      delaySecondsEasy: 22.5
-      delaySecondsNormal: 15
-      delaySecondsHard: 10
+      delaySecondsEasy: 37.5
+      delaySecondsNormal: 25
+      delaySecondsHard: 18
     - actionType: 2
       buildingType: 0
       unitType: 26
@@ -508,9 +508,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 1
-      delaySecondsEasy: 37.5
-      delaySecondsNormal: 25
-      delaySecondsHard: 18
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
       unitType: 21
