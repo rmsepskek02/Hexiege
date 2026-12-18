@@ -108,8 +108,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 4
     defense: 0
-    productionTime: 45
-    goldCost: 800
+    productionTime: 30
+    goldCost: 500
     populationCost: 1
     isHealer: 0
   - unitType: 7
@@ -122,8 +122,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 4
     defense: 0
-    productionTime: 30
-    goldCost: 300
+    productionTime: 25
+    goldCost: 250
     populationCost: 1
     isHealer: 0
   - unitType: 10
@@ -169,8 +169,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 1.5
     defense: 0
-    productionTime: 45
-    goldCost: 800
+    productionTime: 30
+    goldCost: 500
     populationCost: 1
     isHealer: 0
   - unitType: 13
@@ -239,8 +239,8 @@ MonoBehaviour:
     hitFrameTimes:
     - 2.3333333
     defense: 0
-    productionTime: 45
-    goldCost: 800
+    productionTime: 30
+    goldCost: 500
     populationCost: 1
     isHealer: 0
   - unitType: 20

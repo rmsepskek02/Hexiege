@@ -425,6 +425,7 @@ MonoBehaviour:
       unitType: 12
       pattern:
       - 12
+      - 12
       - 10
       targetBuildingLine: 0
       phaseIndex: 3
@@ -443,6 +444,7 @@ MonoBehaviour:
       buildingType: 0
       unitType: 18
       pattern:
+      - 18
       - 18
       - 17
       targetBuildingLine: 1

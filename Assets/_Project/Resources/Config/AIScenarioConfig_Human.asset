@@ -372,6 +372,7 @@ MonoBehaviour:
       pattern:
       - 6
       - 7
+      - 6
       targetBuildingLine: 2
       phaseIndex: 1
       delaySecondsEasy: 7.5

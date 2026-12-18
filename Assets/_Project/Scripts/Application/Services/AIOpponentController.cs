@@ -664,18 +664,31 @@ namespace Hexiege.Application.Services
             return true;
         }
 
+        // 이 비용 이상의 패턴 선두 유닛(공성/정예)은 싼 유닛으로 건너뛰지 않고
+        // 골드를 모아 생산한다. 연속 생산이 수입을 전부 소진해 800골드 공성 유닛이
+        // 영원히 생산되지 않던 문제(밸런싱 4라운드 Tank/Inferno/Torrent 0기) 대응.
+        private const int ExpensiveUnitReserveCost = 400;
+
         /// <summary>
         /// 패턴의 다음 유닛을 enqueue 시도한다. 성공하면 패턴을 진행시킨다.
         /// 골드 예약(ShouldReserveGoldForNextStep) 중이면 시도하지 않는다.
         /// </summary>
         private bool TryEnqueuePatternUnit(int barracksId, LineProduction line)
         {
-            // 패턴 선두가 비싸서 못 사면(Tank 400 등) 뒤의 싼 유닛으로 건너뛰어
+            // 비싼 선두 유닛을 살 골드가 없으면 뒤의 싼 유닛으로 건너뛰지 않고 대기한다.
+            // 다른 라인의 싼 생산도 ShouldReserveForExpensiveHead로 함께 멈춰 골드를 모은다.
+            int headCost = UnitProductionStats.GetGoldCost(line.Peek());
+            if (headCost >= ExpensiveUnitReserveCost
+                && _resource.GetGold(AiTeam) < headCost)
+                return false;
+
+            // 패턴 선두가 비싸서 못 사면 뒤의 싼 유닛으로 건너뛰어
             // 라인이 통째로 멈추지 않게 한다. 골드 예약 판정은 유닛별로 적용한다.
             for (int offset = 0; offset < line.Count; offset++)
             {
                 UnitType type = line.PeekAt(offset);
                 if (ShouldReserveGoldForNextStep(type)) continue;
+                if (ShouldReserveForExpensiveHead(type)) continue;
                 if (_resource.GetGold(AiTeam) < UnitProductionStats.GetGoldCost(type))
                     continue;
                 if (!_unitProduction.EnqueueUnit(barracksId, type)) return false;
@@ -726,6 +739,31 @@ namespace Hexiege.Application.Services
                 if (state.PendingQueue.Count > 0) continue;
                 TryEnqueuePatternUnit(kvp.Key, kvp.Value);
             }
+        }
+
+        /// <summary>
+        /// 어느 라인의 패턴 선두가 비싼 유닛(공성/정예)인데 아직 살 골드가 없으면,
+        /// 싼 유닛 생산으로 골드를 소진하지 않도록 예약을 건다.
+        /// 배럭이 파괴된 라인은 제외한다(영구 예약 교착 방지).
+        /// </summary>
+        private bool ShouldReserveForExpensiveHead(UnitType unitType)
+        {
+            int unitCost = UnitProductionStats.GetGoldCost(unitType);
+            if (unitCost >= ExpensiveUnitReserveCost) return false;
+
+            int gold = _resource.GetGold(AiTeam);
+            foreach (var kvp in _lineProduction)
+            {
+                BuildingData barracks = _buildingPlacement.GetBuilding(kvp.Key);
+                if (barracks == null || !barracks.IsAlive) continue;
+
+                int headCost = UnitProductionStats.GetGoldCost(kvp.Value.Peek());
+                if (headCost >= ExpensiveUnitReserveCost
+                    && gold < headCost
+                    && gold - unitCost < headCost)
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>
