@@ -399,6 +399,7 @@ namespace Hexiege.Application.Services
             TickBuildOrder(deltaTime);
             TickMineTrack(deltaTime);
             TickProductionRetry(deltaTime);
+            TickExpensiveReserve(deltaTime);
             TickRallyMaintenance(deltaTime);
             TickSkill(deltaTime);
             TickReactionSystem(deltaTime);
@@ -669,6 +670,13 @@ namespace Hexiege.Application.Services
         // 영원히 생산되지 않던 문제(밸런싱 4라운드 Tank/Inferno/Torrent 0기) 대응.
         private const int ExpensiveUnitReserveCost = 200;
 
+        // 예약 시간 상한: 비싼 선두 저축이 이 시간(초)을 넘기면 싼 생산을 잠시 허용해
+        // 전장이 비는 교착(5라운드 약한 컨셉 생산 붕괴)을 막는다.
+        private const float ExpensiveReserveMaxBlockSec = 20f;
+        private const float ExpensiveReserveReleaseSec = 5f;
+        private float _expensiveReserveBlockTimer;
+        private float _expensiveReserveReleaseTimer;
+
         /// <summary>
         /// 패턴의 다음 유닛을 enqueue 시도한다. 성공하면 패턴을 진행시킨다.
         /// 골드 예약(ShouldReserveGoldForNextStep) 중이면 시도하지 않는다.
@@ -750,6 +758,8 @@ namespace Hexiege.Application.Services
         {
             int unitCost = UnitProductionStats.GetGoldCost(unitType);
             if (unitCost >= ExpensiveUnitReserveCost) return false;
+            // 예약 시간 상한을 넘긴 해제 창에서는 싼 생산을 허용한다.
+            if (_expensiveReserveReleaseTimer > 0f) return false;
 
             int gold = _resource.GetGold(AiTeam);
             foreach (var kvp in _lineProduction)
@@ -761,6 +771,45 @@ namespace Hexiege.Application.Services
                 if (headCost >= ExpensiveUnitReserveCost
                     && gold < headCost
                     && gold - unitCost < headCost)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 비싼 선두 예약이 싼 생산을 막은 시간을 누적하고, 상한(20초)을 넘기면
+        /// 5초간 예약을 해제해 싼 유닛이 전장에 나갈 수 있게 한다.
+        /// 비싼 선두를 살 수 있게 되면 타이머를 리셋한다.
+        /// </summary>
+        private void TickExpensiveReserve(float deltaTime)
+        {
+            if (_expensiveReserveReleaseTimer > 0f)
+            {
+                _expensiveReserveReleaseTimer -= deltaTime;
+                if (_expensiveReserveReleaseTimer <= 0f)
+                    _expensiveReserveBlockTimer = 0f;
+                return;
+            }
+            if (!HasUnaffordableExpensiveHead())
+            {
+                _expensiveReserveBlockTimer = 0f;
+                return;
+            }
+            _expensiveReserveBlockTimer += deltaTime;
+            if (_expensiveReserveBlockTimer >= ExpensiveReserveMaxBlockSec)
+                _expensiveReserveReleaseTimer = ExpensiveReserveReleaseSec;
+        }
+
+        /// <summary>어느 라인이든 비싼 선두 유닛을 아직 살 골드가 없는지 판정한다.</summary>
+        private bool HasUnaffordableExpensiveHead()
+        {
+            int gold = _resource.GetGold(AiTeam);
+            foreach (var kvp in _lineProduction)
+            {
+                BuildingData barracks = _buildingPlacement.GetBuilding(kvp.Key);
+                if (barracks == null || !barracks.IsAlive) continue;
+                int headCost = UnitProductionStats.GetGoldCost(kvp.Value.Peek());
+                if (headCost >= ExpensiveUnitReserveCost && gold < headCost)
                     return true;
             }
             return false;
@@ -1656,6 +1705,8 @@ namespace Hexiege.Application.Services
             _placementVisited = null;
             _placementQueue = null;
             _placementNeighbors = null;
+            _expensiveReserveBlockTimer = 0f;
+            _expensiveReserveReleaseTimer = 0f;
         }
     }
 }
