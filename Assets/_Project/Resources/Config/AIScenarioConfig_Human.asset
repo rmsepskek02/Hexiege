@@ -213,9 +213,9 @@ MonoBehaviour:
       delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
-      unitType: 1
+      unitType: 0
       pattern:
-      - 1
+      - 0
       - 1
       - 0
       targetBuildingLine: 1
@@ -278,11 +278,11 @@ MonoBehaviour:
       delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
-      unitType: 1
+      unitType: 0
       pattern:
+      - 0
       - 1
       - 2
-      - 1
       targetBuildingLine: 1
       phaseIndex: 3
       delaySecondsEasy: 7.5
@@ -506,9 +506,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 1
       phaseIndex: 1
-      delaySecondsEasy: 37.5
-      delaySecondsNormal: 25
-      delaySecondsHard: 18
+      delaySecondsEasy: 22.5
+      delaySecondsNormal: 15
+      delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
       unitType: 0
@@ -580,10 +580,10 @@ MonoBehaviour:
       delaySecondsHard: 10
     - actionType: 2
       buildingType: 0
-      unitType: 1
+      unitType: 0
       pattern:
-      - 1
       - 0
+      - 1
       targetBuildingLine: 1
       phaseIndex: 3
       delaySecondsEasy: 7.5
