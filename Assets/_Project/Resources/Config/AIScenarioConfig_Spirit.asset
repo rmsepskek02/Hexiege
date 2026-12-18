@@ -188,9 +188,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 1
-      delaySecondsEasy: 67.5
-      delaySecondsNormal: 45
-      delaySecondsHard: 32
+      delaySecondsEasy: 90
+      delaySecondsNormal: 60
+      delaySecondsHard: 42
     - actionType: 1
       buildingType: 22
       unitType: 0
@@ -203,6 +203,7 @@ MonoBehaviour:
       buildingType: 0
       unitType: 14
       pattern:
+      - 14
       - 14
       - 13
       targetBuildingLine: 2
@@ -276,9 +277,9 @@ MonoBehaviour:
       unitType: 0
       targetBuildingLine: 0
       phaseIndex: 3
-      delaySecondsEasy: 90
-      delaySecondsNormal: 60
-      delaySecondsHard: 42
+      delaySecondsEasy: 135
+      delaySecondsNormal: 90
+      delaySecondsHard: 63
     - actionType: 3
       buildingType: 0
       unitType: 0
