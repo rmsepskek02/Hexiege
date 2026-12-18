@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.BuildingStatsConfig
   _stats:
   - buildingType: 0
-    humanMaxHp: 24000
-    spiritMaxHp: 24000
-    transcendenceMaxHp: 24000
+    humanMaxHp: 30000
+    spiritMaxHp: 30000
+    transcendenceMaxHp: 30000
     humanGoldCost: 0
     spiritGoldCost: 0
     transcendenceGoldCost: 0
