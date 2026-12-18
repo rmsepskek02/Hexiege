@@ -109,7 +109,7 @@ MonoBehaviour:
     - 4
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 350
     populationCost: 1
     isHealer: 0
   - unitType: 7
@@ -170,7 +170,7 @@ MonoBehaviour:
     - 1.5
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 350
     populationCost: 1
     isHealer: 0
   - unitType: 13
@@ -240,7 +240,7 @@ MonoBehaviour:
     - 2.3333333
     defense: 0
     productionTime: 30
-    goldCost: 400
+    goldCost: 350
     populationCost: 1
     isHealer: 0
   - unitType: 20
