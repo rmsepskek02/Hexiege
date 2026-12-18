@@ -664,10 +664,10 @@ namespace Hexiege.Application.Services
             return true;
         }
 
-        // 이 비용 이상의 패턴 선두 유닛(공성/정예)은 싼 유닛으로 건너뛰지 않고
+        // 이 비용 이상의 패턴 선두 유닛(2티어 이상/공성/정예)은 싼 유닛으로 건너뛰지 않고
         // 골드를 모아 생산한다. 연속 생산이 수입을 전부 소진해 800골드 공성 유닛이
         // 영원히 생산되지 않던 문제(밸런싱 4라운드 Tank/Inferno/Torrent 0기) 대응.
-        private const int ExpensiveUnitReserveCost = 400;
+        private const int ExpensiveUnitReserveCost = 200;
 
         /// <summary>
         /// 패턴의 다음 유닛을 enqueue 시도한다. 성공하면 패턴을 진행시킨다.

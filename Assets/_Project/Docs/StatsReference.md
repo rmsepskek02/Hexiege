@@ -58,7 +58,7 @@
 | 근접기사 (LittleKnight) | 440 | 31 | 0.5 | 1 | 1 | 0.25, 1.15 | 3.0000002 | — | 7.5초 | 115 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | 창병 (SpearMan) | 620 | 78 | 1 | 1.5 | 1 | 0.8333333 | 2 | — | 15초 | 230 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
 | 도끼병 (BattleAxe) | 1000 | 116 | 0.75 | 1 | 1 | 1.02 | 3.1666667 | — | 30초 | 460 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| 전차 (Tank) | 1250 | 280 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 30초 | 500 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| 전차 (Tank) | 1250 | 280 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | 포격수레 (CannonCart) | 620 | 186 | 3 | 4 | 1 | 0.16666667 | 4 | 4 | 25초 | 250 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 
@@ -69,13 +69,13 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | EmberSpirit | 440 | 59 | 0.5 | 1 | 0.5 | 1 | 2.6666667 | — | 7.5초 | 115 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
 | FlameSpirit | 440 | 30 | 0.5 | 1 | 2 | 0.6666667, 1.1666667, 1.4333334, 1.6666667, 1.9, 2.1 | 3 | — | 15초 | 230 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
-| InfernoSpirit | 750 | 298 | 4 | 4 | 1 | 1.5 (피해·발사; charge 0.1667) | 3 | 5 | 30초 | 500 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| InfernoSpirit | 750 | 298 | 4 | 4 | 1 | 1.5 (피해·발사; charge 0.1667) | 3 | 5 | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | DustSpirit | 620 | 59 | 0.5 | 1 | 0.5 | 1.04 | 3 | — | 7.5초 | 115 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
 | BoulderSpirit | 1000 | 80 | 0.5 | 1 | 0.5 | 1.3333333 | 4 | — | 22.5초 | 230 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
 | QuakeSpirit | 3120 | 199 | 0.5 | 1 | 0.5 | 1.667 | 5 | — | 45초 | 920 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 | TideSpirit | 380 | 69 | 0.5 | 1 | 1 | 1.5 | 3 | — | 7.5초 | 115 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
 | StreamSpirit | 380 | 59 | 3 | 3 | 0.5 | 0.5 | 1.5 | 4 | 15초 | 230 | 1 | [생산 시간 근거](#생산-타임라인-구현-근거) |
-| TorrentSpirit | 1250 | 239 | 3 | 3 | 0.5 | 2.3333333 (파도 발사) | 4 | — | 30초 | 500 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
+| TorrentSpirit | 1250 | 239 | 3 | 3 | 0.5 | 2.3333333 (파도 발사) | 4 | — | 30초 | 400 | 1 | [현행 감사표](Assets/UnitCombatAssetMatrix.md) |
 
 ## 유닛 — 초월계 (Transcendence)
 
