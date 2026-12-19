@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "896888428641-0at9umkjmk9rengmli79iammhmjvg2tt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gorocompany.hexiege",
+            "certificate_hash": "9c19fba8b7fe5e842b1acd4f5158def53b3fd65a"
+          }
+        },
+        {
           "client_id": "896888428641-jcihs05l6gmrn5oummh03jt95q8fqov4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
