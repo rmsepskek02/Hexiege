@@ -11,6 +11,7 @@ namespace Hexiege.Application
         private struct TorrentLaunch
         {
             internal ulong Key;
+            internal Combat.Sequencing.AttackPresentationScope AttackScope;
             internal UnitData Attacker;
             internal IDamageable Primary;
             internal int PrimaryId;
@@ -27,7 +28,8 @@ namespace Hexiege.Application
 
         /// <summary>승인 경계에서 용량을 먼저 확보한다. 실패하면 cooldown/공격 커밋하지 않는다.</summary>
         public bool TryReserveTorrentLaunch(UnitData attacker, int primaryId,
-            bool primaryIsUnit, double now, double overshoot)
+            bool primaryIsUnit, double now, double overshoot,
+            Func<UnitData, Combat.Sequencing.AttackPresentationScope> createAttackScope = null)
         {
             if (_torrentLaunchClosed || attacker == null || !attacker.IsAlive
                 || attacker.Type != UnitType.TorrentSpirit || !IsCurrentTorrentAttacker(attacker))
@@ -56,13 +58,14 @@ namespace Hexiege.Application
                 if (_torrentLaunches[index].Key != 0) continue;
                 var launch = new TorrentLaunch
                 {
+                    AttackScope = createAttackScope?.Invoke(attacker) ?? default,
                     Key = ++_nextTorrentLaunchKey, Attacker = attacker, Primary = primary,
                     PrimaryId = primaryId, PrimaryIsUnit = primaryIsUnit,
                     Due = due, LastAim = aim.normalized, AimTime = now
                 };
                 _torrentLaunches[index] = launch;
                 _torrentLaunchCount++;
-                TorrentLaunchLog("reserved", launch.Key, attacker.Id, primaryId, launch.Due);
+                TorrentLaunchLog("reserved", launch.Key, attacker.Id, primaryId, launch.Due, launch.AttackScope);
                 return true;
             }
             return false;
@@ -94,7 +97,7 @@ namespace Hexiege.Application
                 {
                     _torrentLaunches[index] = default;
                     _torrentLaunchCount--;
-                    TorrentLaunchLog("attacker-unavailable", launch.Key, launch.Attacker.Id, launch.PrimaryId, now);
+                    TorrentLaunchLog("attacker-unavailable", launch.Key, launch.Attacker.Id, launch.PrimaryId, now, launch.AttackScope);
                     continue;
                 }
                 IDamageable current = FindTargetById(launch.PrimaryId, launch.PrimaryIsUnit);
@@ -114,7 +117,7 @@ namespace Hexiege.Application
                 _torrentLaunches[index] = default;
                 _torrentLaunchCount--;
                 TorrentLaunchLog(liveOriginal ? "launch-current-aim" : "launch-last-valid-aim",
-                    launch.Key, launch.Attacker.Id, launch.PrimaryId, now);
+                    launch.Key, launch.Attacker.Id, launch.PrimaryId, now, launch.AttackScope);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                 GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[TORRENT-LAUNCH] aim",
                     FormattableString.Invariant($"service={_torrentLaunchEpoch}, reservation={launch.Key}, due={launch.Due:G17}, aimTime={launch.AimTime:G17}, fx={launch.LastAim.x:F6}, fz={launch.LastAim.z:F6}"));
@@ -122,7 +125,7 @@ namespace Hexiege.Application
                 SpawnWave(TorrentAttackBehavior.CreateWaveRequest(launch.Attacker,
                     ResolveWorldPosition(launch.Attacker), launch.LastAim,
                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
-                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key));
+                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key, launch.AttackScope));
                 // Spawn/contact 경계에서 gameend가 동기 발행되면 다음 예약도 즉시 닫힌다.
                 if (_torrentLaunchClosed) return;
             }
@@ -143,10 +146,11 @@ namespace Hexiege.Application
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
-        private void TorrentLaunchLog(string reason, ulong key, int attacker, int primary, double time)
+        private void TorrentLaunchLog(string reason, ulong key, int attacker, int primary, double time,
+            Combat.Sequencing.AttackPresentationScope attackScope = default)
         {
             GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[TORRENT-LAUNCH]",
-                FormattableString.Invariant($"service={_torrentLaunchEpoch}, reason={reason}, reservation={key}, attacker={attacker}, originalPrimary={primary}, time={time:G17}"));
+                FormattableString.Invariant($"service={_torrentLaunchEpoch}, reason={reason}, reservation={key}, attackInstance={attackScope.AttackerInstanceId.Value}, sequence={attackScope.SequenceId.Value}, attacker={attacker}, originalPrimary={primary}, time={time:G17}"));
         }
     }
 }

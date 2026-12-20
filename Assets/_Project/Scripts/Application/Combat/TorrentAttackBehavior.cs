@@ -20,6 +20,7 @@
 
 using UnityEngine;
 using Hexiege.Domain;
+using Hexiege.Application.Combat.Sequencing;
 
 namespace Hexiege.Application
 {
@@ -88,7 +89,8 @@ namespace Hexiege.Application
         /// <summary>기존 파도 형태를 보존하며 승인 예약의 원점과 방향으로 생성 요청을 만든다.</summary>
         public static WaveSpawnRequest CreateWaveRequest(UnitData attacker, Vector3 origin,
             Vector3 forward, float width, float length, float travelTime, float heal,
-            int primaryId, bool primaryIsUnit, ulong reservation = 0)
+            int primaryId, bool primaryIsUnit, ulong reservation = 0,
+            AttackPresentationScope attackScope = default)
         {
             return new WaveSpawnRequest(
                 caster: attacker,
@@ -100,7 +102,7 @@ namespace Hexiege.Application
                 heal: Mathf.RoundToInt(heal),
                 diagnosticPrimaryTargetId: primaryId,
                 diagnosticPrimaryTargetIsUnit: primaryIsUnit,
-                diagnosticLaunchReservation: reservation);
+                diagnosticLaunchReservation: reservation, attackScope: attackScope);
         }
 
         // 조기 반환은 SpawnWave에 도달하지 않으므로 이 경계에서만 기록한다.

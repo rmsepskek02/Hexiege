@@ -46,14 +46,15 @@ namespace Hexiege.Application
         public int SchemaRevision { get; private set; }
         public string ProfileHash { get; private set; }
 
+        public bool CanBeginMatch(CombatPipelineMode mode, int schemaRevision, string profileHash)
+            => IsSupported(mode) && schemaRevision > 0 && !string.IsNullOrEmpty(profileHash)
+                && (!IsMatchActive || (ActiveMode == mode && SchemaRevision == schemaRevision
+                    && string.Equals(ProfileHash, profileHash, System.StringComparison.Ordinal)));
+
         public bool TryBeginMatch(CombatPipelineMode mode, int schemaRevision, string profileHash)
         {
-            if (!IsSupported(mode) || schemaRevision <= 0 || string.IsNullOrEmpty(profileHash))
-                return false;
-
-            if (IsMatchActive)
-                return ActiveMode == mode && SchemaRevision == schemaRevision
-                    && string.Equals(ProfileHash, profileHash, System.StringComparison.Ordinal);
+            if (!CanBeginMatch(mode, schemaRevision, profileHash)) return false;
+            if (IsMatchActive) return true;
 
             ActiveMode = mode;
             SchemaRevision = schemaRevision;
@@ -85,13 +86,13 @@ namespace Hexiege.Application
         public bool IsMatchActive { get; private set; }
         public UnitMovementPipelineMode ActiveMode { get; private set; }
 
+        public bool CanBeginMatch(UnitMovementPipelineMode authoritativeMode)
+            => IsSupported(authoritativeMode) && (!IsMatchActive || ActiveMode == authoritativeMode);
+
         public bool TryBeginMatch(UnitMovementPipelineMode authoritativeMode)
         {
-            if (!IsSupported(authoritativeMode))
-                return false;
-
-            if (IsMatchActive)
-                return ActiveMode == authoritativeMode;
+            if (!CanBeginMatch(authoritativeMode)) return false;
+            if (IsMatchActive) return true;
 
             ActiveMode = authoritativeMode;
             IsMatchActive = true;
@@ -173,11 +174,26 @@ namespace Hexiege.Application
         public static bool TryBeginUnitMovementPipelineMatch(UnitMovementPipelineMode mode)
             => MovementPipeline.TryBeginMatch(mode);
 
+        public static bool CanBeginUnitMovementPipelineMatch(UnitMovementPipelineMode mode)
+            => MovementPipeline.CanBeginMatch(mode);
+
         public static bool TryBeginCombatPipelineMatch(
             CombatPipelineMode mode,
             int schemaRevision,
             string profileHash)
             => CombatPipeline.TryBeginMatch(mode, schemaRevision, profileHash);
+
+        public static bool TryBeginMatchPipelines(UnitMovementPipelineMode movementMode, CombatPipelineMode combatMode,
+            int combatSchemaRevision, string combatProfileHash)
+        {
+            // The game start RPC runs on Unity's main thread. Validate both contracts before either latch changes.
+            if (!MovementPipeline.CanBeginMatch(movementMode)
+                || !CombatPipeline.CanBeginMatch(combatMode, combatSchemaRevision, combatProfileHash))
+                return false;
+
+            return MovementPipeline.TryBeginMatch(movementMode)
+                && CombatPipeline.TryBeginMatch(combatMode, combatSchemaRevision, combatProfileHash);
+        }
 
         /// <summary>
         /// 싱글플레이 기본값으로 초기화.

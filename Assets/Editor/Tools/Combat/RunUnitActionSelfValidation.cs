@@ -1068,6 +1068,12 @@ namespace Hexiege.Editor.Combat
             ValidateInfernoAnimatorBodyApiAbsence();
             ValidateInfernoSpiritAnimatedFacingEvidence();
             ValidateInfernoSpiritMotionJumpEvidence();
+            ValidateUnitAttackDeliveryRoutes();
+            ValidateNativeProjectileCorrelation();
+            ValidateNativeTorrentCorrelation();
+            ValidateQuakeCanonicalResultOrdinals();
+            ValidateInfernoNativeBurnScope();
+            ValidateNextMatchLegacyRollback();
             ValidateC1AttackShadowManifestAndCoordinator();
             ValidateC1AttackShadowAtomicReplication();
             ValidateC2ImpactResultShadow();
@@ -1654,7 +1660,7 @@ namespace Hexiege.Editor.Combat
             var combat = new UnitCombatUseCase(null, spawn, null, null, new HexMetricsCoordinateMapper());
             var upsert = typeof(UnitCombatUseCase).GetMethod("AddOrRefreshTimedEffect", f);
             Action<bool, UnitCombatUseCase.TimedEffectKind> grant = (bloom, kind) => upsert.Invoke(combat,
-                new object[] { healer, target, kind, 20, 3f, 0f, 0, default(UnitHealCastPresentation), bloom, TimedDamageVisual.None, default(AttackEffectPresentation) });
+                new object[] { healer, target, kind, 20, 3f, 0f, 0, default(UnitHealCastPresentation), bloom, TimedDamageVisual.None, default(AttackEffectPresentation), default(AttackPresentationScope) });
             combat.CastHeal(other, target.Id);
             Require(!combat.BloomHealEffects.TryGet(target, out _), "Non-Bloom actual CastHeal never grants Bloom VFX.");
             combat.CastHeal(healer, target.Id);
@@ -3670,13 +3676,13 @@ namespace Hexiege.Editor.Combat
                 tile.HasBuilding = true;
 
             var start = new HexCoord(1, 0);
-            var longerCoordinateFirst = new HexCoord(0, 1);
-            var coordinateFirst = new HexCoord(1, 1);
-            var coordinateSecond = new HexCoord(2, 0);
+            var longerRouteNeighbor = new HexCoord(0, 1);
+            var alternateNeighbor = new HexCoord(1, 1);
+            var southboundPreferredNeighbor = new HexCoord(2, 0);
             var destination = new HexCoord(2, 1);
-            grid.GetTile(longerCoordinateFirst).HasBuilding = false;
-            grid.GetTile(coordinateFirst).HasBuilding = false;
-            grid.GetTile(coordinateSecond).HasBuilding = false;
+            grid.GetTile(longerRouteNeighbor).HasBuilding = false;
+            grid.GetTile(alternateNeighbor).HasBuilding = false;
+            grid.GetTile(southboundPreferredNeighbor).HasBuilding = false;
             grid.GetTile(destination).HasBuilding = false;
 
             var flowFields = new FlowFieldService();
@@ -3706,9 +3712,9 @@ namespace Hexiege.Editor.Combat
                 Require(egress != null
                         && egress.Count == 3
                         && egress[0] == start
-                        && egress[1] == coordinateFirst
+                        && egress[1] == southboundPreferredNeighbor
                         && egress[2] == destination,
-                    "A blocked authoritative start must egress through the deterministic shortest coordinate-first route.");
+                    "A blocked authoritative start must prefer the shortest southbound route in goal-relative direction order.");
                 Require(HexCoord.Distance(egress[0], egress[1]) == 1,
                     "Blocked-start egress must preserve an adjacent first spatial edge.");
                 for (int index = 1; index < egress.Count - 1; index++)
@@ -3721,22 +3727,28 @@ namespace Hexiege.Editor.Combat
                 List<HexCoord> repeated = movement.RequestMove(
                     authoritativeUnit, destination);
                 Require(PathsEqual(egress, repeated),
-                    "Equal-length blocked-start egress routes must choose the smaller Q deterministically.");
+                    "Equal-length blocked-start egress routes must use goal-relative direction order deterministically.");
 
                 Require(movement.RequestMove(authoritativeUnit, start) == null,
                     "A blocked authoritative start already at its destination must remain no movement.");
 
-                grid.GetTile(coordinateFirst).HasBuilding = true;
-                grid.GetTile(coordinateSecond).HasBuilding = true;
-                grid.GetTile(longerCoordinateFirst).HasBuilding = true;
+                grid.GetTile(southboundPreferredNeighbor).HasBuilding = true;
+                flowFields.InvalidateAll();
+                List<HexCoord> alternateEgress = movement.RequestMove(authoritativeUnit, destination);
+                Require(alternateEgress != null && alternateEgress.Count == 3
+                        && alternateEgress[1] == alternateNeighbor,
+                    "Blocking the preferred egress must select the remaining shortest route.");
+
+                grid.GetTile(alternateNeighbor).HasBuilding = true;
+                grid.GetTile(longerRouteNeighbor).HasBuilding = true;
                 flowFields.InvalidateAll();
                 Require(movement.RequestMove(authoritativeUnit, destination) == null,
                     "A blocked authoritative start without a reachable walkable neighbor must fail closed.");
 
                 grid.GetTile(start).HasBuilding = false;
-                grid.GetTile(longerCoordinateFirst).HasBuilding = false;
-                grid.GetTile(coordinateFirst).HasBuilding = false;
-                grid.GetTile(coordinateSecond).HasBuilding = false;
+                grid.GetTile(longerRouteNeighbor).HasBuilding = false;
+                grid.GetTile(alternateNeighbor).HasBuilding = false;
+                grid.GetTile(southboundPreferredNeighbor).HasBuilding = false;
                 flowFields.InvalidateAll();
                 List<HexCoord> expectedNormal = flowFields
                     .GetOrCompute(destination)
@@ -3751,11 +3763,11 @@ namespace Hexiege.Editor.Combat
                 foreach (HexTile tile in grid.Tiles.Values)
                     tile.HasBuilding = true;
                 var equalQStart = new HexCoord(1, 1);
-                var smallerR = new HexCoord(2, 0);
-                var largerR = new HexCoord(2, 1);
+                var northEastNeighbor = new HexCoord(2, 0);
+                var eastNeighbor = new HexCoord(2, 1);
                 var equalQDestination = new HexCoord(3, 0);
-                grid.GetTile(smallerR).HasBuilding = false;
-                grid.GetTile(largerR).HasBuilding = false;
+                grid.GetTile(northEastNeighbor).HasBuilding = false;
+                grid.GetTile(eastNeighbor).HasBuilding = false;
                 grid.GetTile(equalQDestination).HasBuilding = false;
                 authoritativeUnit.Position = equalQStart;
                 flowFields.InvalidateAll();
@@ -3765,9 +3777,9 @@ namespace Hexiege.Editor.Combat
                 Require(equalQEgress != null
                         && equalQEgress.Count == 3
                         && equalQEgress[0] == equalQStart
-                        && equalQEgress[1] == smallerR
+                        && equalQEgress[1] == northEastNeighbor
                         && equalQEgress[2] == equalQDestination,
-                    "Equal-length blocked-start egress routes with equal Q must choose the smaller R deterministically.");
+                    "Equal-length northbound egress routes must prefer north-east to east, even when Q is equal.");
 
                 // 건물 배치 이벤트에서 eager repath가 cache 구독보다 먼저 실행되는 순서를
                 // 재현한다. 호출자가 관측한 newer revision이 오래된 field를 강제 폐기해야
@@ -9142,6 +9154,45 @@ namespace Hexiege.Editor.Combat
                 $"QuakeSpirit prefab must use the verified controller exactly once: {prefabPath}");
         }
 
+        public static void ValidateUnitAttackDeliveryRoutes()
+        {
+            UnitStatsConfig config = AssetDatabase.LoadAssetAtPath<UnitStatsConfig>(
+                "Assets/_Project/Resources/Config/UnitStatsConfig.asset");
+            Require(config != null, "Attack delivery validation requires production unit stats.");
+            var routesByType = new Dictionary<UnitType, UnitAttackDeliveryRoute>();
+            var routeCounts = new int[4];
+            foreach (UnitStatEntry entry in config.Stats)
+            {
+                Require(UnitAttackShadowProfileResolver.TryResolve(entry.unitType, out UnitAttackShadowProfile profile),
+                    $"Attack delivery has no profile for production unit {entry.unitType}.");
+                UnitAttackDeliveryRoute actual = UnitAttackDeliveryPolicy.Resolve(entry.unitType, entry.isHealer);
+                UnitAttackDeliveryRoute expected = profile.LegacyExecution == LegacyAttackExecutionKind.SeparateHealPipeline
+                    ? UnitAttackDeliveryRoute.HealCast
+                    : profile.Delivery switch
+                    {
+                        AttackDeliveryKind.ProjectileImpact => UnitAttackDeliveryRoute.ServerProjectile,
+                        AttackDeliveryKind.TravelingArea => UnitAttackDeliveryRoute.TravelingWave,
+                        _ => UnitAttackDeliveryRoute.TimedImpact
+                    };
+                Require(actual == expected && routesByType.TryAdd(entry.unitType, actual),
+                    $"{entry.unitType} must have one production route matching its profile: {actual}, expected {expected}.");
+                Require(actual == UnitAttackDeliveryRoute.TimedImpact || !profile.CanRunSequencer,
+                    $"{entry.unitType} must not also enter the timed attack sequencer.");
+                routeCounts[(int)actual]++;
+            }
+            Require(routesByType.Count == UnitAttackShadowProfileResolver.AllManifestTypes.Count
+                && routeCounts[(int)UnitAttackDeliveryRoute.TimedImpact] == 16
+                && routeCounts[(int)UnitAttackDeliveryRoute.ServerProjectile] == 7
+                && routeCounts[(int)UnitAttackDeliveryRoute.TravelingWave] == 1
+                && routeCounts[(int)UnitAttackDeliveryRoute.HealCast] == 1,
+                "Each of the 25 production units must have exactly one delivery route.");
+            Require(routesByType[UnitType.RhinoBreaker] == UnitAttackDeliveryRoute.TimedImpact
+                && routesByType[UnitType.LittleKnight] == UnitAttackDeliveryRoute.TimedImpact
+                && routesByType[UnitType.Tank] == UnitAttackDeliveryRoute.ServerProjectile,
+                "Representative single-hit and multi-hit units must use the timer and Tank must use the projectile writer.");
+            Debug.Log("[UAS-DIAG] Unit attack delivery routes PASS: timed=16 projectile=7 wave=1 heal=1");
+        }
+
         private static void ValidateC1AttackShadowManifestAndCoordinator()
         {
             Require(UnitAttackShadowProfileResolver.ValidateManifest(out string manifestReason),
@@ -9933,6 +9984,24 @@ namespace Hexiege.Editor.Combat
                 && UnitAttackShadowCoordinator.ResolveLegacyWriterAuthorization(default)
                     == AttackDamageApplyStatus.AuthorizationUnavailable,
                 "C2 must turn an out-of-range authoritative Impact into a no-damage Legacy writer authorization.");
+            Require(UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                        combatConditionToken, 0, true, combatConditionDispatch, out AttackResultKey missKey)
+                    == AttackDamageApplyStatus.CombatConditionFailed
+                    && missKey.Equals(combatConditionDispatch.Authorization.Key)
+                    && UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                        combatConditionToken, 1, true, combatConditionDispatch, out AttackResultKey wrongHitKey)
+                    == AttackDamageApplyStatus.AuthorizationUnavailable && !wrongHitKey.IsValid
+                    && UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                        new LegacyAttackToken(combatConditionToken.AttackerInstanceId, combatConditionToken.Value + 1),
+                        0, true, combatConditionDispatch, out AttackResultKey wrongTokenKey)
+                    == AttackDamageApplyStatus.AuthorizationUnavailable && !wrongTokenKey.IsValid
+                    && UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                        combatConditionToken, 0, false, default, out AttackResultKey missingKey)
+                    == AttackDamageApplyStatus.PoseUnavailable && !missingKey.IsValid
+                    && UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                        LegacyAttackToken.None, 0, false, default, out AttackResultKey legacyKey)
+                    == AttackDamageApplyStatus.Applied && !legacyKey.IsValid,
+                "Timed writer input must retain the authoritative miss key, reject missing reserved dispatch, and preserve untracked Legacy behavior.");
             AttackDamageObservation combatConditionLegacy = AttackDamageObservation.Unavailable(
                 AttackDamageApplyStatus.CombatConditionFailed);
             UnitAttackShadowCoordinator.ResultObservation combatConditionResult =
@@ -9945,6 +10014,95 @@ namespace Hexiege.Editor.Combat
                     combatConditionResult.CompletionStatus,
                     combatConditionResult.Result),
                 "CombatConditionFailed must apply no damage and complete as one canonical Miss without observer failure.");
+
+            var writerCoordinator = new UnitAttackShadowCoordinator();
+            var writerInstance = new AttackerInstanceId(964UL);
+            var writerCommit = writerCoordinator.PrepareLegacyAttack(
+                writerInstance, unit, binding, aligned, true, true, 40d, 0d);
+            LegacyAttackToken writerToken = writerCoordinator.ScheduleLegacyAttack(
+                writerInstance, binding, unit.HitFrameTimes.Length, 40d, out _);
+            var writerDispatch = writerCoordinator.DispatchLegacyImpact(
+                writerToken, 0, aligned, true, true, writerCommit.Snapshot.CommitServerTime + unit.HitFrameTimes[0]);
+            AttackDamageApplyStatus writerStatus = UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                writerToken, 0, true, writerDispatch, out AttackResultKey writerKey);
+            Require(writerStatus == AttackDamageApplyStatus.Applied && writerKey.IsValid,
+                "Writer replay fixture needs a valid production authorization.");
+            var writerGrid = new HexGrid(3, 3, HexOrientation.FlatTop);
+            var writerSpawn = new UnitSpawnUseCase(writerGrid);
+            var writerUnits = (Dictionary<int, UnitData>)typeof(UnitSpawnUseCase)
+                .GetField("_units", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(writerSpawn);
+            var writerVictim = new UnitData(target.Id, UnitType.LittleKnight, TeamId.Red, new HexCoord(1, 0),
+                maxHp: 100, attackPower: 1, attackRange: 1f, detectRange: 1f);
+            writerUnits.Add(unit.Id, unit);
+            writerUnits.Add(writerVictim.Id, writerVictim);
+            var writerCombat = new UnitCombatUseCase(writerGrid, writerSpawn, new BuildingPlacementUseCase(writerGrid),
+                new ProjectileFixturePositions(), new ProjectileFixtureMapper());
+            int damageEvents = 0;
+            using (GameEvents.OnEntityDamaged.Subscribe(evt => { if (ReferenceEquals(evt.Entity, writerVictim)) damageEvents++; }))
+            {
+                var wrongTargetKind = new EntityRef(EntityKind.Building, target.Id);
+                Require(writerCoordinator.ApplyTimedWriter(writerCombat, unit, wrongTargetKind, writerToken, 0, writerStatus, writerKey)
+                            .PrimaryObservation.Status == AttackDamageApplyStatus.AuthorizationUnavailable
+                        && damageEvents == 0,
+                    "A typed target mismatch must leave the permission and writer untouched.");
+                var applied = writerCoordinator.ApplyTimedWriter(writerCombat, unit, target, writerToken, 0, writerStatus, writerKey);
+                int resultingHp = writerVictim.Hp;
+                var replay = writerCoordinator.ApplyTimedWriter(writerCombat, unit, target, writerToken, 0, writerStatus, writerKey);
+                Require(applied.PrimaryObservation.Status == AttackDamageApplyStatus.Applied && applied.Facts.Length == 1
+                        && resultingHp < writerVictim.MaxHp && replay.PrimaryObservation.Status == AttackDamageApplyStatus.AuthorizationUnavailable
+                        && writerVictim.Hp == resultingHp && damageEvents == 1,
+                    "Replaying an accepted timed permission must never write HP or publish a second damage event.");
+            }
+
+            ValidateMixedLethalOrder(scopedFirst: true, cancelScoped: false);
+            ValidateMixedLethalOrder(scopedFirst: false, cancelScoped: false);
+            ValidateMixedLethalOrder(scopedFirst: true, cancelScoped: true);
+
+            void ValidateMixedLethalOrder(bool scopedFirst, bool cancelScoped)
+            {
+                var coordinator = new UnitAttackShadowCoordinator();
+                var instance = new AttackerInstanceId(965UL);
+                var commit = coordinator.PrepareLegacyAttack(instance, unit, binding, aligned, true, true, 45d, 0d);
+                LegacyAttackToken token = coordinator.ScheduleLegacyAttack(instance, binding, unit.HitFrameTimes.Length, 45d, out _);
+                Require(token.IsValid, "The mixed lethal regression needs a reserved scoped impact.");
+                double due = commit.Snapshot.CommitServerTime + unit.HitFrameTimes[0];
+                var victim = new UnitData(target.Id, UnitType.LittleKnight, TeamId.Red, new HexCoord(1, 0),
+                    maxHp: 1, attackPower: 1, attackRange: 1f, detectRange: 1f);
+                writerUnits[target.Id] = victim;
+                int writes = 0;
+                using (GameEvents.OnEntityDamaged.Subscribe(evt => { if (ReferenceEquals(evt.Entity, victim)) writes++; }))
+                {
+                    AttackDamageApplyStatus Legacy()
+                        => coordinator.ApplyTimedWriter(writerCombat, unit, target, LegacyAttackToken.None, 0,
+                            AttackDamageApplyStatus.Applied, default).PrimaryObservation.Status;
+
+                    AttackDamageApplyStatus Scoped()
+                    {
+                        var dispatch = victim.IsAlive
+                            ? coordinator.DispatchLegacyImpact(token, 0, aligned, true, true, due)
+                            : coordinator.DispatchLegacyUnavailableImpact(token, 0, AttackDamageApplyStatus.TargetUnavailable, due);
+                        AttackDamageApplyStatus status = UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                            token, 0, true, dispatch, out AttackResultKey key);
+                        return coordinator.ApplyTimedWriter(writerCombat, unit, target, token, 0, status, key).PrimaryObservation.Status;
+                    }
+
+                    if (cancelScoped)
+                    {
+                        coordinator.MarkDead(instance);
+                        Require(coordinator.TryConsumeLegacyImpactCancellation(token, 0) && writes == 0
+                                && Legacy() == AttackDamageApplyStatus.Applied,
+                            "A canceled scoped impact must leave the same-frame tokenless writer free to apply.");
+                    }
+                    else
+                    {
+                        AttackDamageApplyStatus first = scopedFirst ? Scoped() : Legacy();
+                        AttackDamageApplyStatus second = scopedFirst ? Legacy() : Scoped();
+                        Require(first == AttackDamageApplyStatus.Applied && second == AttackDamageApplyStatus.TargetUnavailable,
+                            "In either supplied dispatch order only the first lethal impact may apply.");
+                    }
+                    Require(!victim.IsAlive && writes == 1, "Each mixed lethal scenario must emit one damage event.");
+                }
+            }
 
             var conflictCoordinator = new UnitAttackShadowCoordinator();
             var conflictInstance = new AttackerInstanceId(957UL);
@@ -10283,6 +10441,64 @@ namespace Hexiege.Editor.Combat
                     attackPresentationActive: false,
                     commitPending: false),
                 "Every active continuous Attack commit, not only a restart-pending retarget, must use the authoritative presentation epoch.");
+        }
+
+        public static void ValidateNextMatchLegacyRollback()
+        {
+            Require(!NetworkContext.IsNetworkActive && NetworkContext.ActiveCombatSchemaRevision == 0,
+                "The two-match regression requires an offline, unlatched editor context.");
+            Require(UnitAttackShadowProfileResolver.TryComputePresentationProfileHash(out string profile, out _),
+                "The existing profile manifest must be available for both matches.");
+            int schema = UnitAttackShadowProfileResolver.PresentationContractSchemaRevision;
+            try
+            {
+                NetworkContext.Set(true, true);
+                Require(!NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                            CombatPipelineMode.ResultPresentation, 0, profile)
+                        && !NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                            CombatPipelineMode.ResultPresentation, schema, null)
+                        && NetworkContext.ActiveUnitMovementPipelineMode == UnitMovementPipelineMode.Legacy
+                        && NetworkContext.CanBeginUnitMovementPipelineMatch(UnitMovementPipelineMode.ReducerAuthoritative)
+                        && NetworkContext.ActiveCombatSchemaRevision == 0 && NetworkContext.ActiveCombatProfileHash == null,
+                    "Invalid combat metadata must leave both latches unclaimed.");
+                Require(NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                            CombatPipelineMode.ResultPresentation, schema, profile)
+                        && NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                            CombatPipelineMode.ResultPresentation, schema, profile),
+                    "The first match must latch server-selected movement and result presentation.");
+                Require(!NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.Legacy,
+                            CombatPipelineMode.ResultPresentation, schema, profile)
+                        && !NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                            CombatPipelineMode.Legacy, schema, profile)
+                        && NetworkContext.ActiveUnitMovementPipelineMode == UnitMovementPipelineMode.ReducerAuthoritative
+                        && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation
+                        && NetworkContext.ActiveCombatSchemaRevision == schema
+                        && NetworkContext.ActiveCombatProfileHash == profile,
+                    "An in-progress match must reject switching either mode to Legacy.");
+
+                NetworkContext.Reset();
+                Require(!NetworkContext.IsNetworkActive && !NetworkContext.IsNetworkServer
+                        && NetworkContext.ActiveUnitMovementPipelineMode == UnitMovementPipelineMode.Legacy
+                        && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.Legacy
+                        && NetworkContext.ActiveCombatSchemaRevision == 0
+                        && string.IsNullOrEmpty(NetworkContext.ActiveCombatProfileHash),
+                    "Match teardown must clear both latches and the previous contract.");
+
+                NetworkContext.Set(false, true);
+                Require(NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.Legacy,
+                            CombatPipelineMode.Legacy, schema, profile)
+                        && NetworkContext.ActiveUnitMovementPipelineMode == UnitMovementPipelineMode.Legacy
+                        && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.Legacy
+                        && NetworkContext.ActiveCombatSchemaRevision == schema
+                        && NetworkContext.ActiveCombatProfileHash == profile,
+                    "The next match must accept an explicitly latched Legacy contract as a remote client.");
+            }
+            finally
+            {
+                NetworkContext.Reset();
+            }
+
+            Debug.Log("[UAS-DIAG] Next-match Legacy rollback PASS: in-match switch rejected, teardown clears contract, next match accepts Legacy.");
         }
 
         private static void ValidateC3AuthoritativeResultPresentationShadow()

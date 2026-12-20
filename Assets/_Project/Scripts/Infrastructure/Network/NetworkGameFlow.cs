@@ -335,8 +335,7 @@ namespace Hexiege.Infrastructure
             UnitMovementPipelineMode selectedMovementMode =
                 (UnitMovementPipelineMode)movementPipelineMode;
             if (movementSchemaRevision != UnitMovementSchemaRevision
-                || !UnitMovementPipelineModeLatch.IsSupported(selectedMovementMode)
-                || !NetworkContext.TryBeginUnitMovementPipelineMatch(
+                || !NetworkContext.CanBeginUnitMovementPipelineMatch(
                     selectedMovementMode))
             {
                 GameLog.Dev.Error(
@@ -354,8 +353,8 @@ namespace Hexiege.Infrastructure
                 || !CombatPipelineContractLatch.IsSupported(selectedCombatMode)
                 || !localHashValid
                 || !string.Equals(combatProfileHash, localProfileHash, System.StringComparison.Ordinal)
-                || !NetworkContext.TryBeginCombatPipelineMatch(
-                    selectedCombatMode, combatSchemaRevision, combatProfileHash))
+                || !NetworkContext.TryBeginMatchPipelines(
+                    selectedMovementMode, selectedCombatMode, combatSchemaRevision, combatProfileHash))
             {
                 GameLog.Dev.Error("Network", nameof(NetworkGameFlow),
                     "게임 시작 공격 표현 계약 불일치 — 로컬 게임 시작을 거부합니다",

@@ -96,6 +96,7 @@ namespace Hexiege.Application
             public bool TargetIsUnit;
             public double Due;
             public int HitIndex;
+            public Combat.Sequencing.AttackPresentationScope AttackScope;
             // ── 발사 때 채운다 ──
             public double LaunchTime;
             public double ImpactTime;
@@ -119,7 +120,7 @@ namespace Hexiege.Application
                 Active = false; Stage = ProjectileStage.Reserved; Id = 0; Attacker = null;
                 AttackerType = default; Team = default; Target = null; TargetId = -1; TargetIsUnit = false;
                 AttackerIsUnit = true; AttackerBuilding = null; AttackerRace = default; BuildingWriter = null;
-                Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
+                AttackScope = default; Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
                 LastTargetCenter = Vector3.zero; TargetRadius = 0f; AttackPower = 0; TargetLost = false;
                 Launch = default; AttackerDeadObserved = false; AttackerDeadAt = 0d;
                 // [연막탄 S-3] 재사용 풀에서 꺼낸 기록에 지난 발의 회피 결과가 남지 않게 함께 비운다.
@@ -209,7 +210,7 @@ namespace Hexiege.Application
         /// <param name="hitIndex">이번 공격 안의 타격 번호(진단용).</param>
         /// <returns>예약을 만들었으면 true.</returns>
         public bool TryReserveProjectileLaunch(UnitData attacker, int targetId, bool targetIsUnit,
-            double due, int hitIndex)
+            double due, int hitIndex, Combat.Sequencing.AttackPresentationScope attackScope = default)
         {
             if (_projectilesClosed || attacker == null || !attacker.IsAlive
                 || !ServerProjectileDeliveryPolicy.IsProjectileUnit(attacker.Type)   // 비투사체 유닛이 잘못 들어오면 거절
@@ -226,6 +227,53 @@ namespace Hexiege.Application
                 return false;
             }
 
+            RecordProjectileReservation(AppendProjectileReservation(
+                attacker, target, targetId, targetIsUnit, due, hitIndex, attackScope));
+            return true;
+        }
+
+        public bool TryReserveProjectileAttack(UnitData attacker, int targetId, bool targetIsUnit,
+            double now, double overshoot, Func<UnitData, Combat.Sequencing.AttackPresentationScope> allocateScope)
+        {
+            float[] offsets = attacker?.HitFrameTimes;
+            if (offsets == null || offsets.Length == 0 || !attacker.IsAlive
+                || !ServerProjectileDeliveryPolicy.IsProjectileUnit(attacker.Type)
+                || !IsCurrentProjectileAttacker(attacker) || !CanReserveProjectileLaunches(offsets.Length))
+                return false;
+            IDamageable target = FindTargetById(targetId, targetIsUnit);
+            if (target == null || !target.IsAlive || double.IsNaN(now) || double.IsInfinity(now) || now < 0d
+                || double.IsNaN(overshoot) || double.IsInfinity(overshoot) || overshoot < 0d)
+                return false;
+
+            var dues = new double[offsets.Length];
+            for (int hit = 0; hit < offsets.Length; hit++)
+            {
+                float offset = offsets[hit];
+                if (float.IsNaN(offset) || float.IsInfinity(offset) || offset < 0f) return false;
+                // Keep the existing float precision for the relative hit delay.
+                double due = now + (float)Math.Max(0d, (double)offset - overshoot);
+                if (double.IsNaN(due) || double.IsInfinity(due) || due < 0d) return false;
+                dues[hit] = due;
+            }
+
+            // The existing projectile writer accepts optional correlation even after scope exhaustion.
+            var cycle = allocateScope?.Invoke(attacker) ?? default;
+            int startIndex = _projectiles.Count;
+            for (int hit = 0; hit < dues.Length; hit++)
+            {
+                var scope = cycle.IsValid
+                    ? new Combat.Sequencing.AttackPresentationScope(cycle.AttackerInstanceId, cycle.SequenceId, hit)
+                    : default;
+                AppendProjectileReservation(attacker, target, targetId, targetIsUnit, dues[hit], hit, scope);
+            }
+            for (int hit = 0; hit < dues.Length; hit++)
+                RecordProjectileReservation(_projectiles[startIndex + hit]);
+            return true;
+        }
+
+        private ProjectileRecord AppendProjectileReservation(UnitData attacker, IDamageable target, int targetId,
+            bool targetIsUnit, double due, int hitIndex, Combat.Sequencing.AttackPresentationScope attackScope)
+        {
             ProjectileRecord record = _projectilePool.Count > 0 ? _projectilePool.Pop() : new ProjectileRecord();
             record.Reset();
             record.Active = true;
@@ -239,12 +287,17 @@ namespace Hexiege.Application
             record.TargetIsUnit = targetIsUnit;
             record.Due = due;
             record.HitIndex = hitIndex;
+            record.AttackScope = attackScope;
             _projectiles.Add(record);
             _projectileCueStates[attacker.Id] = new ProjectileCueState { Attacker = attacker, Cancelled = false };
+            return record;
+        }
+
+        private void RecordProjectileReservation(ProjectileRecord record)
+        {
             DiagProjectileReserve(true);
-            DiagChargeUnitStage(attacker.Type, launched: false);   // [단계 D 진단] 차지 유닛 예약 수
-            ProjectileLog("reserved", record, due);
-            return true;
+            DiagChargeUnitStage(record.AttackerType, launched: false);   // [단계 D 진단] 차지 유닛 예약 수
+            ProjectileLog("reserved", record, record.Due);
         }
 
         /// <summary>
@@ -334,7 +387,7 @@ namespace Hexiege.Application
                 targetId: target.Id, targetIsUnit: true,
                 source: source, targetCenter: center, targetRadius: radius,
                 launchTime: now, impactTime: impactTime, homing: true,
-                evaded: record.Evaded, missPoint: record.MissPoint);
+                evaded: record.Evaded, missPoint: record.MissPoint, attackScope: record.AttackScope);
             if (!record.Launch.IsValid)
             {
                 // 좌표가 비정상이면 착탄 지점을 정할 수 없다 — 피해 없이 취소로 닫는다(fail-closed, 유닛과 같다).
@@ -658,7 +711,7 @@ namespace Hexiege.Application
                 targetId: record.TargetId, targetIsUnit: record.TargetIsUnit,
                 source: source, targetCenter: center, targetRadius: radius,
                 launchTime: launchTime, impactTime: impactTime, homing: true,
-                evaded: record.Evaded, missPoint: record.MissPoint);
+                evaded: record.Evaded, missPoint: record.MissPoint, attackScope: record.AttackScope);
             if (!record.Launch.IsValid)
             {
                 // 좌표가 비정상(NaN 등)이면 착탄 지점을 정할 수 없다 — 피해를 주지 않고 취소로 닫는다(fail-closed).
@@ -701,18 +754,38 @@ namespace Hexiege.Application
             // [단계 B 진단] 피해 적용이 게임 종료 닫기로 재진입하면 record가 초기화되므로, 진단에 필요한 값을 먼저 복사해 둔다
             //   (공격자 생사는 이 메서드 맨 앞에서 이번 프레임 기준으로 이미 확인했다 — 같은 프레임 사망 포함).
             ProjectileImpactDiagnosticSnapshot diag = CaptureProjectileImpactDiagnostics(record);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The launch identifies the proposed native result. This observation does not authorize damage.
+            ProjectileLaunchPresentation launched = record.Launch;
+            IDamageable observedTarget = record.Target;
+            int hpBefore = observedTarget.Hp;
+            bool originalTargetStillCurrent = ReferenceEquals(FindTargetById(targetId, targetIsUnit), observedTarget)
+                && observedTarget.IsAlive;
+            ProjectileImpactOutcome expected = launched.Evaded ? ProjectileImpactOutcome.Evaded
+                : record.TargetLost || !originalTargetStillCurrent ? ProjectileImpactOutcome.TargetLost : ProjectileImpactOutcome.Hit;
+#endif
             // [2026-11-23 연막탄 단계 S-3 — Plan P-5] 발사 순간에 「회피」로 정한 투사체 — 피해 writer를 부르지 않는다.
             //   (그래서 피해 · 화상 · 피해 이벤트 · 피해 숫자가 모두 없고, 착탄 중 Hitscan 관문도 지나지 않는다 — 이중 판정 없음.)
             //   결과는 「회피(Evaded)」, 착탄 지점 = 빗나간 지점. 「writer 미적용 = 대상 소실」 갈래(아래)로 보내지 않는다 — 화면 · 진단이 구별된다.
             //   비행 중 대상이 죽었어도 결과는 「회피」 그대로다(Plan O-6 결정 — 피해가 없기는 같고 화면 그림도 같다).
             if (record.Evaded)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ObserveNativeProjectileTerminal(launched, diag, key, expected, ProjectileImpactOutcome.Evaded,
+                    false, default, hpBefore, observedTarget.Hp);
+#endif
                 ResolveEvadedProjectileImpact(record, key, diag, now);
                 return;
             }
             if (!record.TargetLost)
             {
                 AttackDamageObservation observation = ApplyProjectileImpactDamage(record, key);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ProjectileImpactOutcome observedOutcome = observation.Status == AttackDamageApplyStatus.Applied
+                    ? ProjectileImpactOutcome.Hit : ProjectileImpactOutcome.TargetLost;
+                ObserveNativeProjectileTerminal(launched, diag, key, expected, observedOutcome,
+                    observedOutcome == ProjectileImpactOutcome.Hit, observation, hpBefore, observedTarget.Hp);
+#endif
                 // 이 피해로 성이 무너져 게임이 끝나 닫기가 재진입해도, 결과는 위 지역 변수로 한 번 보낸다
                 //   (피해는 이미 확정됐다. 화면 소비자는 게임 종료 이벤트에서 스스로 남은 표현을 닫는다).
                 if (observation.Status == AttackDamageApplyStatus.Applied)
@@ -723,7 +796,7 @@ namespace Hexiege.Application
                         FormattableString.Invariant($"attackerAlive={(diag.AttackerDeadObserved ? 0 : 1)}, applied={observation.AppliedAmount}, hp={observation.ResultingHp}"));
                     PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Hit,
                         point, targetId, targetIsUnit, observation.ResultingHp,
-                        observation.AppliedAmount, impactTime));
+                        observation.AppliedAmount, impactTime, diag.AttackScope));
                     return;
                 }
                 // 대상은 살아 있었지만 writer가 피해를 적용하지 않았다(예: writer 내부 조건) — 결과는 기존대로 TargetLost.
@@ -733,12 +806,35 @@ namespace Hexiege.Application
             }
             else
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ObserveNativeProjectileTerminal(launched, diag, key, expected, ProjectileImpactOutcome.TargetLost,
+                    false, default, hpBefore, observedTarget.Hp);
+#endif
                 DiagProjectileImpact(diag, now, false, false, AttackDamageApplyStatus.TargetUnavailable, 0, -1);
                 ProjectileLog("target-lost", diag, impactTime,
                     FormattableString.Invariant($"cause=target-gone-in-flight, attackerAlive={(diag.AttackerDeadObserved ? 0 : 1)}"));
             }
             PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.TargetLost,
-                point, targetId, targetIsUnit, -1, 0, impactTime));
+                point, targetId, targetIsUnit, -1, 0, impactTime, diag.AttackScope));
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void ObserveNativeProjectileTerminal(ProjectileLaunchPresentation launch,
+            ProjectileImpactDiagnosticSnapshot terminal, ProjectileDeliveryKey key, ProjectileImpactOutcome expected,
+            ProjectileImpactOutcome outcome, bool writerCalled, AttackDamageObservation observed, int hpBefore, int hpAfter)
+        {
+            var scope = launch.AttackScope;
+            if (!scope.IsValid) return;
+            int actualDelta = Math.Max(0, hpBefore - hpAfter);
+            bool identityMatches = launch.Key.Equals(key) && scope.Equals(terminal.AttackScope)
+                && scope.HitIndex == terminal.HitIndex && launch.TargetId == terminal.TargetId
+                && launch.TargetIsUnit == terminal.TargetIsUnit;
+            bool resultMatches = expected == ProjectileImpactOutcome.Hit
+                ? writerCalled && observed.IsValid && observed.Status == AttackDamageApplyStatus.Applied
+                    && observed.AppliedAmount == actualDelta && observed.ResultingHp == hpAfter
+                : !writerCalled && hpBefore == hpAfter;
+            ProjectileLog("native-terminal-shadow", terminal, terminal.ImpactTime,
+                $"expected={expected}, outcome={outcome}, writer={writerCalled}, actualDelta={actualDelta}, hp={hpAfter}, match={identityMatches && resultMatches && expected == outcome}");
         }
 
         /// <summary>
@@ -764,7 +860,8 @@ namespace Hexiege.Application
             {
                 return ApplyAttackDamageCore(record.Attacker, record.TargetId, record.TargetIsUnit,
                     updateLegacyDomainFacing: false, presentationResultKey: default,
-                    allowInactiveAttacker: true);
+                    allowInactiveAttacker: true, nativeAttackScope: record.AttackScope,
+                    expectedProjectileTarget: record.Target);
             }
             finally
             {
@@ -807,7 +904,7 @@ namespace Hexiege.Application
             if (record.AttackerIsUnit && record.Attacker != null)
                 PublishProjectileLaunchCancelled(new ProjectileLaunchCancelPresentation(
                     new ProjectileDeliveryKey(ProjectileEpoch, record.Id), record.Attacker.Id, (int)record.AttackerType,
-                    ToCancelCause(cause), presentationRevision: 0UL, cancelTime: SafeProjectileTime()));
+                    ToCancelCause(cause), presentationRevision: 0UL, cancelTime: SafeProjectileTime(), attackScope: record.AttackScope));
         }
 
         // [단계 D] 진단 사유 토큰(문자열) → 네트워크로 보내는 취소 사유 값. 표에 없는 토큰은 Other.
@@ -909,7 +1006,7 @@ namespace Hexiege.Application
             _projectileDiagnosticLines++;
             string extra = string.IsNullOrEmpty(detail) ? string.Empty : ", " + detail;
             GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[PROJECTILE]",
-                FormattableString.Invariant($"epoch={ProjectileEpoch:x16}, stage={stage}, id={record.Id}, attacker={record.AttackerId}, type={ProjectileAttackerTypeToken(record)}, target={record.TargetId}, targetIsUnit={record.TargetIsUnit}, hit={record.HitIndex}, due={record.Due:G17}, launch={record.LaunchTime:G17}, impact={record.ImpactTime:G17}, time={time:G17}, radius={record.TargetRadius:F3}, attack={record.AttackPower}, detail={_projectileDiagnosticLines}/{ProjectileDiagnosticLimit}") + extra);
+                FormattableString.Invariant($"epoch={ProjectileEpoch:x16}, stage={stage}, id={record.Id}, attacker={record.AttackerId}, type={ProjectileAttackerTypeToken(record)}, target={record.TargetId}, targetIsUnit={record.TargetIsUnit}, hit={record.HitIndex}, due={record.Due:G17}, launch={record.LaunchTime:G17}, impact={record.ImpactTime:G17}, time={time:G17}, attackInstance={record.AttackScope.AttackerInstanceId.Value}, sequence={record.AttackScope.SequenceId.Value}, radius={record.TargetRadius:F3}, attack={record.AttackPower}, detail={_projectileDiagnosticLines}/{ProjectileDiagnosticLimit}") + extra);
         }
     }
 }

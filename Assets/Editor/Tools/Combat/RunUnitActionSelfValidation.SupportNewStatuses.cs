@@ -17,7 +17,7 @@
 //   S-T5 생산 속도(서버) — dt × 배율(진행 중 생산에도 즉시) · 5초 × 1.5배 → 3.4초째 100%(0.1초 틱) · 효과 끝 뒤 원래 속도 ·
 //        효과 중 새로 등록한 생산 건물에도 적용(팀 단위 — S-9) · 배율 창구 없으면 기존과 같음.
 //   S-T6 생산 막대 거울(순수 Client) — 전술 지령 발동 알림 → 같은 배율로 막대 · 8초 뒤 원래 · 대지의 갑주는 무시 · Close.
-//   S-T7 실행기 — 대지의 갑주는 지원 효과 다리(유닛 · 0.7 · 8)만, 전술 지령은 상태 다리(공격력 1.5) + 지원 효과 다리(팀 · 생산 1.5).
+//   S-T7 실행기 — 대지의 갑주는 지원 효과 다리(유닛 · 0.7 · 8)만, 전술 지령은 상태 다리(공격력 1.5) + 지원 효과 다리(팀 · 자산의 생산 배율).
 //        옛 9인자 컨텍스트(지원 다리 없음)도 전술 지령 공격력은 그대로 건다(B-5 보호).
 //   S-T8 자산 — 대지의 갑주(사용 가능 · 즉시 · 타입 C · 종류 6 · 0.7 · 8초 · 쿨 15 · 아군 · 정령 슬롯 3) · 전술 지령 추가 효과 1줄 ·
 //        재생의 뿌리 · 신목의 각성은 여전히 사용 불가 · 채워진 유닛 상태 VFX 칸은 상태 이펙트 계약.
@@ -72,7 +72,7 @@ namespace Hexiege.Editor.Combat
             ValidateSupportNewStatusAssets();      // S-T8
             ValidateSupportNewStatusSourceGates(); // S-T9
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 「schema 12」(연막탄 S-3이 올린 값 — 문구만). 「setup 12」는 이 정리 범위 밖이라 그대로 — 메테오(13) 때부터 실제 값과 달랐다(지금 14).
-            Debug.Log("[UAS-DIAG][SKILL-ARMOR] self-validation PASS: rounding AwayFromZero + minimum 1 (S-T1), no-effect regression exact at all six damage points with and without the service (S-T2), Earth Armor ×0.7 at all six points while buildings / enemy team / units born after activation stay unchanged (S-T3), replace / expiry / death / Close / rejection lifecycle (S-T4), production dt × team multiplier incl. in-progress and newly registered barracks then exact restore (S-T5), pure-client progress mirror (S-T6), executor routing to the support bridge with Tactical Order attack path unchanged (S-T7), Earth Armor / Tactical Order asset contract (S-T8), six helper call sites + tick / close / injection / setup 12 / schema 13 source gates (S-T9).");
+            Debug.Log("[UAS-DIAG][SKILL-ARMOR] self-validation PASS: rounding AwayFromZero + minimum 1 (S-T1), no-effect regression exact at all six damage points with and without the service (S-T2), Earth Armor ×0.7 at all six points while buildings / enemy team / units born after activation stay unchanged (S-T3), replace / expiry / death / Close / rejection lifecycle (S-T4), production dt × team multiplier incl. in-progress and newly registered barracks then exact restore (S-T5), pure-client progress mirror (S-T6), executor routing to the support bridge with Tactical Order attack path unchanged (S-T7), Earth Armor / Tactical Order asset contract (S-T8), six helper call sites + tick / close / injection / setup 12 / schema 14 source gates (S-T9).");
         }
 
         // ── 피해 지점 fixture ─────────────────────────────────────────────
@@ -469,21 +469,26 @@ namespace Hexiege.Editor.Combat
             production.TickProgressOnly(1f);
             Require(Mathf.Approximately(blue.ElapsedTime, 1f), "S-T6 Earth Armor has no production effect — the mirror must ignore it.");
 
-            production.MirrorProductionSpeedFromSkill(tactical.ToSkillData(), TeamId.Blue, 31, 4, 6);
+            SkillData tacticalData = tactical.ToSkillData();
+            Require(tacticalData.ExtraEffects.Count == 1
+                    && tacticalData.ExtraEffects[0].Kind == StatusEffectKind.ProductionSpeedMul,
+                "S-T6 Tactical Order must declare one production effect.");
+            float productionMultiplier = tacticalData.ExtraEffects[0].Magnitude;
+            production.MirrorProductionSpeedFromSkill(tacticalData, TeamId.Blue, 31, 4, 6);
             production.TickProgressOnly(1f);
-            Require(Mathf.Approximately(blue.ElapsedTime, 2.5f) && Mathf.Approximately(red.ElapsedTime, 2f),
-                "S-T6 after the Tactical Order notice the caster team bar fills ×1.5 and the other team stays ×1.");
+            Require(Mathf.Approximately(blue.ElapsedTime, 1f + productionMultiplier) && Mathf.Approximately(red.ElapsedTime, 2f),
+                "S-T6 after the Tactical Order notice the caster team bar fills at the declared production multiplier and the other team stays ×1.");
             for (int i = 0; i < 7; i++) production.TickProgressOnly(1f); // 거울 8초 끝.
             float before = blue.ElapsedTime;
             production.TickProgressOnly(1f);
             Require(Mathf.Approximately(blue.ElapsedTime - before, 1f), "S-T6 after 8 s the mirror returns to the original speed.");
 
-            production.MirrorProductionSpeedFromSkill(tactical.ToSkillData(), TeamId.Blue, 32, 4, 6);
+            production.MirrorProductionSpeedFromSkill(tacticalData, TeamId.Blue, 32, 4, 6);
             production.CloseProductionSpeedMirror();
             before = blue.ElapsedTime;
             production.TickProgressOnly(1f);
             Require(Mathf.Approximately(blue.ElapsedTime - before, 1f), "S-T6 Close ends the mirror (game end).");
-            production.MirrorProductionSpeedFromSkill(tactical.ToSkillData(), TeamId.Blue, 33, 4, 6);
+            production.MirrorProductionSpeedFromSkill(tacticalData, TeamId.Blue, 33, 4, 6);
             Require(production.ClientSpeedMirror.GetMultiplier(TeamId.Blue) == 1f, "S-T6 a closed mirror rejects later notices.");
         }
 
@@ -512,12 +517,15 @@ namespace Hexiege.Editor.Combat
                 "S-T7 Earth Armor must go only to the support bridge (caster team units, 0.7, 8 s) — never the status system (R-7).");
 
             statusCalls.Clear(); supportCalls.Clear();
+            Require(tactical.ExtraEffects.Count == 1
+                    && tactical.ExtraEffects[0].Kind == StatusEffectKind.ProductionSpeedMul,
+                "S-T7 Tactical Order must declare one production effect.");
             executor.Execute(Ctx(tactical, true));
             Require(statusCalls.Count == 1 && statusCalls[0] == StatusEffectKind.AttackPowerMul
                     && supportCalls.Count == 1 && supportCalls[0].target == SkillEffectTarget.Team
-                    && supportCalls[0].kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(supportCalls[0].mag, 1.5f)
+                    && supportCalls[0].kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(supportCalls[0].mag, tactical.ExtraEffects[0].Magnitude)
                     && Mathf.Approximately(supportCalls[0].dur, 8f),
-                "S-T7 Tactical Order keeps its attack path and adds one team production-speed effect (1.5, 8 s).");
+                "S-T7 Tactical Order keeps its attack path and adds one team production-speed effect at the declared multiplier for 8 s.");
 
             statusCalls.Clear(); supportCalls.Clear();
             executor.Execute(Ctx(tactical, false)); // 옛 컨텍스트(지원 다리 없음) — 공격력 경로는 그대로.
@@ -552,9 +560,9 @@ namespace Hexiege.Editor.Combat
 
             SkillData tactical = AssetDatabase.LoadAssetAtPath<SkillDefinition>(TacticalOrderAssetPath).ToSkillData();
             Require(tactical.ExtraEffects.Count == 1 && tactical.ExtraEffects[0].Target == SkillEffectTarget.Team
-                    && tactical.ExtraEffects[0].Kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(tactical.ExtraEffects[0].Magnitude, 1.5f)
+                    && tactical.ExtraEffects[0].Kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(tactical.ExtraEffects[0].Magnitude, 1.25f)
                     && (StatusEffectKind)tactical.StatusKind == StatusEffectKind.AttackPowerMul && Mathf.Approximately(tactical.Magnitude, 1.5f),
-                "S-T8 Tactical Order keeps attack ×1.5 and has exactly one extra effect: team production speed ×1.5.");
+                "S-T8 Tactical Order keeps attack ×1.5 and has exactly one extra effect: team production speed ×1.25.");
 
             // 신목의 각성 자산 계약은 SupportShield.cs Sh-T8이 본다.
             // 재생의 뿌리 자산 계약은 SupportRegen.cs R-T8이 본다.
@@ -601,8 +609,8 @@ namespace Hexiege.Editor.Combat
                 "S-T9 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Earth Armor + Sacred Tree Awakening + Roots of Regeneration + Air Strike + Meteor + Smoke Bomb enabled + Tide Blessing).");
             // [2026-11-17 공습 Task L-2] 10 → 11 — 공습 조준 방향이 요청 · 발동 알림 RPC에 붙었다(지원 스킬 새 상태와 무관한 변경).
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
-            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
-                "S-T9 stage A added no RPC (schema stayed 9); stage C's shield-broken RPC raised it to 10; the air-strike direction arguments raised it to 11; the smoke-bomb projectile launch RPC arguments raised it to 12.; current merged DoT provenance + smoke evasion require schema 13.");
+            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 14,
+                "S-T9 stage A added no RPC (schema stayed 9); stage C's shield-broken RPC raised it to 10; the air-strike direction arguments raised it to 11; the smoke-bomb projectile launch RPC arguments raised it to 12.; current merged DoT provenance + smoke evasion require schema 14.");
         }
 
         // 주석(//로 시작하는 줄)을 빼고 그 문자열이 들어 있는 줄 수.

@@ -1,5 +1,5 @@
 // ============================================================================
-// QuakeAttackBehavior.cs
+// QuakeAreaEffect.cs
 // QuakeSpirit(대지의 정령)의 "착탄형 즉발 AoE" 특수 공격 핸들러.
 //
 // 무엇을 하나(초급자용 설명):
@@ -36,6 +36,7 @@
 // Application 레이어 — Domain 의존 + UnityEngine.Vector3(Unity 의존 허용).
 // ============================================================================
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Hexiege.Domain;
@@ -46,25 +47,29 @@ namespace Hexiege.Application
     /// 대지의 정령 착탄형 즉발 AoE 구현. 착탄 중심(주 타깃 위치)에서 월드 원형 반경 안의
     /// 다른 적 유닛 + 적 건물(주 타깃 제외)에게 즉발 스플래시 피해(50%, 올림)를 준다.
     /// </summary>
-    public sealed class QuakeAttackBehavior : ISpecialAttackBehavior
+    internal sealed class QuakeAreaEffect
     {
+        private readonly float _radiusSquared;
+        private readonly float _damageRatio;
         // 재사용 버퍼(모바일 GC 절감). 레지스트리에 1개 인스턴스만 존재하고,
         // 전투 판정은 서버/싱글 단일 스레드에서만 수행되므로 필드 재사용이 안전하다.
         // 유닛과 건물은 Id 카운터가 달라 값이 겹칠 수 있으므로 반드시 버퍼를 분리한다(규칙 29).
         private readonly List<UnitData> _unitVictims = new List<UnitData>(8);
         private readonly List<BuildingData> _buildingVictims = new List<BuildingData>(4);
 
-        /// <summary>
-        /// 착탄 스플래시는 "주 타깃 직접 100%에 얹는" 즉발 범위 피해이므로 주 타깃 단일 피해를 대체하지 않는다.
-        /// (special-only가 아님 — ExecuteAttack이 주 타깃 직접 100%를 먼저 적용한 뒤 이 Apply가 실행됨.)
-        /// </summary>
-        public bool ReplacesPrimaryAttack => false;
+        /// <summary>기존 Quake 설정에서 즉발 착탄 효과의 범위와 피해 비율을 고정한다.</summary>
+        public QuakeAreaEffect(float radius, float damageRatio)
+        {
+            _radiusSquared = radius * radius;
+            _damageRatio = damageRatio;
+        }
 
         /// <summary>
         /// 착탄 반경 판정 후 반경 내 다른 적 유닛 + 적 건물(주 타깃 제외)에게 즉발 스플래시를 적용한다.
         /// </summary>
         /// <param name="ctx">공격자·주 타깃·유닛/건물 목록·스플래시 델리게이트·좌표 조회·착탄 반경 컨텍스트.</param>
-        public void Apply(SpecialAttackContext ctx)
+        /// <param name="applySplash">기존 피해 적용 함수. 정규 결과 수집기는 이 함수의 실제 HP 변경을 관측한다.</param>
+        public void Apply(SpecialAttackContext ctx, Action<UnitData, IDamageable, float> applySplash)
         {
             if (ctx == null) return;
 
@@ -76,9 +81,6 @@ namespace Hexiege.Application
 
             // 착탄 중심 = 주 타깃 월드 위치(유닛/건물 무관). Y(UnitYOffset)는 무시하고 XZ만 사용.
             Vector3 center = Flatten(ctx.WorldPositionOf(ctx.PrimaryTarget));
-
-            float radius = ctx.QuakeRadius;
-            float radiusSqr = radius * radius;
 
             // 주 타깃 제외 판정을 위해 주 타깃이 "유닛인지/건물인지"를 미리 구분해 둔다.
             // 유닛 Id와 건물 Id는 서로 다른 카운터라 값이 겹칠 수 있으므로, 각각의 타입에서만 제외한다.
@@ -93,11 +95,11 @@ namespace Hexiege.Application
             // 1) 반경 내 적 유닛 선수집 — 버섯폭격기와 동일한 공용 헬퍼 재사용(주 타깃 미제외 상태로 수집됨).
             _unitVictims.Clear();
             if (ctx.Units != null)
-                BlastAttackBehavior.CollectEnemyUnitsInRadius(ctx, attacker, center, radiusSqr, _unitVictims);
+                BlastAttackBehavior.CollectEnemyUnitsInRadius(ctx, attacker, center, _radiusSquared, _unitVictims);
 
             // 2) 반경 내 적 건물 선수집(신규 — 건물은 아군 건물 제외, 적 건물만).
             _buildingVictims.Clear();
-            CollectEnemyBuildingsInRadius(ctx, attacker, center, radiusSqr, _buildingVictims);
+            CollectEnemyBuildingsInRadius(ctx, attacker, center, _radiusSquared, _buildingVictims);
 
             // 3) 수집된 적 유닛에 즉발 스플래시 적용 — 단, 주 타깃 유닛은 제외(주 타깃은 100%만 받음).
             for (int i = 0; i < _unitVictims.Count; i++)
@@ -109,7 +111,7 @@ namespace Hexiege.Application
                     continue; // 주 타깃 유닛 스플래시 제외(이중 피해 금지)
                 }
 
-                ctx.ApplyQuakeSplash(attacker, victim);
+                applySplash(attacker, victim, _damageRatio);
             }
 
             // 4) 수집된 적 건물에 즉발 스플래시 적용 — 단, 주 타깃 건물은 제외(주 타깃은 100%만 받음).
@@ -122,7 +124,7 @@ namespace Hexiege.Application
                     continue; // 주 타깃 건물 스플래시 제외
                 }
 
-                ctx.ApplyQuakeSplash(attacker, victim);
+                applySplash(attacker, victim, _damageRatio);
             }
         }
 

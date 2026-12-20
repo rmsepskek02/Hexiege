@@ -104,6 +104,7 @@ namespace Hexiege.Application
         /// </summary>
         private struct ProjectileImpactDiagnosticSnapshot
         {
+            public Combat.Sequencing.AttackPresentationScope AttackScope;
             public ulong Id; public int AttackerId; public UnitType AttackerType;
             public int TargetId; public bool TargetIsUnit; public int HitIndex;
             public double Due, LaunchTime, ImpactTime; public float TargetRadius; public int AttackPower;
@@ -118,6 +119,7 @@ namespace Hexiege.Application
             {
                 // [단계 C] 공격자가 건물(타워)이면 건물 Id를 쓴다.
                 Id = record.Id,
+                AttackScope = record.AttackScope,
                 AttackerId = record.Attacker != null ? record.Attacker.Id
                     : record.AttackerBuilding != null ? record.AttackerBuilding.Id : -1,
                 AttackerIsUnit = record.AttackerIsUnit, AttackerRace = record.AttackerRace,

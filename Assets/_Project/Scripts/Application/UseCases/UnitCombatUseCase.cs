@@ -171,22 +171,9 @@ namespace Hexiege.Application
         private readonly float _blastDotPerSecond;
         private readonly float _blastDotDuration;
 
-        // 특수 유닛(InfernoSpirit 지옥불 정령) 단일 대상 DoT 튜닝값 — SO에서 float로 주입(미주입 시 코드 폴백).
-        // _infernoDotPerSecond: DoT 초당 피해. _infernoDotDuration: DoT 지속시간(초, 기본 3).
-        //   실제 게임 값 = 초당 50(SpecialAttackConfig.asset, ×10 스케일) — GameBootstrapper.Setup이 읽어 생성자에 넘긴다.
-        //   생성자 기본 인자도 50이다 — 값을 넘기지 않고 생성할 때만 쓰인다.
-        //   (2026-11-23 정정 — 직전 「기본 5」, 그다음 「생성자 기본 인자 5는 …」. 같은 날 기본 인자를 에셋 값 50으로 맞췄다.)
-        // ⚠️ MushroomBomber(_blastDotPerSecond=20/3초)와 값이 다른 "별도" 필드다. (2026-11-23 정정 — 직전 「=2/3초」)
-        //    두 유닛이 같은 DoT 초 단위 틱 시스템(규칙 40)을 재사용하되 값은 완전히 분리한다.
-        private readonly float _infernoDotPerSecond;
-        private readonly float _infernoDotDuration;
+        private readonly InfernoBurnEffect _infernoBurnEffect;
 
-        // 특수 유닛(QuakeSpirit 대지의 정령) 착탄형 즉발 스플래시 튜닝값 — SO에서 float로 주입(미주입 시 코드 폴백).
-        // _quakeRadius: 착탄 스플래시 판정 반경(월드, 기본 1.0 = 인접 1칸 거리, 핸들러가 읽음).
-        // _quakeSplashRatio: 스플래시 피해 비율(공격력 대비, 기본 0.5). 스플래시 피해 = 올림(공격력 × 이 값).
-        // ⚠️ DoT가 아니라 "즉발 1회 피해"이며, 반경 내 적 유닛 + 적 건물이 모두 대상이다(주 타깃 제외).
-        private readonly float _quakeRadius;
-        private readonly float _quakeSplashRatio;
+        private readonly QuakeAreaEffect _quakeAreaEffect;
 
         // ====================================================================
         // [Phase 2] 연구소 유닛 강화 — 팀별 강화 레벨 조회 UseCase(생성 후 주입)
@@ -563,11 +550,9 @@ namespace Hexiege.Application
             _blastDotPerSecond = blastDotPerSecond;
             _blastDotDuration = blastDotDuration;
             // InfernoSpirit 단일 대상 DoT 튜닝값(초당 피해/지속). MushroomBomber와 값 분리(회귀 방지).
-            _infernoDotPerSecond = infernoDotPerSecond;
-            _infernoDotDuration = infernoDotDuration;
+            _infernoBurnEffect = new InfernoBurnEffect(infernoDotPerSecond, infernoDotDuration);
             // QuakeSpirit 착탄 즉발 스플래시 튜닝값(반경/비율). 실제 피해량은 ApplyQuakeSplash에서 올림 계산.
-            _quakeRadius = quakeRadius;
-            _quakeSplashRatio = quakeSplashRatio;
+            _quakeAreaEffect = new QuakeAreaEffect(quakeRadius, quakeSplashRatio);
         }
 
         // ====================================================================
@@ -901,7 +886,9 @@ namespace Hexiege.Application
             // [스킬] 빙결/기절 상태면 공격 불가(규칙 13). 무상태면 항상 통과 → 기존과 동일.
             if (!CanAttack(attacker)) return null;
 
-            bool absoluteSolo = attacker.Type != UnitType.TorrentSpirit && !attacker.IsHealer
+            // 이 진입점은 공격 요청을 처리한다. 회복 시전은 별도 진입점에서 처리한다.
+            UnitAttackDeliveryRoute route = UnitAttackDeliveryPolicy.Resolve(attacker.Type, isHealer: false);
+            bool absoluteSolo = route != UnitAttackDeliveryRoute.TravelingWave && !attacker.IsHealer
                 && SoloAttackPlaybackClock.Supports(attacker.AttackCooldown, attacker.HitFrameTimes);
             SoloAttackOwner soloOwner = absoluteSolo ? SoloOwner(attacker) : null;
             if (absoluteSolo && soloOwner.Clock.Active)
@@ -918,7 +905,7 @@ namespace Hexiege.Application
             bool targetIsUnit = target is UnitData;
 
             // 싱글도 표시 시작/cooldown 전에 실제 파도 예약을 확보한다.
-            bool torrentReserved = attacker.Type == UnitType.TorrentSpirit;
+            bool torrentReserved = route == UnitAttackDeliveryRoute.TravelingWave;
             if (torrentReserved && !TryReserveTorrentLaunch(
                     attacker, targetId, targetIsUnit, now, 0d))
                 return null;
@@ -927,8 +914,7 @@ namespace Hexiege.Application
             //   타격 순간 피해(PendingHit) 대신 "발사 예약"을 만든다. 피해는 착탄 시각에 기존 writer가 준다.
             //   예약 자리(용량)는 전투 이벤트·쿨다운 커밋 전에 먼저 확인한다 — 자리가 없으면 이번 공격을 시작하지 않는다.
             //   🔴 비투사체 유닛(근접·총잡이 등)은 아래 기존 PendingHit 경로를 그대로 탄다 — 그 경로가 비투사체 유닛의 유일한 피해 경로다.
-            bool serverProjectile = !torrentReserved
-                && ServerProjectileDeliveryPolicy.IsProjectileUnit(attacker.Type);
+            bool serverProjectile = route == UnitAttackDeliveryRoute.ServerProjectile;
             if (serverProjectile && !CanReserveProjectileLaunches(
                     attacker.HitFrameTimes != null ? attacker.HitFrameTimes.Length : 1))
                 return null;
@@ -1310,7 +1296,8 @@ namespace Hexiege.Application
             bool targetIsUnit,
             bool updateLegacyDomainFacing,
             AttackResultKey presentationResultKey,
-            bool allowInactiveAttacker = false)
+            bool allowInactiveAttacker = false, AttackPresentationScope nativeAttackScope = default,
+            IDamageable expectedProjectileTarget = null)
         {
             // 딜레이 동안 공격자가 사망했을 수 있으므로 재확인
             // [2026-10-20 서버 권위 투사체 — Q3 · 위험 3] 이미 "발사된" 투사체의 착탄만 allowInactiveAttacker=true로 들어온다.
@@ -1321,7 +1308,8 @@ namespace Hexiege.Application
 
             // 타겟을 Id로 재탐색 — 딜레이 동안 다른 유닛에게 먼저 처치되었을 수 있음
             IDamageable target = FindTargetById(targetId, targetIsUnit);
-            if (target == null || !target.IsAlive)
+            if (target == null || !target.IsAlive
+                || (expectedProjectileTarget != null && !ReferenceEquals(target, expectedProjectileTarget)))
                 return AttackDamageObservation.Unavailable(
                     AttackDamageApplyStatus.TargetUnavailable);
 
@@ -1363,8 +1351,8 @@ namespace Hexiege.Application
                     impactPosition);
             }
 
-            ExecuteAttack(
-                attacker, target, updateLegacyDomainFacing, presentationResultKey);
+            ExecuteAttackWithNativeScope(
+                attacker, target, updateLegacyDomainFacing, presentationResultKey, nativeAttackScope);
             int resultingHp = Mathf.Max(0, target.Hp);
             int appliedAmount = Mathf.Max(0, hpBefore - resultingHp);
             // [연막탄 S-2] 판정은 했지만 맞았다 — 피해를 준 뒤 HP로 진단 1줄(Evaded=0).
@@ -2374,6 +2362,10 @@ namespace Hexiege.Application
             IDamageable target,
             bool updateLegacyDomainFacing = true,
             AttackResultKey presentationResultKey = default)
+            => ExecuteAttackWithNativeScope(attacker, target, updateLegacyDomainFacing, presentationResultKey, default);
+
+        private void ExecuteAttackWithNativeScope(UnitData attacker, IDamageable target,
+            bool updateLegacyDomainFacing, AttackResultKey presentationResultKey, AttackPresentationScope nativeAttackScope)
         {
             // [공격 출처(origin) 값] MushroomBomber의 독 · InfernoSpirit의 화상(지속 피해)은 "어느 공격이 건 상태인가"를
             //   기록해야 한다(AttackMatch · AttackLifetime · AttackSequence). 그 값을 공격 표현 스냅샷 생성기로 만든다.
@@ -2404,6 +2396,7 @@ namespace Hexiege.Application
 
             // 특수 공격 핸들러 조회 — 등록된 유닛(도끼병/물정령 등)만 존재, 일반 유닛은 null.
             ISpecialAttackBehavior special = _specialAttacks.TryGet(attacker.Type);
+            bool appliesQuakeArea = attacker.Type == UnitType.QuakeSpirit;
 
             // special-only 유닛(TorrentSpirit 파도)은 단일 대상 공격이 없다 →
             // 주 타깃 단일 피해를 "건너뛰고" 핸들러(파도)만 실행한다.
@@ -2419,10 +2412,17 @@ namespace Hexiege.Application
                     presentationResultKey: presentationResultKey);
             }
 
+            if (attacker.Type == UnitType.InfernoSpirit
+                && _infernoBurnEffect.TrySelectTarget(attacker, target, ProjectileImpactInProgress, out UnitData burnVictim))
+            {
+                ApplyDamageOverTime(attacker, burnVictim, _infernoBurnEffect.DamagePerSecond,
+                    _infernoBurnEffect.Duration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin, nativeAttackScope);
+            }
+
             // 특수 공격 훅.
             //   - 도끼병(ReplacesPrimaryAttack=false): 주 타깃 피해 "직후" 실행 → 핸들러가 주 타깃 중복 제외.
             //   - 물정령(ReplacesPrimaryAttack=true): 주 타깃 피해를 건너뛴 뒤 파도만 실행.
-            if (special != null)
+            if (special != null || appliesQuakeArea)
             {
                 var ctx = new SpecialAttackContext(
                     attacker, target, _unitSpawn.Units,
@@ -2430,12 +2430,14 @@ namespace Hexiege.Application
                     _sweepReach, _sweepArcHalfAngle,
                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
                     (source, victim) => ApplyDamageOverTime(source, victim, _blastDotPerSecond, _blastDotDuration, BlastDotTickInterval, TimedDamageVisual.Poison, damageOrigin), _blastRadius,
-                    (source, victim) => ApplyDamageOverTime(source, victim, _infernoDotPerSecond, _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin),
-                    _buildingPlacement.Buildings, _quakeRadius, ApplyQuakeSplash,
+                    _buildingPlacement.Buildings,
                     // [2026-10-20 서버 권위 투사체 — Q3] 발사된 투사체의 착탄이면 공격자가 이미 죽었어도
                     //   범위 피해·DoT를 진행하라는 표시. 다른 공격에서는 false라 핸들러 동작이 예전과 같다.
                     attackerMayBeInactive: ProjectileImpactInProgress);
-                special.Apply(ctx);
+                if (appliesQuakeArea)
+                    _quakeAreaEffect.Apply(ctx, ApplyQuakeSplash);
+                else
+                    special.Apply(ctx);
             }
             // [MushroomBomber 착탄 화면] 이 메서드는 MushroomBomber에게 "서버 착탄 순간"에만 불린다(발사 예약 → 비행 → 착탄).
             //   그 착탄의 화면 표현(포자 비행 · 착탄 이펙트 · 숫자)은 서버 발사/착탄 기록 경로
@@ -2496,7 +2498,7 @@ namespace Hexiege.Application
         /// 동일한 규칙을 쓰도록 한다. 건물은 방어력 0이라 감쇄는 무의미하고 2배만 적용된다.
         ///
         /// 하위호환: 방어력 0 + 공격자가 Tank/CannonCart가 아니면 결과 = rawDamage(회귀 없음).
-        /// ⚠️ DoT 틱 경로(ApplyBlastDot/ApplyInfernoDot)는 이 헬퍼를 거치지 않는다(규칙 6 — DoT 무감쇄).
+        /// ⚠️ DoT 틱은 이 헬퍼를 거치지 않는다(규칙 6 — DoT 무감쇄).
         /// </summary>
         /// <param name="attacker">공격자 유닛(2배 판정에 UnitType 사용).</param>
         /// <param name="target">피격 대상(유닛/건물 — 방어력·건물 판정에 사용).</param>
@@ -2851,7 +2853,7 @@ namespace Hexiege.Application
         /// <param name="tickInterval">틱 간격(초, 양수). 이 간격마다 한 번씩 피해가 들어간다.</param>
         public void ApplyDamageOverTime(UnitData source, UnitData target,
             float perSecond, float duration, float tickInterval,
-            TimedDamageVisual visual = TimedDamageVisual.None, AttackEffectPresentation origin = default)
+            TimedDamageVisual visual = TimedDamageVisual.None, AttackEffectPresentation origin = default, AttackPresentationScope nativeAttackScope = default)
         {
             if (target == null || !target.IsAlive) return;
             if (perSecond <= 0f || duration <= 0f) return;
@@ -2869,7 +2871,7 @@ namespace Hexiege.Application
             int tickAmount = Mathf.Max(1, Mathf.CeilToInt(perSecond * interval));
 
             AddOrRefreshTimedEffect(source, target, TimedEffectKind.Damage, totalAmount, duration,
-                tickInterval: interval, tickAmount: tickAmount, damageVisual: visual, damageOrigin: origin);
+                tickInterval: interval, tickAmount: tickAmount, damageVisual: visual, damageOrigin: origin, nativeAttackScope: nativeAttackScope);
         }
 
         /// <summary>
@@ -2885,38 +2887,24 @@ namespace Hexiege.Application
         }
 
         /// <summary>
-        /// InfernoSpirit 단일 대상 DoT 부여 진입점. SpecialAttackContext.ApplyInfernoDot 델리게이트로 주입되어
-        /// InfernoAttackBehavior가 주 타깃(적 유닛 1명)에 대해 호출한다.
-        /// ⚠️ MushroomBomber의 <see cref="ApplyBlastDot"/>(초당 20/3초 — SpecialAttackConfig.asset 값, ×10 스케일. 2026-11-23 정정 — 직전 「초당 2/3초」)와는 "별도" 진입점으로,
-        ///    InfernoSpirit 자기 튜닝값(초당 50/3초 — SpecialAttackConfig.asset 값, ×10 스케일. 2026-11-18 정정 — 직전 「초당 5/3초」)을 사용한다. 두 유닛은 같은 DoT 초 단위 틱 시스템(규칙 40)을
-        ///    재사용하되 초당 피해/지속 값은 완전히 분리되어 서로 영향을 주지 않는다.
-        /// </summary>
-        /// <param name="attacker">DoT를 건 공격자(지옥불 정령).</param>
-        /// <param name="victim">DoT를 받을 적 유닛(주 타깃).</param>
-        private void ApplyInfernoDot(UnitData attacker, UnitData victim)
-        {
-            ApplyDamageOverTime(attacker, victim, _infernoDotPerSecond, _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn);
-        }
-
-        /// <summary>
-        /// QuakeSpirit 착탄 즉발 스플래시 피해 부여 진입점. SpecialAttackContext.ApplyQuakeSplash 델리게이트로
-        /// 주입되어 QuakeAttackBehavior가 반경 판정으로 고른 각 적(유닛/건물)에 대해 호출한다.
+        /// QuakeAreaEffect가 고른 각 적(유닛/건물)에 기존 스플래시 피해를 적용한다.
         ///
-        /// ⚠️ DoT(ApplyBlastDot/ApplyInfernoDot)와 달리 "즉발 1회 피해"다.
-        ///    스플래시 피해량 = 올림(공격력 × _quakeSplashRatio). 예: QuakeSpirit 공격력 200 × 0.5 = 100
+        /// ⚠️ DoT와 달리 "즉발 1회 피해"다.
+        ///    스플래시 피해량 = 올림(공격력 × damageRatio). 예: QuakeSpirit 공격력 200 × 0.5 = 100
         ///    (UnitStatsConfig.asset type 15 공격력 200. 2026-11-23 정정 — 직전 「공격력 20 × 0.5 = 10」).
         ///    주 타깃은 이미 ExecuteAttack에서 100%(공격력 그대로)를 받았으므로 여기 스플래시에서 제외된다
-        ///    (제외는 핸들러 QuakeAttackBehavior가 담당 — 이 메서드는 넘어온 대상에만 피해를 준다).
+        ///    (QuakeAreaEffect가 주 타깃을 제외한다).
         /// </summary>
         /// <param name="attacker">스플래시를 준 공격자(대지의 정령).</param>
         /// <param name="victim">스플래시 피해를 받을 적 유닛 또는 적 건물.</param>
-        private void ApplyQuakeSplash(UnitData attacker, IDamageable victim)
+        /// <param name="damageRatio">설정에서 주입된 공격력 대비 피해 비율.</param>
+        private void ApplyQuakeSplash(UnitData attacker, IDamageable victim, float damageRatio)
         {
             if (attacker == null || victim == null || !victim.IsAlive) return;
 
             // 스플래시 피해량 = 올림(유효 공격력 × 비율). 소수점은 항상 올려(예: 15×0.5=7.5 → 8) 최소 손실을 보장.
             // [Phase 2] 공격력 파생 피해(스플래시)도 공격 연구에 따라 커진다 → EffectiveAttack 사용.
-            int amount = Mathf.CeilToInt(EffectiveAttack(attacker) * _quakeSplashRatio);
+            int amount = Mathf.CeilToInt(EffectiveAttack(attacker) * damageRatio);
             if (amount <= 0) return;
 
             // 즉발 피해(DoT 아님). 도끼병 휩쓸기와 동일하게 immediatePresentation=false로 주어
@@ -3241,7 +3229,7 @@ namespace Hexiege.Application
 
         /// <summary>
         /// 조준 중심(도메인 월드)에서 원형 반경 안의 적 건물을 수집한다(스킬 전용, 도메인 좌표 기준).
-        /// 아군 건물은 제외한다(규칙 16). QuakeAttackBehavior.CollectEnemyBuildingsInRadius와 같은
+        /// 아군 건물은 제외한다(규칙 16). QuakeAreaEffect.CollectEnemyBuildingsInRadius와 같은
         /// 알고리즘이지만, TeamId·도메인 좌표 기준이다.
         /// </summary>
         private void CollectEnemyBuildingsInRadiusDomain(TeamId casterTeam, Vector3 centerWorld, float radiusSqr, List<BuildingData> result)
@@ -3274,7 +3262,7 @@ namespace Hexiege.Application
         private void AddOrRefreshTimedEffect(UnitData source, UnitData target,
             TimedEffectKind kind, int totalAmount, float duration, float tickInterval, int tickAmount,
             UnitHealCastPresentation diagnostic = default, bool bloomProvenance = false,
-            TimedDamageVisual damageVisual = TimedDamageVisual.None, AttackEffectPresentation damageOrigin = default)
+            TimedDamageVisual damageVisual = TimedDamageVisual.None, AttackEffectPresentation damageOrigin = default, AttackPresentationScope nativeAttackScope = default)
         {
             if (target == null || !target.IsAlive) return;
             if (totalAmount <= 0) return;
@@ -3301,6 +3289,9 @@ namespace Hexiege.Application
                     // 기존: e.HealProbeRegisteredLocal = UnityEngine.Time.timeAsDouble;
                     e.HealProbeRegisteredLocal = registeredLocal;
 #endif
+                    ObserveNativeBurnComplete(e, ReferenceEquals(e.DamageTarget, target)
+                        ? nativeAttackScope.IsValid ? "Refreshed" : "UnscopedOverwrite"
+                        : "TargetLifetimeChanged");
                     e.SourceId = sourceId;
                     e.TotalAmount = totalAmount;
                     e.Duration = duration;
@@ -3315,6 +3306,7 @@ namespace Hexiege.Application
                     e.HealLastClock = registeredLocal;
                     ObserveBloomUpsert(e, target, bloomProvenance);
                     ObserveDamageUpsert(e, target, damageVisual, damageOrigin);
+                    ObserveNativeBurnUpsert(e, target, damageVisual, nativeAttackScope, refreshed: true);
                     return;
                 }
             }
@@ -3344,6 +3336,23 @@ namespace Hexiege.Application
             });
             ObserveBloomUpsert(_activeTimedEffects[_activeTimedEffects.Count - 1], target, bloomProvenance);
             ObserveDamageUpsert(_activeTimedEffects[_activeTimedEffects.Count - 1], target, damageVisual, damageOrigin);
+            ObserveNativeBurnUpsert(_activeTimedEffects[_activeTimedEffects.Count - 1], target, damageVisual, nativeAttackScope, refreshed: false);
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void ObserveNativeBurnUpsert(ActiveTimedEffect effect, UnitData target, TimedDamageVisual visual,
+            AttackPresentationScope scope, bool refreshed)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            effect.NativeBurnScope = visual == TimedDamageVisual.Burn ? scope : default;
+            effect.NativeBurnTarget = effect.NativeBurnScope.IsValid ? target : null;
+            effect.NativeBurnTick = 0;
+            effect.NativeBurnActualDamage = 0;
+            if (!effect.NativeBurnScope.IsValid) return;
+            ulong generation = ++effect.NativeBurnGeneration;
+            TimedDamageEffects.Record(refreshed ? "NativeBurnRefresh" : "NativeBurnApply", effect.DamageState,
+                $"scope={scope.AttackerInstanceId.Value}:{scope.SequenceId.Value}:{scope.HitIndex};generation={generation}");
+#endif
         }
 
         public TimedDamageEffectChannel TimedDamageEffects { get; } = new TimedDamageEffectChannel();
@@ -3365,8 +3374,22 @@ namespace Hexiege.Application
         }
         private void ObserveDamageStop(ActiveTimedEffect effect, string reason)
         {
+            ObserveNativeBurnComplete(effect, reason);
             try { TimedDamageEffects.Stop(ref effect.DamageState, effect.DamageTarget, reason); effect.DamageTarget = null; }
             catch (System.Exception ex) { TimedDamageEffects.Record("Fault", effect.DamageState, ex.GetType().Name + ": " + ex.Message); }
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void ObserveNativeBurnComplete(ActiveTimedEffect effect, string reason)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            AttackPresentationScope scope = effect.NativeBurnScope;
+            if (!scope.IsValid) return;
+            effect.NativeBurnScope = default;
+            effect.NativeBurnTarget = null;
+            TimedDamageEffects.Record("NativeBurnComplete", effect.DamageState,
+                $"scope={scope.AttackerInstanceId.Value}:{scope.SequenceId.Value}:{scope.HitIndex};generation={effect.NativeBurnGeneration};ticks={effect.NativeBurnTick};delta={effect.NativeBurnActualDamage};outcome={reason}");
+#endif
         }
 
         private void ObserveBloomUpsert(ActiveTimedEffect effect, UnitData target, bool bloom)
@@ -3430,6 +3453,10 @@ namespace Hexiege.Application
                 }
 
                 // ── DoT "초 단위 discrete 틱" 모드 분기 ──────────────────────────
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (effect.NativeBurnScope.IsValid && !ReferenceEquals(effect.NativeBurnTarget, target))
+                    ObserveNativeBurnComplete(effect, "TargetLifetimeChanged");
+#endif
                 if (effect.BloomState.Active && !ReferenceEquals(effect.BloomTarget, target))
                     ObserveBloomStop(effect, BloomHealStopReason.TargetLifetimeChanged);
                 if (effect.DamageState.Active && !ReferenceEquals(effect.DamageTarget, target))
@@ -3620,7 +3647,7 @@ namespace Hexiege.Application
 
             // 공격자(원인 유닛)는 사망했을 수 있으나, attribution용으로만 쓰이므로 null 허용.
             _unitSpawn.Units.TryGetValue(effect.SourceId, out UnitData attacker);
-            ApplyTimedDamageToUnit(attacker, target, tickAmount);
+            ApplyTimedDamageToUnitWithScope(attacker, target, tickAmount, effect);
             effect.AppliedAmount += tickAmount;
 
             return target.IsAlive;
@@ -3638,13 +3665,28 @@ namespace Hexiege.Application
         /// <param name="attacker">피해 원인 유닛(없으면 null — attribution만 영향).</param>
         /// <param name="target">피해 대상 유닛.</param>
         /// <param name="amount">이번 틱 피해량(양수).</param>
-        private void ApplyTimedDamageToUnit(UnitData attacker, UnitData target, int amount)
+        private int ApplyTimedDamageToUnit(UnitData attacker, UnitData target, int amount)
+            => ApplyTimedDamageToUnitWithScope(attacker, target, amount, null);
+
+        private int ApplyTimedDamageToUnitWithScope(UnitData attacker, UnitData target, int amount, ActiveTimedEffect effect)
         {
-            if (target == null || !target.IsAlive || amount <= 0) return;
+            if (target == null || !target.IsAlive || amount <= 0) return 0;
 
             //   지속 피해는 방어 감쇄가 없으므로(유닛 규칙 44) 감쇄 뒤 값 = 원래 틱 값이다. 대지의 갑주가 걸린 유닛이면
             //   그 틱 값에 0.7배를 곱한다(최소 1 — 예: 틱 2 → 1). DoT 총량 장부(AppliedAmount)는 원래 틱 값으로 센다(종전과 같다).
+            int hpBefore = target.Hp;
             IncomingDamage.Apply(_supportEffects, target, amount, amount, IncomingDamageWriter.DoT);
+            int actualDamage = Mathf.Max(0, hpBefore - target.Hp);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (effect != null && effect.NativeBurnScope.IsValid)
+            {
+                AttackPresentationScope scope = effect.NativeBurnScope;
+                int tick = ++effect.NativeBurnTick;
+                effect.NativeBurnActualDamage += actualDamage;
+                TimedDamageEffects.Record("NativeBurnTick", effect.DamageState,
+                    $"scope={scope.AttackerInstanceId.Value}:{scope.SequenceId.Value}:{scope.HitIndex};generation={effect.NativeBurnGeneration};tick={tick};delta={actualDamage}");
+            }
+#endif
 
             int attackerId = attacker != null ? attacker.Id : -1;
             GameEvents.OnEntityDamaged.OnNext(
@@ -3664,6 +3706,7 @@ namespace Hexiege.Application
 
                 _unitSpawn.RemoveUnit(target.Id);
             }
+            return actualDamage;
         }
 
         /// <summary>
@@ -3700,6 +3743,13 @@ namespace Hexiege.Application
         /// </summary>
         private sealed class ActiveTimedEffect
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            public AttackPresentationScope NativeBurnScope;
+            public UnitData NativeBurnTarget;
+            public ulong NativeBurnGeneration;
+            public int NativeBurnTick;
+            public int NativeBurnActualDamage;
+#endif
             public UnitData DamageTarget;
             public TimedDamageEffectPresentation DamageState;
             public UnitData BloomTarget;
@@ -3789,6 +3839,7 @@ namespace Hexiege.Application
                 Key = CanIssueWaveDelivery ? new WaveDeliveryKey(WaveEpoch, ++_nextWaveDeliveryId) : default,
                 SpawnTime = WaveServerTime,
                 Caster = req.Caster,
+                AttackScope = req.AttackScope,
                 AttackerTeam = req.Caster.Team,
                 CasterId = req.Caster.Id,
                 Origin = req.Origin,
@@ -3806,7 +3857,7 @@ namespace Hexiege.Application
             wave.DiagnosticLocalId = ++_waveDiagnosticNextId;
             if (req.DiagnosticLaunchReservation != 0)
                 GameLog.Dev.Info("Combat", nameof(UnitCombatUseCase), "[TORRENT-LAUNCH] wave-link",
-                    System.FormattableString.Invariant($"reservation={req.DiagnosticLaunchReservation}, epoch={wave.Key.Epoch:x16}, wave={wave.Key.Id}, localWave={wave.DiagnosticLocalId}, caster={wave.CasterId}, primary={req.DiagnosticPrimaryTargetId}, spawn={wave.SpawnTime:G17}, fx={wave.Forward.x:F6}, fz={wave.Forward.z:F6}"));
+                    System.FormattableString.Invariant($"reservation={req.DiagnosticLaunchReservation}, attackInstance={wave.AttackScope.AttackerInstanceId.Value}, sequence={wave.AttackScope.SequenceId.Value}, epoch={wave.Key.Epoch:x16}, wave={wave.Key.Id}, localWave={wave.DiagnosticLocalId}, caster={wave.CasterId}, primary={req.DiagnosticPrimaryTargetId}, spawn={wave.SpawnTime:G17}, fx={wave.Forward.x:F6}, fz={wave.Forward.z:F6}"));
             if (_waveDiagnosticsEpoch != WaveEpoch) { _waveDiagnostics.Begin(WaveEpoch, wave.SpawnTime); _waveDiagnosticsEpoch = WaveEpoch; }
             _waveDiagnostics.Record("spawn", wave.Key, wave.SpawnTime, detail:
                 $"caster={wave.CasterId};team={wave.AttackerTeam};primary={req.DiagnosticPrimaryTargetId};primaryUnit={req.DiagnosticPrimaryTargetIsUnit};spawn={wave.SpawnTime:F6};x={wave.Origin.x:F3};y={wave.Origin.y:F3};z={wave.Origin.z:F3};fx={wave.Forward.x:F3};fz={wave.Forward.z:F3};width={req.Width:F3};length={wave.Length:F3};duration={wave.TravelTime:F3};healRequested={req.Heal};healEffective={wave.Heal};validKey={wave.Key.IsValid}", localWave: wave.DiagnosticLocalId);
@@ -3814,7 +3865,7 @@ namespace Hexiege.Application
             _activeWaves.Add(wave);
             if (wave.Key.IsValid)
                 WaveSpawned?.Invoke(new WavePresentationSpawn(wave.Key, wave.CasterId, wave.Origin,
-                    wave.Forward, req.Width, wave.Length, wave.TravelTime, wave.SpawnTime));
+                    wave.Forward, req.Width, wave.Length, wave.TravelTime, wave.SpawnTime, wave.AttackScope));
         }
 
         /// <summary>
@@ -4044,7 +4095,7 @@ namespace Hexiege.Application
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             _waveDiagnostics.Record("apply-return", wave.Key, WaveDiagnosticClock, target: id,
                 kind: kind == "Unit" ? "unit" : "building",
-                detail: $"effect={effect};outerBefore={before};eventAfter={after};delta={after - before};noDelta={before == after};front={wave.FrontDistance:F3}", localWave: wave.DiagnosticLocalId);
+                detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};effect={effect};outerBefore={before};eventAfter={after};delta={after - before};noDelta={before == after};front={wave.FrontDistance:F3}", localWave: wave.DiagnosticLocalId);
 #endif
         }
 
@@ -4054,7 +4105,15 @@ namespace Hexiege.Application
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             _waveDiagnostics.Record("server-end", wave.Key, WaveDiagnosticClock,
-                detail: $"reason=travel-complete;elapsed={wave.Elapsed:F6};front={wave.FrontDistance:F3};length={wave.Length:F3};hitUnits={wave.Hit.Count};hitBuildings={wave.HitBuildings.Count};publishedOrdinals={wave.ContactOrdinal}", localWave: wave.DiagnosticLocalId);
+                detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};reason=travel-complete;elapsed={wave.Elapsed:F6};front={wave.FrontDistance:F3};length={wave.Length:F3};hitUnits={wave.Hit.Count};hitBuildings={wave.HitBuildings.Count};publishedOrdinals={wave.ContactOrdinal}", localWave: wave.DiagnosticLocalId);
+            if (wave.AttackScope.IsValid)
+            {
+                int accepted = wave.Hit.Count + wave.HitBuildings.Count;
+                int withoutWriterObservation = accepted - wave.NativePositiveContacts - wave.NativeNoChangeContacts;
+                _waveDiagnostics.Record("native-wave-retire", wave.Key, WaveDiagnosticClock,
+                    detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};accepted={accepted};positive={wave.NativePositiveContacts};noPositiveDelta={wave.NativeNoChangeContacts};withoutWriterObservation={withoutWriterObservation};presentationOrdinals={wave.ContactOrdinal}",
+                    localWave: wave.DiagnosticLocalId);
+            }
             _waveDiagnostics.Retire(wave.Key, WaveDiagnosticClock, localWave: wave.DiagnosticLocalId);
 #endif
         }
@@ -4085,11 +4144,14 @@ namespace Hexiege.Application
         /// </summary>
         private sealed class ActiveWave
         {
+            public Combat.Sequencing.AttackPresentationScope AttackScope;
             public WaveDeliveryKey Key;
             public double SpawnTime;
             public int ContactOrdinal;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             public long DiagnosticLocalId;
+            public int NativePositiveContacts;
+            public int NativeNoChangeContacts;
 #endif
             /// <summary> 시전자(피해 공격자/힐 시전자). 사망해도 AttackPower/Id는 유효. </summary>
             public UnitData Caster;

@@ -52,7 +52,7 @@ namespace Hexiege.Infrastructure
         // [2026-11-25 통합] main 연막 회피(12)에 HP RPC의 DoT 출처 bool을 합쳐 13.
         // 스키마 12 앱에는 isTimedDamage 인자가 없으므로 양쪽 앱을 같은 통합 빌드로 맞춘다.
         // 이전 값: public const int PresentationContractSchemaRevision = 12;
-        public const int PresentationContractSchemaRevision = 13;
+        public const int PresentationContractSchemaRevision = 14;
         // Native timed target-locked attacks only. Independent waves, charge damage,
         // unresolved projectile policies and the separate heal pipeline stay Legacy.
         public static bool CanUseNativeAttackPhase(UnitType type) =>

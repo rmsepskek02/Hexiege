@@ -18,6 +18,7 @@
 
 using UnityEngine;
 using Hexiege.Domain;
+using Hexiege.Application.Combat.Sequencing;
 
 namespace Hexiege.Application
 {
@@ -54,11 +55,12 @@ namespace Hexiege.Application
         public readonly bool DiagnosticPrimaryTargetIsUnit;
         /// <summary>gameplay 발사 예약과 실제 wave의 진단 연결. C3/피해 키가 아니다.</summary>
         public readonly ulong DiagnosticLaunchReservation;
+        public readonly AttackPresentationScope AttackScope;
 
         public WaveSpawnRequest(UnitData caster, Vector3 origin, Vector3 forward,
             float width, float length, float travelTime, int heal,
             int diagnosticPrimaryTargetId = -1, bool diagnosticPrimaryTargetIsUnit = false,
-            ulong diagnosticLaunchReservation = 0)
+            ulong diagnosticLaunchReservation = 0, AttackPresentationScope attackScope = default)
         {
             Caster = caster;
             Origin = origin;
@@ -70,6 +72,7 @@ namespace Hexiege.Application
             DiagnosticPrimaryTargetId = diagnosticPrimaryTargetId;
             DiagnosticPrimaryTargetIsUnit = diagnosticPrimaryTargetIsUnit;
             DiagnosticLaunchReservation = diagnosticLaunchReservation;
+            AttackScope = attackScope;
         }
     }
 }

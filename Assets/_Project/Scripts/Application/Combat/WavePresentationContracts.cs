@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Hexiege.Domain;
+using Hexiege.Application.Combat.Sequencing;
 
 namespace Hexiege.Application
 {
@@ -21,6 +22,7 @@ namespace Hexiege.Application
     public readonly struct WavePresentationSpawn
     {
         public readonly WaveDeliveryKey Key;
+        public readonly AttackPresentationScope AttackScope;
         public readonly int CasterId;
         public readonly Vector3 Origin, Forward;
         public readonly float Width, Length, Duration;
@@ -30,8 +32,8 @@ namespace Hexiege.Application
             && Width > 0 && Length > 0 && Duration > 0 && Finite(Width) && Finite(Length)
             && Finite(Duration) && !double.IsNaN(SpawnTime) && !double.IsInfinity(SpawnTime) && SpawnTime >= 0;
         public WavePresentationSpawn(WaveDeliveryKey key, int caster, Vector3 origin, Vector3 forward,
-            float width, float length, float duration, double time)
-        { Key = key; CasterId = caster; Origin = origin; Forward = forward; Width = width; Length = length; Duration = duration; SpawnTime = time; }
+            float width, float length, float duration, double time, AttackPresentationScope attackScope = default)
+        { Key = key; AttackScope = attackScope; CasterId = caster; Origin = origin; Forward = forward; Width = width; Length = length; Duration = duration; SpawnTime = time; }
         public static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
         public static bool Finite(Vector3 v) => Finite(v.x) && Finite(v.y) && Finite(v.z);
     }
@@ -40,6 +42,7 @@ namespace Hexiege.Application
     public readonly struct WavePresentationContact
     {
         public readonly WaveDeliveryKey Key;
+        public readonly AttackPresentationScope AttackScope;
         public readonly int Ordinal, VictimId, ResultingHp, AppliedAmount;
         public readonly bool VictimIsUnit, Heal;
         public readonly TeamId Team;
@@ -50,8 +53,8 @@ namespace Hexiege.Application
             && (!Heal || VictimIsUnit) && WavePresentationSpawn.Finite(Position)
             && !double.IsNaN(ContactTime) && !double.IsInfinity(ContactTime) && ContactTime >= 0;
         public WavePresentationContact(WaveDeliveryKey key, int ordinal, int victim, bool unit,
-            bool heal, TeamId team, Vector3 position, int hp, int amount, double time)
-        { Key = key; Ordinal = ordinal; VictimId = victim; VictimIsUnit = unit; Heal = heal;
+            bool heal, TeamId team, Vector3 position, int hp, int amount, double time, AttackPresentationScope attackScope = default)
+        { Key = key; AttackScope = attackScope; Ordinal = ordinal; VictimId = victim; VictimIsUnit = unit; Heal = heal;
             Team = team; Position = position; ResultingHp = hp; AppliedAmount = amount; ContactTime = time; }
     }
 }

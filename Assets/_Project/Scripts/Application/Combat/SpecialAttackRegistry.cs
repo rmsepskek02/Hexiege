@@ -8,7 +8,7 @@
 //   ExecuteAttack은 기존 단일 타깃 동작만 수행한다(일반 유닛 무변경).
 //
 // 현재 등록:
-//   BattleAxe / TorrentSpirit / MushroomBomber / InfernoSpirit / QuakeSpirit.
+//   BattleAxe / TorrentSpirit / MushroomBomber.
 //   BloomFairy는 힐러 전용 경로를 사용하므로 이 레지스트리에 등록하지 않는다.
 //
 // 왜 인스펙터 배선이 아닌 코드 등록인가:
@@ -46,15 +46,6 @@ namespace Hexiege.Application
 
             // 버섯폭격기: 착탄형 범위 DoT(직접 100은 주 타깃 단일 피해가 담당 — 공격력 100, UnitStatsConfig.asset. 2026-11-23 정정 — 직전 「직접 10」. 핸들러는 반경 내 적 유닛 DoT만).
             _behaviors[UnitType.MushroomBomber] = new BlastAttackBehavior();
-
-            // 지옥불 정령: 단일 대상 DoT(직접 250은 주 타깃 단일 피해가 담당 — 공격력 250, UnitStatsConfig.asset. 2026-11-23 정정 — 직전 「직접 25」. 핸들러는 주 타깃 1명에게 DoT만).
-            //   MushroomBomber와 달리 반경 없음(AoE 아님) — 때린 그 1명에게만. DoT 값도 분리(초당 50/3초 — SpecialAttackConfig.asset 값, ×10 스케일.
-            //   2026-11-23 정정 — 직전 「초당 5/3초」).
-            _behaviors[UnitType.InfernoSpirit] = new InfernoAttackBehavior();
-
-            // 대지의 정령: 착탄형 즉발 AoE(직접 100%는 주 타깃 단일 피해가 담당, 핸들러는 반경 내
-            //   다른 적 유닛 + 적 건물에 즉발 스플래시 50%(올림)만. 주 타깃은 스플래시 제외).
-            _behaviors[UnitType.QuakeSpirit] = new QuakeAttackBehavior();
 
             // BloomFairy는 적 공격 전략 대신 힐러 전용 경로를 사용한다.
             // 이 레지스트리에 별도의 HealBehavior를 등록하지 않는다(유닛 규칙 32).

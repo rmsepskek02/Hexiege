@@ -54,7 +54,7 @@ namespace Hexiege.Application
             foreach (var wave in _activeWaves)
                 if (wave.Key.IsValid)
                 output.Add(new WavePresentationSpawn(wave.Key, wave.CasterId, wave.Origin, wave.Forward,
-                    wave.HalfWidth * 2f, wave.Length, wave.TravelTime, wave.SpawnTime));
+                    wave.HalfWidth * 2f, wave.Length, wave.TravelTime, wave.SpawnTime, wave.AttackScope));
         }
 
         /// <summary>서버 메시지를 로컬 표현 소비자에게 전달한다. 파도 판정 목록에는 넣지 않는다.</summary>
@@ -88,6 +88,16 @@ namespace Hexiege.Application
                     kind: victim is UnitData ? "unit" : "building",
                     detail: $"effect={(heal ? "heal" : "damage")};before={before};after={after};maxHp={max};requested={requested};effective={effective};aliveAfter={victim != null && victim.IsAlive};delta={after - before};zeroReason={reason}", localWave: wave.DiagnosticLocalId);
                 if (stage == "writer-applied") _waveDiagnostics.Count(before == after ? "zero-" + reason : (heal ? "hp-healed" : "hp-damaged"), wave.Key, wave.DiagnosticLocalId);
+                if (wave.AttackScope.IsValid && stage == "writer-applied")
+                {
+                    int delta = heal ? after - before : before - after;
+                    if (delta > 0) wave.NativePositiveContacts++;
+                    else wave.NativeNoChangeContacts++;
+                    _waveDiagnostics.Record("native-contact-shadow", wave.Key, WaveDiagnosticClock,
+                        target: victim.Id, kind: victim is UnitData ? "unit" : "building",
+                        detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};hit={wave.AttackScope.HitIndex};effect={(heal ? "heal" : "damage")};result={(delta > 0 ? "positive" : "no-positive-delta")};before={before};after={after};applied={delta};reason={reason}",
+                        localWave: wave.DiagnosticLocalId);
+                }
             }
             catch { _waveDiagnostics.ObserveFault("writer"); }
 #endif
@@ -148,7 +158,7 @@ namespace Hexiege.Application
                     throw new InvalidOperationException("Wave contact clock is not finite");
                 stage = "snapshot";
                 contact = new WavePresentationContact(wave.Key, ordinal,
-                    victimId, victim is UnitData, heal, victim.Team, position, after, applied, time);
+                    victimId, victim is UnitData, heal, victim.Team, position, after, applied, time, wave.AttackScope);
                 if (!contact.IsValid)
                     throw new InvalidOperationException("Wave contact snapshot violates delivery contract");
             }
@@ -162,7 +172,7 @@ namespace Hexiege.Application
             {
                 _waveDiagnostics.Record("publish-contact", wave.Key, contact.ContactTime,
                     contact.Ordinal, victim.Id, victim is UnitData ? "unit" : "building",
-                    $"contact={contact.ContactTime:F6};x={position.x:F3};y={position.y:F3};z={position.z:F3};before={before};eventAfter={after};applied={applied};heal={heal};subscriber={WaveContactConfirmed != null}", false, wave.DiagnosticLocalId);
+                    $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};contact={contact.ContactTime:F6};x={position.x:F3};y={position.y:F3};z={position.z:F3};before={before};eventAfter={after};applied={applied};heal={heal};subscriber={WaveContactConfirmed != null}", false, wave.DiagnosticLocalId);
             }
             catch (Exception exception)
             { WaveContactFault(wave, ordinal, victimId, "diagnostic", -1, exception); }

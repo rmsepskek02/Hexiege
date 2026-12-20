@@ -1156,17 +1156,16 @@ namespace Hexiege.Infrastructure
                                 overshoot = window.OvershootSeconds;
                             }
 
+                            UnitAttackDeliveryRoute route = UnitAttackDeliveryPolicy.Resolve(unit.Type, isHealer: false);
                             // 용량은 cooldown/공격 커밋 전에 확보하며 C3 scope를 위조하지 않는다.
-                            if (unit.Type == UnitType.TorrentSpirit
+                            if (route == UnitAttackDeliveryRoute.TravelingWave
                                 && !combat.TryReserveTorrentLaunch(unit, damageTargetId,
-                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot))
+                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope))
                                 continue;
 
-                            // [2026-10-20 서버 권위 투사체] 투사체 유닛은 이번 공격의 발사 예약 자리를
-                            //   쿨다운·공격 커밋 전에 먼저 확인한다(Torrent와 같은 원칙). 실제 예약은 아래 ExecuteAttack이 만든다.
-                            if (ServerProjectileDeliveryPolicy.IsProjectileUnit(unit.Type)
-                                && !combat.CanReserveProjectileLaunches(
-                                    unit.HitFrameTimes != null ? unit.HitFrameTimes.Length : 1))
+                            if (route == UnitAttackDeliveryRoute.ServerProjectile
+                                && !combat.TryReserveProjectileAttack(unit, damageTargetId, damageTargetIsUnit,
+                                    GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope))
                                 continue;
 
                             // 정지+5도와 표현 marker 창이 모두 확인된 경계에서만 gameplay를 시작한다.
@@ -1184,7 +1183,7 @@ namespace Hexiege.Infrastructure
                             AttackPresentationScope committedPresentationScope = ExecuteAttack(
                                 unit, damageTargetId, damageTargetIsUnit, overshoot,
                                 attackStartSample, attackStartTargetAlive, attackStartTargetValid,
-                                foxMagicianTimelineCorrelationTicket);
+                                foxMagicianTimelineCorrelationTicket, route);
 
                             UnitAttackShadowProfileResolver.TryResolve(
                                 unit.Type, out UnitAttackShadowProfile presentationProfile);
@@ -1430,28 +1429,14 @@ namespace Hexiege.Infrastructure
 
             // Legacy writer가 실제로 선택한 종료 경로를 명시 결과로 받는다. HP 전후 차이를
             // observer가 추정하지 않으며, 승인된 Hit만 기존 피해·이벤트 실행 경계를 통과한다.
-            AttackDamageApplyStatus writerAuthorization = attackShadowToken.IsValid
-                ? hasAttackShadowDispatch
-                    ? UnitAttackShadowCoordinator.ResolveLegacyWriterAuthorization(
-                        attackShadowDispatch)
-                    : AttackDamageApplyStatus.PoseUnavailable
-                : AttackDamageApplyStatus.Applied;
-            AttackResultKey presentationResultKey = hasAttackShadowDispatch
-                && attackShadowDispatch.Authorization.IsValid
-                    ? attackShadowDispatch.Authorization.Key
-                    : default;
+            AttackDamageApplyStatus writerAuthorization = UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                attackShadowToken, shadowHitIndex, hasAttackShadowDispatch, attackShadowDispatch, out AttackResultKey presentationResultKey);
             PistoleerTimingDiagnostics.TokenEvent(attacker, "Dispatch", attackShadowToken.Value, shadowHitIndex,
                 GetAuthoritativeServerTime(), $"due={PistoleerTimingDiagnostics.Number(attackShadowDueServerTime)} authorization={writerAuthorization}");
             AttackDamagePresentationBundleObservation presentationBundleObservation =
-                presentationResultKey.IsValid
-                    ? combat.ApplyAttackDamageObservedWithPresentationBundle(
-                        attacker, targetId, targetIsUnit, writerAuthorization,
-                        presentationResultKey)
-                    : new AttackDamagePresentationBundleObservation(
-                        combat.ApplyAttackDamageObserved(
-                            attacker, targetId, targetIsUnit, writerAuthorization),
-                        System.Array.Empty<AppliedAttackPresentationFact>(),
-                        AttackDamagePresentationBundleStatus.InvalidScope);
+                _attackShadowCoordinator.ApplyTimedWriter(combat, attacker,
+                    new EntityRef(targetIsUnit ? EntityKind.Unit : EntityKind.Building, targetId),
+                    attackShadowToken, shadowHitIndex, writerAuthorization, presentationResultKey);
             PistoleerTimingDiagnostics.TokenEvent(attacker, "WriterResult", attackShadowToken.Value, shadowHitIndex,
                 GetAuthoritativeServerTime(), $"status={presentationBundleObservation.PrimaryObservation.Status} due={PistoleerTimingDiagnostics.Number(attackShadowDueServerTime)}");
             AttackDamageObservation legacyObservation =
@@ -1559,7 +1544,8 @@ namespace Hexiege.Infrastructure
             UnitActionPoseSample attackStartSample,
             bool attackStartTargetAlive,
             bool attackStartTargetValid,
-            ulong foxMagicianTimelineCorrelationTicket)
+            ulong foxMagicianTimelineCorrelationTicket,
+            UnitAttackDeliveryRoute route)
         {
             // 1. 쿨다운 즉시 리셋 — TryFindTarget()은 쿨다운을 건드리지 않으므로 여기서 처리.
             //
@@ -1583,7 +1569,15 @@ namespace Hexiege.Infrastructure
 
             // Torrent만 사전 확보한 gameplay 예약 owner가 dispatch한다.
             // 기본 scope는 기존 Unresolved 의미이며 일반 피해 writer에는 진입하지 않는다.
-            if (unit.Type == UnitType.TorrentSpirit) return default;
+            if (route == UnitAttackDeliveryRoute.TravelingWave) return default;
+            if (route == UnitAttackDeliveryRoute.ServerProjectile)
+            {
+                _services?.GetCombatUseCase()?.RecordProjectileUnitAttackPath(unit.Type);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                RememberFoxProjectileTimelineTicket(unit, foxMagicianTimelineCorrelationTicket);
+#endif
+                return default;
+            }
 
             // 신규 coordinator 활성 중에는 기존 SpearMan 일회성 A2를 휴면시킨다.
             // 기존 코드는 사용자 멀티 검증 전까지 보존하지만 두 allocator가 동시에 발급하지 않는다.
@@ -1748,27 +1742,6 @@ namespace Hexiege.Infrastructure
                         $"targetKind={(targetIsUnit ? "unit" : "building")}, target={targetId}, " +
                         $"commit={shadowCommitTime:F6}, scheduledImpact={scheduledImpactTime:F6}, " +
                         $"aimDirection=unavailable-tracer-a, simulationFacing={unit.Facing}");
-                }
-
-                // [2026-10-20 서버 권위 투사체 — RM-1] 투사체 유닛(ServerProjectileDeliveryPolicy 분류 — 7종)은
-                //   타격 순간 피해 코루틴(DelayedAttackDamage) 대신 "발사 예약"을 만든다. 발사 시각은 기존 코루틴의
-                //   피해 시각과 같은 값(서버 시각 + 오버슈트 보정된 hitTime)이다. 피해는 착탄 시각에 같은 단일 writer가 준다.
-                //   투사체 유닛은 C3 축에서 Unresolved라 attackShadowToken이 없으므로(토큰 검사·due 대기 대상 아님) 잃는 것이 없다.
-                //   🔴 비투사체 유닛(근접·총잡이 등)은 아래 기존 코루틴 경로(DelayedAttackDamage)를 그대로 탄다 — 그 유닛들의 유일한 피해 경로다.
-                // [2026-10-20 단계 B 진단] 투사체 유닛 공격 1회(첫 타격 = 커밋 1회)를 유닛 종류별로 센다(END path= 칸).
-                //   읽기 전용 관측이며 릴리스 빌드에서는 호출이 사라진다([Conditional]). 비투사체 유닛은 세지 않는다.
-                UnitCombatUseCase pathDiagnosticsCombat = hitIndex == 0 ? _services?.GetCombatUseCase() : null;
-                if (pathDiagnosticsCombat != null)
-                    pathDiagnosticsCombat.RecordProjectileUnitAttackPath(unit.Type);
-                if (ServerProjectileDeliveryPolicy.IsProjectileUnit(unit.Type))
-                {
-                    bool projectileReserved = _services?.GetCombatUseCase()?.TryReserveProjectileLaunch(
-                        unit, targetId, targetIsUnit, GetAuthoritativeServerTime() + delay, hitIndex) == true;
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-                    // [2026-10-21 단계 D 진단 전용] Fox 시간축 ticket을 발사 확정 순간(SendProjectileLaunch)까지 맡겨 둔다.
-                    if (projectileReserved) RememberFoxProjectileTimelineTicket(unit, foxMagicianTimelineCorrelationTicket);
-#endif
-                    continue;
                 }
 
                 StartCoroutine(DelayedAttackDamage(
@@ -2638,6 +2611,14 @@ namespace Hexiege.Infrastructure
 
         private static bool IsFinite(double value)
             => !double.IsNaN(value) && !double.IsInfinity(value);
+
+        private AttackPresentationScope AllocateNativeAttackScope(UnitData unit)
+        {
+            AttackerInstanceId instance = GetOrCreateShadowAttackerInstance(unit);
+            return _shadowAttackSequences.TryNext(instance, out AttackSequenceId sequence)
+                ? new AttackPresentationScope(instance, sequence, 0)
+                : default;
+        }
 
         /// <summary>
         /// UnitData 참조에 대응하는 서버 공격 생성 개체 식별자를 반환한다.

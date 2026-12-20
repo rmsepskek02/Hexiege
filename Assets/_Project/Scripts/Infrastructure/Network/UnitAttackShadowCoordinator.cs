@@ -41,6 +41,7 @@ namespace Hexiege.Infrastructure
             public AttackSequenceId ShadowSequenceAtSchedule;
             public int ImpactCount;
             public ulong DispatchedMask;
+            public ulong WriterConsumedMask;
             public ulong CompletedMask;
             public ulong CancelledMask;
             public ulong CancellationConsumedMask;
@@ -741,6 +742,63 @@ namespace Hexiege.Infrastructure
                     : default,
                 isCurrentPublicationScope
                     && sequencer.Snapshot.Revision != revisionBeforeDispatch);
+        }
+
+        /// <summary>Resolves timed writer input from the committed reservation and sequencer dispatch.</summary>
+        public static AttackDamageApplyStatus ResolveTimedWriterInput(
+            LegacyAttackToken reservation, int hitIndex, bool hasDispatch, DispatchObservation dispatch,
+            out AttackResultKey resultKey)
+        {
+            resultKey = default;
+            if (!reservation.IsValid) return AttackDamageApplyStatus.Applied;
+            if (!hasDispatch) return AttackDamageApplyStatus.PoseUnavailable;
+            if (dispatch.LegacyToken != reservation) return AttackDamageApplyStatus.AuthorizationUnavailable;
+            if (dispatch.Authorization.IsValid)
+            {
+                AttackResultKey key = dispatch.Authorization.Key;
+                if (key.AttackerInstanceId != reservation.AttackerInstanceId
+                    || key.SequenceId != dispatch.ScheduledShadowSequence || key.HitIndex != hitIndex)
+                    return AttackDamageApplyStatus.AuthorizationUnavailable;
+                resultKey = key;
+            }
+            return ResolveLegacyWriterAuthorization(dispatch);
+        }
+
+        public AttackDamagePresentationBundleObservation ApplyTimedWriter(UnitCombatUseCase combat, UnitData attacker,
+            EntityRef target, LegacyAttackToken token, int hitIndex, AttackDamageApplyStatus authorization, AttackResultKey resultKey)
+        {
+            if (token.IsValid && authorization == AttackDamageApplyStatus.Applied
+                && !TryConsumeTimedWriterPermission(attacker, target, token, hitIndex, resultKey))
+            {
+                authorization = AttackDamageApplyStatus.AuthorizationUnavailable;
+                resultKey = default;
+            }
+
+            bool targetIsUnit = target.Kind == EntityKind.Unit;
+            if (resultKey.IsValid)
+                return combat.ApplyAttackDamageObservedWithPresentationBundle(
+                    attacker, target.Id, targetIsUnit, authorization, resultKey);
+
+            return new AttackDamagePresentationBundleObservation(
+                combat.ApplyAttackDamageObserved(attacker, target.Id, targetIsUnit, authorization),
+                Array.Empty<AppliedAttackPresentationFact>(), AttackDamagePresentationBundleStatus.InvalidScope);
+        }
+
+        private bool TryConsumeTimedWriterPermission(UnitData attacker, EntityRef target, LegacyAttackToken token,
+            int hitIndex, AttackResultKey resultKey)
+        {
+            if (!_reservations.TryGetValue(new ReservationKey(token), out LegacyReservation reservation)
+                || !_entries.TryGetValue(token.AttackerInstanceId, out Entry entry) || !ReferenceEquals(attacker, entry.Unit)
+                || reservation.Target.Target != target || hitIndex < 0 || hitIndex >= reservation.ImpactCount)
+                return false;
+            ulong bit = 1UL << hitIndex;
+            if (((reservation.WriterConsumedMask | reservation.CompletedMask | reservation.CancelledMask) & bit) != 0UL)
+                return false;
+            ImpactAuthorization stored = reservation.Authorizations[hitIndex];
+            if (!stored.IsValid || stored.Outcome != ImpactAuthorizationOutcome.AuthorizedHit || !stored.Key.Equals(resultKey))
+                return false;
+            reservation.WriterConsumedMask |= bit;
+            return true;
         }
 
         /// <summary>

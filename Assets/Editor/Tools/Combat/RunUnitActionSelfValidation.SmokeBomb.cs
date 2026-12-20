@@ -92,7 +92,7 @@ namespace Hexiege.Editor.Combat
             }
             ValidateSmokeTowerInstantSourceGates();    // E-T12(S-4 — 관문 자리 · 조합 루트 · RPC evaded · 화면 비추적 · 토큰)
             Debug.Log("[UAS-DIAG][SKILL-EVADE] S-4 self-validation PASS: evaded tower snapshot must be a Tower visual with applied 0 and tower / unit ordinal keys never collide (E-T9 · E-T10), Spirit RuneSpire and Transcendence VineTower attacks at a chance-1.0 smoke unit skip the damage writer, attacked / damaged events and the death workflow while publishing one Evaded snapshot whose Impact is ComputeMissPoint(tower, target, radius, roll) (E-T9), tower keys = (tower id, per-tower roll ordinal) recompute exactly at 0.5 with HP loss = power × hits and independent per tower (E-T9 · E-T10), outside-smoke / enemy-smoke / human tower on the instant fallback never roll and an evaded attack still starts the cooldown (E-T9), source gates for the gate position, composition root, AttackEffectClientRpc evaded argument, the untracked Evaded bolt and the tower-instant handshake token (E-T12).");
-            Debug.Log("[UAS-DIAG][SKILL-EVADE] S-3 self-validation PASS: launch / impact contracts accept Evaded (applied 0) and reject NaN miss points and unknown outcomes (E-T11), miss point = M = C + n(r+0.3) + d·0.5 from the same seed+projectile key on both sides (E-T10), projectile evasion at launch with the writer never invoked, HP and damage events unchanged, outcome Evaded at the fixed miss point and flight = miss distance / speed (E-T5), one roll per launch with 0.5 recomputation (E-T6), InfernoSpirit burn blocked only when evaded (E-T7), MushroomBomber and building targets never rolled even when a smoke unit shares the building id (E-T8), human cannon tower shell evaded with the tower writer not invoked (TowerShell), schema 13 + smoke-evasion handshake token + launch RPC evaded / missPoint source gates (E-T12).");
+            Debug.Log("[UAS-DIAG][SKILL-EVADE] S-3 self-validation PASS: launch / impact contracts accept Evaded (applied 0) and reject NaN miss points and unknown outcomes (E-T11), miss point = M = C + n(r+0.3) + d·0.5 from the same seed+projectile key on both sides (E-T10), projectile evasion at launch with the writer never invoked, HP and damage events unchanged, outcome Evaded at the fixed miss point and flight = miss distance / speed (E-T5), one roll per launch with 0.5 recomputation (E-T6), InfernoSpirit burn blocked only when evaded (E-T7), MushroomBomber and building targets never rolled even when a smoke unit shares the building id (E-T8), human cannon tower shell evaded with the tower writer not invoked (TowerShell), schema 14 + smoke-evasion handshake token + launch RPC evaded / missPoint source gates (E-T12).");
             Debug.Log("[UAS-DIAG][SKILL-EVADE] self-validation PASS: deterministic seed+key hash with boundary 0% / 100% / bucket == chance-1 evades and == chance hits, order-independent, 0.5 sample rate, per-path keys, miss point formula, single fallback key ordinal (E-T10), ally-only smoke membership with no move / attack side effect and executor guards (E-T1), same-skill overlap once and exit / expiry / death / Close release (E-T2), Hitscan evasion on the single writer, the keyed writer and the bundle writer with HP unchanged and zero damage events plus no-roll regressions and 0.5 recomputation (E-T3), no second roll during a projectile impact (E-T6), C2 AuthorizedHit + Evaded closes as Evaded with no observer mismatch while AuthorizedMiss + Evaded is rejected (E-T4), setup table line + source gates (E-T12; asset contract via Z-T9).");
         }
 
@@ -448,22 +448,29 @@ namespace Hexiege.Editor.Combat
             int core = combat.IndexOf("private AttackDamageObservation ApplyAttackDamageCore(", StringComparison.Ordinal);
             int gate = combat.IndexOf("TryRollHitscanEvasion(", core, StringComparison.Ordinal);
             int targetCheck = combat.IndexOf("AttackDamageApplyStatus.TargetUnavailable);", core, StringComparison.Ordinal);
-            // ExecuteAttack 호출의 인자 줄로 찾는다(관문 위 주석에도 「ExecuteAttack(」 글자가 있어 이름만으로는 주석에 걸린다).
-            int execute = combat.IndexOf("attacker, target, updateLegacyDomainFacing, presentationResultKey);", core, StringComparison.Ordinal);
+            // ExecuteAttackWithNativeScope 호출의 인자 줄로 찾는다(관문 위 주석에도 「ExecuteAttack(」 글자가 있어 이름만으로는 주석에 걸린다).
+            int execute = combat.IndexOf("attacker, target, updateLegacyDomainFacing, presentationResultKey, nativeAttackScope);", core, StringComparison.Ordinal);
             Require(core > 0 && targetCheck > core && gate > targetCheck && execute > gate,
-                "E-T12 the Hitscan evasion gate must sit inside ApplyAttackDamageCore after the target-alive check and before ExecuteAttack (Plan P-4).");
+                "E-T12 the Hitscan evasion gate must sit inside ApplyAttackDamageCore after the target-alive check and before ExecuteAttackWithNativeScope (Plan P-4).");
             string evasion = File.ReadAllText(root + "Application/UseCases/UnitCombatUseCase.Evasion.cs");
             Require(evasion.Contains("if (ProjectileImpactInProgress) return false;")
                     && evasion.Contains("if (!SkillEvasionRoll.IsHitscanEvadableAttacker(attacker.Type)) return false;")
                     && evasion.Contains("if (!(target is UnitData victim)) return false;"),
                 "E-T12 the Hitscan gate must skip projectile impacts, non-Hitscan attackers and building targets.");
 
-            string setupRoot = File.ReadAllText(root + "Bootstrap/GameBootstrapper.Setup.cs");
+            string setupRoot = File.ReadAllText(root + "Bootstrap/GameBootstrapper.Setup.cs").Replace("\r\n", "\n");
             string boot = File.ReadAllText(root + "Bootstrap/GameBootstrapper.cs");
-            Require(setupRoot.Contains("_skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, MapRootSeed.Create());")
-                    && setupRoot.Contains("_unitCombat.SetSkillEvasionSystem(_skillEvasionSystem);")
+            int seed = setupRoot.IndexOf(
+                "ulong skillEvasionSeed = BalancingMatchOverride.Enabled && BalancingMatchOverride.HasMapSeed\n"
+                + "                ? BalancingMatchOverride.MapSeed ^ 0x9E3779B97F4A7C15UL\n"
+                + "                : MapRootSeed.Create();", StringComparison.Ordinal);
+            int create = setupRoot.IndexOf(
+                "_skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, skillEvasionSeed);", StringComparison.Ordinal);
+            int inject = setupRoot.IndexOf(
+                "_unitCombat.SetSkillEvasionSystem(_skillEvasionSystem);", StringComparison.Ordinal);
+            Require(seed >= 0 && create > seed && inject > create
                     && boot.Contains("GameEvents.OnGameEnd.Subscribe(_ => _skillEvasionSystem?.Close()).AddTo(this);"),
-                "E-T12 the composition root must build the evasion service per map with a fresh seed, inject it into combat and close it at game end.");
+                "E-T12 the composition root must use a map-derived seed only in seeded balancing runs or a fresh match seed otherwise, then build and inject the evasion service and close it at game end.");
 
             string coordinator = File.ReadAllText(root + "Infrastructure/Network/UnitAttackShadowCoordinator.cs");
             Require(coordinator.Contains("&& legacy.Status == AttackDamageApplyStatus.Evaded)")
@@ -783,7 +790,10 @@ namespace Hexiege.Editor.Combat
                 // 확률 1.0 연막 — 발사 순간 회피, 빗나간 지점으로 비행, 착탄 때 writer 미호출.
                 f.Smoke(1, 1f);
                 int hp1 = victim.Hp, damaged1 = f.DamagedEvents;
-                Require(f.Combat.TryReserveProjectileLaunch(shooter, victim.Id, true, 3d, 0), "E-T5 smoke reservation must be accepted.");
+                var instance = new AttackerInstanceId(10);
+                var evadedScope = new AttackPresentationScope(instance, new AttackSequenceId(1), 0);
+                Require(f.Combat.TryReserveProjectileLaunch(shooter, victim.Id, true, 3d, 0, evadedScope),
+                    "E-T5 scoped smoke reservation must be accepted.");
                 f.Tick(3d);
                 ProjectileLaunchPresentation launch = f.Launches[f.Launches.Count - 1];
                 Require(launch.IsValid && launch.Evaded, "E-T5 a Tank shell at a unit inside a chance-1.0 smoke must be evaded at launch.");
@@ -800,7 +810,8 @@ namespace Hexiege.Editor.Combat
                 f.Tick(launch.ImpactTime);
                 ProjectileImpactPresentation impact = f.Impacts[f.Impacts.Count - 1];
                 Require(f.Impacts.Count == 2 && impact.Outcome == ProjectileImpactOutcome.Evaded && impact.IsValid
-                        && impact.Key.Equals(launch.Key) && impact.AppliedAmount == 0 && impact.ResultingHp == -1
+                        && impact.Key.Equals(launch.Key) && launch.AttackScope.Equals(evadedScope)
+                        && impact.AttackScope.Equals(evadedScope) && impact.AppliedAmount == 0 && impact.ResultingHp == -1
                         && (impact.ImpactPoint - launch.MissPoint).sqrMagnitude < 1e-12f,
                     "E-T5 the evaded impact must resolve as Evaded at the launch miss point with applied 0.");
                 Require(victim.Hp == hp1 && f.DamagedEvents == damaged1,
@@ -810,14 +821,20 @@ namespace Hexiege.Editor.Combat
 
                 // O-6 — 비행 중 대상이 죽어도 결과는 Evaded(대상 소실로 바꾸지 않는다).
                 victim.Position = new HexCoord(0, 0);
-                Require(f.Combat.TryReserveProjectileLaunch(shooter, victim.Id, true, 10d, 0), "E-T5 O-6 reservation must be accepted.");
+                var doomedScope = new AttackPresentationScope(instance, new AttackSequenceId(2), 0);
+                Require(f.Combat.TryReserveProjectileLaunch(shooter, victim.Id, true, 10d, 0, doomedScope),
+                    "E-T5 O-6 scoped reservation must be accepted.");
                 f.Tick(10d);
                 ProjectileLaunchPresentation doomed = f.Launches[f.Launches.Count - 1];
                 Require(doomed.Evaded, "E-T5 O-6 the shell must be evaded at launch.");
                 victim.TakeDamage(victim.Hp);   // 다른 원인으로 사망(fixture)
                 f.Tick(doomed.ImpactTime);
-                Require(f.Impacts[f.Impacts.Count - 1].Outcome == ProjectileImpactOutcome.Evaded,
-                    "E-T5 O-6 an evaded shell whose target died in flight must still resolve as Evaded (decision O-6).");
+                ProjectileImpactPresentation doomedImpact = f.Impacts[f.Impacts.Count - 1];
+                Require(f.Impacts.Count == 3 && doomedImpact.Outcome == ProjectileImpactOutcome.Evaded
+                        && doomedImpact.Key.Equals(doomed.Key) && doomed.AttackScope.Equals(doomedScope)
+                        && doomedImpact.AttackScope.Equals(doomedScope) && doomedImpact.AppliedAmount == 0
+                        && victim.Hp == 0 && f.DamagedEvents == damaged1,
+                    "E-T5 O-6 a scoped evaded shell whose target died must retain identity with no damage write.");
 
                 string end = f.Combat.BuildProjectileEndLine("fixture");
                 Require(end.StartsWith("side=server v=3 ") && end.Contains(" hit=1 ") && end.Contains(" targetLost=0 evaded=2 ")
@@ -984,8 +1001,8 @@ namespace Hexiege.Editor.Combat
         /// <summary> E-T12(S-3) — 스키마 12 · 회피 분류 토큰 · handshake 해시 · 발사 RPC · 늦은 접속 · 화면 · 착탄 갈래 소스 게이트. </summary>
         private static void ValidateSmokeProjectileSourceGates()
         {
-            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
-                "E-T12 the smoke-bomb projectile launch RPC arguments must raise the presentation schema to 12.; current merged DoT provenance + smoke evasion require schema 13.");
+            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 14,
+                "E-T12 the smoke-bomb projectile launch RPC arguments must raise the presentation schema to 12.; current merged DoT provenance + smoke evasion require schema 14.");
             // [2026-11-23 S-4] S-4가 즉발 탑을 회피 대상에 넣어 토큰 끝에 ";tower-instant:spirit,transcendence"가 붙었다
             //   (S-3 때 기대값은 「…;tower-shell:human」까지) — 새 기대값은 ValidateSmokeTowerInstantSourceGates(E-T9 · E-T12)도 함께 본다.
             //   (2026-11-24 연막탄 테스트 PASS 뒤 주석으로 남겨 둔 S-3 옛 검사를 지웠다 — 이 검사가 회귀 스위트에서 통과했고, 같은 토큰이 든 handshake로 실기 멀티 경기가 시작됐다.)
@@ -993,7 +1010,7 @@ namespace Hexiege.Editor.Combat
                 "E-T12 the evasion classification token must be hitscan 0,1,2 · projectile 6,7,12,17,21,24 (no Mushroom 26) · tower-shell human · tower-instant spirit,transcendence: "
                 + SkillEvasionRoll.ManifestToken);
             Require(UnitAttackShadowProfileResolver.TryComputePresentationProfileHash(out string hash, out _) && hash.Length == 64,
-                "E-T12 the handshake hash must still compute with schema 13 and the evasion token.");
+                "E-T12 the handshake hash must still compute with schema 14 and the evasion token.");
 
             const string root = "Assets/_Project/Scripts/";
             string resolver = File.ReadAllText(root + "Infrastructure/Network/UnitAttackShadowProfileResolver.cs");
@@ -1002,15 +1019,24 @@ namespace Hexiege.Editor.Combat
                 "E-T12 the handshake manifest must include the smoke-evasion classification token (M-11).");
 
             string net = File.ReadAllText(root + "Infrastructure/Network/NetworkCombatController.Projectiles.cs");
-            Require(SupportActiveLineCount(net, "launch.Homing, launch.Evaded, launch.MissPoint, rpc);") == 1
-                    && SupportActiveLineCount(net, "bool homing, bool evaded, Vector3 missPoint, ClientRpcParams rpc = default)") == 1
-                    && SupportActiveLineCount(net, "evaded: evaded, missPoint: missPoint);") == 1
+            Require(SupportActiveLineCount(net, "launch.Homing, launch.Evaded, launch.MissPoint,") == 1
+                    && SupportActiveLineCount(net, "bool homing, bool evaded, Vector3 missPoint,") == 1
+                    && SupportActiveLineCount(net, "evaded: evaded, missPoint: missPoint") == 1
                     && SupportActiveLineCount(net, "SendProjectileLaunchRpc(launch, rpc);") == 1,
                 "E-T12 the single launch RPC sender must carry evaded + missPoint, the receiver must rebuild them, and the late-join snapshot must reuse the same sender.");
 
             string combat = File.ReadAllText(root + "Application/UseCases/UnitCombatUseCase.Projectiles.cs");
-            Require(SupportActiveLineCount(combat, "evaded: record.Evaded, missPoint: record.MissPoint);") == 2
-                    && SupportActiveLineCount(combat, "bool evadeRolled = TryRollProjectileEvasion(record, target, source, center, radius, out ProjectileEvadeGate evade);") == 2,
+            const string roll = "bool evadeRolled = TryRollProjectileEvasion(record, target, source, center, radius, out ProjectileEvadeGate evade);";
+            const string launchEvasion = "evaded: record.Evaded, missPoint: record.MissPoint";
+            const string publish = "PublishProjectileLaunched(record.Launch);";
+            int towerRoll = combat.IndexOf(roll, StringComparison.Ordinal);
+            int towerEvasion = combat.IndexOf(launchEvasion, StringComparison.Ordinal);
+            int towerPublish = combat.IndexOf(publish, StringComparison.Ordinal);
+            int unitRoll = combat.LastIndexOf(roll, StringComparison.Ordinal);
+            int unitEvasion = combat.LastIndexOf(launchEvasion, StringComparison.Ordinal);
+            int unitPublish = combat.LastIndexOf(publish, StringComparison.Ordinal);
+            Require(towerRoll >= 0 && towerRoll < towerEvasion && towerEvasion < towerPublish
+                    && towerPublish < unitRoll && unitRoll < unitEvasion && unitEvasion < unitPublish,
                 "E-T12 both the unit launch and the tower launch must roll at launch and record evaded + missPoint.");
             int flight = combat.IndexOf("private void ProcessProjectileFlight(", StringComparison.Ordinal);
             int evadedBranch = combat.IndexOf("ResolveEvadedProjectileImpact(record, key, diag, now);", flight, StringComparison.Ordinal);
@@ -1334,8 +1360,8 @@ namespace Hexiege.Editor.Combat
         /// <summary> E-T12(S-4) — 관문 자리(writer 앞) · 조합 루트 주입 · 탑 공격 표현 RPC evaded 칸 · 화면 비추적 · 스냅샷 검사 · 토큰 · 스키마 12. </summary>
         private static void ValidateSmokeTowerInstantSourceGates()
         {
-            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
-                "E-T12 S-4 tower RPC change stays in the schema 13 bundle (no further bump before commit).; current merged DoT provenance + smoke evasion require schema 13.");
+            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 14,
+                "E-T12 S-4 tower RPC change stays in the schema 14 bundle (no further bump before commit).; current merged DoT provenance + smoke evasion require schema 14.");
             Require(SkillEvasionRoll.ManifestToken.EndsWith(";tower-instant:spirit,transcendence", StringComparison.Ordinal),
                 "E-T12 the handshake evasion token must end with the tower-instant classification: " + SkillEvasionRoll.ManifestToken);
 

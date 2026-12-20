@@ -242,7 +242,7 @@ namespace Hexiege.Application
                 EvadedImpactLogDetail(targetAlive, point));
             DiagProjectileEvadeImpactLine(record, key, targetAlive, hpNow, point, impactTime);   // [진단 E-L6 · E-L7]
             PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Evaded,
-                point, targetId, targetIsUnit, -1, 0, impactTime));
+                point, targetId, targetIsUnit, -1, 0, impactTime, diag.AttackScope));
         }
 
         // [진단] [PROJECTILE] stage=evaded 줄의 끝 칸(개별 로그 형식은 다른 stage와 같다 — 끝에 cause= 등만 붙는다).

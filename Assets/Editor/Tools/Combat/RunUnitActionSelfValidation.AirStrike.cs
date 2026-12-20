@@ -77,7 +77,7 @@ namespace Hexiege.Editor.Combat
             // [2026-11-18 메테오 Task S2-4] PASS 문구의 「setup count 12」를 13으로 바꿨다(메테오를 켜 셋업 기대 수가 13이 됐다 — 문구만).
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 12 · 「setup count 13」 → 14(연막탄 S-1 · S-3이 바꾼 값 — 문구만).
             // [2026-11-25 물결의 가호 Task T-4] PASS 문구의 「setup count 14」 → 15(물결의 가호를 켜 셋업 기대 수가 15가 됐다 — 문구만).
-            Debug.Log("[UAS-DIAG][SKILL-LINE] self-validation PASS: line inside / boundary / behind / beyond / diagonal (LS-T1), every point in exactly one half-open segment with the end point in the last (LS-T2), map-clipped effective length incl. boundary-outward 0 and diagonal corner (LS-T11), five strikes at 0.4 / 0.6 / 0.8 / 1.0 / 1.2 s in segment order with cooldown at activation (LS-T3), one hit per target per cast incl. moved units and equal unit / building ids (LS-T4), allies and off-line targets untouched (LS-T5), game-end drop incl. close during a strike and rejection after close (LS-T6), invalid direction rejected without cooldown and normalization (LS-T7), schema 13 / RPC direction / wiring source gates and asset defaults (LS-T8), Bombardment delay path unchanged (LS-T10), out-of-map strikes skipped (LS-T12), Air Strike asset enabled with P-7 values in Human slot 1 / setup count 15 / VFX slot contract and playback gates (LS-T9).");
+            Debug.Log("[UAS-DIAG][SKILL-LINE] self-validation PASS: line inside / boundary / behind / beyond / diagonal (LS-T1), every point in exactly one half-open segment with the end point in the last (LS-T2), map-clipped effective length incl. boundary-outward 0 and diagonal corner (LS-T11), five strikes at 0.4 / 0.6 / 0.8 / 1.0 / 1.2 s in segment order with cooldown at activation (LS-T3), one hit per target per cast incl. moved units and equal unit / building ids (LS-T4), allies and off-line targets untouched (LS-T5), game-end drop incl. close during a strike and rejection after close (LS-T6), invalid direction rejected without cooldown and normalization (LS-T7), schema 14 / RPC direction / wiring source gates and asset defaults (LS-T8), Bombardment delay path unchanged (LS-T10), out-of-map strikes skipped (LS-T12), Air Strike asset enabled with current balance values in Human slot 1 / setup count 15 / VFX slot contract and playback gates (LS-T9).");
         }
 
         // ── fixture 전용 스탯 고정 ─────────────────────────────────────────
@@ -579,8 +579,8 @@ namespace Hexiege.Editor.Combat
         private static void ValidateLineStrikeSourceGates()
         {
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
-            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
-                "LS-T8 the air-strike direction arguments raised the presentation schema to 11 (the smoke-bomb projectile launch RPC arguments then raised it to 12).; current merged DoT provenance + smoke evasion require schema 13.");
+            Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 14,
+                "LS-T8 the air-strike direction arguments raised the presentation schema to 11 (the smoke-bomb projectile launch RPC arguments then raised it to 12).; current merged DoT provenance + smoke evasion require schema 14.");
             Require((int)SkillMechanicType.LineStrike == 5 && new SkillExecutorRegistry().TryGet(SkillMechanicType.LineStrike) is LineStrikeExecutor,
                 "LS-T8 SkillMechanicType.LineStrike must be 5 (appended last) and registered to LineStrikeExecutor.");
 
@@ -623,8 +623,8 @@ namespace Hexiege.Editor.Combat
         private const string AirStrikeAssetPath = "Assets/_Project/Resources/Config/Skills/Skill_Human_AirStrike.asset";
 
         /// <summary>
-        /// LS-T9 — 공습 자산이 Plan 값으로 켜졌는지(사용 가능 · 지점 지정 · 메커니즘 5 · P-7 임시 수치) · 인간 로드아웃 슬롯 1 ·
-        /// 셋업 도구 기대 수 14(2026-11-18 메테오로 12 → 13, 2026-11-23 연막탄으로 13 → 14) · 셋업 표의 공습 줄. 덧붙여 L-5(VFX 칸 초기값 · 칸에 든 프리팹의 1회 재생 계약 · 재생 경로 소스 게이트)도 본다.
+        /// LS-T9 — 공습 자산의 사용 가능 여부, 지점 지정, 메커니즘 5, 현행 밸런스 값 및 인간 로드아웃 슬롯 1을 확인한다.
+        /// 셋업 도구 기대 수 15, 셋업 표의 공습 줄, L-5의 VFX 칸 초기값과 재생 계약도 확인한다.
         /// </summary>
         private static void ValidateLineStrikeAssetEnabled()
         {
@@ -640,15 +640,15 @@ namespace Hexiege.Editor.Combat
             Require(expected != null && (int)expected.GetRawConstantValue() == 15,
                 "LS-T9 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Air Strike enabled, then Meteor, then Smoke Bomb + Tide Blessing).");
 
-            // ② 자산 값(Plan P-7 · L-L9 — 시험용 임시값). 칸이 없으면 SkillDefinition 초기값으로 읽히므로 ToSkillData 결과로 본다.
+            // ② 현재 밸런스 자산 값. 칸이 없으면 SkillDefinition 초기값으로 읽히므로 ToSkillData 결과로 본다.
             SkillDefinition def = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillDefinition>(AirStrikeAssetPath);
             Require(def != null, "LS-T9 Skill_Human_AirStrike asset must exist: " + AirStrikeAssetPath);
             SkillData air = def.ToSkillData();
             Require(air.IsAvailable && air.AimType == SkillAimType.PointTarget && air.Mechanic == SkillMechanicType.LineStrike,
                 "LS-T9 Air Strike must be available / point target / mechanic 5 (LineStrike).");
             Require(Near(air.LineLength, 6f) && Near(air.LineWidth, 2f) && air.LineStrikeCount == 5 && Near(air.LineStrikeInterval, .2f)
-                    && Near(air.ImpactDelay, .4f) && air.TotalDamage == 150 && Near(air.Cooldown, 10f),
-                "LS-T9 Air Strike values must be the P-7 temporary values (length 6 / width 2 / 5 strikes / 0.2 s / first delay 0.4 / 150 / cooldown 10).");
+                    && Near(air.ImpactDelay, .4f) && air.TotalDamage == 120 && Near(air.Cooldown, 10f),
+                "LS-T9 Air Strike values must be the current balance values (length 6 / width 2 / 5 strikes / 0.2 s / first delay 0.4 / damage 120 / cooldown 10).");
 
             // ③ 인간 로드아웃 슬롯 1(버튼 2)이 이 자산이어야 한다(스킬 규칙 9 — 셋업 도구 h, 1).
             SkillLoadoutConfig loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillLoadoutConfig>(

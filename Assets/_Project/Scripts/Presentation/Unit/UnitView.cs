@@ -3217,7 +3217,10 @@ _slot = _nextEviction;
                 $"normalized={PistoleerTimingDiagnostics.Number(_animator != null ? _animator.GetCurrentAnimatorStateInfo(0).normalizedTime : double.NaN)} continuity={_pistoleerContinuity} renderedAnchor={PistoleerTimingDiagnostics.Number(_pistoleerRenderedAnchor)} anchorNormalized={PistoleerTimingDiagnostics.Number(_pistoleerAnchorNormalized)}");
             // 독립 wave의 VFX/SFX는 실제 서버 Spawn payload만 소유한다. marker는 clip 검증용으로 남긴다.
             // Legacy 코드는 아래 그대로 보존하며 다른 Unresolved 유닛의 표현을 막지 않는다.
-            if (_unitData != null && _unitData.Type == UnitType.TorrentSpirit
+            UnitAttackDeliveryRoute route = _unitData != null
+                ? UnitAttackDeliveryPolicy.Resolve(_unitData.Type, _unitData.IsHealer)
+                : UnitAttackDeliveryRoute.TimedImpact;
+            if (route == UnitAttackDeliveryRoute.TravelingWave
                 && _combatUseCase != null && _combatUseCase.WavePresentationOwned) return;
             if (_unitData == null || !_unitData.IsAlive)
             {
@@ -3261,7 +3264,7 @@ _slot = _nextEviction;
             // VFX/SFX/tracer/로컬 피격 신호를 방출한다. BloomFairy 힐과 싱글플레이는
             // C3 공격 상관관계의 대상이 아니므로 기존 별도 경로를 유지한다.
             bool networkActive = NetworkContext.IsNetworkActive;
-            bool separateHeal = _unitData.IsHealer;
+            bool separateHeal = route == UnitAttackDeliveryRoute.HealCast;
             if (separateHeal)
             {
                 bool allowed = _healPresentation.ConsumeMarker();
@@ -3541,8 +3544,7 @@ _slot = _nextEviction;
             //   서버가 발사하지 않은 공격에는 발사 기록이 없으므로 싱글 · Host · Client 모두 "투사체 · 소리 없음"이 같게 지켜진다.
             //   차지 marker(chargeOnly)는 이 분기와 무관하게 기존 차지 VFX 규칙(규칙 17)을 그대로 따른다.
             // ────────────────────────────────────────────────────────────────
-            bool serverProjectileMarker = !chargeOnly
-                && ServerProjectileDeliveryPolicy.IsProjectileUnit(_unitData.Type);
+            bool serverProjectileMarker = !chargeOnly && route == UnitAttackDeliveryRoute.ServerProjectile;
             if (!chargeOnly)
                 ServerProjectileDiagnostics.RecordProjectileUnitMarker(_unitData.Type, _unitData.Id,
                     sourceOnlyPresentation, muzzleAtMarker: false);

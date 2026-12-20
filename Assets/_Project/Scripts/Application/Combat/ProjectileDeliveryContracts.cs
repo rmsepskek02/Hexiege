@@ -28,6 +28,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Hexiege.Domain;
+using Hexiege.Application.Combat.Sequencing;
 
 namespace Hexiege.Application
 {
@@ -95,6 +96,9 @@ namespace Hexiege.Application
     {
         /// <summary>투사체 번호표.</summary>
         public readonly ProjectileDeliveryKey Key;
+
+        /// <summary>Authoritative unit attack correlation when available locally.</summary>
+        public readonly AttackPresentationScope AttackScope;
 
         /// <summary>쏜 쪽 Id(유닛이면 UnitData.Id, 건물이면 BuildingData.Id).</summary>
         public readonly int AttackerId;
@@ -173,8 +177,9 @@ namespace Hexiege.Application
             int attackerKind, int attackerRace, TeamId team, int targetId, bool targetIsUnit,
             Vector3 source, Vector3 targetCenter, float targetRadius,
             double launchTime, double impactTime, bool homing,
-            bool evaded = false, Vector3 missPoint = default)
+            bool evaded = false, Vector3 missPoint = default, AttackPresentationScope attackScope = default)
         {
+            AttackScope = attackScope;
             Key = key; AttackerId = attackerId; AttackerIsUnit = attackerIsUnit;
             AttackerKind = attackerKind; AttackerRace = attackerRace; Team = team;
             TargetId = targetId; TargetIsUnit = targetIsUnit;
@@ -203,6 +208,9 @@ namespace Hexiege.Application
     {
         /// <summary>어느 투사체의 결과인가.</summary>
         public readonly ProjectileDeliveryKey Key;
+
+        /// <summary>Authoritative unit attack correlation when available locally.</summary>
+        public readonly AttackPresentationScope AttackScope;
 
         /// <summary>명중(Hit)인지 대상 소실(TargetLost)인지.</summary>
         public readonly ProjectileImpactOutcome Outcome;
@@ -242,8 +250,9 @@ namespace Hexiege.Application
 
         /// <summary>착탄 결과를 만든다.</summary>
         public ProjectileImpactPresentation(ProjectileDeliveryKey key, ProjectileImpactOutcome outcome,
-            Vector3 impactPoint, int victimId, bool victimIsUnit, int resultingHp, int appliedAmount, double impactTime)
+            Vector3 impactPoint, int victimId, bool victimIsUnit, int resultingHp, int appliedAmount, double impactTime, AttackPresentationScope attackScope = default)
         {
+            AttackScope = attackScope;
             Key = key; Outcome = outcome; ImpactPoint = impactPoint; VictimId = victimId;
             VictimIsUnit = victimIsUnit; ResultingHp = resultingHp; AppliedAmount = appliedAmount; ImpactTime = impactTime;
         }
@@ -294,6 +303,9 @@ namespace Hexiege.Application
         /// <summary>취소된 예약의 번호표(epoch + 예약 번호 — 발사 기록의 번호표와 같은 번호 공간).</summary>
         public readonly ProjectileDeliveryKey Key;
 
+        /// <summary>Authoritative unit attack correlation when available locally.</summary>
+        public readonly AttackPresentationScope AttackScope;
+
         /// <summary>쏘려던 유닛 Id.</summary>
         public readonly int AttackerId;
 
@@ -316,8 +328,9 @@ namespace Hexiege.Application
 
         /// <summary>취소 통보를 만든다. 값 검사는 IsValid가 한다.</summary>
         public ProjectileLaunchCancelPresentation(ProjectileDeliveryKey key, int attackerId, int attackerKind,
-            ProjectileLaunchCancelCause cause, ulong presentationRevision, double cancelTime)
+            ProjectileLaunchCancelCause cause, ulong presentationRevision, double cancelTime, AttackPresentationScope attackScope = default)
         {
+            AttackScope = attackScope;
             Key = key; AttackerId = attackerId; AttackerKind = attackerKind; Cause = cause;
             PresentationRevision = presentationRevision; CancelTime = cancelTime;
         }
@@ -325,7 +338,7 @@ namespace Hexiege.Application
         /// <summary>같은 통보에 회차 번호만 붙인 사본(멀티 서버 전송 계층이 채운다).</summary>
         /// <param name="revision">서버 공격 표현 회차.</param>
         public ProjectileLaunchCancelPresentation WithRevision(ulong revision)
-            => new ProjectileLaunchCancelPresentation(Key, AttackerId, AttackerKind, Cause, revision, CancelTime);
+            => new ProjectileLaunchCancelPresentation(Key, AttackerId, AttackerKind, Cause, revision, CancelTime, AttackScope);
     }
 
     /// <summary>

@@ -34,6 +34,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UniRx;
 using Hexiege.Application;
+using Hexiege.Application.Combat.Sequencing;
 using Hexiege.Domain;
 
 namespace Hexiege.Infrastructure
@@ -231,7 +232,8 @@ namespace Hexiege.Infrastructure
             ProjectileLaunchClientRpc(launch.Key.Epoch, launch.Key.Id, launch.AttackerId, launch.AttackerIsUnit,
                 launch.AttackerKind, launch.AttackerRace, (int)launch.Team, launch.TargetId, launch.TargetIsUnit,
                 launch.Source, launch.TargetCenter, launch.TargetRadius, launch.LaunchTime, launch.ImpactTime,
-                launch.Homing, launch.Evaded, launch.MissPoint, rpc);
+                launch.Homing, launch.Evaded, launch.MissPoint, launch.AttackScope.AttackerInstanceId.Value,
+                launch.AttackScope.SequenceId.Value, launch.AttackScope.HitIndex, rpc);
         }
 
         private void SendProjectileImpact(ProjectileImpactPresentation impact)
@@ -239,7 +241,8 @@ namespace Hexiege.Infrastructure
             // 확정된 착탄은 종료 플래그로 버리지 않는다(파도 접촉과 같은 원칙 — HP는 이미 확정됐다).
             if (!IsSpawned || !IsServer || !impact.IsValid) return;
             ProjectileImpactClientRpc(impact.Key.Epoch, impact.Key.Id, (byte)impact.Outcome, impact.ImpactPoint,
-                impact.VictimId, impact.VictimIsUnit, impact.ResultingHp, impact.AppliedAmount, impact.ImpactTime);
+                impact.VictimId, impact.VictimIsUnit, impact.ResultingHp, impact.AppliedAmount, impact.ImpactTime,
+                impact.AttackScope.AttackerInstanceId.Value, impact.AttackScope.SequenceId.Value, impact.AttackScope.HitIndex);
             DiagProjectileTransport(d => d.ImpactsSent++);
         }
 
@@ -260,7 +263,8 @@ namespace Hexiege.Infrastructure
             if (_combatStopped) { DiagProjectileTransport(d => d.CancelsSkippedStopped++); return; }
             _attackPresentationRevisions.TryGetValue(cancel.AttackerId, out ulong revision);
             ProjectileLaunchCancelClientRpc(cancel.Key.Epoch, cancel.Key.Id, cancel.AttackerId, cancel.AttackerKind,
-                (byte)cancel.Cause, revision, cancel.CancelTime);
+                (byte)cancel.Cause, revision, cancel.CancelTime,
+                cancel.AttackScope.AttackerInstanceId.Value, cancel.AttackScope.SequenceId.Value, cancel.AttackScope.HitIndex);
             DiagProjectileTransport(d => d.CancelsSent++);
         }
 
@@ -317,13 +321,15 @@ namespace Hexiege.Infrastructure
         private void ProjectileLaunchClientRpc(ulong epoch, ulong id, int attacker, bool attackerIsUnit,
             int attackerKind, int attackerRace, int team, int target, bool targetIsUnit,
             Vector3 source, Vector3 targetCenter, float targetRadius, double launchTime, double impactTime,
-            bool homing, bool evaded, Vector3 missPoint, ClientRpcParams rpc = default)
+            bool homing, bool evaded, Vector3 missPoint, ulong attackInstance, ulong attackSequence,
+            int hitIndex, ClientRpcParams rpc = default)
         {
             if (IsServer) return;
             var launch = new ProjectileLaunchPresentation(new ProjectileDeliveryKey(epoch, id), attacker,
                 attackerIsUnit, attackerKind, attackerRace, (TeamId)team, target, targetIsUnit,
                 source, targetCenter, targetRadius, launchTime, impactTime, homing,
-                evaded: evaded, missPoint: missPoint);
+                evaded: evaded, missPoint: missPoint, attackScope: attackerIsUnit
+                    ? DecodeNativeProjectileScope(attackInstance, attackSequence, hitIndex) : default);
             DiagProjectileTransport(d => d.LaunchRpcs++);
             if (_projectileSnapshotLaunchesPending > 0)
             {
@@ -336,22 +342,26 @@ namespace Hexiege.Infrastructure
             if (_remoteProjectileEpoch != 0 && epoch != _remoteProjectileEpoch) { DiagProjectileTransport(d => d.DroppedEpoch++); return; }
             if (_pendingProjectileLaunches.Count + _pendingProjectileImpacts.Count >= ProjectileTransportCapacity)
             { ProjectileTransportCapacityFailure(); return; }
+            LogReceivedProjectileScope("launch", launch.Key, launch.AttackScope);
             _pendingProjectileLaunches.Enqueue(launch);
             UpdateProjectileTransport();
         }
 
         [ClientRpc]
         private void ProjectileImpactClientRpc(ulong epoch, ulong id, byte outcome, Vector3 point,
-            int victim, bool victimIsUnit, int hp, int applied, double time)
+            int victim, bool victimIsUnit, int hp, int applied, double time,
+            ulong attackInstance, ulong attackSequence, int hitIndex)
         {
             if (IsServer) return;
             var impact = new ProjectileImpactPresentation(new ProjectileDeliveryKey(epoch, id),
-                (ProjectileImpactOutcome)outcome, point, victim, victimIsUnit, hp, applied, time);
+                (ProjectileImpactOutcome)outcome, point, victim, victimIsUnit, hp, applied, time,
+                DecodeNativeProjectileScope(attackInstance, attackSequence, hitIndex));
             DiagProjectileTransport(d => d.ImpactRpcs++);
             if (!impact.IsValid) { DiagProjectileTransport(d => d.DroppedInvalid++); return; }
             if (_remoteProjectileEpoch != 0 && epoch != _remoteProjectileEpoch) { DiagProjectileTransport(d => d.DroppedEpoch++); return; }
             if (_pendingProjectileLaunches.Count + _pendingProjectileImpacts.Count >= ProjectileTransportCapacity)
             { ProjectileTransportCapacityFailure(); return; }
+            LogReceivedProjectileScope("impact", impact.Key, impact.AttackScope);
             _pendingProjectileImpacts.Enqueue(impact);
             UpdateProjectileTransport();
         }
@@ -359,19 +369,36 @@ namespace Hexiege.Infrastructure
         // [2026-10-21 단계 D] 발사 전 취소 통보 수신. 값 검사·epoch 규칙은 발사/착탄 RPC와 같다.
         [ClientRpc]
         private void ProjectileLaunchCancelClientRpc(ulong epoch, ulong id, int attacker, int attackerKind,
-            byte cause, ulong presentationRevision, double time)
+            byte cause, ulong presentationRevision, double time, ulong attackInstance, ulong attackSequence, int hitIndex)
         {
             if (IsServer) return;
             var cancel = new ProjectileLaunchCancelPresentation(new ProjectileDeliveryKey(epoch, id), attacker, attackerKind,
-                (ProjectileLaunchCancelCause)cause, presentationRevision, time);
+                (ProjectileLaunchCancelCause)cause, presentationRevision, time,
+                DecodeNativeProjectileScope(attackInstance, attackSequence, hitIndex));
             DiagProjectileTransport(d => d.CancelRpcs++);
             if (!cancel.IsValid) { DiagProjectileTransport(d => d.DroppedInvalid++); return; }
             if (_remoteProjectileEpoch != 0 && epoch != _remoteProjectileEpoch) { DiagProjectileTransport(d => d.DroppedEpoch++); return; }
             if (_pendingProjectileLaunches.Count + _pendingProjectileImpacts.Count + _pendingProjectileCancels.Count
                 >= ProjectileTransportCapacity)
             { ProjectileTransportCapacityFailure(); return; }
+            LogReceivedProjectileScope("cancel", cancel.Key, cancel.AttackScope);
             _pendingProjectileCancels.Enqueue(cancel);
             UpdateProjectileTransport();
+        }
+
+        private static AttackPresentationScope DecodeNativeProjectileScope(ulong instance, ulong sequence, int hitIndex)
+        {
+            var scope = new AttackPresentationScope(new AttackerInstanceId(instance), new AttackSequenceId(sequence), hitIndex);
+            return scope.IsValid ? scope : default;
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private static void LogReceivedProjectileScope(string stage, ProjectileDeliveryKey key, AttackPresentationScope scope)
+        {
+            if (!scope.IsValid) return;
+            GameLog.Dev.Info("Combat", nameof(NetworkCombatController), "[PROJECTILE-SCOPE]",
+                $"stage={stage}, epoch={key.Epoch:x16}, id={key.Id}, attackInstance={scope.AttackerInstanceId.Value}, sequence={scope.SequenceId.Value}, hit={scope.HitIndex}");
         }
 
         private void ProjectileTransportCapacityFailure()

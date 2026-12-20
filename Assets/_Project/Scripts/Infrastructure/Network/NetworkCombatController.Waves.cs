@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using Hexiege.Application;
+using Hexiege.Application.Combat.Sequencing;
 using Hexiege.Domain;
 
 namespace Hexiege.Infrastructure
@@ -68,7 +69,8 @@ namespace Hexiege.Infrastructure
                     {
                         ObserveWave("send-snapshot-spawn", spawn.Key, detail: $"peer={client};spawn={spawn.SpawnTime:F6};delivery=rpc-call");
                         SpawnWaveClientRpc(spawn.Key.Epoch, spawn.Key.Id, spawn.CasterId, spawn.Origin,
-                            spawn.Forward, spawn.Width, spawn.Length, spawn.Duration, spawn.SpawnTime, rpc);
+                            spawn.Forward, spawn.Width, spawn.Length, spawn.Duration, spawn.SpawnTime,
+                            spawn.AttackScope.AttackerInstanceId.Value, spawn.AttackScope.SequenceId.Value, rpc);
                     }
                 }
                 _waveSnapshotClients.Clear();
@@ -127,7 +129,8 @@ namespace Hexiege.Infrastructure
             { ObserveWave("send-spawn-rejected", spawn.Key, detail: $"spawned={IsSpawned};server={IsServer};stopped={_combatStopped};valid={spawn.IsValid}"); return; }
             ObserveWave("send-normal-spawn", spawn.Key, detail: $"spawn={spawn.SpawnTime:F6};delivery=rpc-call");
             SpawnWaveClientRpc(spawn.Key.Epoch, spawn.Key.Id, spawn.CasterId, spawn.Origin,
-                spawn.Forward, spawn.Width, spawn.Length, spawn.Duration, spawn.SpawnTime);
+                spawn.Forward, spawn.Width, spawn.Length, spawn.Duration, spawn.SpawnTime,
+                spawn.AttackScope.AttackerInstanceId.Value, spawn.AttackScope.SequenceId.Value);
         }
 
         private void SendWaveContact(WavePresentationContact contact)
@@ -139,7 +142,8 @@ namespace Hexiege.Infrastructure
                 $"contact={contact.ContactTime:F6};hp={contact.ResultingHp};applied={contact.AppliedAmount};heal={contact.Heal};delivery=rpc-call");
             WaveContactClientRpc(contact.Key.Epoch, contact.Key.Id, contact.Ordinal,
                 contact.VictimId, contact.VictimIsUnit, contact.Heal, (int)contact.Team,
-                contact.Position, contact.ResultingHp, contact.AppliedAmount, contact.ContactTime);
+                contact.Position, contact.ResultingHp, contact.AppliedAmount, contact.ContactTime,
+                contact.AttackScope.AttackerInstanceId.Value, contact.AttackScope.SequenceId.Value);
         }
 
         [ClientRpc]
@@ -170,39 +174,48 @@ namespace Hexiege.Infrastructure
 
         [ClientRpc]
         private void SpawnWaveClientRpc(ulong epoch, ulong id, int caster, Vector3 origin,
-            Vector3 forward, float width, float length, float duration, double time, ClientRpcParams rpc = default)
+            Vector3 forward, float width, float length, float duration, double time, ulong attackInstance, ulong attackSequence,
+            ClientRpcParams rpc = default)
         {
             if (IsServer || epoch != _remoteWaveEpoch)
             { if (!IsServer) ObserveWave("receive-spawn-rejected", new WaveDeliveryKey(epoch, id), detail: $"reason=epoch;expectedEpoch={_remoteWaveEpoch:x16}"); return; }
             ObserveWave("receive-spawn", new WaveDeliveryKey(epoch, id), detail: $"spawn={time:F6};mode=normal-or-snapshot");
             var spawn = new WavePresentationSpawn(new WaveDeliveryKey(epoch, id), caster,
-                origin, forward, width, length, duration, time);
+                origin, forward, width, length, duration, time,
+                DecodeNativeWaveScope(attackInstance, attackSequence));
             if (!spawn.IsValid) { ObserveWave("receive-spawn-rejected", spawn.Key, detail: $"reason=payload"); return; }
             if (_pendingWaveSpawns.Count + _pendingWaveContacts.Count >= WaveTransportCapacity)
             { ObserveWave("receive-spawn-rejected", spawn.Key, detail: $"reason=capacity", warning: true); WaveTransportCapacityFailure(); return; }
             _pendingWaveSpawns.Enqueue(spawn);
-            ObserveWave("queue-spawn", spawn.Key, detail: $"pendingSpawns={_pendingWaveSpawns.Count};pendingContacts={_pendingWaveContacts.Count}");
+            ObserveWave("queue-spawn", spawn.Key, detail: $"attackInstance={spawn.AttackScope.AttackerInstanceId.Value};sequence={spawn.AttackScope.SequenceId.Value};pendingSpawns={_pendingWaveSpawns.Count};pendingContacts={_pendingWaveContacts.Count}");
             UpdateWaveTransport();
         }
 
         [ClientRpc]
         private void WaveContactClientRpc(ulong epoch, ulong id, int ordinal, int victim,
-            bool unit, bool heal, int team, Vector3 position, int hp, int applied, double time)
+            bool unit, bool heal, int team, Vector3 position, int hp, int applied, double time,
+            ulong attackInstance, ulong attackSequence)
         {
             if (IsServer || epoch != _remoteWaveEpoch)
             { if (!IsServer) ObserveWave("receive-contact-rejected", new WaveDeliveryKey(epoch, id), ordinal, victim, unit ? "unit" : "building", $"reason=epoch;expectedEpoch={_remoteWaveEpoch:x16}"); return; }
             ObserveWave("receive-contact", new WaveDeliveryKey(epoch, id), ordinal, victim, unit ? "unit" : "building",
                 $"contact={time:F6};hp={hp};applied={applied};heal={heal}");
             var contact = new WavePresentationContact(new WaveDeliveryKey(epoch, id), ordinal,
-                victim, unit, heal, (TeamId)team, position, hp, applied, time);
+                victim, unit, heal, (TeamId)team, position, hp, applied, time,
+                DecodeNativeWaveScope(attackInstance, attackSequence));
             if (!contact.IsValid) { ObserveWave("receive-contact-rejected", contact.Key, ordinal, victim, unit ? "unit" : "building", $"reason=payload"); return; }
             if (_pendingWaveSpawns.Count + _pendingWaveContacts.Count >= WaveTransportCapacity)
             { ObserveWave("receive-contact-rejected", contact.Key, ordinal, victim, unit ? "unit" : "building", $"reason=capacity", true); WaveTransportCapacityFailure(); return; }
             _pendingWaveContacts.Enqueue(contact);
             ObserveWave("queue-contact", contact.Key, ordinal, victim, unit ? "unit" : "building",
-                $"pendingSpawns={_pendingWaveSpawns.Count};pendingContacts={_pendingWaveContacts.Count}");
+                $"attackInstance={contact.AttackScope.AttackerInstanceId.Value};sequence={contact.AttackScope.SequenceId.Value};pendingSpawns={_pendingWaveSpawns.Count};pendingContacts={_pendingWaveContacts.Count}");
             UpdateWaveTransport();
         }
+
+        private static AttackPresentationScope DecodeNativeWaveScope(ulong instance, ulong sequence)
+            => instance != 0 && sequence != 0
+                ? new AttackPresentationScope(new AttackerInstanceId(instance), new AttackSequenceId(sequence), 0)
+                : default;
 
         private void WaveTransportCapacityFailure()
         {
