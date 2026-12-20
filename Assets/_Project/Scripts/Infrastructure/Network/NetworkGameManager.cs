@@ -52,6 +52,25 @@ namespace Hexiege.Infrastructure
         private const string ProtocolMismatchMessage =
             "상대와 게임 버전이 다릅니다. 최신 버전으로 업데이트한 뒤 다시 시도해주세요.";
 
+        /// <summary>
+        /// [2026-12-20 버전 불일치 안내 — Plan 12절] 위 안내 문구를 화면 쪽에서도 쓸 수 있게 연다
+        /// (누가 옛 버전인지 모를 때 그대로 보여 준다).
+        /// </summary>
+        public static string ProtocolMismatchNotice => ProtocolMismatchMessage;
+
+        /// <summary>
+        /// [2026-12-20 버전 불일치 안내 — Plan 12절] 버전이 달라 경기에 못 들어갔다 — 랜덤 매칭 준비 <b>바깥</b>
+        /// (코드로 참가 · 연결 승인 거절)에서 발행한다. 랜덤 준비 중의 불일치는 기존대로
+        /// <see cref="OnRandomMatchPreparationFailed"/>(사유 "ProtocolVersionMismatch")로 알리고, 정보는 <see cref="LastVersionMismatch"/> 에 둔다.
+        /// </summary>
+        public event Action<VersionMismatchInfo> OnVersionMismatch;
+
+        /// <summary>가장 최근 버전 불일치 정보(화면이 팝업을 고를 때 읽는다).</summary>
+        public VersionMismatchInfo LastVersionMismatch { get; private set; }
+
+        /// <summary>랜덤 준비 실패 사유 값 — 버전 불일치(기존 값 그대로).</summary>
+        public const string ProtocolMismatchPreparationReason = "ProtocolVersionMismatch";
+
         // ====================================================================
         // 이벤트 — 외부 UI 가 구독하여 상태 갱신에 활용
         // ====================================================================
@@ -272,6 +291,24 @@ namespace Hexiege.Infrastructure
         private void HandleClientDisconnected(ulong clientId)
         {
             if (NetworkManager.Singleton == null) return;
+
+            // [2026-12-20 버전 불일치 안내 — Plan 12절] 접속하던 쪽이 Host 의 연결 승인에서 버전 불일치로 거절당했는가.
+            //   Host 의 거절 사유(ApproveConnectionByProtocolVersion 의 response.Reason)는 DisconnectReason 으로 온다.
+            //   그렇다면 일반 「연결 끊김」 대신 버전 불일치로 처리한다. 누가 옛 버전인지는 모른다(Relation=Unknown).
+            if (!NetworkManager.Singleton.IsServer &&
+                NetworkManager.Singleton.DisconnectReason == ProtocolMismatchMessage)
+            {
+                var rejectedInfo = new VersionMismatchInfo(null, VersionMismatchRelation.Unknown, "ApprovalRejected");
+                LastVersionMismatch = rejectedInfo;
+                GameLog.Dev.Warn("Network", nameof(NetworkGameManager), $"{VersionMismatchInfo.DiagTag} ApprovalRejectedSeen",
+                                 $"Event=ApprovalRejectedSeen, {rejectedInfo.ToLogData()}");
+                var rejectedPreparation = _randomPreparation;
+                if (rejectedPreparation != null && !rejectedPreparation.Settled)
+                    FailRandomMatchPreparation(rejectedPreparation, ProtocolMismatchPreparationReason);
+                else
+                    OnVersionMismatch?.Invoke(rejectedInfo);
+                return;
+            }
 
             var preparation = _randomPreparation;
             if (preparation != null && !preparation.Settled)
@@ -633,8 +670,15 @@ namespace Hexiege.Infrastructure
                                      "프로토콜 버전 불일치 — 커스텀 참가 중단",
                                      $"HostProtocolVersion={(hostProtocolVersion.HasValue ? hostProtocolVersion.Value.ToString() : "-")}, " +
                                      $"LocalProtocolVersion={GameProtocolVersion.Current}");
-                    OnError?.Invoke(ProtocolMismatchMessage);
+                    // [2026-12-20 Plan 12절] 일반 오류(OnError) 대신 버전 불일치 알림으로 보낸다 — 화면이
+                    //   「참가 실패 — 방 코드를 확인하세요」 대신 업데이트 / 상대 옛 버전 팝업을 고른다. 옛 줄은 테스트 통과 뒤 지운다.
+                    // OnError?.Invoke(ProtocolMismatchMessage);
+                    var customInfo = VersionMismatchInfo.FromHostVersion(hostProtocolVersion, "CustomJoin");
+                    LastVersionMismatch = customInfo;
                     await _lobbyManager.LeaveLobbyAsync();
+                    GameLog.Dev.Warn("Network", nameof(NetworkGameManager), $"{VersionMismatchInfo.DiagTag} MismatchFail",
+                                     $"Event=MismatchFail, {customInfo.ToLogData()}");
+                    OnVersionMismatch?.Invoke(customInfo);
                     return;
                 }
 
@@ -1096,6 +1140,8 @@ namespace Hexiege.Infrastructure
                                      "프로토콜 버전 불일치 — 랜덤 매칭 참가 중단",
                                      $"HostProtocolVersion={(hostProtocolVersion.HasValue ? hostProtocolVersion.Value.ToString() : "-")}, " +
                                      $"LocalProtocolVersion={GameProtocolVersion.Current}");
+                    // [2026-12-20 Plan 12절] 화면이 업데이트 / 상대 옛 버전 팝업을 고를 수 있게 정보를 남긴다.
+                    LastVersionMismatch = VersionMismatchInfo.FromHostVersion(hostProtocolVersion, "RandomClient");
                     FailRandomMatchPreparation(preparation, "ProtocolVersionMismatch");
                     return;
                 }

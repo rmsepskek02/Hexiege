@@ -237,6 +237,9 @@ namespace Hexiege.Presentation
             //   "게임에 접속하는 중..." 로딩 화면에 갇힌다. 해제는 Dispose 에서 짝을 맞춘다.
             _networkManager.OnMapFailureNoticeReceived += OnMapFailureNoticeReceived;
             _networkManager.OnServerDisconnected += OnServerDisconnected;
+            // [2026-12-20 버전 호환] 코드로 참가 · 연결 승인 거절에서 버전이 달라 경기에 못 들어갔을 때.
+            //   (랜덤 매칭 준비 중의 버전 불일치는 OnRandomMatchPreparationFailed 의 사유 값으로 온다.) 해제는 Dispose.
+            _networkManager.OnVersionMismatch += EnterVersionMismatch;
 
             // 커맨드 처리 설정
             // [싱글플레이] 버튼 → 난이도 선택 화면으로 전환 (씬 로드 직접 아님)
@@ -365,6 +368,13 @@ namespace Hexiege.Presentation
             ++_matchmakingRequestVersion;
             IsMatchmaking.Value = false;
             MatchWaitSeconds.Value = 0;
+            // [2026-12-20 버전 호환] 사유가 「버전 불일치」면 일반 실패 알림 대신 버전 팝업을 띄운다(Plan 4-5).
+            //   정리 순서(로딩 끄기 → 방 나가기 → 팝업)는 아래 일반 실패와 같다.
+            if (reason == NetworkGameManager.ProtocolMismatchPreparationReason)
+            {
+                EnterVersionMismatch(_networkManager.LastVersionMismatch);
+                return;
+            }
             EnterMapPreparationFailed(_networkManager.IsHost
                 ? MapFailureOrigin.HostOwnFailure : MapFailureOrigin.ConnectionLost, reason);
         }
@@ -740,6 +750,62 @@ namespace Hexiege.Presentation
             UIManager.Instance?.ShowAlert(title: "알림", message: failureNotice, onClick: null);
         }
 
+        // ====================================================================
+        // 버전 불일치 — 업데이트 안내 (2026-12-20 — Plan 1절 D-5 · 4-5)
+        //
+        // [초급자용 설명]
+        //   두 사람의 경기 프로토콜 버전(GameProtocolVersion — LobbyManager.cs)이 달라 경기에 들어가지 못했을 때 여기로 온다.
+        //   하는 일은 맵 준비 실패(규칙 M-2)와 같은 순서다 — 로딩을 끄고, 방을 나가고(로비 메인), 팝업을 띄운다.
+        //   다른 것은 팝업 하나다. 역할(Host/Client)이 아니라 「누가 옛 버전인가」로만 갈린다(네트워크 최상위 원칙).
+        //     · 내 게임이 옛 버전  → 「새 버전이 나왔어요…」 + 업데이트(스토어 열기) / 닫기
+        //     · 상대 게임이 옛 버전(또는 번호를 모르는 옛 앱) → 「상대방과 게임 버전이 달라…」 + 확인
+        //     · 누가 옛 버전인지 모름(연결 승인에서 거절당함) → 기존 안내 「상대와 게임 버전이 다릅니다…」 + 확인
+        //   ⚠️ 이 문구는 규칙 문서에 아직 없다 — 테스트 뒤 MatchFlowUI 새 규칙 M-5 로 올릴 것을 제안했다(Plan 6절).
+        // ====================================================================
+
+        private void EnterVersionMismatch(VersionMismatchInfo info)
+        {
+            if (_disposed) return;
+
+            bool needsUpdate = info.Relation == VersionMismatchRelation.PeerNewer;
+            string popup = needsUpdate ? "Update" : info.Relation == VersionMismatchRelation.PeerOlder ? "PeerOld" : "Unknown";
+            GameLog.Dev.Warn("UI", nameof(BattleViewModel), $"{VersionMismatchInfo.DiagTag} MismatchShown",
+                             $"Event=MismatchShown, Popup={popup}, " + info.ToLogData());
+
+            // ① 로딩을 끈다 + 접속 중 표시를 내린다.
+            UIManager.Instance?.ShowLoading(false);
+            IsConnecting.Value = false;
+            IsMatchmaking.Value = false;
+            MatchWaitSeconds.Value = 0;
+
+            // ② 방을 나간다(로비 메인). 모달보다 먼저 — 모달이 떴을 때 이미 방 밖이어야 한다(M-2 와 같은 순서).
+            //    CancelHosting 은 「맵 준비 대기 깃발」도 내려, 뒤이어 오는 연결 끊김이 일반 실패 알림을 다시 띄우지 않게 한다.
+            CancelHosting();
+
+            // ③ 팝업. 둘 다 모달이다(배경을 눌러도 닫히지 않는다 — 공통 UI 규칙 8 · 9). null 안전 호출(?.) 관례.
+            if (needsUpdate)
+            {
+                UIManager.Instance?.ShowConfirm(
+                    "새 버전이 나왔어요.\n업데이트한 뒤 다시 시도해 주세요.",
+                    // 게임 시작 때 업데이트 안내와 같은 길 — Play 업데이트 화면, 못 열면 스토어 페이지(Plan 9절).
+                    onConfirm: () => { _ = PlayAppUpdate.StartUpdateAsync(); },
+                    onCancel: null,
+                    confirmLabel: "업데이트",
+                    cancelLabel: "닫기");
+            }
+            else if (info.Relation == VersionMismatchRelation.PeerOlder)
+            {
+                UIManager.Instance?.ShowAlert(title: "알림",
+                    message: "상대방과 게임 버전이 달라 경기를 시작할 수 없습니다.", onClick: null);
+            }
+            else
+            {
+                // 누가 옛 버전인지 모름(연결 승인에서 거절) — main 의 기존 안내 문구를 그대로 쓴다.
+                UIManager.Instance?.ShowAlert(title: "알림",
+                    message: NetworkGameManager.ProtocolMismatchNotice, onClick: null);
+            }
+        }
+
         /// <summary>
         /// 네트워크 오류 수신. 에러 메시지 표시 + 연결 상태 해제.
         /// </summary>
@@ -769,6 +835,7 @@ namespace Hexiege.Presentation
                 _networkManager.OnMapTransferFailed -= OnMapTransferFailed;
                 _networkManager.OnMapFailureNoticeReceived -= OnMapFailureNoticeReceived;
                 _networkManager.OnServerDisconnected -= OnServerDisconnected;
+                _networkManager.OnVersionMismatch -= EnterVersionMismatch;
             }
             _disposables.Dispose();
             CmdSelectDifficulty?.Dispose();
