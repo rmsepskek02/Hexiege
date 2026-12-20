@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481bb32f24e95304ca0d1e9c0c0f3cb0, type: 3}
   m_Name: Skill_Spirit_ElementalResonance
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: fb73597f14d34a168478d90d238c8f04, type: 3}
   _displayName: "\uC6D0\uC18C \uACF5\uBA85"
   _description: "\uAE30\uB2A5 \uAE30\uD68D \uBCF4\uB958 \uC911\uC778 \uC2A4\uD0AC\uC774\uB2E4(\uC774\uB984\uB9CC
     \uB4F1\uB85D)."

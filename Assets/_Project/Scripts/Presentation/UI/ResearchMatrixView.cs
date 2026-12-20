@@ -51,6 +51,16 @@ namespace Hexiege.Presentation
         [Tooltip("행과 같은 폭 비중을 적용할 고정 열 제목. 첫 자식은 행 제목의 빈 모서리 칸이다.")]
         [SerializeField] private Transform _columnHeader;
 
+        // [2026-12-20 연구 아이콘] 초월 종족의 「자연회복」 행 라벨 위에 얹는 아이콘.
+        //   열 머리글(공격력 · 방어력 · 이동속도)의 아이콘은 씬에 직접 배치되어 있고, 자연회복 행만 코드가 런타임에 만들므로
+        //   그림을 여기서 받아 라벨에 붙인다. 비워 두면 종전처럼 글자만 보인다.
+        //   근거: Docs/_Tasks/2026-12-20/11_26_ui-art-and-suddendeath-assets/Plan.md
+        [Tooltip("자연회복 행 라벨 아이콘 (Sprites/UI/Icons/ui_icon_research_regen). 비우면 글자만.")]
+        [SerializeField] private Sprite _regenIcon;
+
+        [Tooltip("자연회복 아이콘 한 변 크기(px). 행 높이(_rowHeight) 안에서 글자와 함께 들어가도록 작게 둔다.")]
+        [SerializeField] private float _regenIconSize = 52f;
+
         [Header("Layout")]
         [Tooltip("각 그룹 행의 높이(px). 모바일 터치 대상 크기. 스크린샷 후 튜닝 대상.")]
         [SerializeField] private float _rowHeight = 92f;
@@ -171,7 +181,8 @@ namespace Hexiege.Presentation
             if (_panel.CurrentTeamIsTranscendence())
             {
                 GameObject row = CreateRow("Row_Regen");
-                CreateRowLabel(row.transform, ResearchPanelUI.StatDisplayName(UnitUpgradeStat.Regen));
+                TextMeshProUGUI regenLabel = CreateRowLabel(row.transform, ResearchPanelUI.StatDisplayName(UnitUpgradeStat.Regen));
+                AttachRegenIcon(regenLabel);
                 // 기존 전체폭 생성 줄은 검증 전 원문으로 보존한다.
                 // CreateCell(row.transform, UpgradeGroupHelper.RegenCanonicalGroup, UnitUpgradeStat.Regen,
                 //     _cellWeight * Columns.Length);
@@ -214,10 +225,10 @@ namespace Hexiege.Presentation
             return rowGo;
         }
 
-        // 행 앞머리 그룹 라벨을 복제해 배치한다.
-        private void CreateRowLabel(Transform rowParent, string text)
+        // 행 앞머리 그룹 라벨을 복제해 배치한다. 만든 라벨을 돌려준다(템플릿이 없으면 null).
+        private TextMeshProUGUI CreateRowLabel(Transform rowParent, string text)
         {
-            if (_rowLabelTemplate == null) return;
+            if (_rowLabelTemplate == null) return null;
             TextMeshProUGUI label = Instantiate(_rowLabelTemplate, rowParent);
             label.gameObject.SetActive(true);
             label.text = text;
@@ -226,6 +237,36 @@ namespace Hexiege.Presentation
             var le = label.GetComponent<LayoutElement>();
             if (le == null) le = label.gameObject.AddComponent<LayoutElement>();
             SetColumnWidth(le, _labelWeight);
+            return label;
+        }
+
+        // [2026-12-20] 자연회복 행 라벨에 아이콘을 붙인다.
+        //   - 라벨(TMP) 오브젝트에는 Image 를 같이 달 수 없어서(그래픽 컴포넌트는 오브젝트당 하나) 자식 오브젝트로 만든다.
+        //   - 아이콘은 라벨 칸 위쪽 가운데, 글자는 칸 아래쪽으로 내려 둘이 겹치지 않게 한다(열 머리글과 같은 배치).
+        //   - 진단 로그 UI · RegenIcon 1줄: Icon=set(붙임) 또는 Icon=none(그림 미연결 · 라벨 없음).
+        private void AttachRegenIcon(TextMeshProUGUI label)
+        {
+            bool attached = false;
+            if (label != null && _regenIcon != null)
+            {
+                var iconGo = new GameObject("RegenIcon", typeof(RectTransform), typeof(Image));
+                var rt = (RectTransform)iconGo.transform;
+                rt.SetParent(label.transform, false);
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);   // 라벨 칸 위쪽 가운데 기준
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -2f);
+                rt.sizeDelta = new Vector2(_regenIconSize, _regenIconSize);
+                var image = iconGo.GetComponent<Image>();
+                image.sprite = _regenIcon;
+                image.preserveAspect = true;
+                image.raycastTarget = false;                             // 터치를 가로채지 않게
+                label.verticalAlignment = VerticalAlignmentOptions.Bottom; // 글자는 아래로
+                attached = true;
+            }
+
+            // [개발] 매트릭스를 만들 때 1회(초월 종족만).
+            GameLog.Dev.Info("UI", nameof(ResearchMatrixView), "[UIART-1220] 자연회복 아이콘",
+                $"Event=RegenIcon Race=Transcendence Icon={(attached ? "set" : "none")} ArtRev=1");
         }
 
         // 셀 템플릿을 복제해 트랙에 바인딩하고 가로 비중을 지정한다.
