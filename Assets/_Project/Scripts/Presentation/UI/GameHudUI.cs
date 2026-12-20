@@ -272,7 +272,11 @@ namespace Hexiege.Presentation
                 }
             }
 
-            UpdateMatchTimerDisplay();
+            // [2026-12-20 SDHUD-1220] 경기 시간 표시는 SuddenDeathHudUI 의 왼쪽 위 「남은 시간 줄」(골드 줄 위)로 옮겼다.
+            //   이 HUD 가 StatsPanel 아래에 런타임으로 만들던 「서든 09:58」 글자는 더 만들지 않는다.
+            //   아래 UpdateMatchTimerDisplay · EnsureTimerText 는 사용자 테스트 통과 뒤 삭제할 옛 코드로 남겨 둔다.
+            //   task: Assets/_Project/Docs/_Tasks/2026-12-20/14_12_suddendeath-hud-hookup/Plan.md
+            // UpdateMatchTimerDisplay();
         }
 
         /// <summary>
