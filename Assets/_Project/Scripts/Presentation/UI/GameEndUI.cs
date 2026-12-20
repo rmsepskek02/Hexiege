@@ -293,6 +293,13 @@ namespace Hexiege.Presentation
         private const string SelfDisconnectedCountdownFormat = "연결이 끊겼습니다.\n{0}초 뒤 로비로 이동합니다.";
 
         /// <summary>
+        /// [2026-12-17 판정 3단계 3-3] 증거 부족 무효 경기 상태 줄 문구 형식.
+        /// 승패 글자는 비우고(_selfDisconnected 와 같은 처리) 무효 사실만 알린다.
+        /// 전적에는 반영되지 않는다.
+        /// </summary>
+        private const string InvalidMatchCountdownFormat = "무효 경기입니다.\n{0}초 뒤 로비로 이동합니다.";
+
+        /// <summary>
         /// [2026-11-26 인게임 이탈 판정 — U-8 · Plan 2-1] 연결 판정으로 끝난 결과 화면의 자동 복귀 길이(초).
         /// 남은 쪽 · 끊긴 쪽 모두 처음부터 이 길이로 시작한다(평시 60초가 아니다 — 개정안 D-4 「판정 결과 화면은 30초」).
         /// ⚠️ 값은 결과 화면 상대 이탈 재시작(<see cref="OpponentLeftCountdownSeconds"/>)과 같은 30초지만
@@ -557,6 +564,13 @@ namespace Hexiege.Presentation
         /// 🔴 내리는 자리는 <c>Initialize()</c> 하나뿐이다(새 판). 같은 판 안에서는 되돌리지 않는다 — 판정은 뒤집지 않는다.
         /// </summary>
         private bool _selfDisconnected;
+
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-3] 증거 부족 무효 경기인가. 상태 줄 문구만
+        /// <see cref="InvalidMatchCountdownFormat"/> 로 가르고, 승패 글자 비움·
+        /// 다시하기 비활성은 _selfDisconnected 를 함께 켜서 같은 처리를 쓴다.
+        /// </summary>
+        private bool _invalidMatch;
 
         /// <summary> 자동 로비 복귀 카운트다운 코루틴. </summary>
         private Coroutine _countdownCoroutine;
@@ -966,6 +980,7 @@ namespace Hexiege.Presentation
 
             // [2026-11-26 인게임 이탈 판정] 끊긴 쪽 표시도 같은 자리에서 지운다(같은 이유 — 새 판).
             _selfDisconnected = false;
+            _invalidMatch = false; // [3-3] 무효 표시도 같은 자리에서 지운다(새 판)
 
             // 🔴 [실패 깃발 내리는 자리] 지난 판의 실패가 새 결과 화면까지 따라오면 안 된다.
             _rematchFailed = false;
@@ -1265,7 +1280,13 @@ namespace Hexiege.Presentation
             //   🔴 싱글플레이에서는 사유가 항상 Normal 이다(감시기가 없다).
             // ----------------------------------------------------------------
             MatchEndCause endCause = isNetworkMatch ? NetworkLinkState.MatchEndCause : MatchEndCause.Normal;
-            bool endedByLinkVerdict = endCause != MatchEndCause.Normal;
+            // [2026-12-17 판정 2단계 2-4] 무승부(승자 Neutral)는 연결 판정이 아니다.
+            //   재경기·카운트다운은 정상 종료와 같게 두고 글자만 「무승부」로 바꾼다.
+            // [2026-12-17 판정 3단계 3-3] 무효도 승자 Neutral 이지만 무승부가 아니다 —
+            //   승패 글자 없이 무효 문구를 보여 주는 연결 판정 쪽으로 보낸다.
+            bool isInvalid = endCause == MatchEndCause.Invalid;
+            bool isDraw = !isInvalid && (e.Winner == TeamId.Neutral || endCause == MatchEndCause.Draw);
+            bool endedByLinkVerdict = endCause != MatchEndCause.Normal && !isDraw;
             // [2026-12-07 인게임 이탈 판정 3차 추가분 2] PeerFaultCastle(Client 가 끊겨 있는 동안 성이 무너져 Host 승리)도
             //   「승리 + 상대방이 떠났습니다」 화면이다(사용자 결정 — OpponentLeft 화면 재사용). 사유 값만 달라 로그로 구분된다.
             //   SelfFaultCastleVoided(Host 자기 문제 중 성 파괴)는 아래 끊긴 쪽 갈래(else if)로 간다.
@@ -1276,6 +1297,7 @@ namespace Hexiege.Presentation
             else if (endedByLinkVerdict)
             {
                 _selfDisconnected = true;
+                _invalidMatch = isInvalid; // [3-3] 상태 줄 문구만 무효로 가른다
                 isWin = false;          // 진단 로그 IsWin 용 — 끊긴 쪽은 승리가 아니다(화면에는 승패 글자를 쓰지 않는다)
             }
 
@@ -1286,13 +1308,16 @@ namespace Hexiege.Presentation
             }
             else if (_resultText != null)
             {
-                _resultText.text = isWin ? "승리!" : "패배!";
+                _resultText.text = isDraw ? "무승부!" : isWin ? "승리!" : "패배!";
                 // 색상 설정 에셋이 연결되어 있으면 그 값을, 아니면 합리적인 폴백 색을 사용한다.
                 // (Inspector 미연결 시에도 시각적으로 승/패 구분이 가능하도록 안전 가드.)
+                // 무승부는 승/패 색이 아닌 일반 텍스트 색을 쓴다.
                 if (_colorConfig != null)
-                    _resultText.color = isWin ? _colorConfig.winColor : _colorConfig.loseColor;
+                    _resultText.color = isDraw ? _colorConfig.normalTextColor
+                        : isWin ? _colorConfig.winColor : _colorConfig.loseColor;
                 else
-                    _resultText.color = isWin ? new Color(0.3f, 0.5f, 0.9f) : new Color(0.9f, 0.3f, 0.3f);
+                    _resultText.color = isDraw ? Color.white
+                        : isWin ? new Color(0.3f, 0.5f, 0.9f) : new Color(0.9f, 0.3f, 0.3f);
             }
 
             // [2026-12-20 결과 배너] 글자와 같은 기준(끊긴 쪽이면 숨김, 아니면 승패 그림)으로 배너를 맞춘다.
@@ -1722,7 +1747,8 @@ namespace Hexiege.Presentation
                     //    끊긴 쪽 결과 화면에서는 재경기·상대 이탈이 애초에 일어날 수 없지만(연결이 이미 내려갔다),
                     //    사건의 원인이 「내 연결」이므로 가장 앞에 둔다. 나머지 세 분기는 한 글자도 바뀌지 않았다.
                     SetStatusLineText(
-                          _selfDisconnected ? string.Format(SelfDisconnectedCountdownFormat, seconds)
+                          _invalidMatch ? string.Format(InvalidMatchCountdownFormat, seconds)
+                        : _selfDisconnected ? string.Format(SelfDisconnectedCountdownFormat, seconds)
                         : _opponentLeft  ? string.Format(OpponentLeftCountdownFormat, seconds)
                         : _rematchFailed ? string.Format(SelectRematchFailedFormat(), seconds)
                         :                  string.Format(NormalCountdownFormat, seconds));

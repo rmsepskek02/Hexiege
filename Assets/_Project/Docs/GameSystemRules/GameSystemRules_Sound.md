@@ -56,7 +56,8 @@ BGM은 아래 시점에 전환된다.
 | SceneManager.activeSceneChanged → "Login" | Login BGM | 크로스페이드 |
 | SceneManager.activeSceneChanged → "Lobby" | Lobby BGM | 크로스페이드 |
 | GameEvents.OnGameStarted | Battle BGM | 크로스페이드 |
-| GameEvents.OnGameEnd (싱글/멀티 공통) | 게임종료 BGM | 크로스페이드 |
+| GameEvents.OnSuddenDeathStarted (서든데스 진입, 2026-12-17) | SuddenDeath BGM | 크로스페이드 |
+| GameEvents.OnGameEnd (싱글/멀티 공통) | 승리/패배 BGM, 무승부(승자 Neutral)는 게임종료 BGM | 크로스페이드 |
 
 > 현재 Splash는 Login 씬 내부의 `SplashOverlay`로 처리하며 Login BGM을 사용한다.
 > 향후 별도 Splash 씬을 도입할 경우 씬 전환 트리거와 전용 BGM 여부는 별도로 설계한다.

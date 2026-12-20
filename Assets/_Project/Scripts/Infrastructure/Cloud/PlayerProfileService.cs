@@ -54,6 +54,14 @@ namespace Hexiege.Infrastructure
         private const string KeyLastSessionEndAt = "lastSessionEndAt";
         private const string KeyHasUsedFreeNicknameChange = "hasUsedFreeNicknameChange";
 
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-1] 마지막으로 전적에 반영한 경기 식별자.
+        /// 같은 경기를 다시 기록하려 하면 이 값과 비교해 중복 반영을 막는다(멱등).
+        /// wins/losses/totalGames 와 같은 SaveAsync 로 함께 저장하므로,
+        /// 저장은 됐는데 응답을 못 받아 재시도하는 경우에도 두 번 세지 않는다.
+        /// </summary>
+        private const string KeyLastRecordedMatchId = "lastRecordedMatchId";
+
         // ====================================================================
         // 공개 API (IPlayerProfileService 구현)
         // ====================================================================
@@ -205,6 +213,66 @@ namespace Hexiege.Infrastructure
         ///   Task: Assets/_Project/Docs/_Tasks/2026-12-18/09_14_code-only-followups/Plan.md 2-2.
         /// </summary>
         public bool IsNetworkFailure(Exception error) => UgsRequestFailure.IsNetwork(error);
+
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-1] 경기 결과 1건을 전적(wins/losses/totalGames)에 반영한다.
+        /// 현재 값을 읽어 1 올린 뒤 마지막 기록 경기 식별자와 함께 한 번에 저장한다.
+        /// 이미 반영된 경기 식별자면 아무것도 바꾸지 않고 false 를 돌려준다(멱등).
+        /// 실패하면 예외를 그대로 던진다 — 호출부(MatchRecordService)가 대기열에
+        /// 남겨 다음 접속 때 다시 시도한다. Leaderboards 제출은 하지 않는다.
+        /// </summary>
+        /// <param name="matchId">경기 식별자(멱등 키).</param>
+        /// <param name="isWin">내 승리면 true, 내 패배면 false.</param>
+        /// <returns>이번 호출로 반영했으면 true, 이미 반영된 경기면 false.</returns>
+        public async Task<bool> RecordMatchResultAsync(string matchId, bool isWin)
+        {
+            try
+            {
+                var keys = new HashSet<string>
+                {
+                    KeyTotalGames, KeyWins, KeyLosses, KeyLastRecordedMatchId
+                };
+                Dictionary<string, Unity.Services.CloudSave.Models.Item> data =
+                    await CloudSaveService.Instance.Data.Player.LoadAsync(keys);
+
+                string lastRecorded = GetString(data, KeyLastRecordedMatchId, string.Empty);
+                if (string.Equals(lastRecorded, matchId, StringComparison.Ordinal))
+                {
+                    GameLog.Dev.Info("Cloud", nameof(PlayerProfileService),
+                        "이미 전적에 반영된 경기 — 다시 세지 않는다",
+                        $"MatchId={matchId}");
+                    return false;
+                }
+
+                MatchRecordPolicy.ApplyOutcome(
+                    GetInt(data, KeyWins, 0), GetInt(data, KeyLosses, 0), GetInt(data, KeyTotalGames, 0),
+                    isWin ? MatchRecordOutcome.Win : MatchRecordOutcome.Loss,
+                    out int newWins, out int newLosses, out int newTotalGames);
+
+                var save = new Dictionary<string, object>
+                {
+                    { KeyWins, newWins },
+                    { KeyLosses, newLosses },
+                    { KeyTotalGames, newTotalGames },
+                    { KeyLastRecordedMatchId, matchId }
+                };
+                await CloudSaveService.Instance.Data.Player.SaveAsync(save);
+                GameLog.Dev.Info("Cloud", nameof(PlayerProfileService),
+                    "전적 저장 완료",
+                    $"MatchId={matchId}, IsWin={isWin}, Wins={newWins}, Losses={newLosses}, TotalGames={newTotalGames}");
+                return true;
+            }
+            catch (Exception e)
+            {
+                // [운영] 닉네임 저장 실패와 같은 사건 종류(Cloud Save 쓰기 실패)라
+                //   같은 키를 쓰고 Operation 값으로 가른다. 호출부가 대기열 재시도로
+                //   복구하므로 Warn 이다.
+                GameLog.Ops.Warn(LogEvent.CloudSaveOperationFailed, "Cloud", nameof(PlayerProfileService),
+                                 "전적 저장 실패 — 예외를 그대로 다시 던져 대기열 재시도에 맡긴다", e,
+                                 "Operation=RecordMatchResult");
+                throw;
+            }
+        }
 
         // ====================================================================
         // Cloud Save Item 파싱 헬퍼

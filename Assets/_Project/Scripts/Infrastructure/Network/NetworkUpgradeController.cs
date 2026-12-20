@@ -233,8 +233,8 @@ namespace Hexiege.Infrastructure
             var stat = (UnitUpgradeStat)statInt;
             var team = (TeamId)teamIndex;
 
-            // 팀 소유권 검증: Host(ClientId=0)=Blue, Client(그 외)=Red.
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            // 팀 소유권 검증: 발신자 배정 팀과 일치해야 함.
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (team != expectedTeam)
             {
                 SendResearchFailed(senderClientId, "팀 불일치");
@@ -308,8 +308,8 @@ namespace Hexiege.Infrastructure
 
             var team = (TeamId)teamIndex;
 
-            // 팀 소유권 검증: Host(ClientId=0)=Blue, Client(그 외)=Red.
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            // 팀 소유권 검증: 발신자 배정 팀과 일치해야 함.
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (team != expectedTeam) return;
 
             // 다른 팀의 연구소나 파괴된 건물 ID로 연구를 취소할 수 없게 한다.
