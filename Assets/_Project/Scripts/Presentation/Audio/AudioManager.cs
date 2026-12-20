@@ -333,11 +333,20 @@ namespace Hexiege.Presentation
                 .Subscribe(_ => PlayBgm(BgmType.Battle))
                 .AddTo(_disposables);
 
+            // 서든데스 진입 → 서든데스 BGM (2026-12-17 판정 2단계 2-3).
+            //   발행 쪽은 NetworkGameEndController 의 서든데스 진입 ClientRpc 다.
+            GameEvents.OnSuddenDeathStarted
+                .Subscribe(_ => PlaySuddenDeathBgm())
+                .AddTo(_disposables);
+
             // 게임 종료 → 승리/패배 BGM (2026-12-14 승패 분리, 사용자 결정).
             //   승패 판정은 GameEndUI와 동일: 멀티는 LocalPlayerTeam.Current, 싱글은 Blue 고정.
             //   연결 판정으로 끝난 경우도 결과 화면과 같게 맞춘다(상대 이탈=승리, 그 외 판정=패배).
             GameEvents.OnGameEnd
-                .Subscribe(e => PlayBgm(IsLocalWin(e) ? BgmType.Victory : BgmType.Defeat))
+                .Subscribe(e => PlayBgm(
+                    // [2-4] 무승부(승자 Neutral)는 승리/패배가 아닌 종료 BGM 을 쓴다.
+                    e.Winner == TeamId.Neutral ? BgmType.GameEnd
+                    : IsLocalWin(e) ? BgmType.Victory : BgmType.Defeat))
                 .AddTo(_disposables);
         }
 
@@ -523,8 +532,8 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
-        /// 서든데스 BGM으로 전환한다. 서든데스 판정 시점에 호출하면 된다.
-        /// (2026-12-14 현재 게임 코드에 서든데스 판정/이벤트가 없어 호출처는 아직 없다.)
+        /// 서든데스 BGM으로 전환한다.
+        /// (2026-12-17 판정 2단계 2-3: 서든데스 진입 이벤트 구독으로 호출된다.)
         /// </summary>
         public void PlaySuddenDeathBgm() => PlayBgm(BgmType.SuddenDeath);
 
@@ -542,7 +551,7 @@ namespace Hexiege.Presentation
                 MatchEndCause endCause = NetworkLinkState.MatchEndCause;
                 if (endCause == MatchEndCause.OpponentLeft || endCause == MatchEndCause.PeerFaultCastle)
                     isWin = true;
-                else if (endCause != MatchEndCause.Normal)
+                else if (endCause != MatchEndCause.Normal && endCause != MatchEndCause.Draw)
                     isWin = false;
             }
 

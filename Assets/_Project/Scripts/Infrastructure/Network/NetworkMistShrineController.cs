@@ -248,7 +248,7 @@ namespace Hexiege.Infrastructure
         private bool ValidateRequest(int buildingId, int teamIndex, ServerRpcParams rpcParams, IGameServices services)
         {
             ulong senderClientId = rpcParams.Receive.SenderClientId;
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
 
             if ((TeamId)teamIndex != expectedTeam)
             {

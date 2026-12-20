@@ -620,7 +620,7 @@ recipient HoT의 writer→current-state replication→presenter 연결과 양 pe
 |------|--------|------|
 | 로그인(타이틀) | `bgm_login.ogg` | **제작·연결 완료** (2026-12-13, 다크 신스 앰비언트 v6, 64초 루프, `Audio/BGM/`, SoundConfig `_loginBgm`, 스트리밍) |
 | 전투 | `bgm_battle_1.ogg` · `bgm_battle_2.ogg` | **제작·연결 완료** (2026-12-14, 둔탁한 중저음 타악 위주 2곡 교대 재생 — 1: 촘촘한 타악 v9 73.8초, 2: 북+저음 신스 v10 70초. `Audio/BGM/`, SoundConfig `_battleBgm`/`_battleBgmAlt`, 스트리밍, 곡 끝 크로스페이드로 다음 곡) |
-| 서든데스 | `bgm_suddendeath_1.ogg` · `bgm_suddendeath_2.ogg` | **제작·연결 완료, 전환 호출처 없음** (2026-12-14, 2곡 교대 — 1: 풍부한 전쟁 북 v3b 69.8초, 2: 전투 고조형 v3d 68.6초. SoundConfig `_suddenDeathBgm`/`_suddenDeathBgmAlt`. 게임 코드에 서든데스 판정/이벤트가 아직 없어 `AudioManager.PlaySuddenDeathBgm()` 준비만 됨) |
+| 서든데스 | `bgm_suddendeath_1.ogg` · `bgm_suddendeath_2.ogg` | **제작·연결 완료** (2026-12-14 제작, 2곡 교대 — 1: 풍부한 전쟁 북 v3b 69.8초, 2: 전투 고조형 v3d 68.6초. SoundConfig `_suddenDeathBgm`/`_suddenDeathBgmAlt`. 2026-12-17 판정 2단계에서 서든데스 진입 이벤트 구독으로 `AudioManager.PlaySuddenDeathBgm()` 전환 연결) |
 | 로비 | `bgm_lobby.ogg` | **제작·연결 완료** (2026-12-13, 밝은 행진풍 v5, 68.6초 루프, `Audio/BGM/`, SoundConfig `_lobbyBgm`, 스트리밍) |
 | 승리 | `bgm_victory.ogg` | **제작·연결 완료** (2026-12-14, 오케스트라 팡파레 v1, 34.3초 루프, `Audio/BGM/`, SoundConfig `_victoryBgm`, 스트리밍. `OnGameEnd`에서 로컬 승리 판정 시 재생) |
 | 패배 | `bgm_defeat.ogg` | **제작·연결 완료** (2026-12-14, 피아노 단독 v3, 43.6초 루프, `Audio/BGM/`, SoundConfig `_defeatBgm`, 스트리밍. `OnGameEnd`에서 로컬 패배 판정 시 재생) |

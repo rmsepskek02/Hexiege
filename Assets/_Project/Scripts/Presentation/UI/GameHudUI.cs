@@ -93,6 +93,14 @@ namespace Hexiege.Presentation
         private int _lastBlueTiles = -1;
         private int _lastRedTiles = -1;
 
+        // [2026-12-17 판정 2단계 2-1] 경기 타이머 표시.
+        //   씬에 타이머 텍스트 자리가 없어, 골드 텍스트의 글꼴·크기를 본떠
+        //   StatsPanel 아래에 런타임으로 한 줄 만든다(씬 수정 없음).
+        //   값은 MatchClockState(Host 기준 전파값)에서 읽기만 한다.
+        private TextMeshProUGUI _timerText;
+        private int _lastTimerSecond = -1;
+        private bool _lastTimerVisible;
+
         // 인구 텍스트 색상 변경 상태 캐시.
         // 매 프레임 Color 객체 비교/할당이 일어나지 않도록, "이번에 가득 찼었나?"만 기억해
         // 상태 전이가 있을 때만 색을 바꾼다. 초기값 null로 두어 최초 1회는 반드시 갱신되도록 함.
@@ -166,6 +174,8 @@ namespace Hexiege.Presentation
             _lastMaxPop = -1;
             _lastBlueTiles = -1;
             _lastRedTiles = -1;
+            _lastTimerSecond = -1;
+            _lastTimerVisible = false;
             // null로 초기화 → 다음 UpdateDisplay()에서 isFull과 비교 시
             // 반드시 색상 갱신이 1회 강제 발생하도록 한다.
             _lastPopFull = null;
@@ -262,6 +272,62 @@ namespace Hexiege.Presentation
                 }
             }
 
+            UpdateMatchTimerDisplay();
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-1] 경기 경과 시간을 "분:초"로 표시한다.
+        /// 멀티 경기 타이머가 돌 때만 보이고, 싱글플레이·경기 밖에서는 숨긴다.
+        /// 초 단위가 바뀔 때만 텍스트를 다시 쓴다(매 프레임 문자열 할당 방지).
+        /// </summary>
+        private void UpdateMatchTimerDisplay()
+        {
+            bool visible = MatchClockState.IsRunning;
+            if (visible && _timerText == null)
+                EnsureTimerText();
+            if (_timerText == null) return;
+
+            if (visible != _lastTimerVisible)
+            {
+                _lastTimerVisible = visible;
+                _timerText.gameObject.SetActive(visible);
+                _lastTimerSecond = -1;
+            }
+            if (!visible) return;
+
+            // 서든데스 구간에서는 짧은 표시를 앞에 붙인다. 캐시 키에도 구간을 섞어
+            // 구간이 바뀌는 순간 같은 초라도 다시 그리게 한다.
+            int second = (int)MatchClockState.ElapsedSec
+                + (MatchClockState.IsSuddenDeath ? 100000 : 0);
+            if (second == _lastTimerSecond) return;
+            _lastTimerSecond = second;
+            _timerText.text = (MatchClockState.IsSuddenDeath ? "서든 " : string.Empty)
+                + MatchTimeJudgment.FormatElapsed(MatchClockState.ElapsedSec);
+        }
+
+        /// <summary>
+        /// 타이머 텍스트를 StatsPanel(골드 행의 부모) 아래에 한 줄 만든다.
+        /// 글꼴·크기·색은 골드 텍스트를 본뜨고, 입력은 받지 않는다.
+        /// 만들 자리가 없으면 조용히 포기한다(표시만 없을 뿐 판정에는 영향 없음).
+        /// </summary>
+        private void EnsureTimerText()
+        {
+            if (_goldText == null) return;
+            Transform statsPanel = _goldText.transform.parent != null
+                ? _goldText.transform.parent.parent
+                : null;
+            if (statsPanel == null) return;
+
+            var go = new GameObject("MatchTimerText", typeof(RectTransform));
+            go.transform.SetParent(statsPanel, false);
+            _timerText = go.AddComponent<TextMeshProUGUI>();
+            _timerText.font = _goldText.font;
+            _timerText.fontSize = _goldText.fontSize;
+            _timerText.color = _goldText.color;
+            _timerText.alignment = TextAlignmentOptions.Center;
+            _timerText.raycastTarget = false;
+            _timerText.text = MatchTimeJudgment.FormatElapsed(0d);
+            _lastTimerVisible = false;
         }
     }
 }

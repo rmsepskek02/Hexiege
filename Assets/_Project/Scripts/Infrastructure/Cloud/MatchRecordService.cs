@@ -1,0 +1,298 @@
+// ============================================================================
+// MatchRecordService.cs
+// 확정된 멀티플레이 경기 결과를 내 전적(Cloud Save wins/losses)에 기록한다.
+// (2026-12-17 판정 3단계 3-1 신설)
+//
+// [흐름 — 초급자용 설명]
+//   1. 경기 결과가 확정되는 자리(NetworkGameEndController 의 OnGameEnd 구독)가
+//      RecordConclusion 을 부른다. 호스트 판정 수신·로컬 결론·오프라인 포기·
+//      자진 패배가 모두 OnGameEnd 하나로 모이므로 기록 지점도 여기 하나다.
+//   2. 결과를 먼저 로컬 대기열(PlayerPrefs)에 적고 즉시 저장을 시도한다.
+//      대기열에 먼저 적는 이유: 기록 도중 앱이 종료되거나 회선이 끊겨도
+//      결과가 사라지지 않게 하기 위함이다.
+//   3. 저장이 성공하면 대기열에서 지운다. 실패하면 남겨 두고, 다음 접속
+//      (로그인 후 로비 진입 — LoginBootstrapper.GoToNextScene) 때 다시 시도한다.
+//   4. 같은 경기 식별자는 대기열·Cloud Save 양쪽에서 한 번만 센다(멱등).
+//      이미 기록된 결과는 바꾸지 않는다.
+//
+// [범위]
+//   - 멀티플레이 전용. 싱글플레이는 기록 지점 자체가 생기지 않는다
+//     (MatchRecordPolicy 머리말 참조).
+//   - Leaderboards 점수 제출은 하지 않는다(조회 전용 유지 — 계획 범위 밖).
+//   - 화면 표시는 하지 않는다. 기록 성공/실패를 결과 화면에 알리지 않는다.
+//
+// [진행 중 경기 표시 — 2026-12-17 판정 3단계 3-2]
+//   경기 시작(OnGameStarted) 때 진행 중 표시를 로컬에 적고, 정상 확정 때 지운다.
+//   다음 실행·다음 접속 때 표시가 남아 있으면 강제 종료 등으로 결론 없이 끝난
+//   경기로 보고 패배를 전적에 기록한다. 화면 표시는 하지 않는다(결정 5번).
+//   앱 정지 13초 이상 자진 패배도 확정 경로(RecordConclusion)를 그대로 탄다.
+//   앱 데이터 삭제·개조로 표시를 지우면 회피할 수 있는 한계는 수용한다(설계 §5).
+//
+// [한계 — 서버 없음]
+//   전적은 클라이언트가 직접 기록하므로 개조 시 위조할 수 있다(설계 §5 수용 한계).
+//
+// Infrastructure 레이어 — PlayerPrefs·UGS 인증 상태·Cloud Save 연동 담당.
+// ============================================================================
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using UnityEngine;
+using Hexiege.Application;
+using Hexiege.Domain;
+
+namespace Hexiege.Infrastructure
+{
+    /// <summary>
+    /// 전적 기록 대기열과 Cloud Save 반영을 맡는 정적 서비스.
+    /// 기록 지점은 <see cref="RecordConclusion"/> 하나다.
+    /// </summary>
+    public static class MatchRecordService
+    {
+        /// <summary>기록 대기열을 담는 PlayerPrefs 키(값 형식은 MatchRecordPolicy.EncodeQueue).</summary>
+        private const string PendingPrefsKey = "Hexiege.MatchRecord.Pending.v1";
+
+        /// <summary>[3-2] 진행 중 경기 표시를 담는 PlayerPrefs 키(값 형식은 MatchRecordPolicy.EncodeInProgress).</summary>
+        private const string InProgressPrefsKey = "Hexiege.MatchRecord.InProgress.v1";
+
+        /// <summary>[3-2] 이번 실행에서 진행 중인 경기 식별자. 지난 실행 표시와 구분한다.</summary>
+        private static string _activeMatchId;
+
+        /// <summary>대기열 반영을 한 번에 하나씩만 돌리기 위한 잠금(결론 시점·접속 시점 동시 실행 방지).</summary>
+        private static readonly SemaphoreSlim FlushGate = new SemaphoreSlim(1, 1);
+
+        /// <summary>Cloud Save 전적 쓰기 담당(닉네임과 같은 서비스 재사용).</summary>
+        private static readonly PlayerProfileService ProfileService = new PlayerProfileService();
+
+        /// <summary>
+        /// [기록 지점 — 한 곳] 확정된 경기 결과를 전적 기록 대기열에 넣고 저장을 시도한다.
+        /// 예외를 밖으로 던지지 않는다 — 기록 실패가 결과 화면·연결 종료를 막으면 안 된다.
+        /// </summary>
+        /// <param name="matchId">경기 식별자(경기 시작 때 만든 값, 멱등 키).</param>
+        /// <param name="winner">확정된 승자 팀.</param>
+        /// <param name="localTeam">내 팀(배정 정보 기준).</param>
+        /// <param name="cause">종료 사유.</param>
+        public static void RecordConclusion(string matchId, TeamId winner, TeamId localTeam, MatchEndCause cause)
+        {
+            try
+            {
+                // [3-2] 결과가 확정됐으므로 진행 중 표시는 결과 종류와 무관하게 지운다.
+                //   무승부·무효도 정상 확정이라 강제 종료 패배로 바뀌면 안 된다.
+                ClearInProgress(matchId);
+
+                MatchRecordOutcome outcome = MatchRecordPolicy.DecideOutcome(winner, localTeam, cause);
+                if (!MatchRecordPolicy.ShouldRecord(outcome))
+                {
+                    // 무승부 등 기록 대상이 아닌 결과는 대기열에 넣지 않는다.
+                    GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                        "전적 기록 대상 아님 — wins/losses 를 건드리지 않는다",
+                        $"MatchId={matchId}, Outcome={outcome}, Cause={cause}");
+                    return;
+                }
+
+                List<PendingMatchRecord> queue = LoadQueue();
+                bool added = MatchRecordPolicy.TryEnqueue(queue,
+                    new PendingMatchRecord(matchId, outcome, CurrentOwnerId()));
+                if (added)
+                {
+                    SaveQueue(queue);
+                    GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                        "전적 기록 대기열에 넣었다 — Cloud Save 반영을 시도한다",
+                        $"MatchId={matchId}, Outcome={outcome}, Cause={cause}, Pending={queue.Count}");
+                }
+                else
+                {
+                    // 같은 경기가 이미 대기열에 있다 — 먼저 적힌 결과를 바꾸지 않는다.
+                    GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                        "같은 경기가 이미 전적 대기열에 있다 — 중복 기록하지 않는다",
+                        $"MatchId={matchId}, Outcome={outcome}, Cause={cause}");
+                }
+                FlushPendingInBackground();
+            }
+            catch (Exception e)
+            {
+                // 기록 준비 자체가 실패해도 경기 흐름은 계속된다. 대기열에 못 넣은
+                // 결과는 복구할 수 없으므로 개발 로그로만 남긴다(화면 표시 없음).
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "전적 기록 준비 실패 — 결과 화면 흐름은 계속한다",
+                    $"MatchId={matchId}, Exception={e.GetType().Name}");
+            }
+        }
+
+        /// <summary>
+        /// [3-2] 경기가 시작됐다 — 진행 중 표시를 로컬에 적는다.
+        /// 지난 경기 표시가 남아 있으면(결론 없이 끝난 경기) 먼저 패배 대기 기록으로
+        /// 바꿔 둔 뒤 새 표시로 덮는다. 예외를 밖으로 던지지 않는다.
+        /// </summary>
+        /// <param name="matchId">이번 경기 식별자.</param>
+        public static void BeginMatch(string matchId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(matchId)) return;
+                RecoverStaleInProgress();
+                _activeMatchId = matchId;
+                PlayerPrefs.SetString(InProgressPrefsKey,
+                    MatchRecordPolicy.EncodeInProgress(new InProgressMatch(matchId, CurrentOwnerId())));
+                // 강제 종료에도 표시가 남아야 하므로 즉시 저장한다.
+                PlayerPrefs.Save();
+                GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                    "진행 중 경기 표시를 적었다",
+                    $"MatchId={matchId}");
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "진행 중 경기 표시 실패 — 경기 흐름은 계속한다",
+                    $"MatchId={matchId}, Exception={e.GetType().Name}");
+            }
+        }
+
+        /// <summary>
+        /// [3-2] 남아 있는 진행 중 표시가 있으면 패배 기록으로 바꾸고 반영을 시도한다.
+        /// 다음 접속(로그인 후 로비 진입) 때 부른다. 화면 표시는 하지 않는다.
+        /// 지금 진행 중인 경기의 표시는 건드리지 않는다.
+        /// </summary>
+        public static void RecoverStaleInProgressInBackground()
+        {
+            try
+            {
+                RecoverStaleInProgress();
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "진행 중 표시 복구 실패 — 표시는 그대로 둔다",
+                    $"Exception={e.GetType().Name}");
+            }
+            FlushPendingInBackground();
+        }
+
+        /// <summary>남은 진행 중 표시를 패배 대기 기록으로 바꾼다(표시는 지운다).</summary>
+        private static void RecoverStaleInProgress()
+        {
+            string encoded = PlayerPrefs.GetString(InProgressPrefsKey, string.Empty);
+            if (!MatchRecordPolicy.TryDecodeInProgress(encoded, out InProgressMatch marker)) return;
+            if (!MatchRecordPolicy.TryConvertStaleInProgress(marker, _activeMatchId,
+                    out PendingMatchRecord lossRecord))
+                return;
+
+            List<PendingMatchRecord> queue = LoadQueue();
+            bool added = MatchRecordPolicy.TryEnqueue(queue, lossRecord);
+            if (added) SaveQueue(queue);
+            PlayerPrefs.DeleteKey(InProgressPrefsKey);
+            PlayerPrefs.Save();
+            GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                "결론 없이 끝난 경기 표시가 남아 있어 패배로 기록한다(화면 표시 없음)",
+                $"MatchId={marker.MatchId}, Enqueued={added}");
+        }
+
+        /// <summary>이 경기의 진행 중 표시를 지운다(다른 경기 표시는 건드리지 않는다).</summary>
+        private static void ClearInProgress(string matchId)
+        {
+            if (string.Equals(_activeMatchId, matchId, StringComparison.Ordinal))
+                _activeMatchId = null;
+            string encoded = PlayerPrefs.GetString(InProgressPrefsKey, string.Empty);
+            if (!MatchRecordPolicy.TryDecodeInProgress(encoded, out InProgressMatch marker)) return;
+            if (!string.Equals(marker.MatchId, matchId, StringComparison.Ordinal)) return;
+            PlayerPrefs.DeleteKey(InProgressPrefsKey);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// 대기열에 남은 기록을 Cloud Save 에 반영한다(다음 접속 때 재기록 포함).
+        /// 로그인 상태가 아니면 아무것도 하지 않고 대기열을 그대로 둔다.
+        /// 다른 계정의 기록은 건드리지 않는다. 실패한 기록부터 뒤는 남겨 두고 멈춘다
+        /// (순서를 지켜 Cloud Save 의 마지막 기록 식별자 멱등이 깨지지 않게 한다).
+        /// </summary>
+        public static async Task FlushPendingAsync()
+        {
+            await FlushGate.WaitAsync();
+            try
+            {
+                string ownerId = CurrentOwnerId();
+                if (string.IsNullOrEmpty(ownerId)) return;
+
+                List<PendingMatchRecord> queue = LoadQueue();
+                bool changed = false;
+                int index = 0;
+                while (index < queue.Count)
+                {
+                    PendingMatchRecord record = queue[index];
+                    if (!MatchRecordPolicy.CanRecordForOwner(record, ownerId))
+                    {
+                        index++;
+                        continue;
+                    }
+                    try
+                    {
+                        bool applied = await ProfileService.RecordMatchResultAsync(
+                            record.MatchId, record.Outcome == MatchRecordOutcome.Win);
+                        queue.RemoveAt(index);
+                        changed = true;
+                        GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
+                            applied ? "전적 기록 완료" : "이미 기록된 경기 — 중복 반영 없이 대기열에서 지운다",
+                            $"MatchId={record.MatchId}, Outcome={record.Outcome}, Pending={queue.Count}");
+                    }
+                    catch (Exception)
+                    {
+                        // 실패 원인은 PlayerProfileService 가 운영 로그로 남겼다.
+                        // 여기서는 대기열에 남겨 다음 접속 때 다시 시도한다는 것만 남긴다.
+                        GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                            "전적 기록 실패 — 대기열에 남겨 다음 접속 때 다시 시도한다",
+                            $"MatchId={record.MatchId}, Outcome={record.Outcome}, Pending={queue.Count}");
+                        break;
+                    }
+                }
+                if (changed) SaveQueue(queue);
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "전적 대기열 반영 실패 — 대기열은 그대로 둔다",
+                    $"Exception={e.GetType().Name}");
+            }
+            finally
+            {
+                FlushGate.Release();
+            }
+        }
+
+        /// <summary>대기열 반영을 기다리지 않고 시작한다(결과 화면 흐름을 막지 않기 위함).</summary>
+        public static void FlushPendingInBackground()
+        {
+            _ = FlushPendingAsync();
+        }
+
+        /// <summary>지금 로그인한 UGS 계정 식별자. 미초기화·미로그인이면 빈 문자열.</summary>
+        private static string CurrentOwnerId()
+        {
+            try
+            {
+                if (UnityServices.State != ServicesInitializationState.Initialized) return string.Empty;
+                var auth = AuthenticationService.Instance;
+                if (auth == null || !auth.IsSignedIn) return string.Empty;
+                return auth.PlayerId ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                return string.Empty;
+            }
+        }
+
+        private static List<PendingMatchRecord> LoadQueue()
+            => MatchRecordPolicy.DecodeQueue(PlayerPrefs.GetString(PendingPrefsKey, string.Empty));
+
+        private static void SaveQueue(List<PendingMatchRecord> queue)
+        {
+            string encoded = MatchRecordPolicy.EncodeQueue(queue);
+            if (encoded.Length == 0) PlayerPrefs.DeleteKey(PendingPrefsKey);
+            else PlayerPrefs.SetString(PendingPrefsKey, encoded);
+            // 강제 종료에도 대기열이 남아야 하므로 즉시 저장한다.
+            PlayerPrefs.Save();
+        }
+    }
+}

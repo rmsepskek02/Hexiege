@@ -240,6 +240,85 @@ namespace Hexiege.Infrastructure
         private bool _commandStampSendFailureLogged;
 
         // ====================================================================
+        // 경기 타이머 — 상태 (2026-12-17 판정 2단계 2-1)
+        //
+        // [초급자용 설명]
+        //   경기 경과 시간은 Host 가 재서 Client 에 전파한다. 판정(10분/12분)은
+        //   Host 값으로만 하고, Client 값은 화면 표시용이다. 그래서 양쪽 화면의
+        //   타이머가 어긋나지 않고, Client 가 자기 시계를 바꿔도 판정에 닿지 않는다.
+        //   시작 시점은 맵 준비가 끝나 경기가 개시되는 OnGameStarted 다.
+        //   생산 큐용 ElapsedTime 과는 별개이며 건드리지 않는다.
+        // ====================================================================
+
+        /// <summary>Host 가 전파하는 경기 경과 시간(초). 쓰기는 서버만, 읽기는 모두.</summary>
+        private readonly NetworkVariable<double> _matchElapsedSync = new NetworkVariable<double>(
+            0d, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        /// <summary>Host 전용 경기 시계. Client 에서는 쓰지 않는다.</summary>
+        private readonly MatchTimerClock _matchTimer = new MatchTimerClock();
+
+        /// <summary>이번 경기에서 타이머를 이미 시작했는가(중복 시작 방지).</summary>
+        private bool _matchTimerStarted;
+
+        /// <summary>Host 가 지난 프레임에 본 단조 시계 시각(초). 프레임 차이 누적용.</summary>
+        private double _lastTimerTickMonotonicSec;
+
+        /// <summary>Host 가 다음 경과 시간 전파를 보낼 단조 시계 시각(초).</summary>
+        private double _nextElapsedSyncMonotonicSec;
+
+        /// <summary>경기 개시(OnGameStarted) 구독 해제용 Disposable.</summary>
+        private System.IDisposable _gameStartedSubscription;
+
+        /// <summary>Client 표시용 기준점 — 마지막으로 전파받은 경과 시간(초).</summary>
+        private double _clientElapsedAnchorSec;
+
+        /// <summary>Client 표시용 기준점을 받은 단조 시계 시각(초).</summary>
+        private double _clientAnchorMonotonicSec;
+
+        /// <summary>Client 가 전파값을 한 번이라도 받았는가.</summary>
+        private bool _hasClientElapsedAnchor;
+
+        /// <summary>[2-2] 10분 체크포인트를 이미 판정했는가(한 번만 판정).</summary>
+        private bool _checkpointJudged;
+
+        /// <summary>[2-2] 서든데스 구간(체크포인트~강제 판정)에 들어와 있는가.</summary>
+        private bool _inSuddenDeath;
+
+        /// <summary>[2-3] 타일 점령 변경 구독 해제용 Disposable(Host 전용, 서든데스 70% 감지).</summary>
+        private System.IDisposable _tileOwnerChangedSubscription;
+
+        /// <summary>[2-4] 12분 강제 판정을 이미 했는가(한 번만 판정).</summary>
+        private bool _forcedJudged;
+
+        /// <summary>[2-4] Blue 가 처치한 Red 유닛 수(Host 집계, 강제 판정 비교값).</summary>
+        private int _blueKills;
+
+        /// <summary>[2-4] Red 가 처치한 Blue 유닛 수(Host 집계, 강제 판정 비교값).</summary>
+        private int _redKills;
+
+        /// <summary>[2-4] 유닛 사망 구독 해제용 Disposable(Host 전용, 킬 집계).</summary>
+        private System.IDisposable _unitDiedSubscription;
+
+        // ====================================================================
+        // 전적 기록 — 상태 (2026-12-17 판정 3단계 3-1)
+        //
+        // [초급자용 설명]
+        //   경기 결과가 확정되는 길은 여럿이다(성 파괴·포기·시간 판정 발표,
+        //   연결 판정 로컬 결론, 오프라인 포기, 자진 패배). 그런데 이 기기
+        //   안에서는 전부 GameEvents.OnGameEnd 발행 하나로 모인다. 그래서
+        //   전적 기록도 그 발행을 듣는 자리 한 곳에서만 한다 — 경로마다
+        //   기록 코드를 붙이면 한 경로를 빠뜨리거나 두 번 세기 쉽다.
+        //   이 컨트롤러는 멀티플레이에서만 스폰되므로 싱글플레이 결과는
+        //   기록되지 않는다(전적은 멀티플레이 전용).
+        // ====================================================================
+
+        /// <summary>[3-1] 이번 경기 식별자(전적 멱등 키). 스폰마다 새로 만든다.</summary>
+        private string _matchRecordId;
+
+        /// <summary>[3-1] 전적 기록용 OnGameEnd 구독 해제용 Disposable(Host·Client 공통).</summary>
+        private System.IDisposable _matchRecordSubscription;
+
+        // ====================================================================
         // NetworkBehaviour 생명주기
         // ====================================================================
 
@@ -263,6 +342,14 @@ namespace Hexiege.Infrastructure
             _localConclusionDone = false;
             _presenceSendFailureLogged = false;
             _commandStampSendFailureLogged = false; // [2026-11-26 2차]
+
+            // [2026-12-17 판정 3단계 3-1] 이번 경기 식별자를 만들고 전적 기록 구독을 건다.
+            //   Host·Client 모두 건다 — 각 기기가 자기 확정 결과를 자기 전적에 기록한다.
+            //   서버 전용 _gameEndSubscription(OnGameEndServer)과는 별개 구독이다.
+            _matchRecordId = System.Guid.NewGuid().ToString("N");
+            _matchRecordSubscription?.Dispose();
+            _matchRecordSubscription = GameEvents.OnGameEnd
+                .Subscribe(OnGameEndForMatchRecord);
 
             if (IsServer)
             {
@@ -306,6 +393,321 @@ namespace Hexiege.Infrastructure
             //   ⚠️ IsServer 가드 밖에 둔다 — Host 와 Client 가 모두 이 알림을 받을 수 있다.
             _opponentLeftSub = GameEvents.OnNetworkOpponentLeft
                 .Subscribe(_ => OnOpponentLeftSignal());
+
+            // [2026-12-17 판정 2단계 2-1] 경기 타이머 시작 신호를 듣는다.
+            //   시작 시점은 맵 준비 완료·경기 개시(OnGameStarted)다. 스폰보다 먼저
+            //   개시된 경우를 대비해, 이미 시작된 경기면 그 자리에서 타이머를 켠다.
+            _matchElapsedSync.OnValueChanged += OnMatchElapsedSyncChanged;
+            _gameStartedSubscription = GameEvents.OnGameStarted
+                .Subscribe(_ => StartMatchTimer());
+            var services = GameServicesLocator.Current;
+            if (services != null && services.IsNetworkGameStarted)
+                StartMatchTimer();
+
+            // [2-3] 서든데스 70% 달성 감지는 점령 이벤트 기반이다(매 프레임 전체 계산 금지).
+            //   판정은 Host 만 하므로 Host 에서만 구독한다.
+            if (IsServer)
+            {
+                _tileOwnerChangedSubscription = GameEvents.OnTileOwnerChanged
+                    .Subscribe(OnTileOwnerChangedDuringSuddenDeath);
+                // [2-4] 강제 판정 비교값인 킬 수를 Host 에서 집계한다.
+                //   킬 = 상대 유닛 처치 수. 건물 파괴·철거는 세지 않는다.
+                _unitDiedSubscription = GameEvents.OnUnitDied
+                    .Subscribe(OnUnitDiedForKillCount);
+            }
+        }
+
+        // ====================================================================
+        // 경기 타이머 (2026-12-17 판정 2단계 2-1)
+        // ====================================================================
+
+        /// <summary>Host 가 경과 시간을 Client 에 전파하는 간격(초). 표시 오차를 이 안으로 묶는다.</summary>
+        private const double MatchElapsedSyncIntervalSec = 0.5d;
+
+        /// <summary>
+        /// Client 표시가 마지막 전파값에서 이어 붙일 수 있는 최대 시간(초).
+        /// Host 가 멈추면 전파도 멈추므로, 이 값을 넘겨 표시만 앞서 가지 않게 잘라 낸다.
+        /// </summary>
+        private const double ClientElapsedExtrapolateCapSec = 1d;
+
+        /// <summary>
+        /// 경기 타이머를 시작한다. Host 는 시계를 0부터 돌리고, Client 는 전파값을 기다린다.
+        /// 같은 경기에서 두 번 불러도 한 번만 시작한다.
+        /// </summary>
+        private void StartMatchTimer()
+        {
+            if (_matchTimerStarted || !IsSpawned) return;
+            _matchTimerStarted = true;
+
+            // [2026-12-17 판정 3단계 3-2] 경기 개시 시점에 진행 중 표시를 적는다.
+            //   강제 종료하면 표시가 남아 다음 실행 때 패배로 기록된다.
+            MatchRecordService.BeginMatch(_matchRecordId);
+            _checkpointJudged = false;
+            _inSuddenDeath = false;
+            _forcedJudged = false;
+            _blueKills = 0;
+            _redKills = 0;
+
+            ApplyDebugMatchTimeOverrides();
+
+            double now = DisconnectDiag.MonotonicSecNow();
+            _lastTimerTickMonotonicSec = now;
+            _nextElapsedSyncMonotonicSec = now;
+            if (IsServer)
+            {
+                _matchTimer.Start();
+                _matchElapsedSync.Value = 0d;
+                MatchClockState.Set(true, 0d);
+            }
+            else
+            {
+                _clientElapsedAnchorSec = _matchElapsedSync.Value;
+                _clientAnchorMonotonicSec = now;
+                _hasClientElapsedAnchor = true;
+                MatchClockState.Set(true, _clientElapsedAnchorSec);
+            }
+
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "경기 타이머 시작",
+                $"IsServer={IsServer}, CheckpointSec={MatchTimeJudgment.CheckpointSec}, " +
+                $"ForcedSec={MatchTimeJudgment.ForcedSec}, DebugOverrides={MatchTimeJudgment.HasDebugOverrides}");
+        }
+
+        /// <summary>
+        /// [테스트 전용] 에디터·개발 빌드에서만 PlayerPrefs 의 단축값을 읽어 적용한다.
+        /// 릴리스 빌드에서는 이 메서드 본문이 컴파일되지 않아 기본값(600초/720초)만 쓴다.
+        /// 키: Hexiege.DebugCheckpointSec / Hexiege.DebugForcedSec (초, 없거나 0 이하면 기본값)
+        /// </summary>
+        private void ApplyDebugMatchTimeOverrides()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            float checkpoint = PlayerPrefs.GetFloat("Hexiege.DebugCheckpointSec", 0f);
+            float forced = PlayerPrefs.GetFloat("Hexiege.DebugForcedSec", 0f);
+            if (checkpoint > 0f && forced > checkpoint)
+            {
+                MatchTimeJudgment.ApplyDebugOverrides(checkpoint, forced);
+                GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                    "테스트용 시간 단축 적용 — 체크포인트/강제 판정 시각이 기본값과 다르다",
+                    $"CheckpointSec={checkpoint}, ForcedSec={forced}");
+            }
+            else
+            {
+                MatchTimeJudgment.ResetDebugOverrides();
+            }
+#endif
+        }
+
+        /// <summary>Client 가 Host 전파값을 받을 때마다 표시 기준점을 새로 잡는다.</summary>
+        private void OnMatchElapsedSyncChanged(double previous, double current)
+        {
+            if (IsServer) return;
+            _clientElapsedAnchorSec = current;
+            _clientAnchorMonotonicSec = DisconnectDiag.MonotonicSecNow();
+            _hasClientElapsedAnchor = true;
+        }
+
+        /// <summary>
+        /// 매 프레임 경기 타이머를 진행한다.
+        /// Host: 단조 시계 차이를 누적하고 0.5초마다 전파한다. 결과가 정해지면 멈춘다.
+        /// Client: 마지막 전파값에 지난 시간을 이어 붙여 표시값만 갱신한다(판정에는 쓰지 않는다).
+        /// </summary>
+        private void Update()
+        {
+            if (!IsSpawned || !_matchTimerStarted) return;
+
+            double now = DisconnectDiag.MonotonicSecNow();
+            if (IsServer)
+            {
+                double delta = now - _lastTimerTickMonotonicSec;
+                _lastTimerTickMonotonicSec = now;
+                if (!_announced && !_localConclusionDone && !NetworkLinkState.IsMatchResultDecided)
+                {
+                    _matchTimer.Advance(delta);
+                    // [2-2] 10분 체크포인트 — 먼저 확정된 판정(성 파괴·포기·이탈)이 있으면
+                    //   위 조건에서 이미 걸러지므로, 동시 발생 시 먼저 도착한 판정이 유효하다.
+                    if (!_checkpointJudged && _matchTimer.ElapsedSec >= MatchTimeJudgment.CheckpointSec)
+                        JudgeCheckpoint();
+                    // [2-4] 12분 강제 판정. 체크포인트에서 승자가 정해졌으면 _announced 가
+                    //   서 있어 여기서 다시 판정하지 않는다(먼저 확정된 판정 우선).
+                    if (!_announced && _checkpointJudged && !_forcedJudged
+                        && _matchTimer.ElapsedSec >= MatchTimeJudgment.ForcedSec)
+                        JudgeForced();
+                }
+                MatchClockState.Set(true, _matchTimer.ElapsedSec);
+                if (now >= _nextElapsedSyncMonotonicSec)
+                {
+                    _nextElapsedSyncMonotonicSec = now + MatchElapsedSyncIntervalSec;
+                    _matchElapsedSync.Value = _matchTimer.ElapsedSec;
+                }
+            }
+            else if (_hasClientElapsedAnchor)
+            {
+                double sinceAnchor = now - _clientAnchorMonotonicSec;
+                if (sinceAnchor < 0d) sinceAnchor = 0d;
+                if (sinceAnchor > ClientElapsedExtrapolateCapSec)
+                    sinceAnchor = ClientElapsedExtrapolateCapSec;
+                MatchClockState.Set(true, _clientElapsedAnchorSec + sinceAnchor);
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-2] 10분 체크포인트 판정(Host 전용).
+        /// 타일 점유율 70% 이상인 쪽이 이기고, 양쪽 모두 미만이면 서든데스로 들어간다.
+        /// 점유율 분모는 중립 타일을 포함한 맵 전체 타일 수다.
+        /// 승자 발표는 성 파괴·포기와 같은 확정 경로(OnGameEnd → AnnounceWinner)를 탄다.
+        /// </summary>
+        private void JudgeCheckpoint()
+        {
+            _checkpointJudged = true;
+
+            if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles))
+            {
+                // 그리드를 못 읽으면 승자를 정할 근거가 없다. 경기를 임의로 끝내지 않고
+                // 서든데스로 넘겨 12분 강제 판정에서 다시 본다.
+                GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                    "체크포인트 판정 불가 — 그리드를 읽지 못해 서든데스로 넘긴다",
+                    $"ElapsedSec={_matchTimer.ElapsedSec:F1}");
+                EnterSuddenDeath();
+                return;
+            }
+
+            TeamId winner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, totalTiles);
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "10분 체크포인트 판정",
+                $"BlueTiles={blueTiles}, RedTiles={redTiles}, TotalTiles={totalTiles}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Winner={winner}");
+
+            if (winner == TeamId.Neutral)
+            {
+                EnterSuddenDeath();
+                return;
+            }
+
+            // Host 에서 OnGameEnd 를 발행하면 OnGameEndServer 가 AnnounceWinner 로 전파한다.
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-3] 서든데스 구간에 들어간다(Host 전용).
+        /// 구간 중에는 본기지 파괴(기존 경로) 또는 타일 70% 달성(점령 이벤트 감지)으로
+        /// 즉시 승패가 갈리고, 12분에 강제 판정을 한다(2-4).
+        /// </summary>
+        private void EnterSuddenDeath()
+        {
+            if (_inSuddenDeath) return;
+            _inSuddenDeath = true;
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "서든데스 진입",
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, ForcedSec={MatchTimeJudgment.ForcedSec}");
+            EnterSuddenDeathClientRpc();
+        }
+
+        /// <summary>
+        /// [양쪽에서 실행] 서든데스 진입을 알린다. 표시 상태를 켜고 BGM 전환 이벤트를 발행한다.
+        /// ClientRpc 본문은 Host 에서도 로컬 실행되므로 양쪽 BGM 이 함께 바뀐다.
+        /// </summary>
+        [ClientRpc]
+        private void EnterSuddenDeathClientRpc()
+        {
+            MatchClockState.SetSuddenDeath(true);
+            GameEvents.OnSuddenDeathStarted.OnNext(Unit.Default);
+        }
+
+        /// <summary>
+        /// [2-3] 서든데스 중 타일 점령이 바뀔 때마다 70% 달성을 확인한다(Host 전용).
+        /// 보유 타일 수는 그리드 카운터(O(1))로 읽으므로 점령 이벤트마다 확인해도 가볍다.
+        /// 확정 뒤에는 _announced·결과 확정 가드가 다시 판정하지 않게 막는다.
+        /// </summary>
+        private void OnTileOwnerChangedDuringSuddenDeath(TileOwnerChangedEvent e)
+        {
+            if (!IsServer || !_inSuddenDeath) return;
+            if (_announced || _localConclusionDone || NetworkLinkState.IsMatchResultDecided) return;
+            if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)) return;
+
+            TeamId winner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, totalTiles);
+            if (winner == TeamId.Neutral) return;
+
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "서든데스 70% 달성 판정",
+                $"BlueTiles={blueTiles}, RedTiles={redTiles}, TotalTiles={totalTiles}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Winner={winner}");
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-4] 12분 강제 판정(Host 전용).
+        /// 타일 수 → 본기지 체력 → 보유 골드 → 킬 수 순으로 비교하고, 전부 동률이면 무승부다.
+        /// 발표는 성 파괴·포기와 같은 확정 경로(OnGameEnd → AnnounceWinner)를 탄다.
+        /// 무승부는 승자 Neutral 로 발표되며 전적에는 넣지 않는다(3단계 연동).
+        /// </summary>
+        private void JudgeForced()
+        {
+            _forcedJudged = true;
+
+            TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles);
+            var blue = new MatchTimeJudgment.ForcedJudgmentStats(
+                blueTiles, GetCastleHp(TeamId.Blue), GetGold(TeamId.Blue), _blueKills);
+            var red = new MatchTimeJudgment.ForcedJudgmentStats(
+                redTiles, GetCastleHp(TeamId.Red), GetGold(TeamId.Red), _redKills);
+
+            TeamId winner = MatchTimeJudgment.EvaluateForced(blue, red,
+                out MatchTimeJudgment.ForcedCriterion criterion);
+            GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
+                "12분 강제 판정",
+                $"BlueTiles={blue.Tiles}, RedTiles={red.Tiles}, TotalTiles={totalTiles}, " +
+                $"BlueCastleHp={blue.CastleHp}, RedCastleHp={red.CastleHp}, " +
+                $"BlueGold={blue.Gold}, RedGold={red.Gold}, " +
+                $"BlueKills={blue.Kills}, RedKills={red.Kills}, " +
+                $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Criterion={criterion}, Winner={winner}");
+
+            if (winner == TeamId.Neutral)
+                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
+            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+        }
+
+        /// <summary>그 팀 본기지(Castle)의 현재 체력. 찾지 못하면 0으로 본다.</summary>
+        private int GetCastleHp(TeamId team)
+        {
+            var placement = GameServicesLocator.Current?.GetBuildingPlacement();
+            if (placement == null) return 0;
+            foreach (var building in placement.Buildings.Values)
+            {
+                if (building.Type == BuildingType.Castle && building.Team == team)
+                    return building.Hp;
+            }
+            return 0;
+        }
+
+        /// <summary>그 팀의 판정 시점 보유 골드. 읽지 못하면 0으로 본다.</summary>
+        private int GetGold(TeamId team)
+        {
+            var resource = GameServicesLocator.Current?.GetResource();
+            return resource != null ? resource.GetGold(team) : 0;
+        }
+
+        /// <summary>
+        /// [2-4] 유닛이 죽을 때마다 상대 팀 킬 수를 올린다(Host 전용).
+        /// 경기 타이머가 시작된 뒤의 사망만 센다(맵 준비 중 사망 제외).
+        /// </summary>
+        private void OnUnitDiedForKillCount(UnitDiedEvent e)
+        {
+            if (!_matchTimerStarted || e.Unit == null) return;
+            if (e.Unit.Team == TeamId.Blue) _redKills++;
+            else if (e.Unit.Team == TeamId.Red) _blueKills++;
+        }
+
+        /// <summary>Host 그리드에서 팀별 보유 타일 수와 전체 타일 수(중립 포함)를 읽는다.</summary>
+        private bool TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)
+        {
+            blueTiles = 0;
+            redTiles = 0;
+            totalTiles = 0;
+            var grid = GameServicesLocator.Current?.GetGrid();
+            if (grid == null) return false;
+            blueTiles = grid.CountTilesOwnedBy(TeamId.Blue);
+            redTiles = grid.CountTilesOwnedBy(TeamId.Red);
+            totalTiles = grid.Tiles.Count;
+            return totalTiles > 0;
         }
 
         /// <summary>
@@ -332,11 +734,43 @@ namespace Hexiege.Infrastructure
             _opponentLeftSub = null;
             StopResultScreenLeaveWatch("네트워크 디스폰");
 
+            // [2026-12-17 판정 2단계 2-1] 경기 타이머 뒷정리.
+            //   재경기 씬 재로드·연결 종료 어느 쪽이든 지난 판 타이머가 다음 판에 남지 않게 한다.
+            _gameStartedSubscription?.Dispose();
+            _gameStartedSubscription = null;
+            _tileOwnerChangedSubscription?.Dispose();
+            _tileOwnerChangedSubscription = null;
+            _unitDiedSubscription?.Dispose();
+            _unitDiedSubscription = null;
+            // [3-1] 전적 기록 구독 해제. 기록 대기열 자체는 PlayerPrefs 에 남아
+            //   다음 접속 때 반영되므로 여기서 지우지 않는다.
+            _matchRecordSubscription?.Dispose();
+            _matchRecordSubscription = null;
+            _matchRecordId = null;
+            _matchElapsedSync.OnValueChanged -= OnMatchElapsedSyncChanged;
+            _matchTimer.Stop();
+            _matchTimerStarted = false;
+            _hasClientElapsedAnchor = false;
+            MatchClockState.Clear();
+
             _rematchRequesterId = ulong.MaxValue;
 
             // 이탈 확정 깃발도 함께 내린다. 디스폰은 재경기로 씬이 재로드될 때도 오므로,
             // 내리지 않으면 지난 판의 판정이 다음 판까지 따라와 재경기가 통째로 막힌다.
             _opponentLeftJudged = false;
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-1] [기록 지점 — 한 곳] 이 기기에서 경기 결과가
+        /// 확정되면(OnGameEnd) 자기 결과를 전적 기록 대기열에 넣는다.
+        /// 호스트 판정 발표 수신·로컬 결론·오프라인 포기·자진 패배가 모두
+        /// 이 발행을 거치므로 경로를 가리지 않는다. 중복 발행이 있어도
+        /// 경기 식별자 멱등으로 한 번만 센다(MatchRecordService).
+        /// </summary>
+        private void OnGameEndForMatchRecord(GameEndEvent e)
+        {
+            MatchRecordService.RecordConclusion(
+                _matchRecordId, e.Winner, LocalPlayerTeam.Current, NetworkLinkState.MatchEndCause);
         }
 
         // ====================================================================
@@ -447,6 +881,11 @@ namespace Hexiege.Infrastructure
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
                 "AnnounceWinnerClientRpc 수신",
                 $"WinnerTeam={winnerTeam}, LocalTeam={LocalPlayerTeam.Current}, IsRandomMatch={isRandomMatch}");
+
+            // [2-4] 승자가 Neutral 이면 12분 강제 판정 전부 동률 무승부다.
+            //   결과 화면·BGM 이 무승부로 그리도록 사유를 적어 둔다(Host 는 발행 전에 이미 적었다).
+            if (winnerTeam == TeamId.Neutral)
+                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
 
             // 클라이언트(비서버)에서는 OnGameEnd가 발행되지 않았으므로 여기서 발행한다.
             // (서버에서는 OnGameEndServer 호출 직전 이미 OnGameEnd가 발행된 상태)
@@ -716,7 +1155,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// 클라이언트의 포기 요청을 서버에서 처리.
-        /// 포기자의 ClientId로 팀을 식별하고(Host=0=Blue, Client=Red), 반대 팀을 승리자로 전체 클라이언트에 발표.
+        /// 포기자의 ClientId로 배정 팀을 식별하고(LocalPlayerTeam.TeamOfClientOnHost), 반대 팀을 승리자로 전체 클라이언트에 발표.
         /// 이미 결과가 발표된 상태(_announced==true)라면 무시 — Castle 파괴 직후 포기 클릭 등의 경쟁 상황 방어.
         ///
         /// RequireOwnership=false: 이 NetworkObject는 서버 소유이므로
@@ -730,12 +1169,10 @@ namespace Hexiege.Infrastructure
 
             ulong forfeiterId = rpcParams.Receive.SenderClientId;
 
-            // ClientId → TeamId 매핑.
-            //   Host(서버 호스트) = ClientId 0 = Blue 팀
-            //   Client(접속자)     = Red 팀
-            // 이 매핑은 NetworkGameManager에서도 동일하게 사용 중인 규약.
-            TeamId forfeitTeam = (forfeiterId == 0) ? TeamId.Blue : TeamId.Red;
-            TeamId winnerTeam = (forfeitTeam == TeamId.Blue) ? TeamId.Red : TeamId.Blue;
+            // [2026-12-17 1-2] ClientId → 배정 팀 조회. 종전의 「ClientId 0 = Blue」 가정은
+            //   진영 배정이 바뀌면 승패를 뒤집으므로, Host 배정 팀(LocalPlayerTeam.Current) 기준으로 바꾼다.
+            TeamId forfeitTeam = LocalPlayerTeam.TeamOfClientOnHost(forfeiterId, NetworkManager.LocalClientId);
+            TeamId winnerTeam = LocalPlayerTeam.OpponentOf(forfeitTeam);
 
             _announced = true;
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController),

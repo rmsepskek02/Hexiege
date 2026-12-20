@@ -1682,5 +1682,12 @@ namespace Hexiege.Application
         /// 구독: GameUIManager (등록된 모든 UI에 OnGameStarted() 호출)
         /// </summary>
         public static readonly Subject<Unit> OnGameStarted = new Subject<Unit>();
+
+        /// <summary>
+        /// 서든데스 구간(10분 체크포인트 양쪽 70% 미만 ~ 12분 강제 판정)에 들어갔을 때 발행.
+        /// 발행: NetworkGameEndController.EnterSuddenDeathClientRpc (Host·Client 양쪽에서 실행)
+        /// 구독: AudioManager (서든데스 BGM 전환)
+        /// </summary>
+        public static readonly Subject<Unit> OnSuddenDeathStarted = new Subject<Unit>();
     }
 }

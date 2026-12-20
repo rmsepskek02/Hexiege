@@ -74,9 +74,9 @@ namespace Hexiege.Infrastructure
             TeamId team = (TeamId)teamIndex;
 
             // ----------------------------------------------------------------
-            // 3. 팀 소유권 검증 (Host=Blue, Client=Red)
+            // 3. 팀 소유권 검증 (발신자 배정 팀과 일치해야 함)
             // ----------------------------------------------------------------
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (team != expectedTeam)
             {
                 // 요청만 거부하고 게임은 계속된다 → Warn. 다만 정상 클라이언트는 보낼 수 없는 요청이다.
@@ -191,8 +191,8 @@ namespace Hexiege.Infrastructure
 
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
-            // 팀 소유권 검증: Host(ClientId=0)=Blue, 그 외=Red
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            // 팀 소유권 검증: 발신자 배정 팀과 일치해야 함
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if ((TeamId)teamIndex != expectedTeam)
             {
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkProductionController),
@@ -281,10 +281,10 @@ namespace Hexiege.Infrastructure
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
             // ----------------------------------------------------------------
-            // 1. 팀 소유권 검증 (Host=Blue, Client=Red)
+            // 1. 팀 소유권 검증 (발신자 배정 팀과 일치해야 함)
             //    다른 팀 배럭의 랠리포인트를 임의 변경하지 못하도록 발신자 팀과 일치 여부 확인.
             // ----------------------------------------------------------------
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if ((TeamId)teamIndex != expectedTeam)
             {
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkProductionController),
@@ -374,7 +374,7 @@ namespace Hexiege.Infrastructure
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
             // 팀 소유권 검증
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if ((TeamId)teamIndex != expectedTeam)
             {
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkProductionController),
