@@ -171,7 +171,102 @@ namespace Hexiege.Bootstrap
                                  "확인할 것. 공통 UI 호출은 무시된다");
             }
 
+            // 4) [2026-12-20 게임 시작 때 업데이트 안내 — Plan 9절] 로그인을 시작하기 전에 Play 스토어에 새 버전이 있는지 본다.
+            //    · 필수 업데이트 → 업데이트 팝업만 띄우고 로그인으로 넘어가지 않는다(닫기 버튼 없음).
+            //    · 권장 업데이트 → 「업데이트 / 나중에」 팝업. 어느 쪽을 눌러도 로그인은 이어진다.
+            //    · 없음 · 확인 불가(에디터 · 직접 설치 빌드 · 시간 초과) → 바로 로그인.
+            bool canContinue = await RunStartupUpdateCheckAsync();
+            if (!canContinue) return;
+
             await InitializeAndDispatchAsync();
+        }
+
+        // ====================================================================
+        // 게임 시작 때 업데이트 안내 (2026-12-20 — Plan 9절)
+        //
+        // [초급자용 설명]
+        //   「새 버전이 있나」 · 「필수인가」는 PlayAppUpdate 가 Google Play 에 물어 정한다(그 파일 머리말의 출시 규칙 참조).
+        //   여기서는 결과에 맞는 팝업을 띄우고, 로그인을 계속할지만 정한다.
+        //   팝업은 전역 UIManager 의 공통 팝업(모달 — 배경을 눌러도 닫히지 않는다, 그리는 순서 250 > 스플래시 200)을 쓴다.
+        // ====================================================================
+
+        /// <summary>업데이트 확인을 기다리는 최대 시간(밀리초). 넘으면 업데이트 없음으로 보고 로그인한다.</summary>
+        private const int StartupUpdateCheckTimeoutMs = 4000;
+
+        /// <summary>
+        /// 게임 시작 때 업데이트를 확인하고 팝업을 띄운다.
+        /// </summary>
+        /// <returns>로그인을 계속하면 true. 필수 업데이트라 멈추면 false.</returns>
+        private async Task<bool> RunStartupUpdateCheckAsync()
+        {
+            AppUpdateCheckResult result = await PlayAppUpdate.CheckAsync(StartupUpdateCheckTimeoutMs);
+            if (this == null) return false;
+
+            switch (result.Kind)
+            {
+                case AppUpdateKind.Mandatory:
+                    ShowMandatoryUpdatePopup();
+                    return false;
+
+                case AppUpdateKind.Recommended:
+                    return await ShowRecommendedUpdatePopupAsync();
+
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// 필수 업데이트 팝업. 버튼은 「업데이트」 하나뿐이고, 누르면 Play 업데이트 화면을 연 뒤 같은 팝업을 다시 띄운다
+        /// (Play 화면에서 취소하고 돌아와도 게임을 계속할 수 없게). 업데이트가 끝나면 Play 가 앱을 다시 시작한다.
+        /// </summary>
+        private void ShowMandatoryUpdatePopup()
+        {
+            if (this == null) return;
+            GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} PopupShown",
+                             $"DiagRev={PlayAppUpdate.DiagRev}, Event=PopupShown, Kind=Mandatory");
+            UIManager.Instance?.ShowAlert(
+                title: "필수 업데이트",
+                message: "새 버전이 나왔어요.\n업데이트해야 게임을 계속할 수 있어요.",
+                onClick: () =>
+                {
+                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} Choice",
+                                     $"DiagRev={PlayAppUpdate.DiagRev}, Event=Choice, Kind=Mandatory, Choice=Update");
+                    _ = PlayAppUpdate.StartUpdateAsync();
+                    ShowMandatoryUpdatePopup();
+                },
+                buttonLabel: "업데이트");
+        }
+
+        /// <summary>
+        /// 권장 업데이트 팝업. 「업데이트」는 Play 업데이트 화면을 열고, 「나중에」는 닫는다. 어느 쪽이든 로그인은 이어진다.
+        /// 「나중에」를 누르면 이번 실행에서는 다시 묻지 않고, 다음에 게임을 켤 때 다시 묻는다.
+        /// </summary>
+        private Task<bool> ShowRecommendedUpdatePopupAsync()
+        {
+            if (UIManager.Instance == null) return Task.FromResult(true);
+
+            var choice = new TaskCompletionSource<bool>();
+            GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} PopupShown",
+                             $"DiagRev={PlayAppUpdate.DiagRev}, Event=PopupShown, Kind=Recommended");
+            UIManager.Instance.ShowConfirm(
+                "새 버전이 나왔어요.\n지금 업데이트할까요?",
+                onConfirm: () =>
+                {
+                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} Choice",
+                                     $"DiagRev={PlayAppUpdate.DiagRev}, Event=Choice, Kind=Recommended, Choice=Update");
+                    _ = PlayAppUpdate.StartUpdateAsync();
+                    choice.TrySetResult(true);
+                },
+                onCancel: () =>
+                {
+                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} Choice",
+                                     $"DiagRev={PlayAppUpdate.DiagRev}, Event=Choice, Kind=Recommended, Choice=Later");
+                    choice.TrySetResult(true);
+                },
+                confirmLabel: "업데이트",
+                cancelLabel: "나중에");
+            return choice.Task;
         }
 
         // ====================================================================
