@@ -178,7 +178,9 @@
   **before the writer** on three paths (hitscan gate + C2 `Evaded`, projectile judged at launch + `MissPoint` + outcome `Evaded`,
   instant tower snapshot `evaded`), observer fix outside the plan, schema 11 → 12 + `smoke-evasion` token; single unobserved.
   §11 (2026-11-25~26, user test PASS) Tide Blessing: data-only skill (setup-table line + count 14 → 15 + suite `== 15` ×6 + TB-T1~T4),
-  no runtime line changed, schema 13; comments that a new skill **falsifies** must be fixed too; setup tool now kept for good.
+  no runtime line changed, schema 13; comments that a new skill **falsifies** must be fixed too; setup tool kept 2026-11-26, **deleted 2026-12-21** (§12) *(2026-12-21 — was 「setup tool now kept for good」)*.
+  §12 (2026-12-21) Suite vs balancing: stale expectations fixed after balancing, then **balance numbers → range checks, executor checks read the
+  expected value from the asset**, SL-T1 (every loadout slot non-null + available) replaces the 「15 available」 checks, setup tool deleted.
   🔴 **Read before touching `SkillActivationUseCase` / `NetworkSkillController` / skill VFX.**
 - [work-history.md](work-history.md) — 완료 작업 상세 전체 (날짜 역순, 2026-03~06)
 
