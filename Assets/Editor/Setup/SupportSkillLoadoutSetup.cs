@@ -305,7 +305,11 @@ namespace Hexiege.EditorTools
                 IsAvailable = true,
                 AimType = SkillAimType.PointTarget,
                 Mechanic = SkillMechanicType.InstantAreaDamage,
-                Cooldown = 10f, Radius = 2f, Duration = 0f, TotalDamage = 150, DamagePerSecond = 0f,
+                // [2026-12-21] 피해 150 → 120 — 자산 Skill_Human_Bombardment.asset의 현재 값(_totalDamage: 120)에 맞췄다.
+                //   밸런싱 커밋이 자산만 바꿔(3c29884d 150 → 100, aaf0276f 100 → 120) 이 표는 옛 150으로 남아 있었다.
+                //   이 도구는 실행할 때마다 표 값으로 자산을 덮어쓰므로, 표가 낡으면 재실행 한 번에 밸런싱 값이 되돌아간다.
+                //   밸런싱으로 자산 값을 바꾸면 이 줄도 같이 고쳐야 한다. (직전 값 「TotalDamage = 150」)
+                Cooldown = 10f, Radius = 2f, Duration = 0f, TotalDamage = 120, DamagePerSecond = 0f,
                 StatusKind = (int)StatusEffectKind.None, Magnitude = 0f, TargetsAllies = false,
                 ImpactDelay = 0.4f, UseBombardmentVfx = true
             };
@@ -350,7 +354,11 @@ namespace Hexiege.EditorTools
                 IsAvailable = true,
                 AimType = SkillAimType.PointTarget,
                 Mechanic = SkillMechanicType.LineStrike,
-                Cooldown = 10f, Radius = 2f, Duration = 0f, TotalDamage = 150, DamagePerSecond = 0f,
+                // [2026-12-21] 피해 150 → 120 — 자산 Skill_Human_AirStrike.asset의 현재 값(_totalDamage: 120)에 맞췄다.
+                //   밸런싱 커밋이 자산만 바꿔(3c29884d 150 → 100, aaf0276f 100 → 120) 이 표는 옛 150으로 남아 있었다.
+                //   재실행 때 밸런싱 값이 150으로 되돌아가지 않게 표를 자산과 같게 둔다(위 설명의 「피해 150」은 L-6 당시 값).
+                //   밸런싱으로 자산 값을 바꾸면 이 줄도 같이 고쳐야 한다. (직전 값 「TotalDamage = 150」)
+                Cooldown = 10f, Radius = 2f, Duration = 0f, TotalDamage = 120, DamagePerSecond = 0f,
                 StatusKind = (int)StatusEffectKind.None, Magnitude = 0f, TargetsAllies = false,
                 ImpactDelay = 0.4f, UseBombardmentVfx = false
             };
@@ -397,9 +405,13 @@ namespace Hexiege.EditorTools
                 // [2026-11-10 D4 · D5 · D10] 전술 지령 — 공격력만 켬(생산 속도는 2-S 후속). 설명 문구는 그대로(D5 — 불일치는 Plan에 기록).
                 // [2026-11-16 지원 스킬 새 상태 Task 단계 A — Plan S-1 · S-9] 주 효과(공격력 1.5배 · 8초 · 쿨 15)는 그대로,
                 //   추가 효과 목록에 「팀 · 생산 속도 1.5배」 한 줄. 설명 문구가 이제 실제 동작과 맞는다.
+                // [2026-12-21] 추가 효과 「팀 · 생산 속도」 1.5배 → 1.25배 — 자산 Skill_Human_TacticalOrder.asset의 현재 값
+                //   (_extraEffects[0].magnitude: 1.25)에 맞췄다. 밸런싱 커밋 3c29884d가 자산만 바꿔 이 표는 옛 1.5로 남아 있었고,
+                //   이 도구를 다시 실행하면 1.5로 되돌아갔다. 공격력 1.5배 · 8초는 자산과 같아 그대로다.
+                //   밸런싱으로 자산 값을 바꾸면 이 줄도 같이 고쳐야 한다. (직전 값 「ProductionSpeedMul, 1.5f」)
                 WithExtra(InstantBuff("Skill_Human_TacticalOrder", h, 4, "전술 지령",
                     "맵 전체 아군의 공격력과 생산 속도를 높인다.", StatusEffectKind.AttackPowerMul, 1.5f, 8f),
-                    SkillEffectTarget.Team, StatusEffectKind.ProductionSpeedMul, 1.5f),
+                    SkillEffectTarget.Team, StatusEffectKind.ProductionSpeedMul, 1.25f),
 
                 // ── 정령(race 1) — MagicSpirit ──
                 // [2026-11-18 메테오 S2-4] 메테오 자리표시 줄을 위 meteor(타입 A · 착탄 지연 1.5 · 착탄 화상 · 사용 가능)로 바꿨다.

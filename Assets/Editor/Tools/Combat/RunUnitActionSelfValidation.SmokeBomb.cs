@@ -460,10 +460,43 @@ namespace Hexiege.Editor.Combat
 
             string setupRoot = File.ReadAllText(root + "Bootstrap/GameBootstrapper.Setup.cs");
             string boot = File.ReadAllText(root + "Bootstrap/GameBootstrapper.cs");
-            Require(setupRoot.Contains("_skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, MapRootSeed.Create());")
+            // [2026-12-21 1cf9f493 밸런싱 훅 반영] 회피 seed를 바로 MapRootSeed.Create()로 넘기던 한 줄이
+            //   「seed 변수를 먼저 정하고 → 그 변수로 서비스를 만든다」 두 단계로 바뀌었다. 옛 기대 문자열
+            //   "new SkillEvasionSystem(_skillZoneSystem, MapRootSeed.Create());"는 더 이상 소스에 없어서 이 검사가 거짓 FAIL을 냈다.
+            //   이제 서비스 생성 줄은 변수(skillEvasionSeed)를 받는지 보고, 그 변수가 어떻게 정해지는지는 아래에서 따로 본다.
+            Require(setupRoot.Contains("_skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, skillEvasionSeed);")
                     && setupRoot.Contains("_unitCombat.SetSkillEvasionSystem(_skillEvasionSystem);")
                     && boot.Contains("GameEvents.OnGameEnd.Subscribe(_ => _skillEvasionSystem?.Close()).AddTo(this);"),
-                "E-T12 the composition root must build the evasion service per map with a fresh seed, inject it into combat and close it at game end.");
+                "E-T12 the composition root must build the evasion service per map from skillEvasionSeed, inject it into combat and close it at game end.");
+
+            // seed 변수는 "밸런싱 하네스 모드이고 맵 seed가 지정됐을 때만" 고정값, 그 밖(= 일반 싱글 · 멀티 경기)에는
+            //   매 맵마다 새로 뽑는 MapRootSeed.Create()여야 한다. 줄바꿈 · 들여쓰기가 바뀌어도 같은 식으로 보도록 공백을 한 칸으로 줄여 비교한다.
+            string setupFlat = System.Text.RegularExpressions.Regex.Replace(setupRoot, @"\s+", " ");
+            const string seedExpression = "ulong skillEvasionSeed = BalancingMatchOverride.Enabled && BalancingMatchOverride.HasMapSeed"
+                + " ? BalancingMatchOverride.MapSeed ^ 0x9E3779B97F4A7C15UL : MapRootSeed.Create();";
+            int seedAt = setupFlat.IndexOf(seedExpression, StringComparison.Ordinal);
+            int serviceAt = setupFlat.IndexOf("_skillEvasionSystem = new SkillEvasionSystem(_skillZoneSystem, skillEvasionSeed);", StringComparison.Ordinal);
+            Require(seedAt >= 0 && serviceAt > seedAt,
+                "E-T12 skillEvasionSeed must be MapRootSeed.Create() unless the balancing harness is enabled with a map seed, and it must be decided before the evasion service is built.");
+
+            // 위 식이 일반 경기에서 MapRootSeed.Create() 쪽으로 가려면 하네스 스위치가 기본 꺼짐이어야 한다.
+            //   ① Enabled · HasMapSeed는 초기값 없는 bool 자동 속성(= false로 시작) ② true로 바꾸는 곳은 하네스 진입점 SetMatch 한 곳뿐
+            //   ③ Disable은 둘 다 false로 되돌린다. 셋 중 하나라도 어긋나면 일반 경기가 고정 seed를 쓸 수 있어 FAIL로 막는다.
+            string overrideSource = File.ReadAllText(root + "Bootstrap/BalancingMatchOverride.cs").Replace("\r\n", "\n");
+            int setMatchAt = overrideSource.IndexOf("public static void SetMatch(", StringComparison.Ordinal);
+            int disableAt = overrideSource.IndexOf("public static void Disable()", StringComparison.Ordinal);
+            int enabledTrueAt = overrideSource.IndexOf("Enabled = true;", StringComparison.Ordinal);
+            int hasSeedTrueAt = overrideSource.IndexOf("HasMapSeed = true;", StringComparison.Ordinal);
+            int disableEnd = disableAt >= 0 ? overrideSource.IndexOf("\n        }", disableAt, StringComparison.Ordinal) : -1;
+            string disableBody = disableEnd > disableAt ? overrideSource.Substring(disableAt, disableEnd - disableAt) : string.Empty;
+            Require(overrideSource.Contains("public static bool Enabled { get; private set; }\n")
+                    && overrideSource.Contains("public static bool HasMapSeed { get; private set; }\n")
+                    && SupportActiveLineCount(overrideSource, "Enabled = true;") == 1
+                    && SupportActiveLineCount(overrideSource, "HasMapSeed = true;") == 1
+                    && setMatchAt >= 0 && enabledTrueAt > setMatchAt && hasSeedTrueAt > setMatchAt
+                    && disableAt > enabledTrueAt && disableAt > hasSeedTrueAt
+                    && disableBody.Contains("Enabled = false;") && disableBody.Contains("HasMapSeed = false;"),
+                "E-T12 BalancingMatchOverride must start disabled with no map seed, turn on only in SetMatch and turn off in Disable, so normal matches use MapRootSeed.Create().");
 
             string coordinator = File.ReadAllText(root + "Infrastructure/Network/UnitAttackShadowCoordinator.cs");
             Require(coordinator.Contains("&& legacy.Status == AttackDamageApplyStatus.Evaded)")

@@ -1202,3 +1202,9 @@ Plan: `_Tasks/2026-09-08/17_29_random-map-phase3-multiplayer/Plan.md` §7-C · �
 즉 「에디터에서 자동으로 돌아 사양을 지켜 준다」는 전제가 성립하지 않는다. 사양을 실제로 지키려면
 부르는 자리를 만들어야 하고, 그 전까지는 위 (5) 처럼 **사람이 손으로 돌리는 것이 유일한 실행 경로**다.
 (코드 수정은 사용자 승인 사항이라 이번에는 주석에 사실만 적어 두었다.)
+
+## Blocked-start egress tie-break = destination-relative direction rank (2026-12-21)
+
+- Since `57268087` (team symmetry), `UnitMovementUseCase.TryBuildBlockedStartEgressPath` (and the rejoin candidate sort in the same file) break equal-length ties by `HexDirectionExtensions.DirectionRankToward(start, destination, dir)`, not by smaller Q→R. Order is NE→E→SE→SW→W→NW when the destination is north (smaller R) or same-row east, and the 180°-rotated order SW→W→NW→NE→E→SE otherwise. Q→R favoured one marching direction (team bias on a 180°-symmetric map).
+- Suite B3 (`RunUnitActionSelfValidation.cs` `ValidateB3BlockedAuthoritativeStartEgressPathfinding`): start (1,0) → dest (2,1) expects (2,0) (E rank 4 beats SE rank 5); added a 180° pair (p → (3,1) − p, all inside the 5×5 FlatTop grid) that must pick (1,1) = rotation of (2,0). Detection checked in a scratch copy: reverting only the egress tie-break to Q→R makes both layouts pick (1,1) and the pair FAILs ("180°-rotated … original (1,0)→(1,1)→(2,1), rotated (2,1)→(1,1)→(1,0)").
+- Lesson: a single-layout tie-break test cannot detect team bias — pair each asymmetric fixture with its 180°-rotated twin and compare the rotated winner.
