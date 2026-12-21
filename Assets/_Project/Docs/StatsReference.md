@@ -9,6 +9,8 @@
 
 > 날짜별 타격 교정·native·실기 인계 원문 및 TorrentSpirit 표현 교정 기록은 [구현·검증 이력](History/ImplementationVerificationHistory.md#stats-handoff)에 보존했다.
 
+> ⚠️ **밸런싱 7회차(r7, 2026-12-18) 이후 수치 미반영 (2026-12-21 추가)** — 이 문서의 값은 6회차 기준이며, 7회차 변경(인간 1·2티어 비용·공격력, 초월 공격력·정예 비용, 정령 타워 비용, 공성 비용 — `a0181e4f` · `168a6a7d` · `88ca9c25` · `46d9653c`)은 밸런싱 확정 때 일괄 동기화한다. 실제 값은 `Assets/_Project/Resources/Config/UnitStatsConfig.asset` · `BuildingStatsConfig.asset` 등 설정 에셋을 본다.
+
 **최종 수정일:** 2026-12-18
 
 ## 수치 해석 기준
