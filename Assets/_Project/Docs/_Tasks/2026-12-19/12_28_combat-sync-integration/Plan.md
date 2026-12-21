@@ -57,5 +57,8 @@
 | 절대 서버 시각 예약 실행 스케줄러 | 실험 후 되돌림 | 순수 큐 검사 PASS(`committed-timed-queue-full.log:2125954`, 종료 2129939행). LateUpdate로 옮긴 scope 타격과 scope 없는 기존 코루틴이 같은 프레임에서 치명타 순서를 바꿀 수 있으며 혼합 경로의 순서 동등성은 미검증이다. 기존 실행 단계 유지 |
 | 최종 유지 코드의 회귀 | **Unity 전체 회귀 PASS** | `single-writer-final.log:2124422` 투사체, 2130265행 C2, 2130302행 Unity 정상 종료. 종료 코드 0 |
 | 혼합 경로의 치명타 적용과 취소 | **Unity 전체 회귀 PASS** | 직접 호출한 두 순서 및 scope 타격 취소에서 HP 변경과 피해 이벤트가 각각 한 번이다. `mixed-lethal-full.log:2130174` C2 PASS, 2130211행 정상 종료, 종료 코드 0. 기존 스케줄을 사용하며 Play Mode의 프레임 내 순서와 실제 멀티플레이는 미검증 |
+| 선택형 시간 기반 타격 스케줄러 | **Unity 전체 회귀 PASS** | 모드 3에서 scope 유무와 관계없이 같은 큐를 사용한다. 모드 협상·FIFO·프레임 경계·종료 정리는 `deterministic-timed-final.log:2126167`, 다음 경기 Legacy는 2126155행, C2는 2130115행, Unity 정상 종료는 2130152행이다. 종료 코드 0. Game 씬 기본값은 ResultPresentation(2)이며 실제 멀티플레이는 [Muse 검증 문서](MuseTest.md)에 따른다. |
 | 전체 경기 권위·단일 표현 전환과 다음 경기 복구 | 미완 | 이번 구현은 경로 분류를 공유하며 기존 writer와 표현 경로를 유지함. 전체 전환과 다음 경기 Legacy 복구의 실측은 남아 있음 |
+| 두 클라이언트 실제 로비와 Relay 연결 | 로비 통과, DTLS 연결 실패 | Firebase·UGS 인증, 방 생성·참가, Relay 할당·참가 API, 로컬 Netcode 시작 확인. 양쪽에서 `Failed to establish connection with the Relay server.`. `/workspace/scratch/hexiege-two-peer.cm4EIk/host-nullgfx.log:7868`, `/workspace/scratch/hexiege-two-peer.cm4EIk/client-nullgfx.log:5700`. Game 씬과 역할 교대는 미검증 |
 | 25종 멀티 실기와 역할 교대 | 미검증 | Host·Client 양 역할의 실제 타격·최종 HP·피격 표현과 동시 교전 확인이 남아 있음 |
+| 선택형 타이머 타격의 대상 객체 고정 | **Unity 전체 회귀 PASS** | 대상 객체 고정 fixture가 포함된 C2 `timed-work-publish.log:2130162`, Legacy 복귀 2126202행, 스케줄러 2126214행, Unity 정상 종료 2130199행. 종료 코드 0. 경기 전체 권위 이행과 main 병합은 남아 있다. |

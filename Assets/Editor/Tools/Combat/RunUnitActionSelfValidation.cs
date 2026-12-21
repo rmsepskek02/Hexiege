@@ -1074,6 +1074,7 @@ namespace Hexiege.Editor.Combat
             ValidateQuakeCanonicalResultOrdinals();
             ValidateInfernoNativeBurnScope();
             ValidateNextMatchLegacyRollback();
+            ValidateDeterministicTimedScheduler();
             ValidateC1AttackShadowManifestAndCoordinator();
             ValidateC1AttackShadowAtomicReplication();
             ValidateC2ImpactResultShadow();
@@ -10058,6 +10059,28 @@ namespace Hexiege.Editor.Combat
             ValidateMixedLethalOrder(scopedFirst: false, cancelScoped: false);
             ValidateMixedLethalOrder(scopedFirst: true, cancelScoped: true);
 
+            var lockedCoordinator = new UnitAttackShadowCoordinator();
+            var lockedInstance = new AttackerInstanceId(967UL);
+            var lockedCommit = lockedCoordinator.PrepareLegacyAttack(lockedInstance, unit, binding, aligned, true, true, 47d, 0d);
+            var lockedToken = lockedCoordinator.ScheduleLegacyAttack(
+                lockedInstance, binding, unit.HitFrameTimes.Length, 47d, out _, writerVictim);
+            var lockedDispatch = lockedCoordinator.DispatchLegacyImpact(
+                lockedToken, 0, aligned, true, true, lockedCommit.Snapshot.CommitServerTime + unit.HitFrameTimes[0]);
+            var lockedStatus = UnitAttackShadowCoordinator.ResolveTimedWriterInput(
+                lockedToken, 0, true, lockedDispatch, out AttackResultKey lockedKey);
+            Require(lockedStatus == AttackDamageApplyStatus.Applied && lockedKey.IsValid,
+                "Target lifetime fixture needs an authorized scoped hit before replacement.");
+            var replacementVictim = new UnitData(target.Id, UnitType.LittleKnight, TeamId.Red, new HexCoord(1, 0),
+                maxHp: 100, attackPower: 1, attackRange: 1f, detectRange: 1f);
+            writerUnits[target.Id] = replacementVictim;
+            Require(lockedCoordinator.IsLockedTimedTargetCurrent(lockedToken, writerVictim)
+                    && !lockedCoordinator.IsLockedTimedTargetCurrent(lockedToken, replacementVictim),
+                "A replacement with the same numeric ID must fail the locked target identity before pose evaluation.");
+            var lockedResult = lockedCoordinator.ApplyTimedWriter(writerCombat, unit, target, lockedToken, 0, lockedStatus, lockedKey);
+            Require(lockedResult.PrimaryObservation.Status == AttackDamageApplyStatus.TargetUnavailable
+                    && replacementVictim.Hp == replacementVictim.MaxHp && lockedResult.Facts.Length == 0,
+                "An equal-ID replacement between authorization and the writer must not receive damage.");
+
             void ValidateMixedLethalOrder(bool scopedFirst, bool cancelScoped)
             {
                 var coordinator = new UnitAttackShadowCoordinator();
@@ -10103,6 +10126,19 @@ namespace Hexiege.Editor.Combat
                     Require(!victim.IsAlive && writes == 1, "Each mixed lethal scenario must emit one damage event.");
                 }
             }
+
+            var rejectedDeadlineCoordinator = new UnitAttackShadowCoordinator();
+            var rejectedDeadlineInstance = new AttackerInstanceId(966UL);
+            rejectedDeadlineCoordinator.PrepareLegacyAttack(rejectedDeadlineInstance, unit, binding, aligned, true, true, 46d, 0d);
+            LegacyAttackToken rejectedDeadline = rejectedDeadlineCoordinator.ScheduleLegacyAttack(
+                rejectedDeadlineInstance, binding, unit.HitFrameTimes.Length, 46d, out _);
+            Require(rejectedDeadline.IsValid && rejectedDeadlineCoordinator.PendingLegacyAttackCount == 1,
+                "The rejected deadline fixture needs one live timed reservation.");
+            rejectedDeadlineCoordinator.RetireUnscheduledTimedAttack(rejectedDeadline);
+            Require(rejectedDeadlineCoordinator.PendingLegacyAttackCount == 0
+                    && rejectedDeadlineCoordinator.TryConsumeLegacyImpactCancellation(rejectedDeadline, 0)
+                    && rejectedDeadlineCoordinator.TryConsumeLegacyImpactCancellation(rejectedDeadline, unit.HitFrameTimes.Length - 1),
+                "Rejected queue deadlines must retire all undispatched hits without leaving a live reservation.");
 
             var conflictCoordinator = new UnitAttackShadowCoordinator();
             var conflictInstance = new AttackerInstanceId(957UL);
@@ -10441,6 +10477,45 @@ namespace Hexiege.Editor.Combat
                     attackPresentationActive: false,
                     commitPending: false),
                 "Every active continuous Attack commit, not only a restart-pending retarget, must use the authoritative presentation epoch.");
+        }
+
+        public static void ValidateDeterministicTimedScheduler()
+        {
+            const int oldMask = (1 << (int)CombatPipelineMode.Legacy)
+                | (1 << (int)CombatPipelineMode.PresentationShadow)
+                | (1 << (int)CombatPipelineMode.ResultPresentation);
+            var newMode = CombatPipelineMode.DeterministicTimedScheduler;
+            int newMask = oldMask | (1 << (int)newMode);
+            Require(!CombatPipelineContractLatch.IsSupportedByPeer(newMode, oldMask)
+                    && CombatPipelineContractLatch.IsSupportedByPeer(newMode, newMask)
+                    && CombatPipelineContractLatch.IsSupportedByPeer(CombatPipelineMode.ResultPresentation, oldMask),
+                "Old peers must reject the opt-in mode while existing modes keep their negotiated compatibility.");
+            var match = new CombatPipelineContractLatch();
+            Require(match.TryBeginMatch(newMode, 14, "scheduler")
+                    && !match.TryBeginMatch(CombatPipelineMode.Legacy, 14, "scheduler"),
+                "The scheduler mode must stay selected for the whole match.");
+            match.EndMatch();
+            Require(match.TryBeginMatch(CombatPipelineMode.Legacy, 14, "scheduler"),
+                "The following match must be able to select the previous pipeline.");
+
+            var queue = new CommittedTimedImpactQueue();
+            var order = new List<int>();
+            Require(queue.TrySchedule(10d, 10, () => order.Add(1), out ulong scoped)
+                    && queue.TrySchedule(10d, 10, () => order.Add(2), out ulong tokenless)
+                    && scoped == 1 && tokenless == 2,
+                "Scoped and tokenless callbacks must share one admission sequence.");
+            Require(!queue.TryTakeDue(10d, 10, out _) && !queue.TryTakeDue(9.999d, 11, out _),
+                "No impact may execute in its admission frame or before its due time.");
+            Require(queue.TryTakeDue(10d, 11, out var first), "The first ready impact must dequeue.");
+            first();
+            Require(queue.TryTakeDue(10d, 11, out var second), "The second ready impact must dequeue.");
+            second();
+            Require(!queue.TryTakeDue(10d, 11, out _) && order.Count == 2 && order[0] == 1 && order[1] == 2,
+                "Equal due impacts must dispatch exactly once in server admission order.");
+            Require(queue.TrySchedule(11d, 11, () => order.Add(3), out _), "The next deadline must enqueue.");
+            queue.Clear();
+            Require(!queue.TryTakeDue(12d, 12, out _) && order.Count == 2, "Teardown must discard pending strikes.");
+            Debug.Log("[UAS-DIAG] Deterministic timed scheduler PASS: negotiation, shared FIFO, frame barrier and teardown.");
         }
 
         public static void ValidateNextMatchLegacyRollback()

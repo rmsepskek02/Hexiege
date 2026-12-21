@@ -1220,7 +1220,8 @@ namespace Hexiege.Application
             int targetId,
             bool targetIsUnit,
             AttackDamageApplyStatus authorizationStatus,
-            AttackResultKey presentationResultKey)
+            AttackResultKey presentationResultKey,
+            IDamageable expectedTarget = null)
         {
             if (!presentationResultKey.IsValid)
             {
@@ -1246,7 +1247,7 @@ namespace Hexiege.Application
                 AttackDamageObservation nested = ApplyAttackDamageCore(
                     attacker, targetId, targetIsUnit,
                     updateLegacyDomainFacing: false,
-                    presentationResultKey: presentationResultKey);
+                    presentationResultKey: presentationResultKey, expectedTarget: expectedTarget);
                 return new AttackDamagePresentationBundleObservation(
                     nested, System.Array.Empty<AppliedAttackPresentationFact>(),
                     AttackDamagePresentationBundleStatus.NestedCollection);
@@ -1270,7 +1271,7 @@ namespace Hexiege.Application
                     primary = ApplyAttackDamageCore(
                         attacker, targetId, targetIsUnit,
                         updateLegacyDomainFacing: false,
-                        presentationResultKey: presentationResultKey);
+                        presentationResultKey: presentationResultKey, expectedTarget: expectedTarget);
                 }
                 finally
                 {
@@ -1297,7 +1298,7 @@ namespace Hexiege.Application
             bool updateLegacyDomainFacing,
             AttackResultKey presentationResultKey,
             bool allowInactiveAttacker = false, AttackPresentationScope nativeAttackScope = default,
-            IDamageable expectedProjectileTarget = null)
+            IDamageable expectedTarget = null)
         {
             // 딜레이 동안 공격자가 사망했을 수 있으므로 재확인
             // [2026-10-20 서버 권위 투사체 — Q3 · 위험 3] 이미 "발사된" 투사체의 착탄만 allowInactiveAttacker=true로 들어온다.
@@ -1309,7 +1310,7 @@ namespace Hexiege.Application
             // 타겟을 Id로 재탐색 — 딜레이 동안 다른 유닛에게 먼저 처치되었을 수 있음
             IDamageable target = FindTargetById(targetId, targetIsUnit);
             if (target == null || !target.IsAlive
-                || (expectedProjectileTarget != null && !ReferenceEquals(target, expectedProjectileTarget)))
+                || (expectedTarget != null && !ReferenceEquals(target, expectedTarget)))
                 return AttackDamageObservation.Unavailable(
                     AttackDamageApplyStatus.TargetUnavailable);
 
@@ -2267,7 +2268,7 @@ namespace Hexiege.Application
         /// <param name="targetId">찾을 엔티티의 Id</param>
         /// <param name="targetIsUnit">true=유닛 Dictionary 탐색, false=건물 Dictionary 탐색</param>
         /// <returns>해당 Id의 엔티티. 없으면 null.</returns>
-        private IDamageable FindTargetById(int targetId, bool targetIsUnit)
+        internal IDamageable FindTargetById(int targetId, bool targetIsUnit)
         {
             if (targetIsUnit)
             {

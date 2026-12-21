@@ -861,7 +861,7 @@ namespace Hexiege.Application
                 return ApplyAttackDamageCore(record.Attacker, record.TargetId, record.TargetIsUnit,
                     updateLegacyDomainFacing: false, presentationResultKey: default,
                     allowInactiveAttacker: true, nativeAttackScope: record.AttackScope,
-                    expectedProjectileTarget: record.Target);
+                    expectedTarget: record.Target);
             }
             finally
             {

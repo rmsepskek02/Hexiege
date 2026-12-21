@@ -35,7 +35,8 @@ namespace Hexiege.Application
     {
         Legacy = 0,
         PresentationShadow = 1,
-        ResultPresentation = 2
+        ResultPresentation = 2,
+        DeterministicTimedScheduler = 3
     }
 
     /// <summary>mode/schema/profile hash를 한 덩어리로 고정하는 순수 경기 latch다.</summary>
@@ -74,7 +75,11 @@ namespace Hexiege.Application
         public static bool IsSupported(CombatPipelineMode mode)
             => mode == CombatPipelineMode.Legacy
                 || mode == CombatPipelineMode.PresentationShadow
-                || mode == CombatPipelineMode.ResultPresentation;
+                || mode == CombatPipelineMode.ResultPresentation
+                || mode == CombatPipelineMode.DeterministicTimedScheduler;
+
+        public static bool IsSupportedByPeer(CombatPipelineMode mode, int supportedModeMask)
+            => IsSupported(mode) && (supportedModeMask & (1 << (int)mode)) != 0;
     }
 
     /// <summary>

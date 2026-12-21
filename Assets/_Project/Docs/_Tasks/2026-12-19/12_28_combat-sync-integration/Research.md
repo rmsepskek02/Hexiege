@@ -76,3 +76,11 @@ QuakeSpirit의 즉발 범위 판정은 `QuakeAreaEffect`에 연결했다. 주 �
 되돌린 뒤 유지된 코드로 Unity 전체 회귀를 다시 실행했다. `single-writer-final.log:2124422`에서 투사체, 2130265행에서 C2, 2130302행에서 Unity 정상 종료를 확인했다. 종료 코드는 0이다.
 
 같은 대상을 쓰러뜨릴 수 있는 scope 타격과 scope 없는 기존 타격을 지정된 순서로 호출했다. scope 타격 우선, 기존 타격 우선, scope 타격 취소의 세 사례에서 HP 변경과 피해 이벤트가 한 번만 발생했다. `mixed-lethal-full.log:2130174` C2 PASS, 2130211행 Unity 정상 종료 및 종료 코드 0을 확인했다. 이 fixture는 호출 순서를 직접 정한다. Play Mode 스케줄러가 같은 프레임에 두 타격을 실제로 어떤 순서로 실행하는지와 Host·Client 실기는 검증이 남아 있다. 기존 예약 실행 경로는 유지했다.
+
+Codex Cloud에서 격리한 Host와 Client 두 인스턴스로 실제 연결을 시도했다. 둘 다 Firebase·UGS 인증과 로비에 도달했다. Host의 방 생성과 Client의 참가, Relay 할당·참가 API, 로컬 Netcode 시작까지 확인했다. 이후 두 인스턴스의 DTLS 연결이 `Failed to establish connection with the Relay server.`로 종료됐다. 근거는 `/workspace/scratch/hexiege-two-peer.cm4EIk/host-nullgfx.log:7868`, `/workspace/scratch/hexiege-two-peer.cm4EIk/client-nullgfx.log:5700`이다. Game 씬, 양쪽 화면의 타격 시점·HP·피격 표현, 역할 교대와 다음 경기 Legacy 복귀는 이 실행에서 확인하지 못했다. 경기 모드 변경은 관찰하지 않았다.
+
+캐시를 준비한 뒤 초기 Recorder 오류를 넘겼다. GUI 두 인스턴스 실행에서는 Client 종료 무렵 OOM 카운터가 1 증가했다. 저메모리 헤드리스 실행에서는 새 OOM 없이 Relay 전송 단계까지 도달했다.
+
+최종 회귀에서는 별도 경기 모드 `DeterministicTimedScheduler`(3)를 켰을 때 시간 기반 일반 타격이 회차 scope 유무에 관계없이 동일한 서버 절대 시각 큐를 사용한다. 기존 Game 씬의 기본값은 `ResultPresentation`(2)이다. `deterministic-timed-final.log:2126167`에서 경기 모드 협상, 동시 만기 FIFO, 프레임 경계와 경기 종료 정리를, 2126155행에서 다음 경기 Legacy를, 2130115행에서 C2 PASS를 확인했다. 2130152행은 정상 종료이며 Unity 종료 코드는 0이다. 검증 범위는 시간 기반 일반 타격 예약과 실행이다. 경기 전체 권위 전환과 실제 두 클라이언트 전투는 미검증이다. Relay 연결은 추가로 재시도하지 않았다. [Muse 검증 문서](MuseTest.md)는 `f10c6999d`와 별도 코드 패치를 기준으로 실제 전투 절차를 제공한다.
+
+선택형 타이머 모드의 최신 변경은 예약 때 잡은 대상 객체를 보존한다. 같은 숫자 ID의 다른 객체로 교체되면 타격 자세 평가 전과 최종 피해 적용 직전의 확인에서 해당 타격을 거부한다. 교체 객체에는 피해·피해 이벤트·피격 표현이 발생하지 않아야 한다. 최신 전체 배치 회귀는 종료 코드 0으로 통과했다. `timed-work-publish.log:2126202`에서 Legacy 복귀, 2126214행에서 스케줄러, 2130162행에서 대상 객체 고정 fixture가 포함된 C2, 2130199행에서 Unity 정상 종료를 확인했다. 구현 범위는 모드 3의 시간 기반 일반 타격이며 경기 전체 권위 이행과 main 병합은 남아 있다.

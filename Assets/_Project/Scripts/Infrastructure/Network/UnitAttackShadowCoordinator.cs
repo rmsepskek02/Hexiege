@@ -38,6 +38,7 @@ namespace Hexiege.Infrastructure
         private sealed class LegacyReservation
         {
             public AttackTargetBinding Target;
+            public IDamageable CapturedTarget;
             public AttackSequenceId ShadowSequenceAtSchedule;
             public int ImpactCount;
             public ulong DispatchedMask;
@@ -463,7 +464,8 @@ namespace Hexiege.Infrastructure
             AttackTargetBinding target,
             int impactCount,
             double legacyScheduledAt,
-            out UnitActionSnapshot snapshot)
+            out UnitActionSnapshot snapshot,
+            IDamageable capturedTarget = null)
         {
             snapshot = null;
             if (!attackerInstanceId.IsValid || !target.IsValid || impactCount <= 0 || impactCount > 64
@@ -484,6 +486,7 @@ namespace Hexiege.Infrastructure
             var reservation = new LegacyReservation
             {
                 Target = target,
+                CapturedTarget = capturedTarget,
                 ShadowSequenceAtSchedule = snapshot.SequenceId,
                 ImpactCount = impactCount,
                 Authorizations = new ImpactAuthorization[impactCount],
@@ -775,14 +778,21 @@ namespace Hexiege.Infrastructure
             }
 
             bool targetIsUnit = target.Kind == EntityKind.Unit;
+            IDamageable capturedTarget = token.IsValid
+                && _reservations.TryGetValue(new ReservationKey(token), out LegacyReservation reservation)
+                ? reservation.CapturedTarget : null;
             if (resultKey.IsValid)
                 return combat.ApplyAttackDamageObservedWithPresentationBundle(
-                    attacker, target.Id, targetIsUnit, authorization, resultKey);
+                    attacker, target.Id, targetIsUnit, authorization, resultKey, capturedTarget);
 
             return new AttackDamagePresentationBundleObservation(
                 combat.ApplyAttackDamageObserved(attacker, target.Id, targetIsUnit, authorization),
                 Array.Empty<AppliedAttackPresentationFact>(), AttackDamagePresentationBundleStatus.InvalidScope);
         }
+
+        public bool IsLockedTimedTargetCurrent(LegacyAttackToken token, IDamageable target)
+            => !_reservations.TryGetValue(new ReservationKey(token), out LegacyReservation reservation)
+                || reservation.CapturedTarget == null || ReferenceEquals(reservation.CapturedTarget, target);
 
         private bool TryConsumeTimedWriterPermission(UnitData attacker, EntityRef target, LegacyAttackToken token,
             int hitIndex, AttackResultKey resultKey)
@@ -870,6 +880,18 @@ namespace Hexiege.Infrastructure
             // bounded tombstone에서 같은 취소 결론을 얻는다.
             return _retiredCancellationMasks.TryGetValue(key, out ulong cancelledMask)
                 && (cancelledMask & hitBit) != 0UL;
+        }
+
+        public void RetireUnscheduledTimedAttack(LegacyAttackToken token)
+        {
+            if (!token.IsValid) return;
+            var key = new ReservationKey(token);
+            if (!_reservations.TryGetValue(key, out LegacyReservation reservation)
+                || reservation.DispatchedMask != 0UL) return;
+            ulong all = reservation.ImpactCount == 64 ? ulong.MaxValue : (1UL << reservation.ImpactCount) - 1UL;
+            reservation.CancelledMask |= all;
+            reservation.CancellationConsumedMask |= all;
+            RetireReservationIfComplete(key, reservation);
         }
 
         /// <summary>

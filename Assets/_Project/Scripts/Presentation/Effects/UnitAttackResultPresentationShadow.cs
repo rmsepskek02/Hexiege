@@ -60,7 +60,8 @@ namespace Hexiege.Presentation
             _clock.Bind(canonicalServerClock);
             bool shouldBeActive = NetworkContext.ActiveCombatPipelineMode
                 == CombatPipelineMode.PresentationShadow
-                || NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation;
+                || NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation
+                || NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler;
             // NetworkGameFlow가 synchronized clock anchor와 함께 이미 시작했다면 상태를
             // 재초기화하지 않는다. 맵 조합이 먼저인 Legacy/싱글 경기만 명시적으로 닫는다.
             if (shouldBeActive)
