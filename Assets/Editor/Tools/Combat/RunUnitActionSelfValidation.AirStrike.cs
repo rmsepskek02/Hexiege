@@ -31,6 +31,7 @@
 //   LS-T9  [2026-11-17 L-5 · L-6 추가] 공습 자산 켜기 — 사용 가능 · 지점 지정 · 메커니즘 5 · P-7 임시 수치(길이 6 · 폭 2 · 5회 · 간격 0.2 ·
 //          첫 지연 0.4 · 150 · 쿨 10) · 인간 로드아웃 슬롯 1 · 셋업 기대 수 14 · 셋업 표의 공습 줄(자리표시 아님).
 //          *(2026-11-18 메테오 — 셋업 기대 수 12 → 13. 직전 「셋업 기대 수 12」)*
+//          *(2026-12-21 — 피해는 고정 150 대신 자산 값을 읽어 「0보다 큼」만 본다. 밸런싱으로 150 → 100 → 120이 됐다. 직전 「· 150 ·」)*
 //          *(2026-11-23 연막탄 — 셋업 기대 수 13 → 14. 직전 「셋업 기대 수 13」)*
 //          덧붙여 L-5: VFX 칸 초기값(기준 길이 6 · 폭격 프리팹 없음) · 기준 길이 정리 · 칸에 든 프리팹의 1회 재생 계약(반복 없음 · Hierarchy) ·
 //          재생 경로 소스 게이트(공습 분기가 원형 「프리팹 없음」 검사보다 앞 · 공용 유효 길이 함수 · 맵 밖 구간 건너뜀 · 회전 재생 · 경계 배선).
@@ -646,9 +647,14 @@ namespace Hexiege.Editor.Combat
             SkillData air = def.ToSkillData();
             Require(air.IsAvailable && air.AimType == SkillAimType.PointTarget && air.Mechanic == SkillMechanicType.LineStrike,
                 "LS-T9 Air Strike must be available / point target / mechanic 5 (LineStrike).");
+            // [2026-12-21] 피해는 고정 숫자(옛 150)와 비교하지 않는다. 밸런싱 확정 전이라 자산 값이 계속 바뀐다
+            //   (150 → 100(3c29884d) → 120(aaf0276f)). 이 검사의 목적은 "공습이 켜진 상태로 남았는가"이므로,
+            //   피해는 자산 값을 그대로 읽고 "0보다 큰가(피해를 주는 스킬로 남았는가)"만 본다. 나머지 직선 칸 · 지연 · 쿨은 바뀌지 않아 그대로 둔다.
+            //   (위 LS-T1~T12의 LineStrikeDamage 150은 자산이 아니라 fixture가 직접 넣는 값이라 이 변경과 무관하다.)
             Require(Near(air.LineLength, 6f) && Near(air.LineWidth, 2f) && air.LineStrikeCount == 5 && Near(air.LineStrikeInterval, .2f)
-                    && Near(air.ImpactDelay, .4f) && air.TotalDamage == 150 && Near(air.Cooldown, 10f),
-                "LS-T9 Air Strike values must be the P-7 temporary values (length 6 / width 2 / 5 strikes / 0.2 s / first delay 0.4 / 150 / cooldown 10).");
+                    && Near(air.ImpactDelay, .4f) && air.TotalDamage > 0 && Near(air.Cooldown, 10f),
+                "LS-T9 Air Strike values must be the P-7 temporary values (length 6 / width 2 / 5 strikes / 0.2 s / first delay 0.4 / cooldown 10) "
+                + "with a positive per-strike damage read from the asset (asset " + air.TotalDamage + ").");
 
             // ③ 인간 로드아웃 슬롯 1(버튼 2)이 이 자산이어야 한다(스킬 규칙 9 — 셋업 도구 h, 1).
             SkillLoadoutConfig loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillLoadoutConfig>(

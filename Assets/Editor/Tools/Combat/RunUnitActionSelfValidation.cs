@@ -3669,14 +3669,26 @@ namespace Hexiege.Editor.Combat
             foreach (HexTile tile in grid.Tiles.Values)
                 tile.HasBuilding = true;
 
+            // [2026-12-21 동률 기준 갱신] 이 fixture는 "막힌 칸에서 빠져나갈 때 같은 길이의 길이 둘이면 어느 쪽을 고르나"를 본다.
+            //   57268087(진영 대칭화) 전에는 좌표가 작은 쪽(Q 먼저, 같으면 R)을 골랐다. 그 규칙은 맵이 180도 회전 대칭인데도
+            //   북쪽으로 가는 쪽(Blue)과 남쪽으로 가는 쪽(Red)에 서로 다른 결과를 줘서 진영 편향이 생겼다.
+            //   지금 규칙(UnitMovementUseCase.TryBuildBlockedStartEgressPath)은 "목적지 방향 기준 방향 순위"
+            //   (HexDirectionExtensions.DirectionRankToward)가 작은 쪽을 고른다.
+            //     - 목적지가 북쪽(R 작음)이거나 같은 줄의 동쪽이면 순서는 NE → E → SE → SW → W → NW
+            //     - 목적지가 남쪽(R 큼)이거나 같은 줄의 서쪽이면 순서는 SW → W → NW → NE → E → SE (위 순서를 180도 돌린 것)
+            //   아래 배치: 출발 (1,0)은 건물로 막혀 있고 목적지 (2,1)은 남쪽(R 0 → 1)이다.
+            //     - (0,1) = 출발의 SW 이웃. 순위는 0(가장 앞)이지만 목적지까지 한 칸 더 돌아가야 해서 "더 짧은 길" 규칙에서 진다.
+            //     - (1,1) = 출발의 SE 이웃. 남쪽행 순서에서 순위 5.
+            //     - (2,0) = 출발의 E 이웃.  남쪽행 순서에서 순위 4 → 동률 중 이쪽이 이긴다(기대값).
+            //   (옛 Q→R 규칙이었다면 Q가 작은 (1,1)을 골랐다 — 그래서 옛 기대값이 (1,1)이었다.)
             var start = new HexCoord(1, 0);
-            var longerCoordinateFirst = new HexCoord(0, 1);
-            var coordinateFirst = new HexCoord(1, 1);
-            var coordinateSecond = new HexCoord(2, 0);
+            var longerRankFirst = new HexCoord(0, 1);
+            var tiedSouthEast = new HexCoord(1, 1);
+            var tiedEast = new HexCoord(2, 0);
             var destination = new HexCoord(2, 1);
-            grid.GetTile(longerCoordinateFirst).HasBuilding = false;
-            grid.GetTile(coordinateFirst).HasBuilding = false;
-            grid.GetTile(coordinateSecond).HasBuilding = false;
+            grid.GetTile(longerRankFirst).HasBuilding = false;
+            grid.GetTile(tiedSouthEast).HasBuilding = false;
+            grid.GetTile(tiedEast).HasBuilding = false;
             grid.GetTile(destination).HasBuilding = false;
 
             var flowFields = new FlowFieldService();
@@ -3706,9 +3718,11 @@ namespace Hexiege.Editor.Combat
                 Require(egress != null
                         && egress.Count == 3
                         && egress[0] == start
-                        && egress[1] == coordinateFirst
+                        && egress[1] == tiedEast
                         && egress[2] == destination,
-                    "A blocked authoritative start must egress through the deterministic shortest coordinate-first route.");
+                    "A blocked authoritative start must egress through the shortest route, breaking equal-length ties by the "
+                    + "destination-relative direction rank (southbound: E rank 4 beats SE rank 5), not by smaller Q→R coordinates "
+                    + "(got " + DescribeB3Path(egress) + ").");
                 Require(HexCoord.Distance(egress[0], egress[1]) == 1,
                     "Blocked-start egress must preserve an adjacent first spatial edge.");
                 for (int index = 1; index < egress.Count - 1; index++)
@@ -3720,23 +3734,68 @@ namespace Hexiege.Editor.Combat
 
                 List<HexCoord> repeated = movement.RequestMove(
                     authoritativeUnit, destination);
+                // 같은 입력을 다시 넣으면 같은 길이 나와야 한다(결정성 — 서버 · 재실행 간 결과가 흔들리지 않아야 한다).
                 Require(PathsEqual(egress, repeated),
-                    "Equal-length blocked-start egress routes must choose the smaller Q deterministically.");
+                    "Equal-length blocked-start egress routes must choose the same direction-rank winner deterministically.");
 
                 Require(movement.RequestMove(authoritativeUnit, start) == null,
                     "A blocked authoritative start already at its destination must remain no movement.");
 
-                grid.GetTile(coordinateFirst).HasBuilding = true;
-                grid.GetTile(coordinateSecond).HasBuilding = true;
-                grid.GetTile(longerCoordinateFirst).HasBuilding = true;
+                // [2026-12-21 진영 대칭 짝 검사] 위 배치를 180도 돌린 배치에서도 "돌린 자리"를 골라야 한다.
+                //   180도 회전은 점 p를 (3,1) - p로 옮기는 것이다(회전 중심 (1.5, 0.5) — 모든 칸이 5×5 그리드 안에 남도록 고른 중심).
+                //   방향도 함께 반대가 되므로(E ↔ W, SE ↔ NW, SW ↔ NE) 위의 "남쪽행 · 동쪽(E) 선택"은
+                //   여기서 "북쪽행 · 서쪽(W) 선택"이 되어야 한다. 이것이 진영 대칭(Blue는 북쪽, Red는 남쪽으로 진군)의 보장이다.
+                //   옛 Q→R 규칙은 두 배치 모두 "Q가 작은 칸"을 골라서, 한쪽 결과를 돌려도 다른 쪽 결과와 겹치지 않았다(검출 대상).
+                //     돌린 출발 (2,1)(막힘) · 돌린 목적지 (1,0)(북쪽 — R 1 → 0, 순서 NE → E → SE → SW → W → NW)
+                //     - (3,0) = 출발의 NE 이웃. 순위 0이지만 한 칸 더 돌아가서 진다(위 (0,1)을 돌린 자리).
+                //     - (2,0) = 출발의 NW 이웃. 순위 5(위 (1,1)을 돌린 자리).
+                //     - (1,1) = 출발의 W 이웃.  순위 4 → 이긴다(위 (2,0)을 돌린 자리).
+                HexCoord RotateB3(HexCoord p) => new HexCoord(3 - p.Q, 1 - p.R);
+                HexCoord rotatedStart = RotateB3(start);
+                HexCoord rotatedDestination = RotateB3(destination);
+                foreach (HexTile tile in grid.Tiles.Values)
+                    tile.HasBuilding = true;
+                grid.GetTile(RotateB3(longerRankFirst)).HasBuilding = false;
+                grid.GetTile(RotateB3(tiedSouthEast)).HasBuilding = false;
+                grid.GetTile(RotateB3(tiedEast)).HasBuilding = false;
+                grid.GetTile(rotatedDestination).HasBuilding = false;
+                authoritativeUnit.Position = rotatedStart;
+                flowFields.InvalidateAll();
+                List<HexCoord> rotatedEgress = movement.RequestMove(
+                    authoritativeUnit, rotatedDestination);
+                Require(rotatedEgress != null
+                        && rotatedEgress.Count == 3
+                        && rotatedEgress[0] == rotatedStart
+                        && rotatedEgress[1] == RotateB3(egress[1])
+                        && rotatedEgress[1] == new HexCoord(1, 1)
+                        && rotatedEgress[2] == rotatedDestination,
+                    "The 180°-rotated blocked-start egress must pick the rotated tie winner (northbound: W rank 4 beats NW rank 5) "
+                    + "so both teams get mirrored results (original " + DescribeB3Path(egress)
+                    + ", rotated " + DescribeB3Path(rotatedEgress) + ").");
+                Require(PathsEqual(rotatedEgress, movement.RequestMove(authoritativeUnit, rotatedDestination)),
+                    "The rotated blocked-start egress must also be deterministic for the same input.");
+
+                // 짝 검사 전 상태(원래 배치 · 원래 출발)로 되돌린다. 아래 검사들은 이 상태를 전제로 한다.
+                foreach (HexTile tile in grid.Tiles.Values)
+                    tile.HasBuilding = true;
+                grid.GetTile(longerRankFirst).HasBuilding = false;
+                grid.GetTile(tiedSouthEast).HasBuilding = false;
+                grid.GetTile(tiedEast).HasBuilding = false;
+                grid.GetTile(destination).HasBuilding = false;
+                authoritativeUnit.Position = start;
+                flowFields.InvalidateAll();
+
+                grid.GetTile(tiedSouthEast).HasBuilding = true;
+                grid.GetTile(tiedEast).HasBuilding = true;
+                grid.GetTile(longerRankFirst).HasBuilding = true;
                 flowFields.InvalidateAll();
                 Require(movement.RequestMove(authoritativeUnit, destination) == null,
                     "A blocked authoritative start without a reachable walkable neighbor must fail closed.");
 
                 grid.GetTile(start).HasBuilding = false;
-                grid.GetTile(longerCoordinateFirst).HasBuilding = false;
-                grid.GetTile(coordinateFirst).HasBuilding = false;
-                grid.GetTile(coordinateSecond).HasBuilding = false;
+                grid.GetTile(longerRankFirst).HasBuilding = false;
+                grid.GetTile(tiedSouthEast).HasBuilding = false;
+                grid.GetTile(tiedEast).HasBuilding = false;
                 flowFields.InvalidateAll();
                 List<HexCoord> expectedNormal = flowFields
                     .GetOrCompute(destination)
@@ -3748,6 +3807,10 @@ namespace Hexiege.Editor.Combat
                 Require(movement.RequestMoveFrom(start, start) == null,
                     "An already-at-destination request must retain the existing no-movement result.");
 
+                // [2026-12-21 동률 기준 갱신] 이 배치는 원래 "Q가 같으면 R이 작은 쪽" 규칙을 보던 검사다.
+                //   목적지 (3,0)은 출발 (1,1)보다 북쪽(R 1 → 0)이라 순서가 NE → E → …이고,
+                //   (2,0) = NE 이웃(순위 0), (2,1) = E 이웃(순위 1)이므로 지금 규칙에서도 (2,0)이 이긴다.
+                //   기대값은 그대로 두고 실패 문구만 방향 순위 규칙으로 고쳤다(변수 이름 smallerR/largerR은 좌표 설명으로만 남는다).
                 foreach (HexTile tile in grid.Tiles.Values)
                     tile.HasBuilding = true;
                 var equalQStart = new HexCoord(1, 1);
@@ -3767,7 +3830,8 @@ namespace Hexiege.Editor.Combat
                         && equalQEgress[0] == equalQStart
                         && equalQEgress[1] == smallerR
                         && equalQEgress[2] == equalQDestination,
-                    "Equal-length blocked-start egress routes with equal Q must choose the smaller R deterministically.");
+                    "Equal-length northbound blocked-start egress routes must choose the better destination-relative direction rank "
+                    + "(NE rank 0 beats E rank 1; got " + DescribeB3Path(equalQEgress) + ").");
 
                 // 건물 배치 이벤트에서 eager repath가 cache 구독보다 먼저 실행되는 순서를
                 // 재현한다. 호출자가 관측한 newer revision이 오래된 field를 강제 폐기해야
@@ -3841,6 +3905,22 @@ namespace Hexiege.Editor.Combat
             {
                 flowFields.Dispose();
             }
+        }
+
+        /// <summary>
+        /// B3 실패 문구용 — 경로를 "(q,r)→(q,r)…" 글자로 바꾼다. null이면 "null".
+        /// 실패했을 때 실제로 어느 칸을 골랐는지 로그에서 바로 보이게 하려는 용도다.
+        /// </summary>
+        private static string DescribeB3Path(IReadOnlyList<HexCoord> path)
+        {
+            if (path == null) return "null";
+            var text = new System.Text.StringBuilder();
+            for (int index = 0; index < path.Count; index++)
+            {
+                if (index > 0) text.Append("→");
+                text.Append('(').Append(path[index].Q).Append(',').Append(path[index].R).Append(')');
+            }
+            return text.ToString();
         }
 
         private static bool PathsEqual(

@@ -18,6 +18,7 @@
 //        효과 중 새로 등록한 생산 건물에도 적용(팀 단위 — S-9) · 배율 창구 없으면 기존과 같음.
 //   S-T6 생산 막대 거울(순수 Client) — 전술 지령 발동 알림 → 같은 배율로 막대 · 8초 뒤 원래 · 대지의 갑주는 무시 · Close.
 //   S-T7 실행기 — 대지의 갑주는 지원 효과 다리(유닛 · 0.7 · 8)만, 전술 지령은 상태 다리(공격력 1.5) + 지원 효과 다리(팀 · 생산 1.5).
+//        (2026-12-21 — 생산 배율 기대값은 고정 1.5 대신 자산 값(지금 1.25 — 밸런싱 3c29884d). S-T6 · S-T8도 같다. 자산 값은 1보다 커야 한다.)
 //        옛 9인자 컨텍스트(지원 다리 없음)도 전술 지령 공격력은 그대로 건다(B-5 보호).
 //   S-T8 자산 — 대지의 갑주(사용 가능 · 즉시 · 타입 C · 종류 6 · 0.7 · 8초 · 쿨 15 · 아군 · 정령 슬롯 3) · 전술 지령 추가 효과 1줄 ·
 //        재생의 뿌리 · 신목의 각성은 여전히 사용 불가 · 채워진 유닛 상태 VFX 칸은 상태 이펙트 계약.
@@ -469,10 +470,16 @@ namespace Hexiege.Editor.Combat
             production.TickProgressOnly(1f);
             Require(Mathf.Approximately(blue.ElapsedTime, 1f), "S-T6 Earth Armor has no production effect — the mirror must ignore it.");
 
+            // [2026-12-21] 생산 속도 배율은 고정 숫자(옛 1.5) 대신 지금 자산 값을 읽어 기대값으로 쓴다.
+            //   밸런싱이 확정되기 전이라 자산 값이 계속 바뀐다(3c29884d에서 1.5 → 1.25). 고정 숫자로 두면 밸런싱 때마다
+            //   이 검사가 거짓 FAIL을 낸다. 이 검사가 보려는 것은 "거울이 자산의 배율을 그대로 쓰는가"이지 숫자 자체가 아니다.
+            float productionMul = SupportTacticalProductionMultiplier(tactical.ToSkillData(), "S-T6");
             production.MirrorProductionSpeedFromSkill(tactical.ToSkillData(), TeamId.Blue, 31, 4, 6);
             production.TickProgressOnly(1f);
-            Require(Mathf.Approximately(blue.ElapsedTime, 2.5f) && Mathf.Approximately(red.ElapsedTime, 2f),
-                "S-T6 after the Tactical Order notice the caster team bar fills ×1.5 and the other team stays ×1.");
+            // 앞 1초(배율 1) + 이번 1초(배율 productionMul). 상대 팀은 두 번 모두 배율 1.
+            Require(Mathf.Approximately(blue.ElapsedTime, 1f + productionMul) && Mathf.Approximately(red.ElapsedTime, 2f),
+                "S-T6 after the Tactical Order notice the caster team bar fills ×" + productionMul
+                + " (asset value) and the other team stays ×1 (blue " + blue.ElapsedTime + ", red " + red.ElapsedTime + ").");
             for (int i = 0; i < 7; i++) production.TickProgressOnly(1f); // 거울 8초 끝.
             float before = blue.ElapsedTime;
             production.TickProgressOnly(1f);
@@ -512,12 +519,15 @@ namespace Hexiege.Editor.Combat
                 "S-T7 Earth Armor must go only to the support bridge (caster team units, 0.7, 8 s) — never the status system (R-7).");
 
             statusCalls.Clear(); supportCalls.Clear();
+            // [2026-12-21] 배율 기대값은 자산 값(옛 고정 1.5 → 지금 자산 1.25). 실행기가 자산의 추가 효과 배율을
+            //   바꾸지 않고 그대로 지원 효과 다리에 넘기는지를 본다.
+            float productionMul = SupportTacticalProductionMultiplier(tactical, "S-T7");
             executor.Execute(Ctx(tactical, true));
             Require(statusCalls.Count == 1 && statusCalls[0] == StatusEffectKind.AttackPowerMul
                     && supportCalls.Count == 1 && supportCalls[0].target == SkillEffectTarget.Team
-                    && supportCalls[0].kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(supportCalls[0].mag, 1.5f)
+                    && supportCalls[0].kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(supportCalls[0].mag, productionMul)
                     && Mathf.Approximately(supportCalls[0].dur, 8f),
-                "S-T7 Tactical Order keeps its attack path and adds one team production-speed effect (1.5, 8 s).");
+                "S-T7 Tactical Order keeps its attack path and adds one team production-speed effect (asset ×" + productionMul + ", 8 s).");
 
             statusCalls.Clear(); supportCalls.Clear();
             executor.Execute(Ctx(tactical, false)); // 옛 컨텍스트(지원 다리 없음) — 공격력 경로는 그대로.
@@ -551,10 +561,13 @@ namespace Hexiege.Editor.Combat
             }
 
             SkillData tactical = AssetDatabase.LoadAssetAtPath<SkillDefinition>(TacticalOrderAssetPath).ToSkillData();
-            Require(tactical.ExtraEffects.Count == 1 && tactical.ExtraEffects[0].Target == SkillEffectTarget.Team
-                    && tactical.ExtraEffects[0].Kind == StatusEffectKind.ProductionSpeedMul && Mathf.Approximately(tactical.ExtraEffects[0].Magnitude, 1.5f)
+            // [2026-12-21] 생산 속도 배율은 고정 숫자(옛 1.5)와 비교하지 않는다 — 밸런싱 중이라 자산 값이 바뀐다(지금 1.25).
+            //   대신 "구조(추가 효과 정확히 1줄 · 팀 대상 · 생산 속도 종류)"와 "값이 정상 범위(1보다 큼)"만 본다.
+            //   범위 검사는 아래 보조 함수 안에 있다. 공격력 1.5배는 이번 밸런싱에서 바뀌지 않아 종전 검사를 그대로 둔다.
+            float productionMul = SupportTacticalProductionMultiplier(tactical, "S-T8");
+            Require(tactical.ExtraEffects.Count == 1
                     && (StatusEffectKind)tactical.StatusKind == StatusEffectKind.AttackPowerMul && Mathf.Approximately(tactical.Magnitude, 1.5f),
-                "S-T8 Tactical Order keeps attack ×1.5 and has exactly one extra effect: team production speed ×1.5.");
+                "S-T8 Tactical Order keeps attack ×1.5 and has exactly one extra effect: team production speed (asset ×" + productionMul + ").");
 
             // 신목의 각성 자산 계약은 SupportShield.cs Sh-T8이 본다.
             // 재생의 뿌리 자산 계약은 SupportRegen.cs R-T8이 본다.
@@ -603,6 +616,36 @@ namespace Hexiege.Editor.Combat
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
             Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
                 "S-T9 stage A added no RPC (schema stayed 9); stage C's shield-broken RPC raised it to 10; the air-strike direction arguments raised it to 11; the smoke-bomb projectile launch RPC arguments raised it to 12.; current merged DoT provenance + smoke evasion require schema 13.");
+        }
+
+        /// <summary>
+        /// 전술 지령 자산의 「팀 · 생산 속도 배율」 추가 효과 값을 읽어 돌려준다(S-T6 · S-T7 · S-T8 공용).
+        /// 밸런싱 확정 전이라 값이 자주 바뀌므로 검사들은 고정 숫자 대신 이 값을 기대값으로 쓴다.
+        /// 대신 여기서 값이 말이 되는지 확인한다:
+        ///   ① 팀 대상 · 생산 속도 종류인 추가 효과가 정확히 1줄 있어야 한다(0줄이면 효과가 사라진 것, 2줄이면 중복 적용).
+        ///   ② 배율이 유한한 수이고 1보다 커야 한다 — 전술 지령은 생산을 "빠르게" 하는 스킬이다.
+        ///      1 이하이면 효과가 없거나 오히려 느려지고, 1이면 S-T6의 "시전 팀만 빨라진다" 비교가 아무것도 구별하지 못한다.
+        /// </summary>
+        /// <param name="tactical">전술 지령 자산을 ToSkillData()로 바꾼 값.</param>
+        /// <param name="testId">실패 문구 앞에 붙일 검사 이름(예: "S-T6").</param>
+        /// <returns>자산의 생산 속도 배율.</returns>
+        private static float SupportTacticalProductionMultiplier(SkillData tactical, string testId)
+        {
+            Require(tactical != null, testId + " Tactical Order skill data must exist.");
+            int matches = 0;
+            float multiplier = 0f;
+            for (int i = 0; i < tactical.ExtraEffects.Count; i++)
+            {
+                SkillExtraEffect extra = tactical.ExtraEffects[i];
+                if (extra.Target != SkillEffectTarget.Team || extra.Kind != StatusEffectKind.ProductionSpeedMul) continue;
+                matches++;
+                multiplier = extra.Magnitude;
+            }
+            Require(matches == 1,
+                testId + " Tactical Order must have exactly one team production-speed extra effect (found " + matches + ").");
+            Require(!float.IsNaN(multiplier) && !float.IsInfinity(multiplier) && multiplier > 1f,
+                testId + " Tactical Order production-speed multiplier must be a finite value above 1 (asset " + multiplier + ").");
+            return multiplier;
         }
 
         // 주석(//로 시작하는 줄)을 빼고 그 문자열이 들어 있는 줄 수.
