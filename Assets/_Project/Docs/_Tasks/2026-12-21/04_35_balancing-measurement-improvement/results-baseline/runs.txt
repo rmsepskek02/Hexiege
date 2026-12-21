@@ -1,0 +1,5 @@
+[base-mirror36] start 2026-12-21T09:31:14Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 12 -balancingSeedBase 1000 -balancingTimeScale 8 -balancingSideGapTimes 30,60,120 -balancingWatchdogSec 43200
+[base-mirror36] end 2026-12-21T10:08:52Z rc=0 wallSec=2258
+[base-cross96] start 2026-12-21T10:08:58Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset cross -balancingPerCombo 2 -balancingTimeScale 8 -balancingSeedBase 1000 -balancingWatchdogSec 43200
+[base-cross96] end 2026-12-21T11:31:47Z rc=0 wallSec=4969
+[d6-m12-x8a] start 2026-12-21T11:31:47Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 4 -balancingSideGapTimes 30,60,120 -balancingSeedBase 1000 -balancingWatchdogSec 43200 -balancingTimeScale 8
