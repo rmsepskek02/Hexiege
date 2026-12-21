@@ -40,6 +40,9 @@
 - 코드 영향: `Infrastructure/PlayAppUpdate.cs:96-104` `ProtocolOfVersionCode(code) = code / 1000`, 스토어 쪽 값이 `GameProtocolVersion.Current(2)` 보다 크면 필수 업데이트. 스토어에 1이 올라가도 1/1000 = 0 이라 **필수 업데이트로 잘못 뜨지는 않는다.** 다음 출시(2001)와도 충돌하지 않는다(2001 > 1).
 - 다만 규칙과 어긋나고, Play는 같은 버전코드를 두 번 받지 않으므로 예전에 1로 올린 빌드가 있으면 거부된다. 예전 업로드 여부는 저장소에서 알 수 없다.
 - 이미 만든 `upload.aab` 의 버전코드는 이 환경에서 볼 수 없다. Play Console 출시 화면에 올리면 표시된다.
+- **2026-12-22 01:09 KST 추가(다른 작업에서 Play Console 확인, 채널 세션 전달):** 지금까지 올라간 번들은 2026-06-27 versionCode 1 하나뿐이다 → **versionCode 1 은 이미 쓰여 다시 올릴 수 없다.** `upload.aab` 가 1이면 2001로 다시 빌드해야 한다.
+- 같은 확인: Play 앱 서명 켜짐, 등록된 업로드 키 SHA-1 `9C:19:FB:A8:B7:FE:5E:84:2B:1A:CD:4F:51:58:DE:F5:3B:3F:D6:5A`, 진행 중인 업로드 키 재설정 없음. 새 키(`hexiege-upload`)의 SHA-1 이 이 값과 다르면 재설정 승인 전까지 Play 가 새 키 번들을 받지 않는다. 새 키 SHA-1 은 사용자가 확인 중이다.
+  - 참고(저장소 기록): 2026-06-27 로그인 디버깅 기록은 옛 키 `hexiege-release.keystore` 로 서명한 APK 의 SHA-1 을 `18:E0:32:5F:…` 로 적었다([ImplementationVerificationHistory](../../../History/ImplementationVerificationHistory.md) 3029행). `Assets/google-services.json` 에는 `9c19fba8…` 와 `18e0325f…` 가 모두 들어 있다. 옛 키 파일은 PKCS12 라 비밀번호 없이는 이 환경에서 지문을 읽지 못했다.
 
 ## 3. 앱 안 계정 삭제 (발견 3)
 
