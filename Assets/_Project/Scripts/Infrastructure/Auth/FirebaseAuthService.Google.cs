@@ -77,35 +77,74 @@ namespace Hexiege.Infrastructure
 #else
             var tcs = new TaskCompletionSource<string>();
 
+            // [2026-12-21 — 콜백 안 예외 대비]
+            //   아래 두 콜백(람다) 안에서 예외가 나면, 예외는 GPGS 플러그인 쪽으로 날아가고
+            //   tcs 는 끝나지 않는다. 그러면 await 하는 쪽(로그인 버튼·로딩 표시)이 영원히
+            //   기다리게 되어 앱을 다시 켜야 한다.
+            //   예: RequestServerSideAccess 는 web client ID 가 설정되지 않았으면
+            //   InvalidOperationException 을 던진다(GPGS AndroidClient).
+            //   그래서 두 콜백 본문을 try/catch 로 감싸, 예외가 나면 운영 로그를 남기고
+            //   기존 실패와 같은 값(빈 문자열)으로 tcs 를 끝낸다.
+            //   - 빈 문자열은 호출부에서 「취소·실패」로 처리된다(GoogleSignInCancelled).
+            //   - TrySetResult 는 이미 끝난 tcs 에 다시 불려도 예외 없이 false 만 돌려준다.
+            //   - 예외를 여기서 삼키므로 LogRules 1.3 원칙 4에 따라 운영(Ops) 로그 + 예외 객체로 남긴다.
+            //     이벤트 키는 기존 GooglePlayGamesAuthFailed 를 그대로 쓴다(같은 사건 = 「GPGS 인증이
+            //     실패해 로그인이 안 됐다」이므로 키를 나누면 실패 지표가 쪼개진다 — LogRules 1.5).
+            //     어느 단계였는지는 기존처럼 Stage=, 예외로 끝났다는 사실은 Reason=CallbackException 으로 가르고,
+            //     예외 종류(ExceptionType=)는 GameLog 가 예외 객체에서 자동으로 붙인다.
+            //   - 콜백이 아예 오지 않는 경우를 위한 시간 제한(타임아웃)은 이번 범위에 넣지 않았다.
+
             // 1) GPGS 인증 (사용자가 Google 계정을 선택 / 자동 선택)
             PlayGamesPlatform.Instance.ManuallyAuthenticate(signInStatus =>
             {
-                if (signInStatus != GooglePlayGames.BasicApi.SignInStatus.Success)
+                try
                 {
-                    GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
-                                     "GPGS 인증 실패", $"Stage=SignIn, Status={signInStatus}");
-                    tcs.TrySetResult(string.Empty);
-                    return;
-                }
-
-                // 2) Server Auth Code 발급 요청
-                //    forceRefreshToken: true → 매번 새 토큰을 발급 (서버 측 안전성 위해 권장)
-                PlayGamesPlatform.Instance.RequestServerSideAccess(
-                    forceRefreshToken: true,
-                    authCode =>
+                    if (signInStatus != GooglePlayGames.BasicApi.SignInStatus.Success)
                     {
-                        if (string.IsNullOrEmpty(authCode))
+                        GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                         "GPGS 인증 실패", $"Stage=SignIn, Status={signInStatus}");
+                        tcs.TrySetResult(string.Empty);
+                        return;
+                    }
+
+                    // 2) Server Auth Code 발급 요청
+                    //    forceRefreshToken: true → 매번 새 토큰을 발급 (서버 측 안전성 위해 권장)
+                    PlayGamesPlatform.Instance.RequestServerSideAccess(
+                        forceRefreshToken: true,
+                        authCode =>
                         {
-                            GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
-                                             "GPGS Server Auth Code 발급 실패", "Stage=ServerAuthCode");
-                            tcs.TrySetResult(string.Empty);
-                        }
-                        else
-                        {
-                            GameLog.Dev.Info("Auth", nameof(FirebaseAuthService), "GPGS Server Auth Code 발급 성공");
-                            tcs.TrySetResult(authCode);
-                        }
-                    });
+                            try
+                            {
+                                if (string.IsNullOrEmpty(authCode))
+                                {
+                                    GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                                     "GPGS Server Auth Code 발급 실패", "Stage=ServerAuthCode");
+                                    tcs.TrySetResult(string.Empty);
+                                }
+                                else
+                                {
+                                    GameLog.Dev.Info("Auth", nameof(FirebaseAuthService), "GPGS Server Auth Code 발급 성공");
+                                    tcs.TrySetResult(authCode);
+                                }
+                            }
+                            catch (System.Exception e)
+                            {
+                                // Server Auth Code 콜백 안에서 예외 — 실패로 끝내 기다림을 풀어 준다.
+                                GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                                 "GPGS Server Auth Code 콜백 예외 — 실패로 처리한다", e,
+                                                 "Stage=ServerAuthCode, Reason=CallbackException");
+                                tcs.TrySetResult(string.Empty);
+                            }
+                        });
+                }
+                catch (System.Exception e)
+                {
+                    // 인증 콜백 안(또는 RequestServerSideAccess 호출 자체)에서 예외 — 실패로 끝낸다.
+                    GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                     "GPGS 인증 콜백 예외 — 실패로 처리한다", e,
+                                     "Stage=SignIn, Reason=CallbackException");
+                    tcs.TrySetResult(string.Empty);
+                }
             });
 
             return tcs.Task;
