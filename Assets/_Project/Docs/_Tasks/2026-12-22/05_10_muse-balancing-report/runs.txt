@@ -1,0 +1,24 @@
+﻿[m1-mirror12-x8a] start 2026-12-21T14:20:28.7789747Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 4 -balancingSeedBase 1000 -balancingSideGapTimes 30,60,120 -balancingWatchdogSec 43200 -balancingTimeScale 8
+[m1-mirror12-x8a] start 2026-12-21T14:32:12.5910549Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 4 -balancingSeedBase 1000 -balancingSideGapTimes 30,60,120 -balancingWatchdogSec 43200 -balancingTimeScale 8
+[m1-mirror12-x8a] end 2026-12-21T15:25:05.3010016Z stubRc= childPid=1444 wallSec=3173
+[m1-mirror12-x8a] Matches completed 12/12
+[m1-mirror12-x8b] start 2026-12-21T15:25:05.4601553Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 4 -balancingSeedBase 1000 -balancingSideGapTimes 30,60,120 -balancingWatchdogSec 43200 -balancingTimeScale 8
+[m1-mirror12-x8b] end 2026-12-21T15:38:30.4259818Z stubRc= childPid=11092 wallSec=805
+[m1-mirror12-x8b] Matches completed 12/12
+[m1-mirror12-x1] start 2026-12-21T15:38:30.4313857Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 4 -balancingSeedBase 1000 -balancingSideGapTimes 30,60,120 -balancingWatchdogSec 43200 -balancingTimeScale 1
+[m1-mirror12-x1] end 2026-12-21T17:04:12.5670290Z stubRc= childPid=15928 wallSec=5142
+[m1-mirror12-x1] Matches completed 12/12
+[cmp-m1-x8a-x8b] start 2026-12-21T17:04:12.5730482Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-balancingCompareA m1-mirror12-x8a -balancingCompareB m1-mirror12-x8b -balancingSideGapTimes 30,60,120
+[cmp-m1-x8a-x8b] end 2026-12-21T17:06:15.8897641Z stubRc= childPid=3296 wallSec=123
+[cmp-m1-x8a-x1] start 2026-12-21T17:06:15.8949127Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-balancingCompareA m1-mirror12-x8a -balancingCompareB m1-mirror12-x1 -balancingSideGapTimes 30,60,120
+[cmp-m1-x8a-x1] end 2026-12-21T17:06:48.8211091Z stubRc= childPid=20520 wallSec=33
+[m2-mirror36-s1000-sample10] start 2026-12-21T17:06:48.8247582Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 12 -balancingTimeScale 8 -balancingSampleSec 10 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120 -balancingWatchdogSec 43200 -balancingSeedBase 1000
+[m2-mirror36-s1000-sample10] end 2026-12-21T17:43:43.3218307Z stubRc= childPid=7076 wallSec=2214
+[m2-mirror36-s1000-sample10] Matches completed 36/36
+[m2-mirror36-s5000-sample10] start 2026-12-21T17:43:43.3269836Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset mirror -balancingPerCombo 12 -balancingTimeScale 8 -balancingSampleSec 10 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120 -balancingWatchdogSec 43200 -balancingSeedBase 5000
+[m2-mirror36-s5000-sample10] end 2026-12-21T18:28:43.8254648Z stubRc= childPid=8020 wallSec=2700
+[m2-mirror36-s5000-sample10] Matches completed 36/36
+[m3-cross96-s2000] start 2026-12-21T18:28:43.8274643Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingPreset cross -balancingPerCombo 2 -balancingSeedBase 2000 -balancingTimeScale 8 -balancingWatchdogSec 43200
+[m3-cross96-s2000] end 2026-12-21T20:01:21.7156465Z stubRc= childPid=14816 wallSec=5558
+[m3-cross96-s2000] Matches completed 96/96
+ALL DONE 2026-12-21T20:01:21.7533518Z

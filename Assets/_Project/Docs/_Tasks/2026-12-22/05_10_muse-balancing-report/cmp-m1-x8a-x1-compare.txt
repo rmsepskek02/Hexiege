@@ -1,0 +1,155 @@
+Balancing compare A=m1-mirror12-x8a (n=12) vs B=m1-mirror12-x1 (n=12)
+Note: small samples cannot prove "no difference"; look only for obvious shifts (Plan 1-5).
+
+################ A ################
+
+=== Extended metrics (harnessRev=2, 2026-12-21 Task 04_35 stage 1) ===
+Settings sampleSec=60 sideGapTimes=30,60,120 reversalTSec=180 reversalTiles=5 reversalCastlePct=25 durationBins=300,420,540,600 targetRange=420_540
+Denominator rule: win rates use decided matches only (Blue/Red winner); Draw/Timeout/Error/other are excluded and counted separately. CI = Wilson 95%.
+
+# Win rates (RaceWinRate/PairWinRate/ConceptWinRate use non-mirror matches only)
+RaceWinRate race=Human wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Spirit wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Transcendence wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Blue wins=3 games=12 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 normalHalfWidth=0.2450 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Red wins=9 games=12 rate=0.7500 ci95Low=0.4677 ci95High=0.9111 normalHalfWidth=0.2450 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Blue wins=3 games=12 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 normalHalfWidth=0.2450 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Red wins=9 games=12 rate=0.7500 ci95Low=0.4677 ci95High=0.9111 normalHalfWidth=0.2450 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Blue wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Red wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+
+# Duration distribution (gameSec; matches with Blue/Red/Draw result; bins are [low, high))
+DurationDist scope=all n=12 lt300=6 r300_420=1 r420_540=1 r540_600=0 ge600=4
+DurationBin scope=all bin=lt300 count=6 n=12 ratio=0.5000 ci95Low=0.2538 ci95High=0.7462
+DurationBin scope=all bin=r300_420 count=1 n=12 ratio=0.0833 ci95Low=0.0149 ci95High=0.3539
+DurationBin scope=all bin=r420_540 count=1 n=12 ratio=0.0833 ci95Low=0.0149 ci95High=0.3539
+DurationBin scope=all bin=r540_600 count=0 n=12 ratio=0.0000 ci95Low=0.0000 ci95High=0.2425
+DurationBin scope=all bin=ge600 count=4 n=12 ratio=0.3333 ci95Low=0.1381 ci95High=0.6094
+DurationTarget scope=all range=420_540 count=1 n=12 ratio=0.0833 ci95Low=0.0149 ci95High=0.3539
+DurationQuantiles scope=all n=12 p10=214.384 p25=235.234 p50=334.796 p75=720.002 p90=720.009 mean=432.567
+DurationDist scope=Castle n=8 lt300=6 r300_420=1 r420_540=1 r540_600=0 ge600=0
+DurationBin scope=Castle bin=lt300 count=6 n=8 ratio=0.7500 ci95Low=0.4093 ci95High=0.9285
+DurationBin scope=Castle bin=r300_420 count=1 n=8 ratio=0.1250 ci95Low=0.0224 ci95High=0.4709
+DurationBin scope=Castle bin=r420_540 count=1 n=8 ratio=0.1250 ci95Low=0.0224 ci95High=0.4709
+DurationBin scope=Castle bin=r540_600 count=0 n=8 ratio=0.0000 ci95Low=0.0000 ci95High=0.3244
+DurationBin scope=Castle bin=ge600 count=0 n=8 ratio=0.0000 ci95Low=0.0000 ci95High=0.3244
+DurationTarget scope=Castle range=420_540 count=1 n=8 ratio=0.1250 ci95Low=0.0224 ci95High=0.4709
+DurationQuantiles scope=Castle n=8 p10=211.095 p25=218.164 p50=241.69 p75=306.735 p90=429.523 mean=288.847
+DurationDist scope=Timed n=0 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=0
+DurationBin scope=Timed bin=lt300 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r300_420 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r540_600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=ge600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationTarget scope=Timed range=420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationQuantiles scope=Timed n=0 p10=NA p25=NA p50=NA p75=NA p90=NA mean=NA
+DurationDist scope=Forced n=4 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=4
+DurationBin scope=Forced bin=lt300 count=0 n=4 ratio=0.0000 ci95Low=0.0000 ci95High=0.4899
+DurationBin scope=Forced bin=r300_420 count=0 n=4 ratio=0.0000 ci95Low=0.0000 ci95High=0.4899
+DurationBin scope=Forced bin=r420_540 count=0 n=4 ratio=0.0000 ci95Low=0.0000 ci95High=0.4899
+DurationBin scope=Forced bin=r540_600 count=0 n=4 ratio=0.0000 ci95Low=0.0000 ci95High=0.4899
+DurationBin scope=Forced bin=ge600 count=4 n=4 ratio=1.0000 ci95Low=0.5101 ci95High=1.0000
+DurationTarget scope=Forced range=420_540 count=0 n=4 ratio=0.0000 ci95Low=0.0000 ci95High=0.4899
+DurationQuantiles scope=Forced n=4 p10=720.003 p25=720.005 p50=720.008 p75=720.009 p90=720.01 mean=720.007
+EndReasonShare reason=CastleDestroyed count=8 n=12 ratio=0.6667
+EndReasonShare reason=ForcedTiles count=4 n=12 ratio=0.3333
+
+# Reversal CANDIDATES (D-1 undecided: none of these is "the reversal rate"; decided matches only)
+ReversalCandidate def=A yes=3 no=9 n=12 na=0 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 meaning=leaderAtFixedT_tSec=180
+ReversalCandidate def=AHalf yes=3 no=7 n=10 na=2 rate=0.3000 ci95Low=0.1078 ci95High=0.6032 meaning=leaderAtHalfDuration_(last_sample_<=_50%)
+ReversalCandidate def=B yes=3 no=9 n=12 na=0 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 meaning=winnerTileDeficitAtLeast_tiles=5
+ReversalCandidate def=C yes=1 no=11 n=12 na=0 rate=0.0833 ci95Low=0.0149 ci95High=0.3539 meaning=winnerCastleHpPctDeficitAtLeast_pct=25
+ReversalCandidate def=D yes=4 no=8 n=12 na=0 rate=0.3333 ci95Low=0.1381 ci95High=0.6094 meaning=tileLeadChangedAtLeastOnce_(not_a_comeback_measure)
+
+# Side gap (mirror matches only; tilesRed - tilesBlue at exact probe time t; definition newly fixed 2026-12-21 — old r4~r9 aggregation script unavailable)
+SideGap t=30 n=12 meanRedMinusBlue=3.25 sd=2.8 ci95MeanLow=1.666 ci95MeanHigh=4.834 redAhead=11 blueAhead=0 ties=1 notReached=0 redAheadShareExclTies=1.0000 redAheadShareCi95Low=0.7412 redAheadShareCi95High=1.0000
+SideGap t=60 n=12 meanRedMinusBlue=2.75 sd=2.701 ci95MeanLow=1.222 ci95MeanHigh=4.278 redAhead=11 blueAhead=1 ties=0 notReached=0 redAheadShareExclTies=0.9167 redAheadShareCi95Low=0.6461 redAheadShareCi95High=0.9851
+SideGap t=120 n=12 meanRedMinusBlue=1.417 sd=8.512 ci95MeanLow=-3.399 ci95MeanHigh=6.233 redAhead=8 blueAhead=3 ties=1 notReached=0 redAheadShareExclTies=0.7273 redAheadShareCi95Low=0.4343 redAheadShareCi95High=0.9025
+
+# Run time (real seconds; effectiveScale = sum gameSec / sum match realSec)
+RunTime realSecTotal=NA matches=12 sumMatchRealSec=652.393 avgRealSecPerMatch=54.366 sumGameSec=5190.798 effectiveScale=7.957 overheadSec=NA estRealHoursPer100Matches=1.51
+FrameStats avgDeltaTimeMean=0.0145 framesMean=33353.25
+
+################ B ################
+
+=== Extended metrics (harnessRev=2, 2026-12-21 Task 04_35 stage 1) ===
+Settings sampleSec=60 sideGapTimes=30,60,120 reversalTSec=180 reversalTiles=5 reversalCastlePct=25 durationBins=300,420,540,600 targetRange=420_540
+Denominator rule: win rates use decided matches only (Blue/Red winner); Draw/Timeout/Error/other are excluded and counted separately. CI = Wilson 95%.
+
+# Win rates (RaceWinRate/PairWinRate/ConceptWinRate use non-mirror matches only)
+RaceWinRate race=Human wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Spirit wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Transcendence wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Blue wins=8 games=12 rate=0.6667 ci95Low=0.3906 ci95High=0.8619 normalHalfWidth=0.2667 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Red wins=4 games=12 rate=0.3333 ci95Low=0.1381 ci95High=0.6094 normalHalfWidth=0.2667 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Blue wins=8 games=12 rate=0.6667 ci95Low=0.3906 ci95High=0.8619 normalHalfWidth=0.2667 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Red wins=4 games=12 rate=0.3333 ci95Low=0.1381 ci95High=0.6094 normalHalfWidth=0.2667 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Blue wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Red wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+
+# Duration distribution (gameSec; matches with Blue/Red/Draw result; bins are [low, high))
+DurationDist scope=all n=12 lt300=6 r300_420=1 r420_540=0 r540_600=2 ge600=3
+DurationBin scope=all bin=lt300 count=6 n=12 ratio=0.5000 ci95Low=0.2538 ci95High=0.7462
+DurationBin scope=all bin=r300_420 count=1 n=12 ratio=0.0833 ci95Low=0.0149 ci95High=0.3539
+DurationBin scope=all bin=r420_540 count=0 n=12 ratio=0.0000 ci95Low=0.0000 ci95High=0.2425
+DurationBin scope=all bin=r540_600 count=2 n=12 ratio=0.1667 ci95Low=0.0470 ci95High=0.4480
+DurationBin scope=all bin=ge600 count=3 n=12 ratio=0.2500 ci95Low=0.0889 ci95High=0.5323
+DurationTarget scope=all range=420_540 count=0 n=12 ratio=0.0000 ci95Low=0.0000 ci95High=0.2425
+DurationQuantiles scope=all n=12 p10=209.321 p25=218.211 p50=325.16 p75=619.593 p90=720.001 mean=423.886
+DurationDist scope=Castle n=9 lt300=6 r300_420=1 r420_540=0 r540_600=2 ge600=0
+DurationBin scope=Castle bin=lt300 count=6 n=9 ratio=0.6667 ci95Low=0.3542 ci95High=0.8794
+DurationBin scope=Castle bin=r300_420 count=1 n=9 ratio=0.1111 ci95Low=0.0199 ci95High=0.4350
+DurationBin scope=Castle bin=r420_540 count=0 n=9 ratio=0.0000 ci95Low=0.0000 ci95High=0.2992
+DurationBin scope=Castle bin=r540_600 count=2 n=9 ratio=0.2222 ci95Low=0.0632 ci95High=0.5474
+DurationBin scope=Castle bin=ge600 count=0 n=9 ratio=0.0000 ci95Low=0.0000 ci95High=0.2992
+DurationTarget scope=Castle range=420_540 count=0 n=9 ratio=0.0000 ci95Low=0.0000 ci95High=0.2992
+DurationQuantiles scope=Castle n=9 p10=208.814 p25=210.235 p50=256.969 p75=358.914 p90=585.786 mean=325.181
+DurationDist scope=Timed n=0 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=0
+DurationBin scope=Timed bin=lt300 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r300_420 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r540_600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=ge600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationTarget scope=Timed range=420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationQuantiles scope=Timed n=0 p10=NA p25=NA p50=NA p75=NA p90=NA mean=NA
+DurationDist scope=Forced n=3 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=3
+DurationBin scope=Forced bin=lt300 count=0 n=3 ratio=0.0000 ci95Low=0.0000 ci95High=0.5615
+DurationBin scope=Forced bin=r300_420 count=0 n=3 ratio=0.0000 ci95Low=0.0000 ci95High=0.5615
+DurationBin scope=Forced bin=r420_540 count=0 n=3 ratio=0.0000 ci95Low=0.0000 ci95High=0.5615
+DurationBin scope=Forced bin=r540_600 count=0 n=3 ratio=0.0000 ci95Low=0.0000 ci95High=0.5615
+DurationBin scope=Forced bin=ge600 count=3 n=3 ratio=1.0000 ci95Low=0.4385 ci95High=1.0000
+DurationTarget scope=Forced range=420_540 count=0 n=3 ratio=0.0000 ci95Low=0.0000 ci95High=0.5615
+DurationQuantiles scope=Forced n=3 p10=720 p25=720.001 p50=720.001 p75=720.001 p90=720.001 mean=720.001
+EndReasonShare reason=CastleDestroyed count=9 n=12 ratio=0.7500
+EndReasonShare reason=ForcedTiles count=3 n=12 ratio=0.2500
+
+# Reversal CANDIDATES (D-1 undecided: none of these is "the reversal rate"; decided matches only)
+ReversalCandidate def=A yes=3 no=9 n=12 na=0 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 meaning=leaderAtFixedT_tSec=180
+ReversalCandidate def=AHalf yes=2 no=10 n=12 na=0 rate=0.1667 ci95Low=0.0470 ci95High=0.4480 meaning=leaderAtHalfDuration_(last_sample_<=_50%)
+ReversalCandidate def=B yes=2 no=10 n=12 na=0 rate=0.1667 ci95Low=0.0470 ci95High=0.4480 meaning=winnerTileDeficitAtLeast_tiles=5
+ReversalCandidate def=C yes=0 no=12 n=12 na=0 rate=0.0000 ci95Low=0.0000 ci95High=0.2425 meaning=winnerCastleHpPctDeficitAtLeast_pct=25
+ReversalCandidate def=D yes=3 no=9 n=12 na=0 rate=0.2500 ci95Low=0.0889 ci95High=0.5323 meaning=tileLeadChangedAtLeastOnce_(not_a_comeback_measure)
+
+# Side gap (mirror matches only; tilesRed - tilesBlue at exact probe time t; definition newly fixed 2026-12-21 — old r4~r9 aggregation script unavailable)
+SideGap t=30 n=12 meanRedMinusBlue=1.167 sd=2.918 ci95MeanLow=-0.484 ci95MeanHigh=2.818 redAhead=10 blueAhead=2 ties=0 notReached=0 redAheadShareExclTies=0.8333 redAheadShareCi95Low=0.5520 redAheadShareCi95High=0.9530
+SideGap t=60 n=12 meanRedMinusBlue=1.167 sd=2.758 ci95MeanLow=-0.394 ci95MeanHigh=2.727 redAhead=9 blueAhead=3 ties=0 notReached=0 redAheadShareExclTies=0.7500 redAheadShareCi95Low=0.4677 redAheadShareCi95High=0.9111
+SideGap t=120 n=12 meanRedMinusBlue=-1.5 sd=6.053 ci95MeanLow=-4.925 ci95MeanHigh=1.925 redAhead=7 blueAhead=5 ties=0 notReached=0 redAheadShareExclTies=0.5833 redAheadShareCi95Low=0.3195 redAheadShareCi95High=0.8067
+
+# Run time (real seconds; effectiveScale = sum gameSec / sum match realSec)
+RunTime realSecTotal=NA matches=12 sumMatchRealSec=5086.89 avgRealSecPerMatch=423.908 sumGameSec=5086.633 effectiveScale=1 overheadSec=NA estRealHoursPer100Matches=11.775
+FrameStats avgDeltaTimeMean=0.0016 framesMean=290353.667
+
+################ Agreement (paired by matchKey) ################
+Agreement matched=12 onlyInA=0 onlyInB=0 sameWinner=3 sameWinnerRate=0.2500 ci95Low=0.0889 ci95High=0.5323 sameEndReason=11 absDurationDiffP50=10.994 absDurationDiffP90=70.942
+CompareMatch key=Human-Human-s1000-b0-r0#1 A=Red/CastleDestroyed/204.776 B=Blue/CastleDestroyed/210.235 sameWinner=0
+CompareMatch key=Human-Human-s1001-b1-r1#1 A=Red/CastleDestroyed/219.617 B=Blue/CastleDestroyed/220.869 sameWinner=0
+CompareMatch key=Human-Human-s1002-b2-r2#1 A=Blue/CastleDestroyed/242.94 B=Red/CastleDestroyed/291.405 sameWinner=0
+CompareMatch key=Human-Human-s1003-b3-r3#1 A=Red/ForcedTiles/720.01 B=Blue/ForcedTiles/720 sameWinner=0
+CompareMatch key=Spirit-Spirit-s1000-b0-r0#1 A=Blue/CastleDestroyed/213.803 B=Blue/CastleDestroyed/209.219 sameWinner=1
+CompareMatch key=Spirit-Spirit-s1001-b1-r1#1 A=Red/ForcedTiles/720.001 B=Red/ForcedTiles/720.001 sameWinner=1
+CompareMatch key=Spirit-Spirit-s1002-b2-r2#1 A=Blue/CastleDestroyed/240.44 B=Red/CastleDestroyed/256.969 sameWinner=0
+CompareMatch key=Spirit-Spirit-s1003-b3-r3#1 A=Red/ForcedTiles/720.009 B=Blue/CastleDestroyed/586.124 sameWinner=0
+CompareMatch key=Transcendence-Transcendence-s1000-b0-r0#1 A=Red/CastleDestroyed/390.916 B=Blue/CastleDestroyed/358.914 sameWinner=0
+CompareMatch key=Transcendence-Transcendence-s1001-b1-r1#1 A=Red/ForcedTiles/720.006 B=Red/ForcedTiles/720.001 sameWinner=1
+CompareMatch key=Transcendence-Transcendence-s1002-b2-r2#1 A=Red/CastleDestroyed/278.675 B=Blue/CastleDestroyed/207.195 sameWinner=0
+CompareMatch key=Transcendence-Transcendence-s1003-b3-r3#1 A=Red/CastleDestroyed/519.605 B=Blue/CastleDestroyed/585.701 sameWinner=0

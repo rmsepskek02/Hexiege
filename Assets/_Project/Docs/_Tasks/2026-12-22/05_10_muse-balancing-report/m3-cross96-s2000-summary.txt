@@ -1,0 +1,96 @@
+Balancing harness run 2026-12-22 03:29:21 timeScale=8 checkpoint=600s forced=720s difficulty=Normal
+Starting gold: map InitialGold (800-100*neutral mines, 200-700). AI uses concept scenarios with skills.
+Matches completed 96/96
+
+Human vs Spirit: n=16 Blue 8 / Red 8 / Draw 0 / Other 0
+Spirit vs Human: n=16 Blue 9 / Red 7 / Draw 0 / Other 0
+Human vs Transcendence: n=16 Blue 4 / Red 12 / Draw 0 / Other 0
+Transcendence vs Human: n=16 Blue 10 / Red 6 / Draw 0 / Other 0
+Spirit vs Transcendence: n=16 Blue 4 / Red 12 / Draw 0 / Other 0
+Transcendence vs Spirit: n=16 Blue 12 / Red 4 / Draw 0 / Other 0
+
+EndReason ForcedTiles: 24
+EndReason CastleDestroyed: 72
+Avg duration gameSec=456.0
+
+MatchList preset=cross perCombo=2 seedBase=2000 planned=96 rule=cross:_pairs(H-S,H-T,S-T)_x_concept_combos(same0..3,_next_c->(c+1)%4)_x_perCombo=2_x_side_swap;_seed=seedBase(2000)+combo*perCombo+rep
+
+=== Extended metrics (harnessRev=2, 2026-12-21 Task 04_35 stage 1) ===
+Settings sampleSec=60 sideGapTimes=60 reversalTSec=180 reversalTiles=5 reversalCastlePct=25 durationBins=300,420,540,600 targetRange=420_540
+Denominator rule: win rates use decided matches only (Blue/Red winner); Draw/Timeout/Error/other are excluded and counted separately. CI = Wilson 95%.
+
+# Win rates (RaceWinRate/PairWinRate/ConceptWinRate use non-mirror matches only)
+RaceWinRate race=Human wins=25 games=64 rate=0.3906 ci95Low=0.2806 ci95High=0.5131 normalHalfWidth=0.1195 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Spirit wins=25 games=64 rate=0.3906 ci95Low=0.2806 ci95High=0.5131 normalHalfWidth=0.1195 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Transcendence wins=46 games=64 rate=0.7188 ci95Low=0.5987 ci95High=0.8141 normalHalfWidth=0.1102 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Blue wins=47 games=96 rate=0.4896 ci95Low=0.3919 ci95High=0.5880 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Red wins=49 games=96 rate=0.5104 ci95Low=0.4120 ci95High=0.6081 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Blue wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Red wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Blue wins=47 games=96 rate=0.4896 ci95Low=0.3919 ci95High=0.5880 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Red wins=49 games=96 rate=0.5104 ci95Low=0.4120 ci95High=0.6081 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Spirit firstRace=Human wins=15 games=32 rate=0.4688 ci95Low=0.3087 ci95High=0.6355 normalHalfWidth=0.1729 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Transcendence firstRace=Human wins=10 games=32 rate=0.3125 ci95Low=0.1795 ci95High=0.4857 normalHalfWidth=0.1606 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Spirit-Transcendence firstRace=Spirit wins=8 games=32 rate=0.2500 ci95Low=0.1325 ci95High=0.4211 normalHalfWidth=0.1500 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=0 concept=Human-MassRush wins=3 games=16 rate=0.1875 ci95Low=0.0659 ci95High=0.4301 normalHalfWidth=0.1913 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=1 concept=Human-RangedFire wins=4 games=16 rate=0.2500 ci95Low=0.1018 ci95High=0.4950 normalHalfWidth=0.2122 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=2 concept=Human-SiegeTech wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=3 concept=Human-TowerEconomy wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=0 concept=Spirit-ElementalRush wins=6 games=16 rate=0.3750 ci95Low=0.1848 ci95High=0.6136 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=1 concept=Spirit-TowerElite wins=10 games=16 rate=0.6250 ci95Low=0.3864 ci95High=0.8152 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=2 concept=Spirit-AreaAttrition wins=2 games=16 rate=0.1250 ci95Low=0.0350 ci95High=0.3602 normalHalfWidth=0.1621 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=3 concept=Spirit-Expansion wins=7 games=16 rate=0.4375 ci95Low=0.2310 ci95High=0.6682 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=0 concept=Trans-MobilityAssassin wins=14 games=16 rate=0.8750 ci95Low=0.6398 ci95High=0.9650 normalHalfWidth=0.1621 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=1 concept=Trans-RegenHold wins=11 games=16 rate=0.6875 ci95Low=0.4440 ci95High=0.8584 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=2 concept=Trans-RangedHarass wins=11 games=16 rate=0.6875 ci95Low=0.4440 ci95High=0.8584 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=3 concept=Trans-ForestExpansion wins=10 games=16 rate=0.6250 ci95Low=0.3864 ci95High=0.8152 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+
+# Duration distribution (gameSec; matches with Blue/Red/Draw result; bins are [low, high))
+DurationDist scope=all n=96 lt300=31 r300_420=18 r420_540=9 r540_600=3 ge600=35
+DurationBin scope=all bin=lt300 count=31 n=96 ratio=0.3229 ci95Low=0.2378 ci95High=0.4217
+DurationBin scope=all bin=r300_420 count=18 n=96 ratio=0.1875 ci95Low=0.1220 ci95High=0.2770
+DurationBin scope=all bin=r420_540 count=9 n=96 ratio=0.0938 ci95Low=0.0501 ci95High=0.1687
+DurationBin scope=all bin=r540_600 count=3 n=96 ratio=0.0313 ci95Low=0.0107 ci95High=0.0879
+DurationBin scope=all bin=ge600 count=35 n=96 ratio=0.3646 ci95Low=0.2752 ci95High=0.4643
+DurationTarget scope=all range=420_540 count=9 n=96 ratio=0.0938 ci95Low=0.0501 ci95High=0.1687
+DurationQuantiles scope=all n=96 p10=204.031 p25=265.314 p50=416.615 p75=702.796 p90=720.01 mean=456.023
+DurationDist scope=Castle n=72 lt300=31 r300_420=18 r420_540=9 r540_600=3 ge600=11
+DurationBin scope=Castle bin=lt300 count=31 n=72 ratio=0.4306 ci95Low=0.3226 ci95High=0.5456
+DurationBin scope=Castle bin=r300_420 count=18 n=72 ratio=0.2500 ci95Low=0.1644 ci95High=0.3609
+DurationBin scope=Castle bin=r420_540 count=9 n=72 ratio=0.1250 ci95Low=0.0672 ci95High=0.2208
+DurationBin scope=Castle bin=r540_600 count=3 n=72 ratio=0.0417 ci95Low=0.0143 ci95High=0.1155
+DurationBin scope=Castle bin=ge600 count=11 n=72 ratio=0.1528 ci95Low=0.0875 ci95High=0.2532
+DurationTarget scope=Castle range=420_540 count=9 n=72 ratio=0.1250 ci95Low=0.0672 ci95High=0.2208
+DurationQuantiles scope=Castle n=72 p10=188.262 p25=233.211 p50=314.654 p75=511.638 p90=620.535 mean=368.028
+DurationDist scope=Timed n=0 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=0
+DurationBin scope=Timed bin=lt300 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r300_420 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r540_600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=ge600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationTarget scope=Timed range=420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationQuantiles scope=Timed n=0 p10=NA p25=NA p50=NA p75=NA p90=NA mean=NA
+DurationDist scope=Forced n=24 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=24
+DurationBin scope=Forced bin=lt300 count=0 n=24 ratio=0.0000 ci95Low=0.0000 ci95High=0.1380
+DurationBin scope=Forced bin=r300_420 count=0 n=24 ratio=0.0000 ci95Low=0.0000 ci95High=0.1380
+DurationBin scope=Forced bin=r420_540 count=0 n=24 ratio=0.0000 ci95Low=0.0000 ci95High=0.1380
+DurationBin scope=Forced bin=r540_600 count=0 n=24 ratio=0.0000 ci95Low=0.0000 ci95High=0.1380
+DurationBin scope=Forced bin=ge600 count=24 n=24 ratio=1.0000 ci95Low=0.8620 ci95High=1.0000
+DurationTarget scope=Forced range=420_540 count=0 n=24 ratio=0.0000 ci95Low=0.0000 ci95High=0.1380
+DurationQuantiles scope=Forced n=24 p10=720.001 p25=720.005 p50=720.008 p75=720.011 p90=720.015 mean=720.009
+EndReasonShare reason=CastleDestroyed count=72 n=96 ratio=0.7500
+EndReasonShare reason=ForcedTiles count=24 n=96 ratio=0.2500
+
+# Reversal CANDIDATES (D-1 undecided: none of these is "the reversal rate"; decided matches only)
+ReversalCandidate def=A yes=31 no=57 n=88 na=8 rate=0.3523 ci95Low=0.2606 ci95High=0.4563 meaning=leaderAtFixedT_tSec=180
+ReversalCandidate def=AHalf yes=32 no=62 n=94 na=2 rate=0.3404 ci95Low=0.2526 ci95High=0.4408 meaning=leaderAtHalfDuration_(last_sample_<=_50%)
+ReversalCandidate def=B yes=52 no=44 n=96 na=0 rate=0.5417 ci95Low=0.4423 ci95High=0.6378 meaning=winnerTileDeficitAtLeast_tiles=5
+ReversalCandidate def=C yes=7 no=89 n=96 na=0 rate=0.0729 ci95Low=0.0358 ci95High=0.1429 meaning=winnerCastleHpPctDeficitAtLeast_pct=25
+ReversalCandidate def=D yes=59 no=37 n=96 na=0 rate=0.6146 ci95Low=0.5146 ci95High=0.7057 meaning=tileLeadChangedAtLeastOnce_(not_a_comeback_measure)
+
+# Side gap (mirror matches only; tilesRed - tilesBlue at exact probe time t; definition newly fixed 2026-12-21 — old r4~r9 aggregation script unavailable)
+SideGap t=60 n=0 meanRedMinusBlue=NA sd=NA ci95MeanLow=NA ci95MeanHigh=NA redAhead=0 blueAhead=0 ties=0 notReached=0 redAheadShareExclTies=NA redAheadShareCi95Low=NA redAheadShareCi95High=NA
+
+# Run time (real seconds; effectiveScale = sum gameSec / sum match realSec)
+RunTime realSecTotal=5516.536 matches=96 sumMatchRealSec=5471.953 avgRealSecPerMatch=57 sumGameSec=43778.197 effectiveScale=8 overheadSec=44.583 estRealHoursPer100Matches=1.596
+FrameStats avgDeltaTimeMean=0.0149 framesMean=31537.198

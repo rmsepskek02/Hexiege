@@ -19,6 +19,15 @@ Play Console 양식 · 개인정보처리방침 · 비밀번호 · 다른 PC의 
 - **3절에서 바꾼 것:** `MatchRecordService.ForgetOwnerAsync`(삭제한 계정의 로컬 대기 항목 정리)는 4절과 같은 파일이라 넣지 않았다. 남은 대기 항목은 계정 식별자가 달라 다른 계정 전적에 들어가지 않는다(AuthSystemRules 「계정 삭제」 규칙 6). 따라서 진단 로그 표의 T6 은 이번 브랜치 대상이 아니다.
 - 1 · 2절의 서명 설정은 헥시즈 클라우드가 상대 경로(`../keys/…`) 지정을 검토 중이다. 새 키 지문이 Play 등록 업로드 키(`9C:19:…:D6:5A`)와 같은지는 아직 확인 전이다.
 
+## 🔁 계획 변경 2 (2026-12-22 08:4x KST — 두 브랜치 합침)
+
+사용자 「추천대로 합쳐」(2026-12-22 08:42 KST): `claude/release-prep-1222` 를 main 에 먼저 병합하고, 이 브랜치에 새 main 을 합쳤다. 겹친 파일 2개는 이렇게 합쳤다.
+
+- `FirebaseAuthService.Google.cs`: 이 브랜치의 단계별 제한 시간(120초/20초, D4) + release-prep 의 콜백 예외 처리(`Reason=CallbackException`). 호출 자체가 던지는 예외도 실패로 끝낸다.
+- `NetworkGameEndController.cs`: 이 브랜치의 3초 재시도 → 무승부(D2) + release-prep 의 운영 로그 키 `MatchForcedJudgmentGridUnavailable`(무승부로 끝낼 때 한 번). 그 키의 설명(`ILogSink.cs`)도 새 동작에 맞게 고쳤다.
+- 서명 · 버전코드 2001 은 main(release-prep)의 설정을 그대로 쓴다 — 키 경로는 빈 값이라 빌드 PC Inspector 에서 지정한다. 1 · 2 · 6절은 이 브랜치 범위가 아니다.
+- D3(늦게 도착한 확인 실패)은 사용자도 추천안(세지 않음)으로 정했다 — 코드 변경 없음.
+
 ---
 
 ## ⚠️ 기존 로직 제거 · 비활성화 (WORKFLOW [4] 규칙 — 최상단 기재)

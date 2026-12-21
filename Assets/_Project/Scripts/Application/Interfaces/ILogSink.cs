@@ -645,7 +645,29 @@ namespace Hexiege.Application
         /// 축 A = Error (LogRules 1.2 — 규칙 16 이 즉시 실패로 정해 복구 경로가 없다) · 1.3 원칙 3
         /// 발생 지점: Infrastructure/Network/NetworkMapTransfer.cs (VerifyAndAnswer/MapReadyServerRpc → LogOutcomeOnce)
         /// </summary>
-        MapClientVerificationFailed
+        MapClientVerificationFailed,
+
+        // ── NetworkGameEndController (2026-12-21 출시 준비 — 발견 7-1) ──────────
+        /// <summary>
+        /// 12분 강제 판정 순간 Host 가 그리드(타일 정보)를 읽지 못했다.
+        /// [2026-12-22 갱신 — 사용자 결정] 못 읽으면 3초 동안 매 프레임 다시 읽고, 그래도 못 읽으면
+        /// 무승부로 끝낸다(종전: 타일 0:0 동률로 본기지 체력 → 골드 → 킬 기준을 그대로 비교).
+        /// 이 키는 3초 뒤 무승부로 끝낼 때 한 번 남는다.
+        /// 예전에는 이 실패가 아무 흔적 없이 버려졌으므로, 이 키가 유일한 기록이다.
+        ///
+        /// ── 왜 기존 키를 쓰지 않고 새로 두는가 (신설 기준 2개 충족) ──
+        ///   ① 집계가 섞이면 안 된다:
+        ///      경기 시간 판정에 관한 운영 키가 지금까지 하나도 없었다.
+        ///      가장 가까운 ServerRpcGameServicesMissing 은 「요청 처리 중 조합 루트를 못 얻은」
+        ///      사건이라, 여기 섞으면 「판정 근거 없이 경기 결과가 확정된 횟수」라는 지표가 만들어지지 않는다.
+        ///   ② 조치가 다르다:
+        ///      조치는 판정 시점의 그리드 수명(경기 끝 무렵 서비스 해제 순서) 점검과,
+        ///      실패 시 판정 규칙(무승부로 할지, 타일 기준만 건너뛸지) 결정이다.
+        ///
+        /// 축 A = Warn (LogRules 1.2 — 무승부로 경기는 정상 종료된다)
+        /// 발생 지점: Infrastructure/Network/NetworkGameEndController.cs — JudgeForced
+        /// </summary>
+        MatchForcedJudgmentGridUnavailable
     }
 
     /// <summary>

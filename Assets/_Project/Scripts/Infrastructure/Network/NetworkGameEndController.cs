@@ -683,7 +683,11 @@ namespace Hexiege.Infrastructure
 
                 // 3초 동안 끝내 못 읽었다 — 근거 없이 승자를 정하지 않고 무승부로 끝낸다(전적 미반영 — Network 규칙 4).
                 _forcedJudged = true;
-                GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                // [2026-12-22 두 브랜치 합침] 출시 빌드에서도 남아야 하므로 운영(Ops) 로그로 남긴다
+                //   (Dev 로그는 릴리스 빌드에서 지워진다 — LogRules 1.7). 키는 release-prep-1222 가 만든
+                //   MatchForcedJudgmentGridUnavailable 을 그대로 쓴다. 사건 하나에 운영 로그 한 줄(재시도 중 Dev 로그는 별개).
+                GameLog.Ops.Warn(LogEvent.MatchForcedJudgmentGridUnavailable,
+                    "Network", nameof(NetworkGameEndController),
                     "12분 강제 판정 불가 — 그리드를 끝내 읽지 못해 무승부로 끝낸다",
                     $"ElapsedSec={elapsed:F1}, RetrySec={ForcedJudgeReadRetrySec:F1}");
                 GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "[MUSE-1222] ForcedJudgeReadFail",

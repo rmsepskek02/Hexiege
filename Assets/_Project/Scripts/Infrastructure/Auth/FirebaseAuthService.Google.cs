@@ -110,18 +110,46 @@ namespace Hexiege.Infrastructure
             //   콜백 스레드에서 바로 이어 달리지 않게 한다(콜백 안에서 다음 단계를 부르는 구조라 안전하게).
             var signInTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
+            // [2026-12-22 두 브랜치 합침 — release-prep-1222 의 콜백 예외 대비를 함께 넣는다]
+            //   콜백(람다) 안에서 예외가 나면 예외는 GPGS 플러그인 쪽으로 날아가고 기다림이 끝나지 않는다.
+            //   시간 제한이 결국 풀어 주지만 최대 120초를 기다리게 되므로, 예외는 그 자리에서 실패로 끝낸다.
+            //   예: RequestServerSideAccess 는 web client ID 가 설정되지 않았으면 InvalidOperationException 을
+            //   던진다(GPGS AndroidClient — release-prep-1222 조사).
+            //   이벤트 키는 기존 GooglePlayGamesAuthFailed, 예외로 끝났다는 사실은 Reason=CallbackException 으로 가른다.
+
             // 1) GPGS 인증 (사용자가 Google 계정을 선택 / 자동 선택)
-            PlayGamesPlatform.Instance.ManuallyAuthenticate(signInStatus =>
+            try
             {
-                if (signInStatus != GooglePlayGames.BasicApi.SignInStatus.Success)
+                PlayGamesPlatform.Instance.ManuallyAuthenticate(signInStatus =>
                 {
-                    GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
-                                     "GPGS 인증 실패", $"Stage=SignIn, Status={signInStatus}");
-                    signInTcs.TrySetResult(false);
-                    return;
-                }
-                signInTcs.TrySetResult(true);
-            });
+                    try
+                    {
+                        if (signInStatus != GooglePlayGames.BasicApi.SignInStatus.Success)
+                        {
+                            GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                             "GPGS 인증 실패", $"Stage=SignIn, Status={signInStatus}");
+                            signInTcs.TrySetResult(false);
+                            return;
+                        }
+                        signInTcs.TrySetResult(true);
+                    }
+                    catch (System.Exception e)
+                    {
+                        GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                         "GPGS 인증 콜백 예외 — 실패로 처리한다", e,
+                                         "Stage=SignIn, Reason=CallbackException");
+                        signInTcs.TrySetResult(false);
+                    }
+                });
+            }
+            catch (System.Exception e)
+            {
+                // ManuallyAuthenticate 호출 자체가 던진 예외 — 실패로 끝낸다.
+                GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                 "GPGS 인증 호출 예외 — 실패로 처리한다", e,
+                                 "Stage=SignIn, Reason=CallbackException");
+                return string.Empty;
+            }
 
             if (!await CompletesWithinAsync(signInTcs.Task, GpgsSignInTimeoutSec, "SignIn"))
                 return string.Empty;
@@ -132,22 +160,43 @@ namespace Hexiege.Infrastructure
             //    (시간 초과 뒤 늦게 성공한 인증으로는 요청하지 않는다).
             //    forceRefreshToken: true → 매번 새 토큰을 발급 (서버 측 안전성 위해 권장)
             var codeTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            PlayGamesPlatform.Instance.RequestServerSideAccess(
-                forceRefreshToken: true,
-                authCode =>
-                {
-                    if (string.IsNullOrEmpty(authCode))
+            try
+            {
+                PlayGamesPlatform.Instance.RequestServerSideAccess(
+                    forceRefreshToken: true,
+                    authCode =>
                     {
-                        GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
-                                         "GPGS Server Auth Code 발급 실패", "Stage=ServerAuthCode");
-                        codeTcs.TrySetResult(string.Empty);
-                    }
-                    else
-                    {
-                        GameLog.Dev.Info("Auth", nameof(FirebaseAuthService), "GPGS Server Auth Code 발급 성공");
-                        codeTcs.TrySetResult(authCode);
-                    }
-                });
+                        try
+                        {
+                            if (string.IsNullOrEmpty(authCode))
+                            {
+                                GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                                 "GPGS Server Auth Code 발급 실패", "Stage=ServerAuthCode");
+                                codeTcs.TrySetResult(string.Empty);
+                            }
+                            else
+                            {
+                                GameLog.Dev.Info("Auth", nameof(FirebaseAuthService), "GPGS Server Auth Code 발급 성공");
+                                codeTcs.TrySetResult(authCode);
+                            }
+                        }
+                        catch (System.Exception e)
+                        {
+                            GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                             "GPGS Server Auth Code 콜백 예외 — 실패로 처리한다", e,
+                                             "Stage=ServerAuthCode, Reason=CallbackException");
+                            codeTcs.TrySetResult(string.Empty);
+                        }
+                    });
+            }
+            catch (System.Exception e)
+            {
+                // RequestServerSideAccess 호출 자체가 던진 예외(예: web client ID 미설정) — 실패로 끝낸다.
+                GameLog.Ops.Warn(LogEvent.GooglePlayGamesAuthFailed, "Auth", nameof(FirebaseAuthService),
+                                 "GPGS Server Auth Code 요청 예외 — 실패로 처리한다", e,
+                                 "Stage=ServerAuthCode, Reason=CallbackException");
+                return string.Empty;
+            }
 
             if (!await CompletesWithinAsync(codeTcs.Task, GpgsServerAuthCodeTimeoutSec, "ServerAuthCode"))
                 return string.Empty;
