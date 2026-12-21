@@ -17,19 +17,51 @@
 //     -balancingSpec "Human,Spirit,1000,0,0;Spirit,Human,1000,1,1"
 //     (Blue종족,Red종족,맵seed,Blue시나리오,Red시나리오 를 ; 로 연결)
 //
+// 경기 목록 프리셋 (-balancingPreset):
+//   - baseline: 9조합(미러 3 + 방향 있는 쌍 6) × perCombo, seed = seedBase + i, 시나리오 i % 4
+//   - mirror  : 미러 3조합 × perCombo, seed = seedBase + i, 시나리오 i % 4
+//     (사용자 결정 D-6 의 8배속/1배속 비교 12경기 = mirror, perCombo 4)
+//   - cross   : (2026-12-21 사용자 결정 D-3 — 옛 교차 목록 원본이 없어 새로 정의한 재현 규칙)
+//       종족 쌍 3개(Human-Spirit, Human-Transcendence, Spirit-Transcendence; enum 순서 앞 = A)
+//       × 컨셉 조합 8개 (k=0~3 「같은 번호」 A=k, B=k / k=4~7 「다음 번호」 A=c, B=(c+1)%4, c=k-4)
+//       × 반복 perCombo (seed = seedBase + k × perCombo + 반복번호 — 쌍·진영이 바뀌어도 같은 seed 재사용)
+//       × 진영 교대 2 (정방향 Blue=A/Red=B → 바로 다음 경기에 교대 Blue=B/Red=A, 컨셉은 종족을 따라감)
+//       = 48 × perCombo 경기 (perCombo 2 → 96경기, 종족당 64경기 — 지난 회차와 같은 규모).
+//       순서: 쌍 → 컨셉 조합 → 반복 → 진영. 중간에 끊겨도 정방향/교대가 짝으로 남게 교대를 바로 붙였다.
+//   모든 경기 기록에 preset · matchKey · specLine · conceptCombo · sideSwapped 가 남고,
+//   json 메타의 replaySpec 을 -balancingSpec 에 그대로 넣으면 같은 목록이 다시 돈다.
+//
+// 측정 지표 인자 (2026-12-21 추가 — 계산은 BalancingHarnessStats.cs):
+//   -balancingSampleSec 60            경기 중 샘플 간격(게임 초). 기본 60 = 종전과 같음
+//   -balancingSideGapTimes 60         진영 격차(미러 Red−Blue 타일)를 볼 시각 목록 "30,60,120"
+//   -balancingReversalTSec 180        역전 후보 A 의 고정 시각 T
+//   -balancingReversalTiles 5         역전 후보 B 의 타일 열세 X칸
+//   -balancingReversalCastlePct 25    역전 후보 C 의 성 HP 열세 Z%p
+//   -balancingDurationBins 300,420,540,600   길이 분포 구간 경계
+//   -balancingTargetRange 420,540     목표 길이 구간 [하한, 상한)
+//   두 실행 비교는 Hexiege.Tests.BalancingHarnessCompare.Run (BalancingHarnessStats.cs 머리 주석).
+//
 // 결과 (Logs/ 아래, gitignore):
 //   <out>.jsonl  경기별 1줄 JSON (경기 종료마다 즉시 append — 중단돼도 보존)
 //   <out>.csv    경기별 요약 행
 //   <out>.json   전체 경기 배열 + 실행 조건 메타
-//   <out>-summary.txt  조합별 승률/종료사유 요약
+//   <out>-summary.txt  조합별 승률/종료사유 요약 + (뒤에) 확장 지표
+//   🔴 기존 jsonl 키·csv 열·summary 줄은 그대로 두고 새 값은 「뒤에만」 붙인다
+//      (예전 결과·집계 방식과의 비교를 깨지 않기 위해 — Plan 2절 공통 원칙).
 //
-// 경기 종료 규칙 (하네스 자체 시계 — main에는 시간 판정 코드가 없음):
+// 경기 종료 규칙 (시계는 하네스 자체 시계, 판정 함수는 게임의 MatchTimeJudgment):
+//   [2026-12-21 정정 — 종전 이 줄의 「main 에는 시간 판정 코드가 없음」은 낡은 설명이었다.
+//    MatchTimeJudgment(Scripts/Application/Services/MatchTimeJudgment.cs)가 main 에 있다. 사용자 결정 D-7 ①]
 //   - 성 파괴: GameEvents.OnGameEnd 수신 (CastleDestroyed)
-//   - 600초 체크포인트: 전체 타일(중립 포함)의 70% 이상 보유 시 승리
-//     (판정 브랜치 MatchTimeJudgment와 같은 분모·경계: 정확히 70%도 승리)
+//   - 600초 체크포인트: 전체 타일(중립 포함)의 70% 이상 보유 시 승리 (정확히 70%도 승리)
 //   - 서든데스(600~720초): 먼저 70%에 도달한 쪽 승리
 //   - 720초 강제판정: 타일 수 → 성 HP → 골드 → 킬(상대 유닛 사망 수),
 //     전부 동률이면 무승부
+//   판정(누가 이겼나)은 MatchTimeJudgment 의 순수 함수(EvaluateCheckpoint · EvaluateForced)를
+//   직접 불러 정한다(사용자 결정 D-4) — 실제 멀티 판정 규칙이 바뀌면 하네스에도 자동 반영된다.
+//   시계(언제 판정하나)는 하네스 게임 시간(Time.timeAsDouble, 배속 적용)을 그대로 쓴다.
+//   실제 게임 시계 MatchTimerClock 은 실시간 기준이라 8배속 측정에 쓰면 시간이 8배 느리게 간다.
+//   MatchTimeJudgment.ApplyDebugOverrides(정적 상태)는 쓰지 않는다 — 다른 테스트와 상태가 섞이지 않게.
 //   체크포인트/강제 시각은 -balancingCheckpointSec/-balancingForcedSec 로 조정 가능.
 //
 // 측정 조건 고정:
@@ -63,9 +95,19 @@ namespace Hexiege.Tests
         public ulong MapSeed;
         public int BlueScenarioIndex;
         public int RedScenarioIndex;
+
+        // ── 2026-12-21 추가: 경기 목록 규칙을 결과에 남기기 위한 표지 (D-3) ──
+        /// <summary>이 경기를 만든 목록 규칙 이름(baseline / mirror / cross / spec).</summary>
+        public string Preset;
+        /// <summary>컨셉 조합 표지. 예: same2(양쪽 2번 컨셉) / next1to2(A=1번, B=2번). spec 은 "b{번호}r{번호}".</summary>
+        public string ConceptCombo;
+        /// <summary>cross 의 진영 교대 경기인가(Blue=B종족, Red=A종족).</summary>
+        public bool SideSwapped;
+        /// <summary>두 실행을 경기별로 짝짓는 키(조건 + 같은 조건이 반복되면 #순번).</summary>
+        public string MatchKey;
     }
 
-    /// <summary>분 단위 샘플 1개.</summary>
+    /// <summary>샘플 1개(기본 60초 간격, -balancingSampleSec 로 변경).</summary>
     public struct BalancingSample
     {
         public double T;
@@ -73,6 +115,18 @@ namespace Hexiege.Tests
         public int GoldBlue, GoldRed;
         public int UnitsBlue, UnitsRed;
         public int CastleHpBlue, CastleHpRed;
+        // 2026-12-21 추가: 성 최대 HP(역전 후보 C 의 「HP 비율」 계산용). 성이 없으면 0.
+        public int CastleMaxHpBlue, CastleMaxHpRed;
+    }
+
+    /// <summary>
+    /// 정해진 시각(진영 격차 시각·역전 후보 A 의 T)에 한 번 재는 타일 수.
+    /// 샘플 간격과 무관하게 그 시각을 넘은 첫 프레임에 잰다(종전 60초 샘플과 같은 방식).
+    /// </summary>
+    public struct BalancingProbe
+    {
+        public double T;
+        public int TilesBlue, TilesRed;
     }
 
     /// <summary>한 경기의 수집 결과.</summary>
@@ -116,6 +170,30 @@ namespace Hexiege.Tests
         public long Frames;
         public string Error;
         public readonly List<BalancingSample> Samples = new List<BalancingSample>();
+
+        // ── 2026-12-21 추가 (Task 04_35 1단계) ──
+        /// <summary>이 경기에 쓴 샘플 간격(초).</summary>
+        public double SampleSec = 60d;
+        /// <summary>정해진 시각에 잰 타일 수 목록.</summary>
+        public readonly List<BalancingProbe> Probes = new List<BalancingProbe>();
+        /// <summary>
+        /// 역전 「후보」 값(1=해당, 0=비해당, -1=판정 불가). 정의는 BalancingReversal 주석.
+        /// D-1(역전 정의) 미결이라 어느 것도 「역전율」로 부르지 않는다.
+        /// </summary>
+        public int ReversalA = -1, ReversalAHalf = -1, ReversalB = -1, ReversalC = -1, ReversalD = -1;
+        /// <summary>후보 A 근거: T 시각 Blue−Red 타일(+ = Blue 리드).</summary>
+        public int ReversalALeadTiles;
+        /// <summary>후보 A(절반) 근거: 사용한 샘플 시각(-1 = 없음).</summary>
+        public double ReversalAHalfT = -1d;
+        /// <summary>후보 B 근거: 이긴 쪽의 최대 타일 열세(칸).</summary>
+        public int ReversalBMaxWinnerDeficitTiles;
+        /// <summary>후보 C 근거: 이긴 쪽의 최대 성 HP 비율 열세(%p).</summary>
+        public double ReversalCMaxWinnerDeficitPct;
+        /// <summary>후보 D 근거: 타일 리드가 바뀐 횟수.</summary>
+        public int ReversalDLeadChanges;
+
+        /// <summary>두 실행 비교용 경기 키(Spec.MatchKey 를 그대로 돌려준다).</summary>
+        public string MatchKey => Spec.MatchKey;
     }
 
     /// <summary>
@@ -273,8 +351,21 @@ namespace Hexiege.Tests
         private static readonly List<BalancingMatchRecord> s_records = new List<BalancingMatchRecord>();
         private static string s_runStartedAt;
 
+        // ── 2026-12-21 추가 (Task 04_35 1단계) ──
+        /// <summary>측정 지표 설정(샘플 간격·격차 시각·역전 기준·길이 구간).</summary>
+        private static BalancingMetricSettings s_metrics = new BalancingMetricSettings();
+        /// <summary>프로브(정해진 시각 측정) 시각 목록, 오름차순.</summary>
+        private static List<double> s_probeTimes = new List<double>();
+        /// <summary>실행 시작 시각(에디터 기동 후 초) — 실행 전체 실제 소요 계산용.</summary>
+        private static double s_runStartEditorSec;
+        /// <summary>목록 규칙 기록용: 프리셋 이름·perCombo·seedBase.</summary>
+        private static string s_presetName = "spec";
+        private static int s_perCombo = 10;
+        private static ulong s_seedBase = 1000;
+
         public static void Run()
         {
+            s_runStartEditorSec = EditorApplication.timeSinceStartup;
             ParseArgs();
             if (s_specs.Count == 0)
             {
@@ -301,7 +392,8 @@ namespace Hexiege.Tests
                 EnterPlayModeOptions.DisableDomainReload | EnterPlayModeOptions.DisableSceneReload;
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
             EditorApplication.update += Watchdog;
-            Debug.Log($"[Balancing] Entering play mode: matches={s_specs.Count} timeScale={s_timeScale} out={s_outName}");
+            Debug.Log($"[Balancing] Entering play mode: matches={s_specs.Count} timeScale={s_timeScale} out={s_outName} " +
+                      $"preset={s_presetName} {s_metrics.Describe()}");
             EditorApplication.EnterPlaymode();
         }
 
@@ -343,27 +435,48 @@ namespace Hexiege.Tests
                 }
             }
 
+            // 2026-12-21: 측정 지표 인자(샘플 간격 등)와 목록 규칙 기록값.
+            s_metrics = BalancingMetricSettings.FromArgs(args);
+            s_probeTimes = s_metrics.ProbeTimes();
+            s_perCombo = perCombo;
+            s_seedBase = seedBase;
+
             if (!string.IsNullOrEmpty(specText))
             {
+                s_presetName = "spec";
                 foreach (string part in specText.Split(';'))
                 {
                     if (string.IsNullOrWhiteSpace(part)) continue;
                     string[] f = part.Split(',');
                     if (f.Length != 5) continue;
+                    int bi = int.Parse(f[3].Trim(), CultureInfo.InvariantCulture);
+                    int ri = int.Parse(f[4].Trim(), CultureInfo.InvariantCulture);
                     s_specs.Add(new BalancingMatchSpec
                     {
                         BlueRace = ParseRace(f[0]),
                         RedRace = ParseRace(f[1]),
                         MapSeed = ulong.Parse(f[2].Trim(), CultureInfo.InvariantCulture),
-                        BlueScenarioIndex = int.Parse(f[3].Trim(), CultureInfo.InvariantCulture),
-                        RedScenarioIndex = int.Parse(f[4].Trim(), CultureInfo.InvariantCulture),
+                        BlueScenarioIndex = bi,
+                        RedScenarioIndex = ri,
+                        Preset = "spec",
+                        ConceptCombo = $"b{bi}r{ri}",
                     });
                 }
+                AssignMatchKeys();
+                return;
+            }
+
+            if (preset == "cross")
+            {
+                s_presetName = "cross";
+                BuildCrossPreset(perCombo, seedBase);
+                AssignMatchKeys();
                 return;
             }
 
             if (preset == "baseline" || preset == "mirror")
             {
+                s_presetName = preset;
                 var races = new[] { RaceId.Human, RaceId.Spirit, RaceId.Transcendence };
                 var combos = new List<(RaceId, RaceId)>();
                 if (preset == "mirror")
@@ -389,10 +502,97 @@ namespace Hexiege.Tests
                             MapSeed = seedBase + (ulong)i,
                             BlueScenarioIndex = i % 4,
                             RedScenarioIndex = i % 4,
+                            Preset = preset,
+                            ConceptCombo = "same" + (i % 4),
                         });
                     }
                 }
+                AssignMatchKeys();
             }
+        }
+
+        /// <summary>종족당 컨셉(AI 시나리오) 수. preset 규칙의 「i % 4」와 같은 값.</summary>
+        private const int ConceptsPerRace = 4;
+
+        /// <summary>
+        /// cross 프리셋(사용자 결정 D-3, 2026-12-21 새로 정의한 교차 경기 목록 규칙).
+        /// 규칙 설명은 파일 머리 주석 「경기 목록 프리셋」 참조.
+        /// 같은 인자(perCombo·seedBase)면 언제 돌려도 같은 목록·같은 순서가 나온다
+        /// (난수를 쓰지 않고 반복문 순서로만 만든다).
+        /// </summary>
+        private static void BuildCrossPreset(int perCombo, ulong seedBase)
+        {
+            var races = new[] { RaceId.Human, RaceId.Spirit, RaceId.Transcendence };
+            const int comboCount = ConceptsPerRace * 2; // 같은 번호 4 + 다음 번호 4
+            for (int a = 0; a < races.Length; a++)
+            {
+                for (int b = a + 1; b < races.Length; b++)
+                {
+                    for (int k = 0; k < comboCount; k++)
+                    {
+                        // k=0~3: 양쪽 같은 번호 / k=4~7: A=c, B=c+1 (4번째 다음은 0번으로 돌아감)
+                        int conceptA = k < ConceptsPerRace ? k : k - ConceptsPerRace;
+                        int conceptB = k < ConceptsPerRace ? k : (conceptA + 1) % ConceptsPerRace;
+                        string comboLabel = k < ConceptsPerRace ? "same" + conceptA : $"next{conceptA}to{conceptB}";
+                        for (int rep = 0; rep < perCombo; rep++)
+                        {
+                            ulong seed = seedBase + (ulong)(k * perCombo + rep);
+                            // 정방향: Blue = A 종족, Red = B 종족
+                            s_specs.Add(new BalancingMatchSpec
+                            {
+                                BlueRace = races[a], RedRace = races[b], MapSeed = seed,
+                                BlueScenarioIndex = conceptA, RedScenarioIndex = conceptB,
+                                Preset = "cross", ConceptCombo = comboLabel, SideSwapped = false,
+                            });
+                            // 진영 교대: 같은 맵·같은 컨셉을 진영만 바꿔 바로 다음 경기로
+                            s_specs.Add(new BalancingMatchSpec
+                            {
+                                BlueRace = races[b], RedRace = races[a], MapSeed = seed,
+                                BlueScenarioIndex = conceptB, RedScenarioIndex = conceptA,
+                                Preset = "cross", ConceptCombo = comboLabel, SideSwapped = true,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>경기 조건만으로 만든 기본 키 "Blue-Red-s시드-b컨셉-r컨셉".</summary>
+        public static string BaseMatchKey(BalancingMatchSpec spec)
+        {
+            return $"{spec.BlueRace}-{spec.RedRace}-s{spec.MapSeed}-b{spec.BlueScenarioIndex}-r{spec.RedScenarioIndex}";
+        }
+
+        /// <summary>
+        /// 모든 경기에 비교용 키를 붙인다. 같은 조건이 목록에 여러 번 있으면 #1, #2… 순번으로 구분한다
+        /// (두 실행을 경기별로 짝지을 때 겹치지 않게).
+        /// </summary>
+        private static void AssignMatchKeys()
+        {
+            var seen = new Dictionary<string, int>();
+            for (int i = 0; i < s_specs.Count; i++)
+            {
+                var spec = s_specs[i];
+                string key = BaseMatchKey(spec);
+                seen.TryGetValue(key, out int count);
+                seen[key] = count + 1;
+                spec.MatchKey = key + "#" + (count + 1);
+                s_specs[i] = spec;
+            }
+        }
+
+        /// <summary>-balancingSpec 형식의 한 경기 문자열(Blue,Red,seed,Blue컨셉,Red컨셉).</summary>
+        private static string SpecLine(BalancingMatchSpec spec)
+        {
+            return $"{spec.BlueRace},{spec.RedRace},{spec.MapSeed},{spec.BlueScenarioIndex},{spec.RedScenarioIndex}";
+        }
+
+        /// <summary>전체 목록을 -balancingSpec 에 그대로 넣을 수 있는 문자열로(재현용).</summary>
+        private static string ReplaySpec()
+        {
+            var parts = new string[s_specs.Count];
+            for (int i = 0; i < s_specs.Count; i++) parts[i] = SpecLine(s_specs[i]);
+            return string.Join(";", parts);
         }
 
         private static RaceId ParseRace(string text)
@@ -581,8 +781,12 @@ namespace Hexiege.Tests
         private static IEnumerator RunOneMatch(BalancingMatchRecord record)
         {
             s_collector.Begin(record);
+            record.SampleSec = s_metrics.SampleSec;
             TakeSample(record, 0d);
-            double nextSampleAt = 60d;
+            // [2026-12-21] 샘플 간격을 인자로(기본 60초 = 종전과 같음).
+            // double nextSampleAt = 60d;   // 종전: 60초 고정
+            double nextSampleAt = s_metrics.SampleSec;
+            int nextProbeIndex = 0; // s_probeTimes 중 아직 재지 않은 첫 시각의 번호
             bool checkpointDone = false;
             bool suddenDeath = false;
             double realTimeout = s_matchRealTimeoutSec > 0
@@ -601,10 +805,20 @@ namespace Hexiege.Tests
                 if (s_collector.CastleGameEndReceived)
                     break;
 
-                if (elapsed >= nextSampleAt)
+                // [2026-12-21] 종전 `if` 는 한 프레임에 샘플 1개만 찍었다. 간격을 10초처럼 줄이면
+                //   느린 프레임 한 번에 두 시각을 넘을 수 있어 `while` 로 밀린 시각을 모두 찍는다.
+                //   (60초 간격에서는 한 프레임이 60초를 넘을 일이 없어 종전과 결과가 같다.)
+                while (elapsed >= nextSampleAt)
                 {
                     TakeSample(record, nextSampleAt);
-                    nextSampleAt += 60d;
+                    nextSampleAt += s_metrics.SampleSec;
+                }
+
+                // [2026-12-21] 정해진 시각(진영 격차 시각·역전 후보 A 의 T) 타일 측정.
+                while (nextProbeIndex < s_probeTimes.Count && elapsed >= s_probeTimes[nextProbeIndex])
+                {
+                    TakeProbe(record, s_probeTimes[nextProbeIndex]);
+                    nextProbeIndex++;
                 }
 
                 var services = GameServicesLocator.Current;
@@ -617,14 +831,23 @@ namespace Hexiege.Tests
                     int total = grid.Tiles.Count;
                     record.CheckpointTilesBlue = blueTiles;
                     record.CheckpointTilesRed = redTiles;
-                    if (HasTileWinRatio(blueTiles, total))
+                    // [D-4 2026-12-21] 옛 하네스 자체 판정 — 비활성화(주석). 사용자 테스트 통과 후 삭제
+                    //   (WORKFLOW [4] 기존 로직 제거 규칙). 아래 MatchTimeJudgment.EvaluateCheckpoint 가
+                    //   같은 규칙(Blue 먼저 검사 → Red, 보유×10 >= 전체×7)이라 결과가 같다.
+                    // if (HasTileWinRatio(blueTiles, total))
+                    // {
+                    //     EndByHarness(record, "Blue", "Checkpoint70", elapsed);
+                    //     break;
+                    // }
+                    // if (HasTileWinRatio(redTiles, total))
+                    // {
+                    //     EndByHarness(record, "Red", "Checkpoint70", elapsed);
+                    //     break;
+                    // }
+                    TeamId checkpointWinner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, total);
+                    if (checkpointWinner != TeamId.Neutral)
                     {
-                        EndByHarness(record, "Blue", "Checkpoint70", elapsed);
-                        break;
-                    }
-                    if (HasTileWinRatio(redTiles, total))
-                    {
-                        EndByHarness(record, "Red", "Checkpoint70", elapsed);
+                        EndByHarness(record, TeamName(checkpointWinner), "Checkpoint70", elapsed);
                         break;
                     }
                     suddenDeath = true;
@@ -632,14 +855,23 @@ namespace Hexiege.Tests
                 else if (grid != null && suddenDeath && elapsed < s_forcedSec)
                 {
                     int total = grid.Tiles.Count;
-                    if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Blue), total))
+                    // [D-4 2026-12-21] 옛 하네스 자체 판정 — 비활성화(주석). 사용자 테스트 통과 후 삭제.
+                    // if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Blue), total))
+                    // {
+                    //     EndByHarness(record, "Blue", "SuddenDeath70", elapsed);
+                    //     break;
+                    // }
+                    // if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Red), total))
+                    // {
+                    //     EndByHarness(record, "Red", "SuddenDeath70", elapsed);
+                    //     break;
+                    // }
+                    // 서든데스도 「70% 를 먼저 넘은 쪽」이라 체크포인트와 같은 판정 함수(Blue 먼저)를 쓴다.
+                    TeamId suddenWinner = MatchTimeJudgment.EvaluateCheckpoint(
+                        grid.CountTilesOwnedBy(TeamId.Blue), grid.CountTilesOwnedBy(TeamId.Red), total);
+                    if (suddenWinner != TeamId.Neutral)
                     {
-                        EndByHarness(record, "Blue", "SuddenDeath70", elapsed);
-                        break;
-                    }
-                    if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Red), total))
-                    {
-                        EndByHarness(record, "Red", "SuddenDeath70", elapsed);
+                        EndByHarness(record, TeamName(suddenWinner), "SuddenDeath70", elapsed);
                         break;
                     }
                 }
@@ -668,11 +900,19 @@ namespace Hexiege.Tests
             s_collector.End();
         }
 
-        /// <summary>전체 타일(중립 포함)의 70% 이상인가. 정확히 70%도 승리.</summary>
-        private static bool HasTileWinRatio(int ownedTiles, int totalTiles)
+        // [D-4 2026-12-21] 옛 하네스 자체 70% 판정 함수 — 비활성화(주석). 사용자 테스트 통과 후 삭제.
+        //   대체: MatchTimeJudgment.HasTileWinRatio / EvaluateCheckpoint (분모·경계 동일 — 보유×10 >= 전체×7).
+        // /// <summary>전체 타일(중립 포함)의 70% 이상인가. 정확히 70%도 승리.</summary>
+        // private static bool HasTileWinRatio(int ownedTiles, int totalTiles)
+        // {
+        //     if (totalTiles <= 0 || ownedTiles < 0) return false;
+        //     return ownedTiles * 10 >= totalTiles * 7;
+        // }
+
+        /// <summary>판정 함수가 돌려준 팀을 기록용 문자열로(Blue / Red / 그 밖 = Draw).</summary>
+        private static string TeamName(TeamId team)
         {
-            if (totalTiles <= 0 || ownedTiles < 0) return false;
-            return ownedTiles * 10 >= totalTiles * 7;
+            return team == TeamId.Blue ? "Blue" : team == TeamId.Red ? "Red" : "Draw";
         }
 
         private static void EndByHarness(BalancingMatchRecord record, string winner, string reason, double elapsed)
@@ -700,16 +940,42 @@ namespace Hexiege.Tests
             int blueKills = record.DiedRed;
             int redKills = record.DiedBlue;
 
-            if (blueTiles != redTiles)
-                EndByHarness(record, blueTiles > redTiles ? "Blue" : "Red", "ForcedTiles", elapsed);
-            else if (blueCastleHp != redCastleHp)
-                EndByHarness(record, blueCastleHp > redCastleHp ? "Blue" : "Red", "ForcedCastleHp", elapsed);
-            else if (blueGold != redGold)
-                EndByHarness(record, blueGold > redGold ? "Blue" : "Red", "ForcedGold", elapsed);
-            else if (blueKills != redKills)
-                EndByHarness(record, blueKills > redKills ? "Blue" : "Red", "ForcedKills", elapsed);
-            else
-                EndByHarness(record, "Draw", "Draw", elapsed);
+            // [D-4 2026-12-21] 옛 하네스 자체 강제 판정 비교 — 비활성화(주석). 사용자 테스트 통과 후 삭제.
+            //   아래 MatchTimeJudgment.EvaluateForced 가 같은 순서(타일 → 성 HP → 골드 → 킬 → 무승부)다.
+            // if (blueTiles != redTiles)
+            //     EndByHarness(record, blueTiles > redTiles ? "Blue" : "Red", "ForcedTiles", elapsed);
+            // else if (blueCastleHp != redCastleHp)
+            //     EndByHarness(record, blueCastleHp > redCastleHp ? "Blue" : "Red", "ForcedCastleHp", elapsed);
+            // else if (blueGold != redGold)
+            //     EndByHarness(record, blueGold > redGold ? "Blue" : "Red", "ForcedGold", elapsed);
+            // else if (blueKills != redKills)
+            //     EndByHarness(record, blueKills > redKills ? "Blue" : "Red", "ForcedKills", elapsed);
+            // else
+            //     EndByHarness(record, "Draw", "Draw", elapsed);
+
+            // 비교할 값 모으기는 하네스가 하고(값을 어디서 읽는지는 하네스 사정), 「누가 이겼나」는
+            // 게임의 판정 함수가 정한다 — 실제 멀티 규칙이 바뀌면 여기에도 자동으로 반영된다.
+            var blueStats = new MatchTimeJudgment.ForcedJudgmentStats(blueTiles, blueCastleHp, blueGold, blueKills);
+            var redStats = new MatchTimeJudgment.ForcedJudgmentStats(redTiles, redCastleHp, redGold, redKills);
+            TeamId winner = MatchTimeJudgment.EvaluateForced(blueStats, redStats,
+                out MatchTimeJudgment.ForcedCriterion criterion);
+            EndByHarness(record, TeamName(winner), ForcedReason(criterion), elapsed);
+        }
+
+        /// <summary>
+        /// 강제 판정 기준을 종전 하네스의 종료 사유 문자열로 바꾼다(결과 파일 형식 유지).
+        /// 모든 기준이 동률이면 종전처럼 "Draw".
+        /// </summary>
+        private static string ForcedReason(MatchTimeJudgment.ForcedCriterion criterion)
+        {
+            switch (criterion)
+            {
+                case MatchTimeJudgment.ForcedCriterion.Tiles: return "ForcedTiles";
+                case MatchTimeJudgment.ForcedCriterion.CastleHp: return "ForcedCastleHp";
+                case MatchTimeJudgment.ForcedCriterion.Gold: return "ForcedGold";
+                case MatchTimeJudgment.ForcedCriterion.Kills: return "ForcedKills";
+                default: return "Draw";
+            }
         }
 
         // ====================================================================
@@ -756,8 +1022,22 @@ namespace Hexiege.Tests
                 GoldRed = services?.GetResource()?.GetGold(TeamId.Red) ?? 0,
                 UnitsBlue = AliveUnits(services, TeamId.Blue),
                 UnitsRed = AliveUnits(services, TeamId.Red),
-                CastleHpBlue = CastleHp(services, TeamId.Blue, out _),
-                CastleHpRed = CastleHp(services, TeamId.Red, out _),
+                CastleHpBlue = CastleHp(services, TeamId.Blue, out int maxBlue),
+                CastleHpRed = CastleHp(services, TeamId.Red, out int maxRed),
+                CastleMaxHpBlue = maxBlue,
+                CastleMaxHpRed = maxRed,
+            });
+        }
+
+        /// <summary>정해진 시각 t 의 양 팀 타일 수를 프로브 목록에 남긴다.</summary>
+        private static void TakeProbe(BalancingMatchRecord record, double t)
+        {
+            var grid = GameServicesLocator.Current?.GetGrid();
+            record.Probes.Add(new BalancingProbe
+            {
+                T = t,
+                TilesBlue = grid != null ? grid.CountTilesOwnedBy(TeamId.Blue) : 0,
+                TilesRed = grid != null ? grid.CountTilesOwnedBy(TeamId.Red) : 0,
             });
         }
 
@@ -798,6 +1078,12 @@ namespace Hexiege.Tests
             return path;
         }
 
+        /// <summary>결과 폴더(프로젝트/Logs) 경로. 비교 도구(BalancingHarnessCompare)도 같은 폴더를 쓴다.</summary>
+        public static string LogsDirPublic()
+        {
+            return LogsDir();
+        }
+
         private static void PrepareOutputFiles()
         {
             string dir = LogsDir();
@@ -806,11 +1092,16 @@ namespace Hexiege.Tests
                 "index,blueRace,redRace,mapSeed,neutralMineCount,initialGold,blueScenarioIndex,blueScenario,redScenarioIndex,redScenario," +
                 "timeScale,winner,endReason,durationGameSec,durationRealSec,firstCombatSec,firstDamageSec,firstDeathSec," +
                 "producedBlue,producedRed,diedBlue,diedRed,buildingsPlacedBlue,buildingsPlacedRed," +
-                "finalTilesBlue,finalTilesRed,totalTiles,finalGoldBlue,finalGoldRed,castleHpBlue,castleHpRed\n");
+                "finalTilesBlue,finalTilesRed,totalTiles,finalGoldBlue,finalGoldRed,castleHpBlue,castleHpRed" +
+                // 2026-12-21 추가 열(기존 열 뒤에만 붙임)
+                ",preset,matchKey,conceptCombo,sideSwapped,sampleSec," +
+                "reversalA,reversalAHalf,reversalB,reversalC,reversalD,reversalDLeadChanges\n");
         }
 
         private static void FinishRecord(BalancingMatchRecord record)
         {
+            // 2026-12-21: 역전 후보 값은 최종 스냅샷까지 끝난 뒤 계산해 파일에 함께 쓴다.
+            BalancingReversal.Compute(record, s_metrics);
             s_records.Add(record);
             string dir = LogsDir();
             File.AppendAllText(Path.Combine(dir, s_outName + ".jsonl"), RecordToJson(record) + "\n");
@@ -837,6 +1128,17 @@ namespace Hexiege.Tests
                 sb.Append("  \"startingGoldNote\": \"Map InitialGold = 800 - 100 * neutralMineCount (200-700)\",\n");
                 sb.Append($"  \"plannedMatches\": {s_specs.Count},\n");
                 sb.Append($"  \"completedMatches\": {s_records.Count},\n");
+                // 2026-12-21 추가 메타: 목록 규칙·지표 설정·판정 함수 출처·재현용 목록
+                sb.Append("  \"harnessRev\": 2,\n");
+                sb.Append($"  \"preset\": \"{Escape(s_presetName)}\",\n");
+                sb.Append($"  \"perCombo\": {s_perCombo},\n");
+                sb.Append($"  \"seedBase\": {s_seedBase},\n");
+                sb.Append($"  \"listRule\": \"{Escape(ListRuleText())}\",\n");
+                sb.Append($"  \"sampleSec\": {F(s_metrics.SampleSec)},\n");
+                sb.Append($"  \"metricSettings\": \"{Escape(s_metrics.Describe())}\",\n");
+                sb.Append("  \"timeJudgment\": \"MatchTimeJudgment.EvaluateCheckpoint/EvaluateForced (harness game clock)\",\n");
+                sb.Append($"  \"runRealSecTotal\": {F(EditorApplication.timeSinceStartup - s_runStartEditorSec)},\n");
+                sb.Append($"  \"replaySpec\": \"{Escape(ReplaySpec())}\",\n");
                 sb.Append("  \"matches\": [\n");
                 for (int i = 0; i < s_records.Count; i++)
                 {
@@ -894,7 +1196,31 @@ namespace Hexiege.Tests
                 sb.AppendLine($"EndReason {kvp.Key}: {kvp.Value}");
             if (s_records.Count > 0)
                 sb.AppendLine($"Avg duration gameSec={durationSum / s_records.Count:F1}");
+
+            // 2026-12-21: 위 기존 줄은 그대로 두고, 새 지표는 뒤에만 붙인다.
+            sb.AppendLine();
+            sb.AppendLine($"MatchList preset={s_presetName} perCombo={s_perCombo} seedBase={s_seedBase} " +
+                          $"planned={s_specs.Count} rule={ListRuleText().Replace(' ', '_')}");
+            BalancingStats.AppendExtendedSummary(sb, s_records, s_metrics,
+                EditorApplication.timeSinceStartup - s_runStartEditorSec);
             return sb.ToString();
+        }
+
+        /// <summary>현재 목록 규칙을 한 줄로 설명한다(결과 파일에 남겨 재현 근거로 쓴다).</summary>
+        private static string ListRuleText()
+        {
+            switch (s_presetName)
+            {
+                case "cross":
+                    return $"cross: pairs(H-S,H-T,S-T) x concept combos(same0..3, next c->(c+1)%4) x perCombo={s_perCombo} " +
+                           $"x side swap; seed=seedBase({s_seedBase})+combo*perCombo+rep";
+                case "mirror":
+                    return $"mirror: 3 mirror races x perCombo={s_perCombo}; seed=seedBase({s_seedBase})+i; concept=i%4";
+                case "baseline":
+                    return $"baseline: 9 directed race pairs x perCombo={s_perCombo}; seed=seedBase({s_seedBase})+i; concept=i%4";
+                default:
+                    return "spec: explicit -balancingSpec list (see replaySpec)";
+            }
         }
 
         private static string F(double v)
@@ -966,10 +1292,45 @@ namespace Hexiege.Tests
                 sb.Append($"{{\"t\":{F(s.T)},\"tilesBlue\":{s.TilesBlue},\"tilesRed\":{s.TilesRed}," +
                           $"\"goldBlue\":{s.GoldBlue},\"goldRed\":{s.GoldRed}," +
                           $"\"unitsBlue\":{s.UnitsBlue},\"unitsRed\":{s.UnitsRed}," +
-                          $"\"castleHpBlue\":{s.CastleHpBlue},\"castleHpRed\":{s.CastleHpRed}}}");
+                          $"\"castleHpBlue\":{s.CastleHpBlue},\"castleHpRed\":{s.CastleHpRed}," +
+                          // 2026-12-21 추가 키(기존 키 뒤)
+                          $"\"castleMaxHpBlue\":{s.CastleMaxHpBlue},\"castleMaxHpRed\":{s.CastleMaxHpRed}}}");
             }
-            sb.Append("]}");
+            sb.Append("]");
+
+            // ── 2026-12-21 추가 키: 기존 키(samples 까지) 뒤에만 붙인다 ──
+            sb.Append($",\"harnessRev\":2,\"preset\":\"{Escape(r.Spec.Preset ?? "spec")}\",");
+            sb.Append($"\"matchKey\":\"{Escape(r.Spec.MatchKey)}\",\"specLine\":\"{SpecLine(r.Spec)}\",");
+            sb.Append($"\"conceptCombo\":\"{Escape(r.Spec.ConceptCombo)}\",\"sideSwapped\":{(r.Spec.SideSwapped ? "true" : "false")},");
+            sb.Append($"\"sampleSec\":{F(r.SampleSec)},");
+            sb.Append("\"probes\":[");
+            for (int i = 0; i < r.Probes.Count; i++)
+            {
+                var p = r.Probes[i];
+                if (i > 0) sb.Append(",");
+                sb.Append($"{{\"t\":{F(p.T)},\"tilesBlue\":{p.TilesBlue},\"tilesRed\":{p.TilesRed}}}");
+            }
+            sb.Append("],");
+            sb.Append($"\"endCategory\":\"{BalancingStats.EndCategory(r.EndReason)}\",");
+            sb.Append($"\"reversalA\":{Tri(r.ReversalA)},\"reversalALeadTilesBlueMinusRed\":{r.ReversalALeadTiles},");
+            sb.Append($"\"reversalAHalf\":{Tri(r.ReversalAHalf)},\"reversalAHalfSampleT\":{F(r.ReversalAHalfT)},");
+            sb.Append($"\"reversalB\":{Tri(r.ReversalB)},\"reversalBMaxWinnerDeficitTiles\":{r.ReversalBMaxWinnerDeficitTiles},");
+            sb.Append($"\"reversalC\":{Tri(r.ReversalC)},\"reversalCMaxWinnerDeficitPct\":{F(r.ReversalCMaxWinnerDeficitPct)},");
+            sb.Append($"\"reversalD\":{Tri(r.ReversalD)},\"reversalDLeadChanges\":{r.ReversalDLeadChanges}");
+            sb.Append("}");
             return sb.ToString();
+        }
+
+        /// <summary>1/0/-1 값을 JSON true/false/null 로.</summary>
+        private static string Tri(int v)
+        {
+            return v == 1 ? "true" : v == 0 ? "false" : "null";
+        }
+
+        /// <summary>1/0/-1 값을 CSV true/false/NA 로.</summary>
+        private static string TriCsv(int v)
+        {
+            return v == 1 ? "true" : v == 0 ? "false" : "NA";
         }
 
         private static string RecordToCsv(BalancingMatchRecord r)
@@ -994,6 +1355,12 @@ namespace Hexiege.Tests
                 r.FinalTilesBlue.ToString(), r.FinalTilesRed.ToString(), r.TotalTiles.ToString(),
                 r.FinalGoldBlue.ToString(), r.FinalGoldRed.ToString(),
                 r.FinalCastleHpBlue.ToString(), r.FinalCastleHpRed.ToString(),
+                // 2026-12-21 추가 열(기존 열 뒤)
+                Escape(r.Spec.Preset ?? "spec"), Escape(r.Spec.MatchKey), Escape(r.Spec.ConceptCombo),
+                r.Spec.SideSwapped ? "true" : "false", F(r.SampleSec),
+                TriCsv(r.ReversalA), TriCsv(r.ReversalAHalf), TriCsv(r.ReversalB),
+                TriCsv(r.ReversalC), TriCsv(r.ReversalD),
+                r.ReversalDLeadChanges.ToString(CultureInfo.InvariantCulture),
             });
         }
     }
