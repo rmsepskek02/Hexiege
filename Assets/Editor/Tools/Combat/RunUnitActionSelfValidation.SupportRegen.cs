@@ -27,6 +27,9 @@
 //        채워진 상태 VFX 칸은 상태 이펙트 계약.
 //   R-T9 소스 게이트 — 회복 지점 3곳 증폭 호출 · 남은 직접 Heal 없음 · 출처 전달 · 물안개 주입 · Tick 순서(재생 → 만료) ·
 //        셋업 기대 수 11 · 스키마 10 유지(새 RPC 없음).
+//   *(2026-12-21 회귀 고정 수치 정리 — R-T6 실행기 기대값은 고정값(20 · 40 · 1.5 · 1.5 · 8초) 대신 자산의 주 효과 · 추가 효과 값을 읽는다
+//    (검출력 그대로). R-T8 자산 수치는 「의미상 맞는 범위」(재생 > 0, 받는 회복 배율 > 1, 지속 · 쿨 > 0)만 보고, 추가 효과 3줄의
+//    대상 · 종류 · 순서(구조)는 그대로 정확히 본다. R-T9의 「셋업 기대 수」는 셋업 도구 삭제와 함께 뺐다 — 공용 SL-T1이 대신 본다.)*
 //
 // [2026-11-25 정령 지원 스킬 「물결의 가호」 Task T-4 — Plan 5절] 같은 재생 · 받는 회복 배율 경로를 「유닛만」 쓰는 정령 스킬 검사를 덧붙였다.
 //   Task: Assets/_Project/Docs/_Tasks/2026-11-25/18_35_support-skill-tide-blessing/ (Plan 1-2 · 2절 T-4 · 5절).
@@ -34,10 +37,13 @@
 //         건물은 배율 없음 · 1초 재생 주기에 유닛 +25 · 건물 +0.
 //   TB-T2 셋업 표 게이트 — 주석이 아닌 줄에 원소 공명 자리표시 0 · 물결의 가호 줄 1 · 추가 효과 「유닛 · 받는 회복 배율 1.25」 줄 1.
 //         (사용 가능 수 15는 위 R-T9 등 6곳의 같은 검사가 본다.)
+//         *(2026-12-21 삭제 — 셋업 도구 SupportSkillLoadoutSetup.cs를 지워 TB-T2도 없앴다. 사용 가능 수 검사 6곳도 지우고 공용 SL-T1로 바꿨다.)*
 //   TB-T1 자산 계약 — Skill_Spirit_TideBlessing(사용 가능 · 즉시 · 타입 C · 재생 20 · 8초 · 쿨 15 · 아군) · 추가 효과 정확히 1줄 ·
 //         건물 대상 효과 없음(건물 상태 VFX 기준 None) · 정령 로드아웃 슬롯 4 · 채워진 상태 VFX 칸은 상태 이펙트 계약.
 //   TB-T4 실행기 — 물결의 가호 자산이 지원 다리로 정확히 2번(유닛 재생 20 · 유닛 배율 1.25, 8초) · 건물 대상 호출 0 · 상태 다리 0.
-//   🔴 TB-T1 · TB-T4는 자산을 읽는다 — 셋업 메뉴(Create Support Skill Assets And Replace Loadout)를 먼저 한 번 돌려야 자산이 생긴다.
+//   *(2026-12-21 회귀 고정 수치 정리 — TB-T1은 수치를 범위(재생 > 0, 배율 > 1, 지속 · 쿨 > 0)로, TB-T4는 기대값을 자산에서 읽는다.
+//    Tide* 상수는 TB-T3 fixture 전용으로 남겼다. 옛 안내 「셋업 메뉴를 먼저 돌려야 자산이 생긴다」는 셋업 도구가 없어져 지웠다 —
+//    물결의 가호 자산은 이미 저장소에 들어 있다.)*
 //
 // 실제 씬 · 멀티 전송 · 이펙트 모양 · 자연회복 연구 · BloomFairy 시전 경로는 여기서 확인하지 않는다(사용자 실기 항목 — Plan 6-2-7).
 // 모든 fixture는 새 인스턴스를 만든다. 실행 중(Play)에는 돌지 않는다.
@@ -77,15 +83,17 @@ namespace Hexiege.Editor.Combat
             ValidateRegenAsset();               // R-T8
             ValidateRegenSourceGates();         // R-T9
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 「schema 12」(연막탄 S-3이 올린 값 — 문구만). 「setup 12」는 이 정리 범위 밖이라 그대로 — 메테오(13) 때부터 실제 값과 달랐다(지금 14).
-            Debug.Log("[UAS-DIAG][SKILL-REGEN] self-validation PASS: heal amplification ×1.5 with per-target carry (1,1,1,1 → 6) and pass-through without an effect (R-T1), the three heal points amplify exactly once and stay unchanged without the service or the effect (R-T2), regen pulses every 1 s (unit 20 / building 40, amplified once to 30 / 60), exactly 8 pulses in 8 s at 0.1 s and 1/60 s ticks, max-HP clamp, full-HP skip keeps the effect (R-T3), expiry / replace / death / destruction / upgrade / newcomer exclusion / Close / rejection (R-T4), healed events only on real gains with text every 3 pulses (R-T5), executor routing 4 support calls (R-T6), unit VFX not skipped + building scope ActivationBuildings (R-T7), Roots asset contract (R-T8), heal-point / tick-order / injection / setup 12 / schema 13 source gates (R-T9).");
+            // [2026-12-21 회귀 고정 수치 정리] 셋업 도구 삭제로 PASS 문구의 「setup 12」를 뺐다(문구만).
+            Debug.Log("[UAS-DIAG][SKILL-REGEN] self-validation PASS: heal amplification ×1.5 with per-target carry (1,1,1,1 → 6) and pass-through without an effect (R-T1), the three heal points amplify exactly once and stay unchanged without the service or the effect (R-T2), regen pulses every 1 s (unit 20 / building 40, amplified once to 30 / 60), exactly 8 pulses in 8 s at 0.1 s and 1/60 s ticks, max-HP clamp, full-HP skip keeps the effect (R-T3), expiry / replace / death / destruction / upgrade / newcomer exclusion / Close / rejection (R-T4), healed events only on real gains with text every 3 pulses (R-T5), executor routing 4 support calls (R-T6), unit VFX not skipped + building scope ActivationBuildings (R-T7), Roots asset contract (R-T8), heal-point / tick-order / injection / schema 13 source gates (R-T9).");
 
             // [2026-11-25 물결의 가호 Task T-4] 정령 「물결의 가호」 검사(TB-T1 ~ TB-T4). 같은 SupportFixtureStatsScope 안에서 돈다.
-            //   순수 계산(TB-T3) → 셋업 표 글자(TB-T2) → 자산을 읽는 검사(TB-T1 · TB-T4) 순서 — 자산이 없을 때 앞의 두 검사는 이미 끝나 있다.
+            //   순수 계산(TB-T3) → 자산을 읽는 검사(TB-T1 · TB-T4) 순서.
+            //   [2026-12-21] 옛 TB-T2(셋업 표 글자 검사)는 셋업 도구 SupportSkillLoadoutSetup.cs를 지우면서 뺐다.
             ValidateTideBlessingArithmetic();      // TB-T3
-            ValidateTideBlessingSetupGate();       // TB-T2
             ValidateTideBlessingAsset();           // TB-T1
             ValidateTideBlessingExecutorRouting(); // TB-T4
-            Debug.Log("[UAS-DIAG][SKILL-REGEN] tide-blessing self-validation PASS: ×1.25 with carry (1,1,1,1 → 5), regen 20 → 25, wave heal ×1.25 through heal point ①, buildings untouched (TB-T3), setup row replaces Elemental Resonance with one unit-only extra (TB-T2), Tide Blessing asset contract in Spirit slot 4 with no building effect (TB-T1), executor routing exactly 2 unit support calls (TB-T4).");
+            // [2026-12-21 회귀 고정 수치 정리] TB-T2 삭제로 PASS 문구의 「setup row replaces Elemental Resonance with one unit-only extra (TB-T2)」를 뺐다.
+            Debug.Log("[UAS-DIAG][SKILL-REGEN] tide-blessing self-validation PASS: ×1.25 with carry (1,1,1,1 → 5), regen 20 → 25, wave heal ×1.25 through heal point ①, buildings untouched (TB-T3), Tide Blessing asset contract in Spirit slot 4 with no building effect (TB-T1), executor routing exactly 2 unit support calls (TB-T4).");
         }
 
         // ── fixture 도우미 ─────────────────────────────────────────────
@@ -434,13 +442,20 @@ namespace Hexiege.Editor.Combat
                 null,
                 (t, tg, k, m, d) => { supportCalls.Add((tg, k, m, d)); });
             new GlobalStatusChangeExecutor().Execute(ctx);
+            // [2026-12-21 회귀 고정 수치 정리] 기대값은 고정 숫자(옛 20 · 40 · 1.5 · 1.5 · 8초) 대신 자산 값이다:
+            //   첫 호출 = 주 효과(roots.Magnitude), 둘째 ~ 넷째 = 추가 효과 1 ~ 3줄(roots.ExtraEffects[i].Magnitude), 지속 = roots.Duration.
+            //   이 검사는 "실행기가 자산 값을 바꾸지 않고 순서대로 지원 다리에 넘기는가"를 보는 것이라 검출력은 그대로다.
+            //   (추가 효과가 3줄이 아니면 아래 대조가 범위를 벗어나므로 먼저 줄 수를 확인한다 — 구조 계약은 R-T8.)
+            Require(roots.ExtraEffects.Count == 3, "R-T6 Roots must have exactly three extra effects (got " + roots.ExtraEffects.Count + ").");
             Require(statusCalls.Count == 0 && supportCalls.Count == 4
-                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[0].mag, 20f)
-                    && supportCalls[1].target == SkillEffectTarget.Building && supportCalls[1].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[1].mag, 40f)
-                    && supportCalls[2].target == SkillEffectTarget.Unit && supportCalls[2].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[2].mag, 1.5f)
-                    && supportCalls[3].target == SkillEffectTarget.Building && supportCalls[3].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[3].mag, 1.5f)
-                    && supportCalls.TrueForAll(s => Mathf.Approximately(s.dur, 8f)),
-                "R-T6 the executor sends unit regen 20, building regen 40, unit ×1.5 and building ×1.5 (8 s) to the support bridge only — never the status system / HoT.");
+                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[0].mag, roots.Magnitude)
+                    && supportCalls[1].target == SkillEffectTarget.Building && supportCalls[1].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[1].mag, roots.ExtraEffects[0].Magnitude)
+                    && supportCalls[2].target == SkillEffectTarget.Unit && supportCalls[2].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[2].mag, roots.ExtraEffects[1].Magnitude)
+                    && supportCalls[3].target == SkillEffectTarget.Building && supportCalls[3].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[3].mag, roots.ExtraEffects[2].Magnitude)
+                    && supportCalls.TrueForAll(s => Mathf.Approximately(s.dur, roots.Duration)),
+                "R-T6 the executor sends unit regen, building regen, unit amp and building amp with the asset values (" + roots.Magnitude + " / "
+                + roots.ExtraEffects[0].Magnitude + " / ×" + roots.ExtraEffects[1].Magnitude + " / ×" + roots.ExtraEffects[2].Magnitude + ", "
+                + roots.Duration + " s) to the support bridge only — never the status system / HoT.");
             Require(SupportSkillEffectSystem.IsServiceKind(StatusEffectKind.Regen) && SupportSkillEffectSystem.IsServiceKind(StatusEffectKind.HealAmpMul)
                     && !SupportSkillEffectSystem.IsServiceKind(StatusEffectKind.HealOverTime)
                     && SupportSkillEffectSystem.IsSupported(SkillEffectTarget.Unit, StatusEffectKind.Regen)
@@ -478,15 +493,22 @@ namespace Hexiege.Editor.Combat
             loadout.ClearCache();
 
             SkillData roots = AssetDatabase.LoadAssetAtPath<SkillDefinition>(RootsAssetPath).ToSkillData();
+            // 구조(사용 가능 · 즉시 · 타입 C · 재생 종류 · 아군)는 정확히 본다.
             Require(roots.IsAvailable && roots.AimType == SkillAimType.Instant && roots.Mechanic == SkillMechanicType.GlobalStatusChange
-                    && (StatusEffectKind)roots.StatusKind == StatusEffectKind.Regen && Mathf.Approximately(roots.Magnitude, 20f)
-                    && Mathf.Approximately(roots.Duration, 8f) && Mathf.Approximately(roots.Cooldown, 15f) && roots.TargetsAllies,
-                "R-T8 Roots of Regeneration must be available / instant / type C / kind 9 / 20 per s / 8 s / cooldown 15 / allies (Plan S-1 temporary values).");
+                    && (StatusEffectKind)roots.StatusKind == StatusEffectKind.Regen && roots.TargetsAllies,
+                "R-T8 Roots of Regeneration must be available / instant / type C / kind 9 (Regen) / allies.");
+            // [2026-12-21 회귀 고정 수치 정리] 수치는 고정값(옛 초당 20 · 8초 · 쿨 15) 대신 「의미상 맞는 범위」만 본다:
+            //   재생(초당 회복량) > 0, 지속 > 0, 쿨다운 > 0.
+            Require(roots.Magnitude > 0f && roots.Duration > 0f && roots.Cooldown > 0f,
+                "R-T8 Roots values must be positive: regen per second / duration / cooldown (asset " + roots.Magnitude + " / "
+                + roots.Duration + " s / cooldown " + roots.Cooldown + ").");
+            // 추가 효과 3줄의 대상 · 종류 · 순서는 구조라 정확히 본다. 값은 범위만:
+            //   건물 재생 > 0, 받는 회복 배율(유닛 · 건물) > 1(1 이하면 회복이 늘지 않는다).
             Require(roots.ExtraEffects.Count == 3
-                    && roots.ExtraEffects[0].Target == SkillEffectTarget.Building && roots.ExtraEffects[0].Kind == StatusEffectKind.Regen && Mathf.Approximately(roots.ExtraEffects[0].Magnitude, 40f)
-                    && roots.ExtraEffects[1].Target == SkillEffectTarget.Unit && roots.ExtraEffects[1].Kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(roots.ExtraEffects[1].Magnitude, 1.5f)
-                    && roots.ExtraEffects[2].Target == SkillEffectTarget.Building && roots.ExtraEffects[2].Kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(roots.ExtraEffects[2].Magnitude, 1.5f),
-                "R-T8 Roots has exactly three extras: building regen 40, unit ×1.5, building ×1.5.");
+                    && roots.ExtraEffects[0].Target == SkillEffectTarget.Building && roots.ExtraEffects[0].Kind == StatusEffectKind.Regen && roots.ExtraEffects[0].Magnitude > 0f
+                    && roots.ExtraEffects[1].Target == SkillEffectTarget.Unit && roots.ExtraEffects[1].Kind == StatusEffectKind.HealAmpMul && roots.ExtraEffects[1].Magnitude > 1f
+                    && roots.ExtraEffects[2].Target == SkillEffectTarget.Building && roots.ExtraEffects[2].Kind == StatusEffectKind.HealAmpMul && roots.ExtraEffects[2].Magnitude > 1f,
+                "R-T8 Roots has exactly three extras in order: building regen (> 0), unit heal amp (> 1), building heal amp (> 1).");
             var trans = loadout.GetLoadout(RaceId.Transcendence);
             Require(trans != null && trans.Count > 1 && trans[1] != null && trans[1].DisplayName == roots.DisplayName && trans[1].IsAvailable,
                 "R-T8 Roots of Regeneration must be the available skill in Transcendence slot 1 (button 2).");
@@ -503,7 +525,7 @@ namespace Hexiege.Editor.Combat
 
         // ── R-T9 ────────────────────────────────────────────────────────
 
-        /// <summary> R-T9 — 소스 게이트(회복 지점 · 출처 · 주입 · Tick 순서 · 셋업 · 스키마). </summary>
+        /// <summary> R-T9 — 소스 게이트(회복 지점 · 출처 · 주입 · Tick 순서 · 스키마). (2026-12-21 — 셋업 도구 삭제로 「셋업 기대 수」 검사는 뺐다.) </summary>
         private static void ValidateRegenSourceGates()
         {
             const string root = "Assets/_Project/Scripts/";
@@ -534,15 +556,9 @@ namespace Hexiege.Editor.Combat
             Require(regenTick > 0 && unitStore > regenTick,
                 "R-T9 Tick must heal regen before expiring records (the last pulse and its amplification happen before expiry).");
 
-            FieldInfo expected = typeof(Hexiege.EditorTools.SupportSkillLoadoutSetup).GetField("ExpectedAvailableCount",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            // [2026-11-17 공습 Task L-6] 11 → 12 — 공습(직선 연속 폭격)을 「사용 가능」으로 켰다(재생의 뿌리와 무관한 변경).
-            // [2026-11-18 메테오 Task S2-4] 12 → 13 — 메테오(타입 A · 착탄 지연 · 착탄 화상)를 「사용 가능」으로 켰다.
-            // [2026-11-23 연막탄 Task S-1] 13 → 14 — 연막탄(지속 상태 구역 · 아군 대상 · 회피 확률)을 「사용 가능」으로 켰다.
-            // [2026-11-25 물결의 가호 Task T-4] 14 → 15 — 정령 슬롯 5(0부터 4)의 원소 공명(사용 불가) 자리에 물결의 가호(유닛 재생 · 받는 회복 배율)를
-            //   「사용 가능」으로 넣었다.
-            Require(expected != null && (int)expected.GetRawConstantValue() == 15,
-                "R-T9 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Roots of Regeneration + Air Strike + Meteor + Smoke Bomb enabled + Tide Blessing).");
+            // [2026-12-21 삭제] 옛 「셋업 도구 기대 수 15」 검사(SupportSkillLoadoutSetup.ExpectedAvailableCount 리플렉션)는
+            //   셋업 도구를 지우면서 뺐다. 대신 공용 SL-T1(RunUnitActionSelfValidation.SkillLoadoutAvailability.cs)이
+            //   로드아웃의 모든 칸이 비어 있지 않고 사용 가능인지를 개수와 상관없이 본다.
             // [2026-11-17 공습 Task L-2] 10 → 11 — 공습 조준 방향이 요청 · 발동 알림 RPC에 붙었다(재생의 뿌리와 무관한 변경).
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
             Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
@@ -557,10 +573,15 @@ namespace Hexiege.Editor.Combat
         //   물결의 가호는 재생의 뿌리와 같은 두 효과(재생 · 받는 회복 배율)를 쓰지만 「유닛만」 대상이고 배율이 1.25다.
         //   게임 코드는 바꾸지 않았으므로(데이터만 추가) 여기서는 ① 1.25라는 새 숫자로도 소수 이월 계산이 맞는지,
         //   ② 셋업 표 · 자산이 「유닛만」으로 만들어졌는지, ③ 실행기가 건물에는 아무것도 보내지 않는지를 숫자로 확인한다.
+        //   *(2026-12-21 — 셋업 도구를 지워 ②의 「셋업 표」 검사(TB-T2)는 없어졌다. 자산이 「유닛만」인지는 TB-T1이 계속 본다.)*
 
-        // 물결의 가호 자산 경로(셋업 도구가 만든다 — 메뉴를 먼저 한 번 돌려야 파일이 생긴다).
+        // 물결의 가호 자산 경로. (2026-12-21 — 옛 설명 「셋업 도구가 만든다 — 메뉴를 먼저 돌려야 파일이 생긴다」는 셋업 도구 삭제로 지웠다.
+        //   자산 파일은 이미 저장소에 들어 있다.)
         private const string TideBlessingAssetPath = "Assets/_Project/Resources/Config/Skills/Skill_Spirit_TideBlessing.asset";
-        // 물결의 가호 임시값(Plan 1-2 — 사용자 「수치는 임시로 주고 밸런싱할때 맞추자」). 값을 바꾸면 이 상수와 셋업 표를 함께 고친다.
+        // 물결의 가호 fixture 값(TB-T3 전용 — 검사가 직접 서비스에 넣는 재생 · 배율 · 지속).
+        // [2026-12-21 회귀 고정 수치 정리] 예전에는 이 상수를 자산 비교(TB-T1 · TB-T4)에도 썼다. 그래서 밸런싱으로 자산만 바꿔도
+        //   실패했다. 지금은 TB-T3 fixture에만 쓰고, 자산은 TB-T1이 범위로, TB-T4가 자산 값 그대로를 기대값으로 본다.
+        //   (옛 설명 「값을 바꾸면 이 상수와 셋업 표를 함께 고친다」는 더 이상 맞지 않는다 — 자산을 바꿔도 이 상수는 그대로 둬도 된다.)
         private const float TideRegenPerSecond = 20f;
         private const float TideHealAmp = 1.25f;
         private const float TideDuration = 8f;
@@ -623,37 +644,30 @@ namespace Hexiege.Editor.Combat
                 "TB-T3 8 s gives exactly 8 pulses (+200), the building stays at 500, and the multiplier is gone afterwards (unit +" + (gu.Hp - 1000) + ").");
         }
 
-        /// <summary> TB-T2 — 셋업 표 게이트: 원소 공명 자리표시가 물결의 가호(유닛만) 줄로 바뀌었는가. </summary>
-        private static void ValidateTideBlessingSetupGate()
-        {
-            // 주석 줄은 세지 않는다(SupportActiveLineCount) — 옛 자리표시 줄을 기록용 주석으로 남겨 두어도, 나중에 지워도 결과가 같다.
-            string setup = File.ReadAllText("Assets/Editor/Setup/SupportSkillLoadoutSetup.cs");
-            Require(SupportActiveLineCount(setup, "InstantPlaceholder(\"Skill_Spirit_ElementalResonance\"") == 0,
-                // [2026-11-26 후속 정리] 실패 메시지 괄호만 고침 — 옛 자리표시 주석 줄은 fa632b4에서 지웠다. 직전 괄호 「(kept only as a comment)」.
-                "TB-T2 the Elemental Resonance placeholder row must be out of the setup table (no active line; comment lines are not counted) — Plan T-1.");
-            Require(SupportActiveLineCount(setup, "InstantBuff(\"Skill_Spirit_TideBlessing\", s, 4, \"물결의 가호\",") == 1
-                    && SupportActiveLineCount(setup, "StatusEffectKind.Regen, 20f, 8f)") == 2
-                    && SupportActiveLineCount(setup, "SkillEffectTarget.Unit, StatusEffectKind.HealAmpMul, 1.25f)") == 1,
-                "TB-T2 the setup table must have one Tide Blessing row (Spirit slot 4, regen 20 / 8 s, one unit ×1.25 extra). " +
-                "('Regen, 20f, 8f)' is counted twice: Roots of Regeneration + Tide Blessing.)");
-        }
+        // [2026-12-21 삭제] TB-T2(셋업 표 게이트 — SupportSkillLoadoutSetup.cs의 물결의 가호 줄을 글자로 확인하던 함수)는
+        //   셋업 도구를 지우면서 함수째 뺐다. 목적이 "도구를 다시 돌려도 자산이 올바르게 만들어지게"였는데 도구가 없어졌다.
 
         /// <summary> TB-T1 — 물결의 가호 자산 계약(값 · 추가 효과 1줄 · 건물 효과 없음 · 정령 슬롯 4 · 채워진 VFX 칸 계약). </summary>
         private static void ValidateTideBlessingAsset()
         {
             SkillDefinition def = AssetDatabase.LoadAssetAtPath<SkillDefinition>(TideBlessingAssetPath);
-            Require(def != null,
-                "TB-T1 " + TideBlessingAssetPath + " must exist — run Hexiege/Setup/Skills/Create Support Skill Assets And Replace Loadout first.");
+            // [2026-12-21] 실패 문구의 옛 안내 「셋업 메뉴를 먼저 돌려라」는 셋업 도구 삭제로 지웠다(자산 파일은 저장소에 있다).
+            Require(def != null, "TB-T1 Tide Blessing asset must exist: " + TideBlessingAssetPath);
             SkillData tide = def.ToSkillData();
+            // 구조(사용 가능 · 즉시 · 타입 C · 재생 종류 · 아군 · 이름)는 정확히 본다(이름은 밸런스 값이 아니라 스킬 규칙 9의 표시 이름).
             Require(tide.IsAvailable && tide.AimType == SkillAimType.Instant && tide.Mechanic == SkillMechanicType.GlobalStatusChange
-                    && (StatusEffectKind)tide.StatusKind == StatusEffectKind.Regen && Mathf.Approximately(tide.Magnitude, TideRegenPerSecond)
-                    && Mathf.Approximately(tide.Duration, TideDuration) && Mathf.Approximately(tide.Cooldown, 15f) && tide.TargetsAllies
+                    && (StatusEffectKind)tide.StatusKind == StatusEffectKind.Regen && tide.TargetsAllies
                     && tide.DisplayName == "물결의 가호",
-                "TB-T1 Tide Blessing must be available / instant / type C / regen 20 per s / 8 s / cooldown 15 / allies, named 물결의 가호 (Plan 1-2 temporary values).");
+                "TB-T1 Tide Blessing must be available / instant / type C / Regen / allies, named 물결의 가호.");
+            // [2026-12-21 회귀 고정 수치 정리] 수치는 고정값(옛 초당 20 · 8초 · 쿨 15 · 배율 1.25 — fixture 상수와 비교) 대신
+            //   「의미상 맞는 범위」만 본다: 재생 > 0, 지속 > 0, 쿨다운 > 0, 받는 회복 배율 > 1.
+            Require(tide.Magnitude > 0f && tide.Duration > 0f && tide.Cooldown > 0f,
+                "TB-T1 Tide Blessing values must be positive: regen per second / duration / cooldown (asset " + tide.Magnitude + " / "
+                + tide.Duration + " s / cooldown " + tide.Cooldown + ").");
             Require(tide.ExtraEffects.Count == 1
                     && tide.ExtraEffects[0].Target == SkillEffectTarget.Unit && tide.ExtraEffects[0].Kind == StatusEffectKind.HealAmpMul
-                    && Mathf.Approximately(tide.ExtraEffects[0].Magnitude, TideHealAmp),
-                "TB-T1 Tide Blessing has exactly one extra: unit ×1.25 received heal (no building line).");
+                    && tide.ExtraEffects[0].Magnitude > 1f,
+                "TB-T1 Tide Blessing has exactly one extra: unit received-heal multiplier > 1 (no building line).");
             Require(!tide.HasBuildingEffect() && BuildingStatusVfxTargetPolicy.Resolve(tide) == BuildingStatusVfxScope.None,
                 "TB-T1 Tide Blessing has no building effect, so the building status VFX presenter ignores it (scope None).");
 
@@ -681,8 +695,15 @@ namespace Hexiege.Editor.Combat
         private static void ValidateTideBlessingExecutorRouting()
         {
             SkillDefinition def = AssetDatabase.LoadAssetAtPath<SkillDefinition>(TideBlessingAssetPath);
-            Require(def != null, "TB-T4 " + TideBlessingAssetPath + " must exist (run the setup menu first).");
+            Require(def != null, "TB-T4 Tide Blessing asset must exist: " + TideBlessingAssetPath);
             SkillData tide = def.ToSkillData();
+            // [2026-12-21 회귀 고정 수치 정리] 기대값은 fixture 상수(TideRegenPerSecond 20 · TideHealAmp 1.25 · TideDuration 8) 대신
+            //   자산 값(주 효과 tide.Magnitude, 추가 효과 1줄 tide.ExtraEffects[0].Magnitude, 지속 tide.Duration)이다.
+            //   "실행기가 자산 값을 그대로 넘기는가"를 보는 검사라 검출력은 그대로다. 추가 효과 줄 수는 먼저 확인한다(구조 계약은 TB-T1).
+            Require(tide.ExtraEffects.Count == 1, "TB-T4 Tide Blessing must have exactly one extra effect (got " + tide.ExtraEffects.Count + ").");
+            float expectedRegen = tide.Magnitude;
+            float expectedAmp = tide.ExtraEffects[0].Magnitude;
+            float expectedDuration = tide.Duration;
             var statusCalls = new List<StatusEffectKind>();
             var supportCalls = new List<(TeamId team, SkillEffectTarget target, StatusEffectKind kind, float mag, float dur)>();
             var ctx = new SkillActivationContext(tide, TeamId.Blue, 1, Vector3.zero, false,
@@ -693,10 +714,11 @@ namespace Hexiege.Editor.Combat
                 (t, tg, k, m, d) => { supportCalls.Add((t, tg, k, m, d)); });
             new GlobalStatusChangeExecutor().Execute(ctx);
             Require(statusCalls.Count == 0 && supportCalls.Count == 2
-                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[0].mag, TideRegenPerSecond)
-                    && supportCalls[1].target == SkillEffectTarget.Unit && supportCalls[1].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[1].mag, TideHealAmp)
-                    && supportCalls.TrueForAll(s => Mathf.Approximately(s.dur, TideDuration) && s.team == TeamId.Blue && s.target != SkillEffectTarget.Building),
-                "TB-T4 the executor sends exactly unit regen 20 and unit ×1.25 (8 s) to the caster's own team via the support bridge — no building call, no status system (got " + supportCalls.Count + " support calls).");
+                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Regen && Mathf.Approximately(supportCalls[0].mag, expectedRegen)
+                    && supportCalls[1].target == SkillEffectTarget.Unit && supportCalls[1].kind == StatusEffectKind.HealAmpMul && Mathf.Approximately(supportCalls[1].mag, expectedAmp)
+                    && supportCalls.TrueForAll(s => Mathf.Approximately(s.dur, expectedDuration) && s.team == TeamId.Blue && s.target != SkillEffectTarget.Building),
+                "TB-T4 the executor sends exactly unit regen " + expectedRegen + " and unit ×" + expectedAmp + " (" + expectedDuration
+                + " s, asset values) to the caster's own team via the support bridge — no building call, no status system (got " + supportCalls.Count + " support calls).");
         }
     }
 }

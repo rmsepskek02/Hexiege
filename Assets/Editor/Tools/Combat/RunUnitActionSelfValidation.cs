@@ -1060,6 +1060,7 @@ namespace Hexiege.Editor.Combat
             ValidateAirStrikeAimInput(); // [2026-11-17 지원 스킬 2-L 공습 L-3 · L-4(조준 입력 떼는 순서 · 터치 Id · 뷰 변환 방향) — LS-T13 · P-10]
             ValidateMeteorSkill(); // [2026-11-18 지원 스킬 2-D 메테오(타입 A 착탄 화상 · 착탄 예약 연출 · 자산 켜기) — M-T1~M-T10]
             ValidateSmokeBombSkill(); // [2026-11-23 지원 스킬 연막탄 S-1 · S-2(아군 구역 · 회피 확률 · 결정적 해시 · Hitscan 회피 · C2 Evaded) — E-T1~E-T4 · E-T6 · E-T10 · E-T12(자산 계약은 Z-T9)]
+            ValidateSkillLoadoutAvailability(); // [2026-12-21 회귀 고정 수치 정리 — 로드아웃 모든 칸 사용 가능(스킬 규칙 7), 옛 「셋업 기대 수 15」 6곳 대체 — SL-T1]
             ValidateFoxMagicianProductionTimeline();
             ValidateFoxMagicianProductionTimelineDiagnostics();
             ValidateFoxMagicianPrimaryPresentation();
@@ -1139,9 +1140,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.FlameSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == expected.Length,
-                    "FlameSpirit config must retain its 3s fallback and six impacts.");
+                    "FlameSpirit config must keep a usable (finite > 0) fallback cooldown and six impacts (cooldown " + entry.attackCooldown + ").");
                 for (int index = 0; index < expected.Length; index++)
                     Require(Mathf.Abs(entry.hitFrameTimes[index] - expected[index]) < 0.0001f,
                         "FlameSpirit config impact offsets must match the Attack markers.");
@@ -1255,10 +1256,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BoulderSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 4f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1.3333333f) < 0.0001f,
-                    "BoulderSpirit config must retain cooldown 4s and one fallback impact at 40/30s.");
+                    "BoulderSpirit config must keep a usable (finite > 0) cooldown and one fallback impact at 40/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BoulderSpirit must have exactly one production stats row.");
 
@@ -1360,10 +1361,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.TideSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1.5f) < 0.0001f,
-                    "TideSpirit config must retain cooldown 3s and one fallback impact at 1.5s.");
+                    "TideSpirit config must keep a usable (finite > 0) cooldown and one fallback impact at 1.5s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "TideSpirit must have exactly one production stats row.");
 
@@ -1962,10 +1963,11 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BloomFairy) continue;
                 statRows++;
-                Require(entry.isHealer && Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(entry.isHealer && UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1f) < 0.0001f,
-                    "BloomFairy must retain healer=true, 1s preparation and 3s post-cast cooldown.");
+                    // [2026-12-21 회귀 고정 수치 정리] 힐러는 설정 쿨다운이 실제 시전 뒤 쿨다운이라 밸런싱 대상이다 → 고정 3초 대신 「유한 · 0보다 큼」.
+                    "BloomFairy must retain healer=true, 1s preparation and a usable (finite > 0) post-cast cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BloomFairy must have exactly one production stats row.");
             Require(UnitAttackShadowProfileResolver.TryResolve(UnitType.BloomFairy, out var profile)
@@ -2068,10 +2070,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Pistoleer) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 24f / 30f) < 0.0001f,
-                    "Pistoleer config must retain cooldown 2s and one fallback impact at 24/30s.");
+                    "Pistoleer config must keep a usable (finite > 0) cooldown and one fallback impact at 24/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Pistoleer must have exactly one production stats row.");
             foreach (GameObject prefab in new[] { blue, red })
@@ -2157,9 +2159,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Sniper) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f && entry.hitFrameTimes != null
+                Require(UnitConfigCooldownUsable(entry.attackCooldown) && entry.hitFrameTimes != null
                     && entry.hitFrameTimes.Length == 1 && Mathf.Abs(entry.hitFrameTimes[0] - 52f / 30f) < 0.0001f,
-                    "Sniper fallback hit must be 1:22; existing fallback cooldown must remain unchanged.");
+                    "Sniper fallback hit must be 1:22; the fallback cooldown must be usable (finite > 0, cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Sniper must have exactly one stats row.");
             foreach (var prefab in new[] { blue, red })
@@ -2269,9 +2271,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Assault) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 0.2f) < 0.0001f && entry.hitFrameTimes != null
+                Require(UnitConfigCooldownUsable(entry.attackCooldown) && entry.hitFrameTimes != null
                     && entry.hitFrameTimes.Length == 1 && Mathf.Abs(entry.hitFrameTimes[0] - 5f / 30f) < 0.0001f,
-                    "Assault fallback hit must be 0:05; existing fallback cooldown must remain unchanged.");
+                    "Assault fallback hit must be 0:05; the fallback cooldown must be usable (finite > 0, cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Assault must have exactly one stats row.");
             foreach (var prefab in new[] { blue, red })
@@ -2391,10 +2393,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BearGuard) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 1.2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 13f / 30f) < 0.0001f,
-                    "BearGuard config must retain cooldown 1.2s and one fallback impact at 13/30s.");
+                    "BearGuard config must keep a usable (finite > 0) cooldown and one fallback impact at 13/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BearGuard must have exactly one production stats row.");
 
@@ -2509,12 +2511,12 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.LionKnight) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 2
                         && entry.hitFrameTimes[0] < entry.hitFrameTimes[1]
                         && Mathf.Abs(entry.hitFrameTimes[0] - firstHit) < 0.0001f
                         && Mathf.Abs(entry.hitFrameTimes[1] - secondHit) < 0.0001f,
-                    "LionKnight config must retain cooldown 3s and ordered fallback impacts at frames 18 and 43.");
+                    "LionKnight config must keep a usable (finite > 0) cooldown and ordered fallback impacts at frames 18 and 43 (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "LionKnight must have exactly one production stats row.");
 
@@ -2624,10 +2626,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.SpearMan) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - hitTime) < 0.0001f,
-                    "SpearMan config must retain cooldown 2s and one fallback impact at frame 25.");
+                    "SpearMan config must keep a usable (finite > 0) cooldown and one fallback impact at frame 25 (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "SpearMan must have exactly one production stats row.");
 
@@ -2732,10 +2734,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.EmberSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2.2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "EmberSpirit config must retain its 2.2s fallback cooldown and one 1s impact.");
+                    "EmberSpirit config must keep a usable (finite > 0) fallback cooldown and one 1s impact (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "EmberSpirit must have exactly one production stats row.");
 
@@ -2835,10 +2837,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.DustSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "DustSpirit configured fallback must agree with the production Attack timeline.");
+                    "DustSpirit configured fallback must agree with the production Attack timeline and keep a usable (finite > 0) cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "DustSpirit must have exactly one production stats row.");
 
@@ -2949,10 +2951,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.RabbitTrickster) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "RabbitTrickster configured fallback must agree with the production Attack timeline.");
+                    "RabbitTrickster configured fallback must agree with the production Attack timeline and keep a usable (finite > 0) cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "RabbitTrickster must have exactly one production stats row.");
 
@@ -7574,12 +7576,12 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.TorrentSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 4f) < tolerance
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null
                         && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - launchTime) < tolerance
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < tolerance,
-                    "TorrentSpirit config must retain its 4s cycle and match the 2:10 launch marker.");
+                    "TorrentSpirit config must keep a usable (finite > 0) cooldown and match the 2:10 launch marker (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "TorrentSpirit must have exactly one production stats row.");
 
@@ -8672,10 +8674,14 @@ namespace Hexiege.Editor.Combat
             Require(effectRows == 1, "UnitEffectConfig must contain exactly one InfernoSpirit row.");
 
             SpecialAttackConfig specialConfig = AssetDatabase.LoadAssetAtPath<SpecialAttackConfig>(specialConfigPath);
+            // [2026-12-21 회귀 고정 수치 정리] 옛 검사는 화상 DoT를 고정값(초당 50 · 3초)과 비교했다. 목적은 "값이 설정 파일에
+            //   명시적으로 들어 있다(0 = 화상 없음이 아니다)"였는데, 밸런싱으로 값만 바꿔도 실패했다. 지금은 같은 목적을
+            //   「두 값이 유한하고 0보다 큼(= 실제로 화상을 건다)」으로 확인한다. 정확한 값 자체는 이제 보지 않는다.
             Require(specialConfig != null
-                && Mathf.Abs(specialConfig.InfernoDotPerSecond - 50f) <= tolerance
-                && Mathf.Abs(specialConfig.InfernoDotDuration - 3f) <= tolerance,
-                "InfernoSpirit production DoT must remain explicitly serialized as 50 per second for 3 seconds.");
+                && IsFinitePositive(specialConfig.InfernoDotPerSecond)
+                && IsFinitePositive(specialConfig.InfernoDotDuration),
+                "InfernoSpirit production DoT must stay serialized with a finite positive damage per second and duration (got "
+                + (specialConfig != null ? specialConfig.InfernoDotPerSecond + " per s for " + specialConfig.InfernoDotDuration + " s" : "no config") + ").");
 
             Require(UnitAttackShadowProfileResolver.TryResolve(
                     UnitType.InfernoSpirit, out UnitAttackShadowProfile inferno)
@@ -11168,6 +11174,23 @@ namespace Hexiege.Editor.Combat
             private static bool Finite(float f) => !float.IsNaN(f) && !float.IsInfinity(f);
             private static void Check(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }
         }
+
+        /// <summary>
+        /// [2026-12-21 회귀 고정 수치 정리] 값이 「유한한 수(NaN · 무한대가 아님)이면서 0보다 큰가」를 돌려준다.
+        /// 밸런스 수치(공격 쿨다운 · 화상 DoT · 투사체 속도 등)를 정확한 값 대신 "동작할 수 있는 값인가"로 볼 때 쓴다.
+        /// </summary>
+        /// <param name="value">검사할 값.</param>
+        private static bool IsFinitePositive(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && value > 0f;
+
+        /// <summary>
+        /// [2026-12-21 회귀 고정 수치 정리] 생산 타임라인 검사들이 UnitStatsConfig의 attackCooldown을 볼 때 쓴다.
+        /// 예전에는 유닛마다 고정값(예: FlameSpirit 3초, Assault 0.2초)과 비교해 밸런싱으로 쿨다운만 바꿔도 실패했다.
+        /// 힐러가 아닌 유닛은 실행 중 쿨다운을 Attack 클립 길이로 덮어쓰므로(UnitFactory.ApplyAttackClipCooldown)
+        /// 설정값은 「클립이 없을 때 쓰는 대체값」일 뿐이다. 그래서 "유한하고 0보다 큰가"만 본다(0이면 연속 공격, NaN이면 계산이 깨진다).
+        /// 타격 시각(hitFrameTimes)과 클립 마커 대조는 애니메이션 계약이라 각 검사에서 그대로 정확히 본다.
+        /// </summary>
+        /// <param name="cooldown">설정 파일의 attackCooldown 값.</param>
+        private static bool UnitConfigCooldownUsable(float cooldown) => IsFinitePositive(cooldown);
 
         private static void Require(bool condition, string message)
         {

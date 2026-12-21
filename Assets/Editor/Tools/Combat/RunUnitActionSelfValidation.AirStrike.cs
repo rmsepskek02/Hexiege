@@ -33,6 +33,9 @@
 //          *(2026-11-18 메테오 — 셋업 기대 수 12 → 13. 직전 「셋업 기대 수 12」)*
 //          *(2026-12-21 — 피해는 고정 150 대신 자산 값을 읽어 「0보다 큼」만 본다. 밸런싱으로 150 → 100 → 120이 됐다. 직전 「· 150 ·」)*
 //          *(2026-11-23 연막탄 — 셋업 기대 수 13 → 14. 직전 「셋업 기대 수 13」)*
+//          *(2026-12-21 회귀 고정 수치 정리 — 셋업 도구 SupportSkillLoadoutSetup을 지워 「셋업 기대 수」 · 「셋업 표의 공습 줄」 검사를 뺐다.
+//           「모든 칸 사용 가능」은 공용 검사 SL-T1(SkillLoadoutAvailability.cs)이 본다. 직선 칸 · 지연 · 쿨다운도 고정값 대신
+//           「의미상 맞는 범위」(길이 · 폭 · 간격 · 쿨 > 0, 1 ≤ 횟수 ≤ SkillData.MaxLineStrikeCount, 첫 지연 ≥ 0)만 본다 — 밸런싱으로 값을 바꿔도 실패하지 않게.)*
 //          덧붙여 L-5: VFX 칸 초기값(기준 길이 6 · 폭격 프리팹 없음) · 기준 길이 정리 · 칸에 든 프리팹의 1회 재생 계약(반복 없음 · Hierarchy) ·
 //          재생 경로 소스 게이트(공습 분기가 원형 「프리팹 없음」 검사보다 앞 · 공용 유효 길이 함수 · 맵 밖 구간 건너뜀 · 회전 재생 · 경계 배선).
 //
@@ -78,7 +81,8 @@ namespace Hexiege.Editor.Combat
             // [2026-11-18 메테오 Task S2-4] PASS 문구의 「setup count 12」를 13으로 바꿨다(메테오를 켜 셋업 기대 수가 13이 됐다 — 문구만).
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 12 · 「setup count 13」 → 14(연막탄 S-1 · S-3이 바꾼 값 — 문구만).
             // [2026-11-25 물결의 가호 Task T-4] PASS 문구의 「setup count 14」 → 15(물결의 가호를 켜 셋업 기대 수가 15가 됐다 — 문구만).
-            Debug.Log("[UAS-DIAG][SKILL-LINE] self-validation PASS: line inside / boundary / behind / beyond / diagonal (LS-T1), every point in exactly one half-open segment with the end point in the last (LS-T2), map-clipped effective length incl. boundary-outward 0 and diagonal corner (LS-T11), five strikes at 0.4 / 0.6 / 0.8 / 1.0 / 1.2 s in segment order with cooldown at activation (LS-T3), one hit per target per cast incl. moved units and equal unit / building ids (LS-T4), allies and off-line targets untouched (LS-T5), game-end drop incl. close during a strike and rejection after close (LS-T6), invalid direction rejected without cooldown and normalization (LS-T7), schema 13 / RPC direction / wiring source gates and asset defaults (LS-T8), Bombardment delay path unchanged (LS-T10), out-of-map strikes skipped (LS-T12), Air Strike asset enabled with P-7 values in Human slot 1 / setup count 15 / VFX slot contract and playback gates (LS-T9).");
+            // [2026-12-21 회귀 고정 수치 정리] 셋업 도구 삭제로 「setup count 15」를 빼고, 「P-7 values」 → 「positive line values」(범위 검사)로 바꿨다.
+            Debug.Log("[UAS-DIAG][SKILL-LINE] self-validation PASS: line inside / boundary / behind / beyond / diagonal (LS-T1), every point in exactly one half-open segment with the end point in the last (LS-T2), map-clipped effective length incl. boundary-outward 0 and diagonal corner (LS-T11), five strikes at 0.4 / 0.6 / 0.8 / 1.0 / 1.2 s in segment order with cooldown at activation (LS-T3), one hit per target per cast incl. moved units and equal unit / building ids (LS-T4), allies and off-line targets untouched (LS-T5), game-end drop incl. close during a strike and rejection after close (LS-T6), invalid direction rejected without cooldown and normalization (LS-T7), schema 13 / RPC direction / wiring source gates and asset defaults (LS-T8), Bombardment delay path unchanged (LS-T10), out-of-map strikes skipped (LS-T12), Air Strike asset enabled with positive line values in Human slot 1 / VFX slot contract and playback gates (LS-T9).");
         }
 
         // ── fixture 전용 스탯 고정 ─────────────────────────────────────────
@@ -619,27 +623,20 @@ namespace Hexiege.Editor.Combat
                 "LS-T8 SkillData must sanitize bad line values (NaN / negative → 0, count capped at " + SkillData.MaxLineStrikeCount + ").");
         }
 
-        // ── LS-T9 (L-6 자산 켜기 · 셋업 기대 수 14 — 2026-11-18 메테오로 12 → 13, 2026-11-23 연막탄으로 13 → 14) + L-5 VFX 칸 · 재생 경로 게이트 ─────────────
+        // ── LS-T9 (L-6 자산 켜기 — 2026-12-21 셋업 기대 수 검사 삭제, 수치는 범위 검사) + L-5 VFX 칸 · 재생 경로 게이트 ─────────────
 
         private const string AirStrikeAssetPath = "Assets/_Project/Resources/Config/Skills/Skill_Human_AirStrike.asset";
 
         /// <summary>
-        /// LS-T9 — 공습 자산이 Plan 값으로 켜졌는지(사용 가능 · 지점 지정 · 메커니즘 5 · P-7 임시 수치) · 인간 로드아웃 슬롯 1 ·
-        /// 셋업 도구 기대 수 14(2026-11-18 메테오로 12 → 13, 2026-11-23 연막탄으로 13 → 14) · 셋업 표의 공습 줄. 덧붙여 L-5(VFX 칸 초기값 · 칸에 든 프리팹의 1회 재생 계약 · 재생 경로 소스 게이트)도 본다.
+        /// LS-T9 — 공습 자산이 켜졌는지(사용 가능 · 지점 지정 · 메커니즘 5 · 직선 수치가 의미상 맞는 범위) · 인간 로드아웃 슬롯 1.
+        /// (2026-12-21 — 셋업 도구 삭제로 「셋업 기대 수」 · 「셋업 표의 공습 줄」 검사는 뺐다. 모든 칸 사용 가능은 공용 SL-T1.) 덧붙여 L-5(VFX 칸 초기값 · 칸에 든 프리팹의 1회 재생 계약 · 재생 경로 소스 게이트)도 본다.
         /// </summary>
         private static void ValidateLineStrikeAssetEnabled()
         {
-            // ① 셋업 도구 기대 수 14(다른 스위트 5파일의 같은 검사와 같은 값 — 표와 개수가 어긋나면 도구가 쓰기 전에 멈춘다).
-            //   *(2026-11-23 연막탄 — 직전 「기대 수 13」. 연막탄을 켜 14가 됐다)*
-            //   *(2026-11-18 메테오 — 직전 「기대 수 12(다른 스위트 4파일 …)」. 메테오를 켜 13이 됐고 메테오 스위트 M-T8이 같은 검사를 더해 5파일)*
-            FieldInfo expected = typeof(Hexiege.EditorTools.SupportSkillLoadoutSetup).GetField("ExpectedAvailableCount",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            // [2026-11-18 메테오 Task S2-4] 12 → 13 — 메테오(타입 A · 착탄 지연 · 착탄 화상)를 「사용 가능」으로 켰다.
-            // [2026-11-23 연막탄 Task S-1] 13 → 14 — 연막탄(지속 상태 구역 · 아군 대상 · 회피 확률)을 「사용 가능」으로 켰다.
-            // [2026-11-25 물결의 가호 Task T-4] 14 → 15 — 정령 슬롯 5(0부터 4)의 원소 공명(사용 불가) 자리에 물결의 가호(유닛 재생 · 받는 회복 배율)를
-            //   「사용 가능」으로 넣었다.
-            Require(expected != null && (int)expected.GetRawConstantValue() == 15,
-                "LS-T9 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Air Strike enabled, then Meteor, then Smoke Bomb + Tide Blessing).");
+            // ① [2026-12-21 삭제] 옛 「셋업 도구 기대 수 15」 검사(SupportSkillLoadoutSetup.ExpectedAvailableCount를 리플렉션으로 읽던 것)는
+            //   셋업 도구를 지우면서 뺐다. 그 숫자는 「켜진 스킬 개수」라 스킬을 더하거나 뺄 때마다 고쳐야 했다.
+            //   대신 공용 검사 SL-T1(RunUnitActionSelfValidation.SkillLoadoutAvailability.cs)이 실제 로드아웃 자산의
+            //   「모든 칸이 비어 있지 않고 사용 가능인지」를 개수와 상관없이 본다(스킬 규칙 7).
 
             // ② 자산 값(Plan P-7 · L-L9 — 시험용 임시값). 칸이 없으면 SkillDefinition 초기값으로 읽히므로 ToSkillData 결과로 본다.
             SkillDefinition def = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillDefinition>(AirStrikeAssetPath);
@@ -650,13 +647,23 @@ namespace Hexiege.Editor.Combat
             // [2026-12-21] 피해는 고정 숫자(옛 150)와 비교하지 않는다. 밸런싱 확정 전이라 자산 값이 계속 바뀐다
             //   (150 → 100(3c29884d) → 120(aaf0276f)). 이 검사의 목적은 "공습이 켜진 상태로 남았는가"이므로,
             //   피해는 자산 값을 그대로 읽고 "0보다 큰가(피해를 주는 스킬로 남았는가)"만 본다. 나머지 직선 칸 · 지연 · 쿨은 바뀌지 않아 그대로 둔다.
+            //   *(이 마지막 문장은 아래 2026-12-21 정리로 바뀌었다 — 직선 칸 · 지연 · 쿨도 이제 범위 검사다.)*
             //   (위 LS-T1~T12의 LineStrikeDamage 150은 자산이 아니라 fixture가 직접 넣는 값이라 이 변경과 무관하다.)
-            Require(Near(air.LineLength, 6f) && Near(air.LineWidth, 2f) && air.LineStrikeCount == 5 && Near(air.LineStrikeInterval, .2f)
-                    && Near(air.ImpactDelay, .4f) && air.TotalDamage > 0 && Near(air.Cooldown, 10f),
-                "LS-T9 Air Strike values must be the P-7 temporary values (length 6 / width 2 / 5 strikes / 0.2 s / first delay 0.4 / cooldown 10) "
-                + "with a positive per-strike damage read from the asset (asset " + air.TotalDamage + ").");
+            // [2026-12-21 회귀 고정 수치 정리] 직선 칸 · 지연 · 쿨다운도 고정값(옛 길이 6 · 폭 2 · 5회 · 0.2초 · 첫 지연 0.4 · 쿨 10)과
+            //   비교하지 않는다. 밸런싱으로 값만 바꿔도 이 검사가 실패했기 때문이다. 대신 "공습으로 동작할 수 있는 값인가"만 본다:
+            //     - 길이 · 폭 · 폭격 간격 · 쿨다운: 0보다 커야 한다(0이면 직선이 없거나 같은 순간에 모두 터지거나 쿨다운이 없다).
+            //     - 폭격 횟수: 최소 1번, 최대 SkillData.MaxLineStrikeCount(SkillData가 이보다 큰 값을 잘라 내는 상한)번.
+            //     - 첫 폭격 지연: 0 이상(0 = 즉시 첫 폭격도 의미가 있다. 음수만 잘못된 값).
+            //   "정확한 값이 실수로 바뀐 것"은 이제 못 잡는다 — 사용자 결정(2026-12-21 「범위 검사로 변경」)으로 감수한 부분이다.
+            Require(air.LineLength > 0f && air.LineWidth > 0f && air.LineStrikeInterval > 0f && air.Cooldown > 0f
+                    && air.LineStrikeCount >= 1 && air.LineStrikeCount <= SkillData.MaxLineStrikeCount
+                    && air.ImpactDelay >= 0f && air.TotalDamage > 0,
+                "LS-T9 Air Strike values must be usable line-strike values: length / width / interval / cooldown > 0, 1 <= strikes <= "
+                + SkillData.MaxLineStrikeCount + ", first delay >= 0, damage > 0 (asset length " + air.LineLength + " / width " + air.LineWidth
+                + " / strikes " + air.LineStrikeCount + " / interval " + air.LineStrikeInterval + " / delay " + air.ImpactDelay
+                + " / cooldown " + air.Cooldown + " / damage " + air.TotalDamage + ").");
 
-            // ③ 인간 로드아웃 슬롯 1(버튼 2)이 이 자산이어야 한다(스킬 규칙 9 — 셋업 도구 h, 1).
+            // ③ 인간 로드아웃 슬롯 1(버튼 2)이 이 자산이어야 한다(스킬 규칙 9 — 인간 슬롯 1. 옛 셋업 도구 표의 (h, 1) 자리).
             SkillLoadoutConfig loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillLoadoutConfig>(
                 "Assets/_Project/Resources/Config/Skills/SkillLoadoutConfig.asset");
             Require(loadout != null, "LS-T9 SkillLoadoutConfig asset must exist.");
@@ -666,12 +673,8 @@ namespace Hexiege.Editor.Combat
                     && human[1].IsAvailable && human[1].Mechanic == SkillMechanicType.LineStrike,
                 "LS-T9 Air Strike must be the available LineStrike skill in Human slot 1 (button 2).");
 
-            // ④ 셋업 표 — 공습 줄이 자리표시(PointPlaceholder)가 아니라 LineStrike 값이어야 도구를 다시 돌려도 꺼지지 않는다.
-            string setup = File.ReadAllText("Assets/Editor/Setup/SupportSkillLoadoutSetup.cs");
-            Require(SupportActiveLineCount(setup, "PointPlaceholder(\"Skill_Human_AirStrike\"") == 0
-                    && SupportActiveLineCount(setup, "Mechanic = SkillMechanicType.LineStrike,") == 1
-                    && SupportActiveLineCount(setup, "airStrike,") == 1,
-                "LS-T9 the setup table must list Air Strike as an available LineStrike spec, not the old placeholder.");
+            // ④ [2026-12-21 삭제] 옛 「셋업 표의 공습 줄」 소스 검사는 셋업 도구(SupportSkillLoadoutSetup.cs)를 지우면서 뺐다.
+            //   목적이 "도구를 다시 돌려도 공습이 꺼지지 않게"였는데, 도구가 없어져 그 위험도 사라졌다. 자산 자체는 위 ② · ③이 계속 본다.
 
             // ⑤ [L-5] VFX 칸 — 초기값(기준 길이 6 · 폭격 프리팹 없음)과 값 정리(잘못된 기준 길이 → 0 = 배율 1).
             var probe = ScriptableObject.CreateInstance<SkillDefinition>();
