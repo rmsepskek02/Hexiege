@@ -80,6 +80,14 @@ namespace Hexiege.Infrastructure
         public Task SignInWithOpenIdConnectAsync(string providerName, string idToken) =>
             AuthenticationService.Instance.SignInWithOpenIdConnectAsync(providerName, idToken);
 
+        /// <summary>
+        /// [2026-12-22 계정 삭제] SDK 의 계정 삭제 Task 를 그대로 반환한다(되돌릴 수 없음).
+        /// ⚠️ 컴파일 확인 필요: com.unity.services.authentication 3.6.0 의
+        ///    AuthenticationService.Instance.DeleteAccountAsync() 시그니처를 이 환경에서 직접 보지 못했다
+        ///    (패키지 소스가 저장소에 없음). Task: …/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
+        /// </summary>
+        public Task DeleteAccountAsync() => AuthenticationService.Instance.DeleteAccountAsync();
+
         public bool IsNetworkFailure(Exception error)
         {
             // [2026-12-18] 판정 기준을 UgsRequestFailure.IsNetwork 한 곳으로 옮겼다 — 닉네임 저장(PlayerProfileService)도

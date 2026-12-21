@@ -28,6 +28,7 @@
 // Presentation 레이어 — MonoBehaviour.
 // ============================================================================
 
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -110,6 +111,9 @@ namespace Hexiege.Presentation
         [Tooltip("로그아웃 버튼.")]
         [SerializeField] private Button _logoutButton;
 
+        [Tooltip("[2026-12-22] 계정 삭제 버튼(선택). 비워 두면 실행 중에 로그아웃 버튼을 복제해 바로 아래에 만든다.")]
+        [SerializeField] private Button _deleteAccountButton;
+
         [Header("상태 표시")]
         [Tooltip("연동/로그아웃 결과 메시지.")]
         [SerializeField] private TextMeshProUGUI _statusText;
@@ -125,6 +129,10 @@ namespace Hexiege.Presentation
         private FirebaseAuthService _authService;
         private LoginUseCase _loginUseCase;
         private AccountLinkUseCase _accountLinkUseCase;
+
+        // [2026-12-22 뮤즈 발견 3] 앱 안 계정 삭제. 중간 실패 뒤 다시 누르면 남은 단계부터 이어서 지우도록
+        //   화면에 머무는 동안 같은 객체를 쓴다(AccountDeletionUseCase 머리말 참조).
+        private AccountDeletionUseCase _accountDeletionUseCase;
 
         // 프로필(닉네임/전적) 조회 UseCase. 구현체는 Infrastructure(UGS Cloud Save) —
         //   Presentation 은 Infrastructure 보다 바깥 레이어이므로 참조/생성 허용.
@@ -180,6 +188,8 @@ namespace Hexiege.Presentation
             // 프로필/랭킹 UseCase 생성(구현체는 Infrastructure — Presentation 에서 생성 허용).
             IPlayerProfileService profileService = new PlayerProfileService();
             _profileUseCase = new PlayerProfileUseCase(profileService);
+            _accountDeletionUseCase = new AccountDeletionUseCase(
+                _authService, new UgsAuthenticationService(), profileService);
 
             ILeaderboardService leaderboardService = new LeaderboardService();
             _rankingUseCase = new RankingUseCase(leaderboardService);
@@ -195,6 +205,7 @@ namespace Hexiege.Presentation
             if (_linkGoogleButton != null) _linkGoogleButton.onClick.AddListener(OnLinkGoogleClicked);
             if (_linkEmailButton != null) _linkEmailButton.onClick.AddListener(OnLinkEmailClicked);
             if (_logoutButton != null) _logoutButton.onClick.AddListener(OnLogoutClicked);
+            if (_deleteAccountButton != null) _deleteAccountButton.onClick.AddListener(OnDeleteAccountClicked);
             if (_changeNicknameButton != null) _changeNicknameButton.onClick.AddListener(OnChangeNicknameClicked);
             if (_refreshButton != null) _refreshButton.onClick.AddListener(OnRefreshClicked);
 
@@ -214,6 +225,7 @@ namespace Hexiege.Presentation
             if (_linkGoogleButton != null) _linkGoogleButton.onClick.RemoveAllListeners();
             if (_linkEmailButton != null) _linkEmailButton.onClick.RemoveAllListeners();
             if (_logoutButton != null) _logoutButton.onClick.RemoveAllListeners();
+            if (_deleteAccountButton != null) _deleteAccountButton.onClick.RemoveAllListeners();
             if (_changeNicknameButton != null) _changeNicknameButton.onClick.RemoveAllListeners();
             if (_refreshButton != null) _refreshButton.onClick.RemoveAllListeners();
         }
@@ -676,6 +688,151 @@ namespace Hexiege.Presentation
         }
 
         // ====================================================================
+        // 계정 삭제 (2026-12-22 뮤즈 발견 3 — Play 정책: 앱 안 계정 삭제)
+        // ====================================================================
+
+        /// <summary>계정 삭제 버튼 라벨.</summary>
+        private const string DeleteAccountLabel = "계정 삭제";
+
+        /// <summary>
+        /// 계정 삭제 버튼을 확보한다. Inspector 에 연결돼 있으면 그대로 쓰고,
+        /// 비어 있으면 로그아웃 버튼을 같은 부모에 복제해 만든다(씬 파일을 고치지 않는 런타임 보정 —
+        /// 이 View 의 다른 런타임 배치와 같은 방식). 모양·크기는 로그아웃과 같고 글자만 다르다.
+        /// </summary>
+        private void EnsureDeleteAccountButton()
+        {
+            if (_deleteAccountButton != null || _logoutButton == null)
+                return;
+
+            GameObject clone = Instantiate(_logoutButton.gameObject, _logoutButton.transform.parent);
+            clone.name = "DeleteAccountButton";
+            _deleteAccountButton = clone.GetComponent<Button>();
+
+            // 복제본은 Inspector 에서 연결한 클릭 이벤트(persistent)까지 따라오므로 비운다.
+            //   (지금 로그아웃 버튼의 persistent 이벤트는 비어 있지만, 나중에 생겨도 섞이지 않게 한다.)
+            _deleteAccountButton.onClick = new Button.ButtonClickedEvent();
+
+            TextMeshProUGUI label = clone.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null) label.text = DeleteAccountLabel;
+        }
+
+        /// <summary>
+        /// 계정 삭제 버튼 클릭 → 확인 창 → 삭제 → 결과에 따라 로그인 화면 이동 / 재로그인 안내 / 실패 안내.
+        /// 규칙: AuthSystemRules.md 「계정 삭제」.
+        /// </summary>
+        private void OnDeleteAccountClicked()
+        {
+            if (_accountDeletionUseCase == null)
+                return;
+
+            const string message =
+                "계정을 삭제하면 닉네임과 전적이 모두 지워지며 되돌릴 수 없습니다.\n계정을 삭제하시겠습니까?";
+
+            if (UIManager.Instance == null)
+            {
+                // 확인 창 없이 지우면 안 된다(되돌릴 수 없는 조작) — 안내만 하고 멈춘다.
+                SetStatus("확인 창을 열 수 없어 계정을 삭제하지 않았습니다.");
+                return;
+            }
+
+            UIManager.Instance.ShowConfirm(
+                message,
+                onConfirm: () => { _ = DeleteAccountAsync(); },
+                onCancel: null,
+                confirmLabel: "삭제",
+                cancelLabel: "취소");
+        }
+
+        private async Task DeleteAccountAsync()
+        {
+            SetInteractable(false);
+            ClearStatus();
+            UIManager.Instance?.ShowLoading(true, "계정 삭제 중...");
+
+            AccountDeletionResult result;
+            try
+            {
+                result = await _accountDeletionUseCase.DeleteAccountAsync();
+            }
+            catch (System.Exception e)
+            {
+                // UseCase 는 예외를 던지지 않도록 만들었지만, 만약을 위해 화면이 멈추지 않게 막는다.
+                GameLog.Ops.Warn(LogEvent.FirebaseAuthOperationFailed, "UI", nameof(ProfileView),
+                                 "계정 삭제 처리 중 예기치 않은 예외 — 화면에 머문다", e,
+                                 "Operation=DeleteAccount, Stage=Unexpected");
+                result = AccountDeletionResult.Failed;
+            }
+
+            switch (result)
+            {
+                case AccountDeletionResult.Deleted:
+                    // 세션은 UseCase 가 이미 정리했다. 로딩을 끄는 책임은 Login 씬(UI 규칙 L-3).
+                    SceneLoader.Load(_loginSceneName, "계정을 삭제했습니다.");
+                    return;
+
+                case AccountDeletionResult.NeedsRelogin:
+                    UIManager.Instance?.ShowLoading(false);
+                    ShowAlertThen("보안을 위해 다시 로그인한 뒤 계정 삭제 버튼을 한 번 더 눌러 주세요.\n아직 아무것도 삭제되지 않았습니다.",
+                                  () => SceneLoader.Load(_loginSceneName, "로그인 화면으로 이동 중..."));
+                    return;
+
+                default:
+                    UIManager.Instance?.ShowLoading(false);
+                    ReportDeletionFailure();
+                    SetInteractable(true);
+                    return;
+            }
+        }
+
+        /// <summary>실패 단계에 맞는 문구를 보여 주고 운영 로그를 남긴다.</summary>
+        private void ReportDeletionFailure()
+        {
+            AccountDeletionStage stage = _accountDeletionUseCase.FailedStage;
+            System.Exception error = _accountDeletionUseCase.LastError;
+
+            // [운영] Warn — 사용자는 화면에 남아 다시 누를 수 있다(대체 경로로 계속). 원인은 이 로그에만 남는다.
+            //   키는 로그아웃 실패와 같은 FirebaseAuthOperationFailed 를 Operation= 값으로 가른다(키 신설 조건 미충족).
+            string data = $"Operation=DeleteAccount, Stage={stage}, Guest={_accountDeletionUseCase.WasAnonymous}";
+            if (error != null)
+                GameLog.Ops.Warn(LogEvent.FirebaseAuthOperationFailed, "UI", nameof(ProfileView),
+                                 "계정 삭제 실패 — 화면에 머문다", error, data);
+            else
+                GameLog.Ops.Warn(LogEvent.FirebaseAuthOperationFailed, "UI", nameof(ProfileView),
+                                 "계정 삭제 실패 — 화면에 머문다", data);
+
+            string text;
+            if (stage == AccountDeletionStage.Precheck)
+                text = "로그인 상태를 확인하지 못해 계정을 삭제하지 못했습니다.\n앱을 다시 시작한 뒤 시도해 주세요.";
+            else if (stage == AccountDeletionStage.Firebase)
+                text = "계정 삭제 중 오류가 발생했습니다. 아직 아무것도 삭제되지 않았습니다.\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+            else
+                // Cloud Save · UGS 단계 — 일부가 이미 지워졌을 수 있다. 같은 화면에서 다시 누르면 남은 단계만 지운다.
+                text = "계정 삭제가 끝나지 않았습니다.\n앱을 끄지 말고 계정 삭제 버튼을 한 번 더 눌러 주세요.";
+
+            ShowAlert(text);
+            SetStatus(text);
+        }
+
+        /// <summary>
+        /// 알림 팝업을 띄우고 「확인」을 누르면 next 를 실행한다. UIManager 가 없으면 바로 실행한다.
+        /// </summary>
+        private void ShowAlertThen(string message, System.Action next)
+        {
+            if (UIManager.Instance == null)
+            {
+                next?.Invoke();
+                return;
+            }
+
+            UIManager.Instance.ShowConfirm(
+                message: message,
+                onConfirm: next,
+                onCancel: null,
+                confirmLabel: "확인",
+                cancelLabel: string.Empty);
+        }
+
+        // ====================================================================
         // UI 헬퍼
         // ====================================================================
 
@@ -684,6 +841,7 @@ namespace Hexiege.Presentation
             if (_linkGoogleButton != null) _linkGoogleButton.interactable = on;
             if (_linkEmailButton != null) _linkEmailButton.interactable = on;
             if (_logoutButton != null) _logoutButton.interactable = on;
+            if (_deleteAccountButton != null) _deleteAccountButton.interactable = on;
         }
 
         private void SetStatus(string text)
@@ -818,6 +976,9 @@ namespace Hexiege.Presentation
             MoveToPanel(_anonymousSection != null ? _anonymousSection.transform : null, 92f, 0f);
             MoveToPanel(_statusText != null ? _statusText.transform : null, 64f, 0f);
             MoveToPanel(_logoutButton != null ? _logoutButton.transform : null, 88f, 0f);
+            // [2026-12-22] 계정 삭제 버튼은 로그아웃 바로 아래(같은 높이·같은 모양).
+            EnsureDeleteAccountButton();
+            MoveToPanel(_deleteAccountButton != null ? _deleteAccountButton.transform : null, 88f, 0f);
 
             // 이전 정보값25~31/안내24를 확대하되 실제 Light/Bold 역할은 그대로 유지한다.
             StyleText(_accountInfoText, 36, TextAlignmentOptions.Center, Color.white);
@@ -833,6 +994,7 @@ namespace Hexiege.Presentation
             StyleButton(_changeNicknameButton, 36);
             StyleButton(_refreshButton, 36);
             StyleButton(_logoutButton, 36);
+            StyleButton(_deleteAccountButton, 36);
             foreach (Button button in new[] { _changeNicknameButton, _refreshButton })
             {
                 if (button == null) continue;
