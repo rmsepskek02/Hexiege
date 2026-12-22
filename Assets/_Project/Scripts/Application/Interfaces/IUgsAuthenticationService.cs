@@ -46,6 +46,13 @@ namespace Hexiege.Application
         Task SignInWithOpenIdConnectAsync(string providerName, string idToken);
 
         /// <summary>
+        /// [2026-12-22 뮤즈 발견 3 — 계정 삭제] 지금 로그인한 UGS 플레이어 계정을 영구 삭제한다.
+        /// 되돌릴 수 없다. 순서·재시도 정책은 AccountDeletionUseCase 가 정한다.
+        /// Task: Assets/_Project/Docs/_Tasks/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
+        /// </summary>
+        Task DeleteAccountAsync();
+
+        /// <summary>
         /// 위 UGS 작업에서 나온 예외가 인터넷 연결 문제(연결 실패 · 시간 초과)로 생긴 것인지 판정한다.
         /// 상태를 바꾸지 않는 판정만 한다. 판정 결과를 어떻게 쓸지는 LoginUseCase가 정한다.
         /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-1]

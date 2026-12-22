@@ -290,6 +290,19 @@ namespace Hexiege.Infrastructure
         /// <summary>[2-4] 12분 강제 판정을 이미 했는가(한 번만 판정).</summary>
         private bool _forcedJudged;
 
+        /// <summary>
+        /// [2026-12-22 뮤즈 발견 7-A] 12분 강제 판정 때 타일 수를 처음 못 읽은 경기 시각(초). 못 읽은 적 없으면 NaN.
+        /// 타일을 못 읽으면 바로 판정하지 않고 다음 프레임에 다시 읽는다. 이 시각부터
+        /// <see cref="ForcedJudgeReadRetrySec"/> 가 지나도 못 읽으면 무승부로 끝낸다(Plan D2).
+        /// </summary>
+        private double _forcedReadFailSinceSec = double.NaN;
+
+        /// <summary>
+        /// [2026-12-22 뮤즈 발견 7-A] 12분 판정에서 타일 읽기를 다시 시도하는 최대 시간(초, 경기 시계 기준).
+        /// 사용자 결정(2026-12-22, Plan D2 추천안): 3초 동안 다시 읽고 그래도 못 읽으면 무승부.
+        /// </summary>
+        private const double ForcedJudgeReadRetrySec = 3.0;
+
         /// <summary>[2-4] Blue 가 처치한 Red 유닛 수(Host 집계, 강제 판정 비교값).</summary>
         private int _blueKills;
 
@@ -445,6 +458,7 @@ namespace Hexiege.Infrastructure
             _checkpointJudged = false;
             _inSuddenDeath = false;
             _forcedJudged = false;
+            _forcedReadFailSinceSec = double.NaN; // [2026-12-22 7-A] 재경기마다 새로 잰다
             _blueKills = 0;
             _redKills = 0;
 
@@ -642,24 +656,49 @@ namespace Hexiege.Infrastructure
         /// </summary>
         private void JudgeForced()
         {
-            _forcedJudged = true;
+            // [2026-12-22 이전] 타일을 못 읽어도(0:0 동률) 그대로 판정해, 성 체력 → 골드 → 킬로 승패가 정해졌다.
+            //   그러면 타일이 더 많은 쪽이 질 수 있다(뮤즈 발견 7-A). 아래 새 순서로 바꾸며 옛 두 줄은 비활성화한다.
+            //   사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
+            // _forcedJudged = true;
+            // TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles);
 
+            // 1) 타일 수를 먼저 읽는다. 못 읽으면 판정하지 않고 다음 프레임에 다시 부른다
+            //    (_forcedJudged 를 세우지 않으면 Update 가 매 프레임 이 메서드를 다시 부른다).
             if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles))
             {
-                // [2026-12-21 — 그리드 읽기 실패 기록]
-                //   그리드를 못 읽으면 양쪽 타일 수가 모두 0으로 들어가 「타일 동률」이 되고,
-                //   판정은 그대로 다음 기준(본기지 체력 → 골드 → 킬)으로 넘어간다.
-                //   12분 판정은 더 미룰 곳이 없어 판정 흐름·결과는 예전과 똑같이 둔다
-                //   (실패 시 어떻게 판정할지는 규칙 결정이라 이번에는 바꾸지 않는다).
-                //   다만 예전에는 실패 결과를 버려 아무 흔적이 없었으므로, 나중에 원인을
-                //   추적할 수 있게 경고 로그만 남긴다.
-                //   출시 빌드에서도 남아야 하므로 운영(Ops) 로그로 남긴다
-                //   (Dev 로그는 릴리스 빌드에서 지워진다 — LogRules 1.7).
+                double elapsed = _matchTimer.ElapsedSec;
+                if (double.IsNaN(_forcedReadFailSinceSec))
+                {
+                    _forcedReadFailSinceSec = elapsed;
+                    GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
+                        "12분 강제 판정 보류 — 그리드를 읽지 못해 다음 프레임에 다시 읽는다",
+                        $"ElapsedSec={elapsed:F1}");
+                    // 진단 로그(임시 — 사용자 테스트 통과 뒤 삭제). Plan 「테스트 항목 ↔ 진단 로그」 T7.
+                    GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "[MUSE-1222] ForcedJudgeReadFail",
+                        $"Retry=true, ElapsedSec={elapsed:F1}");
+                }
+
+                if (elapsed - _forcedReadFailSinceSec < ForcedJudgeReadRetrySec)
+                    return; // 아직 다시 읽을 시간이 남았다
+
+                // 3초 동안 끝내 못 읽었다 — 근거 없이 승자를 정하지 않고 무승부로 끝낸다(전적 미반영 — Network 규칙 4).
+                _forcedJudged = true;
+                // [2026-12-22 두 브랜치 합침] 출시 빌드에서도 남아야 하므로 운영(Ops) 로그로 남긴다
+                //   (Dev 로그는 릴리스 빌드에서 지워진다 — LogRules 1.7). 키는 release-prep-1222 가 만든
+                //   MatchForcedJudgmentGridUnavailable 을 그대로 쓴다. 사건 하나에 운영 로그 한 줄(재시도 중 Dev 로그는 별개).
                 GameLog.Ops.Warn(LogEvent.MatchForcedJudgmentGridUnavailable,
                     "Network", nameof(NetworkGameEndController),
-                    "12분 강제 판정 — 그리드를 읽지 못해 타일 수 0 동률로 다음 기준을 비교한다",
-                    $"ElapsedSec={_matchTimer.ElapsedSec:F1}");
+                    "12분 강제 판정 불가 — 그리드를 끝내 읽지 못해 무승부로 끝낸다",
+                    $"ElapsedSec={elapsed:F1}, RetrySec={ForcedJudgeReadRetrySec:F1}");
+                GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "[MUSE-1222] ForcedJudgeReadFail",
+                    $"GiveUp=true, Winner={TeamId.Neutral}, ElapsedSec={elapsed:F1}");
+                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
+                GameEvents.OnGameEnd.OnNext(new GameEndEvent(TeamId.Neutral));
+                return;
             }
+
+            // 2) 타일을 읽었으면 판정은 한 번만 한다.
+            _forcedJudged = true;
             var blue = new MatchTimeJudgment.ForcedJudgmentStats(
                 blueTiles, GetCastleHp(TeamId.Blue), GetGold(TeamId.Blue), _blueKills);
             var red = new MatchTimeJudgment.ForcedJudgmentStats(

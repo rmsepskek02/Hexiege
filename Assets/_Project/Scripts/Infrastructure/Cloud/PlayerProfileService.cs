@@ -214,6 +214,53 @@ namespace Hexiege.Infrastructure
         /// </summary>
         public bool IsNetworkFailure(Exception error) => UgsRequestFailure.IsNetwork(error);
 
+        // ====================================================================
+        // [2026-12-22 뮤즈 발견 3] 계정 삭제 — 이 저장소가 쓰는 Cloud Save 키 전부 삭제
+        // ====================================================================
+
+        /// <summary>
+        /// 이 저장소가 Cloud Save 에 쓰는 키 목록(계정 삭제 때 지울 대상).
+        /// 위 Key 상수를 새로 만들면 여기에도 넣어야 계정 삭제 때 함께 지워진다.
+        /// </summary>
+        private static readonly string[] AllPlayerDataKeys =
+        {
+            KeyNickname, KeyNicknameCode, KeyTotalGames, KeyWins, KeyLosses,
+            KeyLastSessionEndAt, KeyHasUsedFreeNicknameChange, KeyLastRecordedMatchId
+        };
+
+        /// <summary>
+        /// 지금 로그인한 플레이어의 Cloud Save 키를 모두 지운다(되돌릴 수 없음).
+        ///
+        /// 유니티 초급 개발자를 위한 안내:
+        ///   - 먼저 어떤 키가 실제로 저장돼 있는지 읽고(LoadAsync), 있는 키만 하나씩 지운다.
+        ///     없는 키를 지우라고 했을 때 SDK 가 오류를 내는지 확인하지 못했기 때문에,
+        ///     있는 것만 지워 그 경우를 아예 만들지 않는다.
+        ///   - 하나라도 실패하면 예외를 그대로 던진다. 이미 지운 키는 되돌리지 않고,
+        ///     다시 시도하면 남은 키만 지운다(이미 지운 키는 LoadAsync 에 나오지 않는다).
+        ///   - ⚠️ 컴파일 확인 필요: cloudsave 3.4.1 의 Data.Player.DeleteAsync(string key) 시그니처를
+        ///     이 환경에서 직접 보지 못했다(패키지 소스 없음). Task: …/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
+        /// </summary>
+        public async Task DeleteAllPlayerDataAsync()
+        {
+            var keys = new HashSet<string>(AllPlayerDataKeys);
+            Dictionary<string, Unity.Services.CloudSave.Models.Item> stored =
+                await CloudSaveService.Instance.Data.Player.LoadAsync(keys);
+
+            int deleted = 0;
+            if (stored != null)
+            {
+                foreach (string key in stored.Keys)
+                {
+                    await CloudSaveService.Instance.Data.Player.DeleteAsync(key);
+                    deleted++;
+                }
+            }
+
+            // 잠정 판정: 개발. 되돌릴 수 없는 조작이라 감사 기록 성격으로 남긴다(Plan 진단 로그 표 T2·T3).
+            GameLog.Dev.Info("Cloud", nameof(PlayerProfileService), "계정 삭제 — Cloud Save 프로필 데이터 삭제 완료",
+                             $"DeletedKeys={deleted}");
+        }
+
         /// <summary>
         /// [2026-12-17 판정 3단계 3-1] 경기 결과 1건을 전적(wins/losses/totalGames)에 반영한다.
         /// 현재 값을 읽어 1 올린 뒤 마지막 기록 경기 식별자와 함께 한 번에 저장한다.
