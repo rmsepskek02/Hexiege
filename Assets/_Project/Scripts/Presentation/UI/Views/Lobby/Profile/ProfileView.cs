@@ -438,10 +438,11 @@ namespace Hexiege.Presentation
             if (profile == null)
                 return;
 
-            // 저장된 닉네임#코드를 표시한다. 닉네임이 없을 때의 기존 표시(「게스트」)는 유지한다.
+            // 저장된 닉네임#코드를 표시한다. 닉네임이 없으면 「사용자」로 표시한다
+            // (종전 「게스트」 — 게스트 로그인이 없어져 바꿨다. 사용자 결정 2026-12-23).
             // [이전] profile.HasNickname ? profile.DisplayName : (guest ? "닉네임 확인 불가" : "게스트")
             if (_nicknameText != null)
-                _nicknameText.text = profile.HasNickname ? profile.DisplayName : "게스트";
+                _nicknameText.text = profile.HasNickname ? profile.DisplayName : "사용자";
 
             // 전적.
             if (_totalGamesText != null) _totalGamesText.text = profile.TotalGames.ToString();

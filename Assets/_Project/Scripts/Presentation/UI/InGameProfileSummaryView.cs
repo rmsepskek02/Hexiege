@@ -126,7 +126,8 @@ namespace Hexiege.Presentation
                 if (!IsCurrent(version, owner) || profile == null) return;
                 // [이전] string displayName = profile.HasNickname ? profile.DisplayName : (guest ? "닉네임 확인 불가" : "게스트");
                 // [이전] if (guest) _account.text = displayName;
-                _values[0].text = profile.HasNickname ? profile.DisplayName : "게스트";
+                // 닉네임이 없으면 「사용자」로 표시한다(종전 「게스트」 — 사용자 결정 2026-12-23, 로비 프로필 탭과 같다).
+                _values[0].text = profile.HasNickname ? profile.DisplayName : "사용자";
                 _values[1].text = profile.TotalGames.ToString();
                 _values[2].text = profile.Wins.ToString();
                 _values[3].text = profile.Losses.ToString();
