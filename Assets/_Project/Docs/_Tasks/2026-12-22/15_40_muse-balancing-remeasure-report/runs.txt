@@ -1,0 +1,13 @@
+﻿[rf-mirror36-s1000-sample10] start 2026-12-22T03:20:27.9381650Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingOut rf-mirror36-s1000-sample10 -balancingPreset mirror -balancingPerCombo 12 -balancingSeedBase 1000 -balancingTimeScale 8 -balancingSampleSec 10 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120 -balancingWatchdogSec 43200
+[rf-mirror36-s1000-sample10] end 2026-12-22T04:08:32.5748980Z rc=0 wallSec=2885
+[rf-mirror36-s5000-sample10] start 2026-12-22T04:08:32.6212945Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingOut rf-mirror36-s5000-sample10 -balancingPreset mirror -balancingPerCombo 12 -balancingSeedBase 5000 -balancingTimeScale 8 -balancingSampleSec 10 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120 -balancingWatchdogSec 43200
+[rf-mirror36-s5000-sample10] end 2026-12-22T04:56:05.3755340Z rc=0 wallSec=2853
+[cmp-m2-rf-s1000] start 2026-12-22T04:56:05.3780839Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-balancingCompareA D:\Projects\Hexiege\Hexiege-bal-1221\Assets\_Project\Docs\_Tasks\2026-12-22\05_10_muse-balancing-report\m2-mirror36-s1000-sample10.jsonl -balancingCompareB rf-mirror36-s1000-sample10 -balancingOut cmp-m2-rf-s1000 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120
+[cmp-m2-rf-s1000] end 2026-12-22T04:59:13.0422499Z rc=0 wallSec=188
+[cmp-m2-rf-s5000] start 2026-12-22T04:59:13.0436073Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-balancingCompareA D:\Projects\Hexiege\Hexiege-bal-1221\Assets\_Project\Docs\_Tasks\2026-12-22\05_10_muse-balancing-report\m2-mirror36-s5000-sample10.jsonl -balancingCompareB rf-mirror36-s5000-sample10 -balancingOut cmp-m2-rf-s5000 -balancingSideGapTimes 10,20,30,40,50,60,70,80,90,100,110,120
+[cmp-m2-rf-s5000] end 2026-12-22T05:00:21.7017738Z rc=0 wallSec=69
+[rf-cross96-s2000] start 2026-12-22T05:00:21.7029697Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-balancingOut rf-cross96-s2000 -balancingPreset cross -balancingPerCombo 2 -balancingSeedBase 2000 -balancingTimeScale 8 -balancingWatchdogSec 43200
+[rf-cross96-s2000] end 2026-12-22T06:35:53.8905705Z rc=0 wallSec=5732
+[cmp-m3-rf-cross] start 2026-12-22T06:35:53.9521124Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-balancingCompareA D:\Projects\Hexiege\Hexiege-bal-1221\Assets\_Project\Docs\_Tasks\2026-12-22\05_10_muse-balancing-report\m3-cross96-s2000.jsonl -balancingCompareB rf-cross96-s2000 -balancingOut cmp-m3-rf-cross
+[cmp-m3-rf-cross] end 2026-12-22T06:39:02.0565264Z rc=0 wallSec=188
+ALL DONE rc=0
