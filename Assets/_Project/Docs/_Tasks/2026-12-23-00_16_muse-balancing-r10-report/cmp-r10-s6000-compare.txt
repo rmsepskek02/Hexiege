@@ -1,0 +1,267 @@
+Balancing compare A=r10pre-cross96-s6000 (n=96) vs B=r10post-cross96-s6000 (n=96)
+Note: small samples cannot prove "no difference"; look only for obvious shifts (Plan 1-5).
+
+################ A ################
+
+=== Extended metrics (harnessRev=2, 2026-12-21 Task 04_35 stage 1) ===
+Settings sampleSec=60 sideGapTimes=60 reversalTSec=180 reversalTiles=5 reversalCastlePct=25 durationBins=300,420,540,600 targetRange=420_540
+Denominator rule: win rates use decided matches only (Blue/Red winner); Draw/Timeout/Error/other are excluded and counted separately. CI = Wilson 95%.
+
+# Win rates (RaceWinRate/PairWinRate/ConceptWinRate use non-mirror matches only)
+RaceWinRate race=Human wins=39 games=63 rate=0.6190 ci95Low=0.4956 ci95High=0.7288 normalHalfWidth=0.1199 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+RaceWinRate race=Spirit wins=29 games=64 rate=0.4531 ci95Low=0.3373 ci95High=0.5743 normalHalfWidth=0.1220 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Transcendence wins=27 games=63 rate=0.4286 ci95Low=0.3140 ci95High=0.5514 normalHalfWidth=0.1222 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Blue wins=49 games=95 rate=0.5158 ci95Low=0.4167 ci95High=0.6137 normalHalfWidth=0.1005 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Red wins=46 games=95 rate=0.4842 ci95Low=0.3863 ci95High=0.5833 normalHalfWidth=0.1005 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Blue wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Red wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Blue wins=49 games=95 rate=0.5158 ci95Low=0.4167 ci95High=0.6137 normalHalfWidth=0.1005 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Red wins=46 games=95 rate=0.4842 ci95Low=0.3863 ci95High=0.5833 normalHalfWidth=0.1005 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Spirit firstRace=Human wins=20 games=32 rate=0.6250 ci95Low=0.4525 ci95High=0.7707 normalHalfWidth=0.1677 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Transcendence firstRace=Human wins=19 games=31 rate=0.6129 ci95Low=0.4382 ci95High=0.7627 normalHalfWidth=0.1715 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+PairWinRate pair=Spirit-Transcendence firstRace=Spirit wins=17 games=32 rate=0.5313 ci95Low=0.3645 ci95High=0.6913 normalHalfWidth=0.1729 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=0 concept=Human-MassRush wins=11 games=15 rate=0.7333 ci95Low=0.4805 ci95High=0.8910 normalHalfWidth=0.2238 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=1 concept=Human-RangedFire wins=6 games=16 rate=0.3750 ci95Low=0.1848 ci95High=0.6136 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=2 concept=Human-SiegeTech wins=13 games=16 rate=0.8125 ci95Low=0.5699 ci95High=0.9341 normalHalfWidth=0.1913 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=3 concept=Human-TowerEconomy wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=0 concept=Spirit-ElementalRush wins=11 games=16 rate=0.6875 ci95Low=0.4440 ci95High=0.8584 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=1 concept=Spirit-TowerElite wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=2 concept=Spirit-AreaAttrition wins=7 games=16 rate=0.4375 ci95Low=0.2310 ci95High=0.6682 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=3 concept=Spirit-Expansion wins=2 games=16 rate=0.1250 ci95Low=0.0350 ci95High=0.3602 normalHalfWidth=0.1621 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=0 concept=Trans-MobilityAssassin wins=9 games=15 rate=0.6000 ci95Low=0.3575 ci95High=0.8018 normalHalfWidth=0.2479 excludedDraw=0 excludedTimeout=1 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=1 concept=Trans-RegenHold wins=3 games=16 rate=0.1875 ci95Low=0.0659 ci95High=0.4301 normalHalfWidth=0.1913 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=2 concept=Trans-RangedHarass wins=6 games=16 rate=0.3750 ci95Low=0.1848 ci95High=0.6136 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=3 concept=Trans-ForestExpansion wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+
+# Duration distribution (gameSec; matches with Blue/Red/Draw result; bins are [low, high))
+DurationDist scope=all n=95 lt300=15 r300_420=15 r420_540=20 r540_600=4 ge600=41
+DurationBin scope=all bin=lt300 count=15 n=95 ratio=0.1579 ci95Low=0.0981 ci95High=0.2443
+DurationBin scope=all bin=r300_420 count=15 n=95 ratio=0.1579 ci95Low=0.0981 ci95High=0.2443
+DurationBin scope=all bin=r420_540 count=20 n=95 ratio=0.2105 ci95Low=0.1406 ci95High=0.3029
+DurationBin scope=all bin=r540_600 count=4 n=95 ratio=0.0421 ci95Low=0.0165 ci95High=0.1033
+DurationBin scope=all bin=ge600 count=41 n=95 ratio=0.4316 ci95Low=0.3366 ci95High=0.5319
+DurationTarget scope=all range=420_540 count=20 n=95 ratio=0.2105 ci95Low=0.1406 ci95High=0.3029
+DurationQuantiles scope=all n=95 p10=272.242 p25=376.236 p50=520.033 p75=720.005 p90=720.014 mean=527.043
+DurationDist scope=Castle n=59 lt300=15 r300_420=15 r420_540=20 r540_600=4 ge600=5
+DurationBin scope=Castle bin=lt300 count=15 n=59 ratio=0.2542 ci95Low=0.1606 ci95High=0.3780
+DurationBin scope=Castle bin=r300_420 count=15 n=59 ratio=0.2542 ci95Low=0.1606 ci95High=0.3780
+DurationBin scope=Castle bin=r420_540 count=20 n=59 ratio=0.3390 ci95Low=0.2314 ci95High=0.4663
+DurationBin scope=Castle bin=r540_600 count=4 n=59 ratio=0.0678 ci95Low=0.0267 ci95High=0.1618
+DurationBin scope=Castle bin=ge600 count=5 n=59 ratio=0.0847 ci95Low=0.0367 ci95High=0.1835
+DurationTarget scope=Castle range=420_540 count=20 n=59 ratio=0.3390 ci95Low=0.2314 ci95High=0.4663
+DurationQuantiles scope=Castle n=59 p10=254.246 p25=296.833 p50=405.451 p75=489.308 p90=570.49 mean=409.214
+DurationDist scope=Timed n=0 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=0
+DurationBin scope=Timed bin=lt300 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r300_420 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r540_600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=ge600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationTarget scope=Timed range=420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationQuantiles scope=Timed n=0 p10=NA p25=NA p50=NA p75=NA p90=NA mean=NA
+DurationDist scope=Forced n=36 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=36
+DurationBin scope=Forced bin=lt300 count=0 n=36 ratio=0.0000 ci95Low=0.0000 ci95High=0.0964
+DurationBin scope=Forced bin=r300_420 count=0 n=36 ratio=0.0000 ci95Low=0.0000 ci95High=0.0964
+DurationBin scope=Forced bin=r420_540 count=0 n=36 ratio=0.0000 ci95Low=0.0000 ci95High=0.0964
+DurationBin scope=Forced bin=r540_600 count=0 n=36 ratio=0.0000 ci95Low=0.0000 ci95High=0.0964
+DurationBin scope=Forced bin=ge600 count=36 n=36 ratio=1.0000 ci95Low=0.9036 ci95High=1.0000
+DurationTarget scope=Forced range=420_540 count=0 n=36 ratio=0.0000 ci95Low=0.0000 ci95High=0.0964
+DurationQuantiles scope=Forced n=36 p10=720.002 p25=720.004 p50=720.008 p75=720.015 p90=720.188 mean=720.152
+EndReasonShare reason=CastleDestroyed count=59 n=96 ratio=0.6146
+EndReasonShare reason=ForcedGold count=2 n=96 ratio=0.0208
+EndReasonShare reason=ForcedTiles count=34 n=96 ratio=0.3542
+EndReasonShare reason=Timeout count=1 n=96 ratio=0.0104
+
+# Reversal CANDIDATES (D-1 undecided: none of these is "the reversal rate"; decided matches only)
+ReversalCandidate def=A yes=32 no=58 n=90 na=5 rate=0.3556 ci95Low=0.2644 ci95High=0.4585 meaning=leaderAtFixedT_tSec=180
+ReversalCandidate def=AHalf yes=29 no=64 n=93 na=2 rate=0.3118 ci95Low=0.2267 ci95High=0.4119 meaning=leaderAtHalfDuration_(last_sample_<=_50%)
+ReversalCandidate def=B yes=64 no=31 n=95 na=0 rate=0.6737 ci95Low=0.5743 ci95High=0.7596 meaning=winnerTileDeficitAtLeast_tiles=5
+ReversalCandidate def=C yes=10 no=85 n=95 na=0 rate=0.1053 ci95Low=0.0582 ci95High=0.1830 meaning=winnerCastleHpPctDeficitAtLeast_pct=25
+ReversalCandidate def=D yes=73 no=22 n=95 na=0 rate=0.7684 ci95Low=0.6742 ci95High=0.8418 meaning=tileLeadChangedAtLeastOnce_(not_a_comeback_measure)
+
+# Side gap (mirror matches only; tilesRed - tilesBlue at exact probe time t; definition newly fixed 2026-12-21 — old r4~r9 aggregation script unavailable)
+SideGap t=60 n=0 meanRedMinusBlue=NA sd=NA ci95MeanLow=NA ci95MeanHigh=NA redAhead=0 blueAhead=0 ties=0 notReached=0 redAheadShareExclTies=NA redAheadShareCi95Low=NA redAheadShareCi95High=NA
+
+# Run time (real seconds; effectiveScale = sum gameSec / sum match realSec)
+RunTime realSecTotal=NA matches=96 sumMatchRealSec=7088.897 avgRealSecPerMatch=73.843 sumGameSec=50584.342 effectiveScale=7.136 overheadSec=NA estRealHoursPer100Matches=2.051
+FrameStats avgDeltaTimeMean=0.0917 framesMean=29865.188
+
+################ B ################
+
+=== Extended metrics (harnessRev=2, 2026-12-21 Task 04_35 stage 1) ===
+Settings sampleSec=60 sideGapTimes=60 reversalTSec=180 reversalTiles=5 reversalCastlePct=25 durationBins=300,420,540,600 targetRange=420_540
+Denominator rule: win rates use decided matches only (Blue/Red winner); Draw/Timeout/Error/other are excluded and counted separately. CI = Wilson 95%.
+
+# Win rates (RaceWinRate/PairWinRate/ConceptWinRate use non-mirror matches only)
+RaceWinRate race=Human wins=40 games=64 rate=0.6250 ci95Low=0.5025 ci95High=0.7333 normalHalfWidth=0.1186 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Spirit wins=35 games=64 rate=0.5469 ci95Low=0.4257 ci95High=0.6627 normalHalfWidth=0.1220 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+RaceWinRate race=Transcendence wins=21 games=64 rate=0.3281 ci95Low=0.2257 ci95High=0.4500 normalHalfWidth=0.1150 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Blue wins=48 games=96 rate=0.5000 ci95Low=0.4019 ci95High=0.5981 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=all side=Red wins=48 games=96 rate=0.5000 ci95Low=0.4019 ci95High=0.5981 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Blue wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=mirror side=Red wins=0 games=0 rate=NA ci95Low=NA ci95High=NA normalHalfWidth=NA excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Blue wins=48 games=96 rate=0.5000 ci95Low=0.4019 ci95High=0.5981 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+SideWinRate scope=nonMirror side=Red wins=48 games=96 rate=0.5000 ci95Low=0.4019 ci95High=0.5981 normalHalfWidth=0.1000 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Spirit firstRace=Human wins=17 games=32 rate=0.5313 ci95Low=0.3645 ci95High=0.6913 normalHalfWidth=0.1729 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Human-Transcendence firstRace=Human wins=23 games=32 rate=0.7188 ci95Low=0.5463 ci95High=0.8444 normalHalfWidth=0.1558 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+PairWinRate pair=Spirit-Transcendence firstRace=Spirit wins=20 games=32 rate=0.6250 ci95Low=0.4525 ci95High=0.7707 normalHalfWidth=0.1677 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=0 concept=Human-MassRush wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=1 concept=Human-RangedFire wins=8 games=16 rate=0.5000 ci95Low=0.2800 ci95High=0.7200 normalHalfWidth=0.2450 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=2 concept=Human-SiegeTech wins=12 games=16 rate=0.7500 ci95Low=0.5050 ci95High=0.8982 normalHalfWidth=0.2122 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Human conceptIndex=3 concept=Human-TowerEconomy wins=11 games=16 rate=0.6875 ci95Low=0.4440 ci95High=0.8584 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=0 concept=Spirit-ElementalRush wins=10 games=16 rate=0.6250 ci95Low=0.3864 ci95High=0.8152 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=1 concept=Spirit-TowerElite wins=11 games=16 rate=0.6875 ci95Low=0.4440 ci95High=0.8584 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=2 concept=Spirit-AreaAttrition wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Spirit conceptIndex=3 concept=Spirit-Expansion wins=5 games=16 rate=0.3125 ci95Low=0.1416 ci95High=0.5560 normalHalfWidth=0.2271 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=0 concept=Trans-MobilityAssassin wins=9 games=16 rate=0.5625 ci95Low=0.3318 ci95High=0.7690 normalHalfWidth=0.2431 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=1 concept=Trans-RegenHold wins=4 games=16 rate=0.2500 ci95Low=0.1018 ci95High=0.4950 normalHalfWidth=0.2122 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=2 concept=Trans-RangedHarass wins=2 games=16 rate=0.1250 ci95Low=0.0350 ci95High=0.3602 normalHalfWidth=0.1621 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+ConceptWinRate race=Transcendence conceptIndex=3 concept=Trans-ForestExpansion wins=6 games=16 rate=0.3750 ci95Low=0.1848 ci95High=0.6136 normalHalfWidth=0.2372 excludedDraw=0 excludedTimeout=0 excludedError=0 excludedOther=0
+
+# Duration distribution (gameSec; matches with Blue/Red/Draw result; bins are [low, high))
+DurationDist scope=all n=96 lt300=15 r300_420=13 r420_540=21 r540_600=9 ge600=38
+DurationBin scope=all bin=lt300 count=15 n=96 ratio=0.1563 ci95Low=0.0970 ci95High=0.2419
+DurationBin scope=all bin=r300_420 count=13 n=96 ratio=0.1354 ci95Low=0.0809 ci95High=0.2180
+DurationBin scope=all bin=r420_540 count=21 n=96 ratio=0.2188 ci95Low=0.1478 ci95High=0.3114
+DurationBin scope=all bin=r540_600 count=9 n=96 ratio=0.0938 ci95Low=0.0501 ci95High=0.1687
+DurationBin scope=all bin=ge600 count=38 n=96 ratio=0.3958 ci95Low=0.3038 ci95High=0.4959
+DurationTarget scope=all range=420_540 count=21 n=96 ratio=0.2188 ci95Low=0.1478 ci95High=0.3114
+DurationQuantiles scope=all n=96 p10=283.072 p25=400.758 p50=537.698 p75=720.004 p90=720.012 mean=529.248
+DurationDist scope=Castle n=65 lt300=15 r300_420=13 r420_540=21 r540_600=9 ge600=7
+DurationBin scope=Castle bin=lt300 count=15 n=65 ratio=0.2308 ci95Low=0.1451 ci95High=0.3464
+DurationBin scope=Castle bin=r300_420 count=13 n=65 ratio=0.2000 ci95Low=0.1208 ci95High=0.3127
+DurationBin scope=Castle bin=r420_540 count=21 n=65 ratio=0.3231 ci95Low=0.2220 ci95High=0.4439
+DurationBin scope=Castle bin=r540_600 count=9 n=65 ratio=0.1385 ci95Low=0.0746 ci95High=0.2427
+DurationBin scope=Castle bin=ge600 count=7 n=65 ratio=0.1077 ci95Low=0.0532 ci95High=0.2060
+DurationTarget scope=Castle range=420_540 count=21 n=65 ratio=0.3231 ci95Low=0.2220 ci95High=0.4439
+DurationQuantiles scope=Castle n=65 p10=263.046 p25=309.139 p50=448.683 p75=538.538 p90=603.277 mean=438.268
+DurationDist scope=Timed n=0 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=0
+DurationBin scope=Timed bin=lt300 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r300_420 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=r540_600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationBin scope=Timed bin=ge600 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationTarget scope=Timed range=420_540 count=0 n=0 ratio=NA ci95Low=NA ci95High=NA
+DurationQuantiles scope=Timed n=0 p10=NA p25=NA p50=NA p75=NA p90=NA mean=NA
+DurationDist scope=Forced n=31 lt300=0 r300_420=0 r420_540=0 r540_600=0 ge600=31
+DurationBin scope=Forced bin=lt300 count=0 n=31 ratio=0.0000 ci95Low=0.0000 ci95High=0.1103
+DurationBin scope=Forced bin=r300_420 count=0 n=31 ratio=0.0000 ci95Low=0.0000 ci95High=0.1103
+DurationBin scope=Forced bin=r420_540 count=0 n=31 ratio=0.0000 ci95Low=0.0000 ci95High=0.1103
+DurationBin scope=Forced bin=r540_600 count=0 n=31 ratio=0.0000 ci95Low=0.0000 ci95High=0.1103
+DurationBin scope=Forced bin=ge600 count=31 n=31 ratio=1.0000 ci95Low=0.8897 ci95High=1.0000
+DurationTarget scope=Forced range=420_540 count=0 n=31 ratio=0.0000 ci95Low=0.0000 ci95High=0.1103
+DurationQuantiles scope=Forced n=31 p10=720.003 p25=720.005 p50=720.01 p75=720.014 p90=720.018 mean=720.012
+EndReasonShare reason=CastleDestroyed count=65 n=96 ratio=0.6771
+EndReasonShare reason=ForcedTiles count=31 n=96 ratio=0.3229
+
+# Reversal CANDIDATES (D-1 undecided: none of these is "the reversal rate"; decided matches only)
+ReversalCandidate def=A yes=29 no=64 n=93 na=3 rate=0.3118 ci95Low=0.2267 ci95High=0.4119 meaning=leaderAtFixedT_tSec=180
+ReversalCandidate def=AHalf yes=33 no=56 n=89 na=7 rate=0.3708 ci95Low=0.2777 ci95High=0.4745 meaning=leaderAtHalfDuration_(last_sample_<=_50%)
+ReversalCandidate def=B yes=60 no=36 n=96 na=0 rate=0.6250 ci95Low=0.5251 ci95High=0.7153 meaning=winnerTileDeficitAtLeast_tiles=5
+ReversalCandidate def=C yes=12 no=84 n=96 na=0 rate=0.1250 ci95Low=0.0730 ci95High=0.2059 meaning=winnerCastleHpPctDeficitAtLeast_pct=25
+ReversalCandidate def=D yes=70 no=26 n=96 na=0 rate=0.7292 ci95Low=0.6327 ci95High=0.8080 meaning=tileLeadChangedAtLeastOnce_(not_a_comeback_measure)
+
+# Side gap (mirror matches only; tilesRed - tilesBlue at exact probe time t; definition newly fixed 2026-12-21 — old r4~r9 aggregation script unavailable)
+SideGap t=60 n=0 meanRedMinusBlue=NA sd=NA ci95MeanLow=NA ci95MeanHigh=NA redAhead=0 blueAhead=0 ties=0 notReached=0 redAheadShareExclTies=NA redAheadShareCi95Low=NA redAheadShareCi95High=NA
+
+# Run time (real seconds; effectiveScale = sum gameSec / sum match realSec)
+RunTime realSecTotal=NA matches=96 sumMatchRealSec=6408.941 avgRealSecPerMatch=66.76 sumGameSec=50807.8 effectiveScale=7.928 overheadSec=NA estRealHoursPer100Matches=1.854
+FrameStats avgDeltaTimeMean=0.0224 framesMean=30394.073
+
+################ Agreement (paired by matchKey) ################
+Agreement matched=96 onlyInA=0 onlyInB=0 sameWinner=66 sameWinnerRate=0.6875 ci95Low=0.5891 ci95High=0.7715 sameEndReason=77 absDurationDiffP50=37.085 absDurationDiffP90=229.547
+CompareMatch key=Human-Spirit-s6000-b0-r0#1 A=Red/ForcedTiles/720.002 B=Red/ForcedTiles/720.005 sameWinner=1
+CompareMatch key=Spirit-Human-s6000-b0-r0#1 A=Blue/ForcedTiles/720.004 B=Blue/ForcedTiles/720.014 sameWinner=1
+CompareMatch key=Human-Spirit-s6001-b0-r0#1 A=Blue/ForcedTiles/720.001 B=Red/CastleDestroyed/570.557 sameWinner=0
+CompareMatch key=Spirit-Human-s6001-b0-r0#1 A=Blue/CastleDestroyed/698.201 B=Red/ForcedTiles/720.012 sameWinner=0
+CompareMatch key=Human-Spirit-s6002-b1-r1#1 A=Red/ForcedTiles/720.005 B=Red/ForcedTiles/720.008 sameWinner=1
+CompareMatch key=Spirit-Human-s6002-b1-r1#1 A=Red/ForcedTiles/720.001 B=Blue/ForcedTiles/720.018 sameWinner=0
+CompareMatch key=Human-Spirit-s6003-b1-r1#1 A=Red/CastleDestroyed/383.27 B=Blue/ForcedTiles/720.002 sameWinner=0
+CompareMatch key=Spirit-Human-s6003-b1-r1#1 A=Blue/ForcedTiles/720.007 B=Blue/ForcedTiles/720.01 sameWinner=1
+CompareMatch key=Human-Spirit-s6004-b2-r2#1 A=Blue/CastleDestroyed/393.526 B=Blue/CastleDestroyed/353.945 sameWinner=1
+CompareMatch key=Spirit-Human-s6004-b2-r2#1 A=Red/CastleDestroyed/328.886 B=Blue/CastleDestroyed/577.156 sameWinner=0
+CompareMatch key=Human-Spirit-s6005-b2-r2#1 A=Blue/CastleDestroyed/380.783 B=Blue/CastleDestroyed/383.727 sameWinner=1
+CompareMatch key=Spirit-Human-s6005-b2-r2#1 A=Red/CastleDestroyed/384.244 B=Red/CastleDestroyed/396.781 sameWinner=1
+CompareMatch key=Human-Spirit-s6006-b3-r3#1 A=Blue/ForcedTiles/720.004 B=Blue/ForcedTiles/720.017 sameWinner=1
+CompareMatch key=Spirit-Human-s6006-b3-r3#1 A=Red/ForcedTiles/720.008 B=Red/ForcedTiles/720.011 sameWinner=1
+CompareMatch key=Human-Spirit-s6007-b3-r3#1 A=Blue/CastleDestroyed/585.709 B=Blue/CastleDestroyed/665.2 sameWinner=1
+CompareMatch key=Spirit-Human-s6007-b3-r3#1 A=Red/CastleDestroyed/685.868 B=Red/ForcedTiles/720.002 sameWinner=1
+CompareMatch key=Human-Spirit-s6008-b0-r1#1 A=Red/CastleDestroyed/472.284 B=Red/CastleDestroyed/361.653 sameWinner=1
+CompareMatch key=Spirit-Human-s6008-b1-r0#1 A=Red/ForcedTiles/720.002 B=Blue/ForcedTiles/720.003 sameWinner=0
+CompareMatch key=Human-Spirit-s6009-b0-r1#1 A=Blue/ForcedGold/720.016 B=Red/ForcedTiles/720.02 sameWinner=0
+CompareMatch key=Spirit-Human-s6009-b1-r0#1 A=Red/ForcedGold/720.001 B=Red/ForcedTiles/720.002 sameWinner=1
+CompareMatch key=Human-Spirit-s6010-b1-r2#1 A=Red/CastleDestroyed/533.95 B=Red/CastleDestroyed/536.858 sameWinner=1
+CompareMatch key=Spirit-Human-s6010-b2-r1#1 A=Blue/CastleDestroyed/520.033 B=Blue/CastleDestroyed/525.979 sameWinner=1
+CompareMatch key=Human-Spirit-s6011-b1-r2#1 A=Blue/CastleDestroyed/430.357 B=Blue/CastleDestroyed/402.084 sameWinner=1
+CompareMatch key=Spirit-Human-s6011-b2-r1#1 A=Red/CastleDestroyed/441.591 B=Red/CastleDestroyed/426.068 sameWinner=1
+CompareMatch key=Human-Spirit-s6012-b2-r3#1 A=Blue/CastleDestroyed/518.15 B=Blue/CastleDestroyed/263.633 sameWinner=1
+CompareMatch key=Spirit-Human-s6012-b3-r2#1 A=Red/CastleDestroyed/272.414 B=Red/CastleDestroyed/448.683 sameWinner=1
+CompareMatch key=Human-Spirit-s6013-b2-r3#1 A=Red/CastleDestroyed/289.016 B=Red/CastleDestroyed/328.813 sameWinner=1
+CompareMatch key=Spirit-Human-s6013-b3-r2#1 A=Red/CastleDestroyed/405.451 B=Blue/CastleDestroyed/288.012 sameWinner=0
+CompareMatch key=Human-Spirit-s6014-b3-r0#1 A=Red/ForcedTiles/720.016 B=Blue/ForcedTiles/720.009 sameWinner=0
+CompareMatch key=Spirit-Human-s6014-b0-r3#1 A=Blue/ForcedTiles/720.011 B=Blue/ForcedTiles/720.011 sameWinner=1
+CompareMatch key=Human-Spirit-s6015-b3-r0#1 A=Blue/ForcedTiles/720.519 B=Blue/CastleDestroyed/403.636 sameWinner=1
+CompareMatch key=Spirit-Human-s6015-b0-r3#1 A=Red/ForcedTiles/720.357 B=Red/CastleDestroyed/402.994 sameWinner=1
+CompareMatch key=Human-Transcendence-s6000-b0-r0#1 A=Blue/ForcedTiles/722.606 B=Red/CastleDestroyed/613.463 sameWinner=0
+CompareMatch key=Transcendence-Human-s6000-b0-r0#1 A=Red/ForcedTiles/720.006 B=Red/ForcedTiles/720.011 sameWinner=1
+CompareMatch key=Human-Transcendence-s6001-b0-r0#1 A=Blue/ForcedTiles/721.731 B=Blue/ForcedTiles/720.01 sameWinner=1
+CompareMatch key=Transcendence-Human-s6001-b0-r0#1 A=Timeout/Timeout/515.251 B=Red/ForcedTiles/720.006 sameWinner=0
+CompareMatch key=Human-Transcendence-s6002-b1-r1#1 A=Blue/ForcedTiles/720.008 B=Blue/ForcedTiles/720.01 sameWinner=1
+CompareMatch key=Transcendence-Human-s6002-b1-r1#1 A=Blue/ForcedTiles/720.018 B=Red/ForcedTiles/720.005 sameWinner=0
+CompareMatch key=Human-Transcendence-s6003-b1-r1#1 A=Red/CastleDestroyed/254.753 B=Red/CastleDestroyed/209.323 sameWinner=1
+CompareMatch key=Transcendence-Human-s6003-b1-r1#1 A=Blue/CastleDestroyed/166.983 B=Blue/CastleDestroyed/278.33 sameWinner=1
+CompareMatch key=Human-Transcendence-s6004-b2-r2#1 A=Blue/CastleDestroyed/304.957 B=Blue/CastleDestroyed/284.379 sameWinner=1
+CompareMatch key=Transcendence-Human-s6004-b2-r2#1 A=Red/CastleDestroyed/332.393 B=Red/CastleDestroyed/284.223 sameWinner=1
+CompareMatch key=Human-Transcendence-s6005-b2-r2#1 A=Blue/ForcedTiles/720.003 B=Blue/CastleDestroyed/484.587 sameWinner=1
+CompareMatch key=Transcendence-Human-s6005-b2-r2#1 A=Red/ForcedTiles/720.003 B=Red/ForcedTiles/720.003 sameWinner=1
+CompareMatch key=Human-Transcendence-s6006-b3-r3#1 A=Blue/ForcedTiles/720.017 B=Red/CastleDestroyed/614.665 sameWinner=0
+CompareMatch key=Transcendence-Human-s6006-b3-r3#1 A=Red/ForcedTiles/720.012 B=Red/ForcedTiles/720.006 sameWinner=1
+CompareMatch key=Human-Transcendence-s6007-b3-r3#1 A=Red/ForcedTiles/720.006 B=Blue/ForcedTiles/720.003 sameWinner=0
+CompareMatch key=Transcendence-Human-s6007-b3-r3#1 A=Blue/ForcedTiles/720.003 B=Red/ForcedTiles/720.004 sameWinner=0
+CompareMatch key=Human-Transcendence-s6008-b0-r1#1 A=Blue/ForcedTiles/720.002 B=Blue/CastleDestroyed/520.335 sameWinner=1
+CompareMatch key=Transcendence-Human-s6008-b1-r0#1 A=Red/CastleDestroyed/566.685 B=Red/CastleDestroyed/444.846 sameWinner=1
+CompareMatch key=Human-Transcendence-s6009-b0-r1#1 A=Blue/CastleDestroyed/300.436 B=Blue/CastleDestroyed/281.92 sameWinner=1
+CompareMatch key=Transcendence-Human-s6009-b1-r0#1 A=Red/CastleDestroyed/470.884 B=Red/CastleDestroyed/298.942 sameWinner=1
+CompareMatch key=Human-Transcendence-s6010-b1-r2#1 A=Blue/CastleDestroyed/428.308 B=Blue/CastleDestroyed/452.009 sameWinner=1
+CompareMatch key=Transcendence-Human-s6010-b2-r1#1 A=Red/CastleDestroyed/481.961 B=Red/CastleDestroyed/453.834 sameWinner=1
+CompareMatch key=Human-Transcendence-s6011-b1-r2#1 A=Red/CastleDestroyed/334.062 B=Blue/CastleDestroyed/509.544 sameWinner=0
+CompareMatch key=Transcendence-Human-s6011-b2-r1#1 A=Blue/CastleDestroyed/254.098 B=Blue/CastleDestroyed/547.491 sameWinner=1
+CompareMatch key=Human-Transcendence-s6012-b2-r3#1 A=Blue/CastleDestroyed/252.81 B=Blue/CastleDestroyed/252.581 sameWinner=1
+CompareMatch key=Transcendence-Human-s6012-b3-r2#1 A=Red/CastleDestroyed/241.988 B=Red/CastleDestroyed/241.958 sameWinner=1
+CompareMatch key=Human-Transcendence-s6013-b2-r3#1 A=Red/CastleDestroyed/331.772 B=Red/CastleDestroyed/541.615 sameWinner=1
+CompareMatch key=Transcendence-Human-s6013-b3-r2#1 A=Blue/CastleDestroyed/371.689 B=Red/CastleDestroyed/471.78 sameWinner=0
+CompareMatch key=Human-Transcendence-s6014-b3-r0#1 A=Red/CastleDestroyed/490.362 B=Red/CastleDestroyed/373.836 sameWinner=1
+CompareMatch key=Transcendence-Human-s6014-b0-r3#1 A=Blue/CastleDestroyed/519.256 B=Blue/CastleDestroyed/549.321 sameWinner=1
+CompareMatch key=Human-Transcendence-s6015-b3-r0#1 A=Blue/ForcedTiles/720.012 B=Red/ForcedTiles/720.015 sameWinner=0
+CompareMatch key=Transcendence-Human-s6015-b0-r3#1 A=Blue/ForcedTiles/720.004 B=Red/ForcedTiles/720.014 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6000-b0-r0#1 A=Blue/ForcedTiles/720.019 B=Blue/CastleDestroyed/514.904 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6000-b0-r0#1 A=Red/CastleDestroyed/652.129 B=Red/CastleDestroyed/544.225 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6001-b0-r0#1 A=Red/CastleDestroyed/458.176 B=Red/CastleDestroyed/417.578 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6001-b0-r0#1 A=Blue/CastleDestroyed/452.224 B=Blue/CastleDestroyed/425.633 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6002-b1-r1#1 A=Blue/ForcedTiles/720.012 B=Blue/CastleDestroyed/694.963 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6002-b1-r1#1 A=Red/ForcedTiles/720.008 B=Red/ForcedTiles/720.02 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6003-b1-r1#1 A=Blue/ForcedTiles/720.013 B=Red/ForcedTiles/720.006 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6003-b1-r1#1 A=Red/ForcedTiles/720.007 B=Blue/ForcedTiles/720.012 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6004-b2-r2#1 A=Blue/CastleDestroyed/254.283 B=Blue/CastleDestroyed/215.83 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6004-b2-r2#1 A=Blue/CastleDestroyed/403.071 B=Red/CastleDestroyed/342.612 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6005-b2-r2#1 A=Blue/CastleDestroyed/258.944 B=Blue/CastleDestroyed/288.003 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6005-b2-r2#1 A=Red/CastleDestroyed/291.451 B=Red/CastleDestroyed/531.356 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6006-b3-r3#1 A=Red/CastleDestroyed/488.253 B=Blue/CastleDestroyed/490.586 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6006-b3-r3#1 A=Blue/CastleDestroyed/209.126 B=Blue/CastleDestroyed/262.655 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6007-b3-r3#1 A=Red/CastleDestroyed/635.748 B=Blue/ForcedTiles/720.098 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6007-b3-r3#1 A=Red/ForcedTiles/720.014 B=Blue/CastleDestroyed/567.636 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6008-b0-r1#1 A=Blue/CastleDestroyed/332.557 B=Blue/CastleDestroyed/468.954 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6008-b1-r0#1 A=Red/CastleDestroyed/467.017 B=Red/CastleDestroyed/560.835 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6009-b0-r1#1 A=Blue/CastleDestroyed/293.229 B=Blue/CastleDestroyed/516.906 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6009-b1-r0#1 A=Red/CastleDestroyed/246.11 B=Red/CastleDestroyed/309.139 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6010-b1-r2#1 A=Red/CastleDestroyed/547.342 B=Blue/CastleDestroyed/587.998 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6010-b2-r1#1 A=Blue/CastleDestroyed/428.687 B=Red/CastleDestroyed/636.829 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6011-b1-r2#1 A=Blue/CastleDestroyed/460.911 B=Red/CastleDestroyed/303.28 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6011-b2-r1#1 A=Blue/CastleDestroyed/303.241 B=Red/CastleDestroyed/520.028 sameWinner=0
+CompareMatch key=Spirit-Transcendence-s6012-b2-r3#1 A=Red/CastleDestroyed/272.127 B=Red/CastleDestroyed/259.289 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6012-b3-r2#1 A=Blue/CastleDestroyed/275.75 B=Blue/CastleDestroyed/251.672 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6013-b2-r3#1 A=Blue/CastleDestroyed/560.44 B=Blue/CastleDestroyed/538.538 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6013-b3-r2#1 A=Red/CastleDestroyed/524.31 B=Red/CastleDestroyed/617.365 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6014-b3-r0#1 A=Red/ForcedTiles/720.005 B=Red/CastleDestroyed/442.16 sameWinner=1
+CompareMatch key=Transcendence-Spirit-s6014-b0-r3#1 A=Blue/CastleDestroyed/610.848 B=Blue/CastleDestroyed/677.4 sameWinner=1
+CompareMatch key=Spirit-Transcendence-s6015-b3-r0#1 A=Red/CastleDestroyed/469.955 B=Blue/ForcedTiles/720.013 sameWinner=0
+CompareMatch key=Transcendence-Spirit-s6015-b0-r3#1 A=Blue/CastleDestroyed/420.569 B=Blue/CastleDestroyed/456.285 sameWinner=1

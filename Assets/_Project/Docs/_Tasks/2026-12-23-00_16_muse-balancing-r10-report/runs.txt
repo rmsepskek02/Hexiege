@@ -1,0 +1,30 @@
+﻿2026-12-22T18:32:39+09:00 r10 sequence start freeDiskGB=97.56 HEAD=f23f17086643e27759876c55ec4b1099279a2926 rabbit=70
+2026-12-22T18:32:39+09:00 checkout start target=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f HEAD=f23f17086643e27759876c55ec4b1099279a2926 rabbit=70
+2026-12-22T18:32:41+09:00 checkout end target=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f rc=0 HEAD=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f rabbit=70
+[r10pre-cross96-s6000] before HEAD=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f rabbitAttack=70 freeDiskGB=97.56
+[r10pre-cross96-s6000] start 2026-12-22T09:32:41Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-batchmode -nographics -projectPath D:\Projects\Hexiege\Hexiege-bal-1221 -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessEntry.Run -balancingOut r10pre-cross96-s6000 -balancingPreset cross -balancingPerCombo 2 -balancingSeedBase 6000 -balancingTimeScale 8 -balancingWatchdogSec 43200 -logFile D:\Projects\Hexiege\bal-logs\r10\r10pre-cross96-s6000.log
+[r10pre-cross96-s6000] end 2026-12-22T11:37:22Z rc=0 wallSec=7481
+[r10pre-cross96-s6000] after HEAD=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f rabbitAttack=70 importLine=0
+2026-12-22T20:37:40+09:00 r10pre-cross96-s6000 summary 96/96 confirmed
+2026-12-22T20:37:40+09:00 checkout start target=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 HEAD=19e2e4a8fa1f82530e7881bbdc1b7d13d269205f rabbit=70
+2026-12-22T20:37:50+09:00 checkout end target=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rc=0 HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbit=60
+[r10post-cross96-s2000] before HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 freeDiskGB=93.53
+[r10post-cross96-s2000] start 2026-12-22T11:37:50Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-batchmode -nographics -projectPath D:\Projects\Hexiege\Hexiege-bal-1221 -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessEntry.Run -balancingOut r10post-cross96-s2000 -balancingPreset cross -balancingPerCombo 2 -balancingSeedBase 2000 -balancingTimeScale 8 -balancingWatchdogSec 43200 -logFile D:\Projects\Hexiege\bal-logs\r10\r10post-cross96-s2000.log
+2026-12-22T20:41:51+09:00 IMPORT-OK r10post-cross96-s2000 importLine=1 lineNumber=388 balancingLine=458 text=Start importing Assets/_Project/Resources/Config/UnitStatsConfig.asset using Guid(802548ed3a8262149b5e3252a6916407) (NativeFormatImporter) -> (artifact id: '8099e994c39e00ca3746325464756d47') in 0.0883667 seconds
+[r10post-cross96-s2000] end 2026-12-22T13:15:24Z rc=0 wallSec=5853
+[r10post-cross96-s2000] after HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 importLine=1
+2026-12-22T22:15:32+09:00 r10post-cross96-s2000 summary 96/96 confirmed
+[r10post-cross96-s6000] before HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 freeDiskGB=92.25
+[r10post-cross96-s6000] start 2026-12-22T13:15:32Z method=Hexiege.Tests.BalancingHarnessEntry.Run args=-batchmode -nographics -projectPath D:\Projects\Hexiege\Hexiege-bal-1221 -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessEntry.Run -balancingOut r10post-cross96-s6000 -balancingPreset cross -balancingPerCombo 2 -balancingSeedBase 6000 -balancingTimeScale 8 -balancingWatchdogSec 43200 -logFile D:\Projects\Hexiege\bal-logs\r10\r10post-cross96-s6000.log
+[r10post-cross96-s6000] end 2026-12-22T15:07:36Z rc=0 wallSec=6724
+[r10post-cross96-s6000] after HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 importLine=0
+2026-12-23T00:07:53+09:00 r10post-cross96-s6000 summary 96/96 confirmed
+[cmp-r10-s2000] before HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 freeDiskGB=91.21
+[cmp-r10-s2000] start 2026-12-22T15:07:53Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-batchmode -nographics -projectPath D:\Projects\Hexiege\Hexiege-bal-1221 -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessCompare.Run -balancingCompareA D:\Projects\Hexiege\Hexiege-bal-1221\Assets\_Project\Docs\_Tasks\2026-12-22\15_40_muse-balancing-remeasure-report\rf-cross96-s2000.jsonl -balancingCompareB r10post-cross96-s2000 -balancingOut cmp-r10-s2000 -logFile D:\Projects\Hexiege\bal-logs\r10\cmp-r10-s2000.log
+[cmp-r10-s2000] end 2026-12-22T15:11:53Z rc=0 wallSec=240
+[cmp-r10-s2000] after HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 importLine=0
+[cmp-r10-s6000] before HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 freeDiskGB=91.01
+[cmp-r10-s6000] start 2026-12-22T15:11:53Z method=Hexiege.Tests.BalancingHarnessCompare.Run args=-batchmode -nographics -projectPath D:\Projects\Hexiege\Hexiege-bal-1221 -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessCompare.Run -balancingCompareA r10pre-cross96-s6000 -balancingCompareB r10post-cross96-s6000 -balancingOut cmp-r10-s6000 -logFile D:\Projects\Hexiege\bal-logs\r10\cmp-r10-s6000.log
+[cmp-r10-s6000] end 2026-12-22T15:12:53Z rc=0 wallSec=60
+[cmp-r10-s6000] after HEAD=bf4f21179e8758c3c9b5d25b9179a22fb3f6e757 rabbitAttack=60 importLine=0
+2026-12-23T00:12:55+09:00 r10 sequence ALL DONE
