@@ -22,6 +22,8 @@
 //   E-T4  C2 결과 — 「승인 명중 + writer Evaded」가 AttackImpactOutcome.Evaded로 닫힌다(거절 아님) · 관찰기 불일치 0 ·
 //         Client 수신 검사 통과 · 화면 시각 결과 아님(숫자 없음) · 「승인 Miss + Evaded」는 위조하지 않고 거절.
 //   E-T12 연막탄 자산 계약(Z-T9 「사용 불가」 검사 대체) · 셋업 표 줄 · 소스 게이트(관문 자리 · 조합 루트 · 경기 종료 닫기).
+//         *(2026-12-21 회귀 고정 수치 정리 — 셋업 도구를 지워 「셋업 표 줄」 검사는 뺐다. 자산 수치도 고정값(0.5 · 6초 · 반경 2 · 쿨 15) 대신
+//          「의미상 맞는 범위」(0 < 회피 확률 ≤ 1, 지속 · 반경 · 쿨 > 0)만 본다. 위 E-T* fixture의 0.5 등은 검사가 직접 넣는 값이라 그대로다.)*
 //   [2026-11-23 단계 S-4 — 즉발 탑] E-T9 정령 RuneSpire · 초월 VineTower 회피(확률 1.0) — 피해 writer · 공격받음 / 피해 이벤트 · 사망 처리 없음,
 //         빗나감 스냅샷 1건(Evaded · 적용 0 · Impact = 빗나간 지점) · 탑 열쇠(탑 Id + 탑별 순번) 0.5 재계산 · 판정 제외(연막 밖 · 적 연막 ·
 //         인간 탑 즉발 대역) · 회피해도 쿨다운 시작 · 스냅샷 계약, E-T12 관문 자리 · 조합 루트 · RPC evaded 칸 · 화면 비추적 · 분류 토큰.
@@ -65,7 +67,7 @@ namespace Hexiege.Editor.Combat
                 ValidateSmokeNoDoubleRollAtProjectileImpact(); // E-T6
             }
             ValidateSmokeC2EvadedOutcome();            // E-T4
-            ValidateSmokeBombSourceGates();            // E-T12(소스 · 셋업 표)
+            ValidateSmokeBombSourceGates();            // E-T12(소스 — 셋업 표 줄 검사는 2026-12-21 셋업 도구와 함께 삭제)
             // [2026-11-23 단계 S-3 — 서버 권위 투사체 회피] 계약 · 발사 순간 판정 · 착탄 writer 미호출 · 화상 차단 · 제외 · 이중 판정 없음 ·
             //   빗나간 지점 결정성 · 스키마 12 · 분류 토큰 · RPC 소스 게이트. HP를 보는 검사는 빈 표 + 고정 행 안에서 돈다.
             ValidateSmokeProjectileContracts();        // E-T11
@@ -93,7 +95,8 @@ namespace Hexiege.Editor.Combat
             ValidateSmokeTowerInstantSourceGates();    // E-T12(S-4 — 관문 자리 · 조합 루트 · RPC evaded · 화면 비추적 · 토큰)
             Debug.Log("[UAS-DIAG][SKILL-EVADE] S-4 self-validation PASS: evaded tower snapshot must be a Tower visual with applied 0 and tower / unit ordinal keys never collide (E-T9 · E-T10), Spirit RuneSpire and Transcendence VineTower attacks at a chance-1.0 smoke unit skip the damage writer, attacked / damaged events and the death workflow while publishing one Evaded snapshot whose Impact is ComputeMissPoint(tower, target, radius, roll) (E-T9), tower keys = (tower id, per-tower roll ordinal) recompute exactly at 0.5 with HP loss = power × hits and independent per tower (E-T9 · E-T10), outside-smoke / enemy-smoke / human tower on the instant fallback never roll and an evaded attack still starts the cooldown (E-T9), source gates for the gate position, composition root, AttackEffectClientRpc evaded argument, the untracked Evaded bolt and the tower-instant handshake token (E-T12).");
             Debug.Log("[UAS-DIAG][SKILL-EVADE] S-3 self-validation PASS: launch / impact contracts accept Evaded (applied 0) and reject NaN miss points and unknown outcomes (E-T11), miss point = M = C + n(r+0.3) + d·0.5 from the same seed+projectile key on both sides (E-T10), projectile evasion at launch with the writer never invoked, HP and damage events unchanged, outcome Evaded at the fixed miss point and flight = miss distance / speed (E-T5), one roll per launch with 0.5 recomputation (E-T6), InfernoSpirit burn blocked only when evaded (E-T7), MushroomBomber and building targets never rolled even when a smoke unit shares the building id (E-T8), human cannon tower shell evaded with the tower writer not invoked (TowerShell), schema 13 + smoke-evasion handshake token + launch RPC evaded / missPoint source gates (E-T12).");
-            Debug.Log("[UAS-DIAG][SKILL-EVADE] self-validation PASS: deterministic seed+key hash with boundary 0% / 100% / bucket == chance-1 evades and == chance hits, order-independent, 0.5 sample rate, per-path keys, miss point formula, single fallback key ordinal (E-T10), ally-only smoke membership with no move / attack side effect and executor guards (E-T1), same-skill overlap once and exit / expiry / death / Close release (E-T2), Hitscan evasion on the single writer, the keyed writer and the bundle writer with HP unchanged and zero damage events plus no-roll regressions and 0.5 recomputation (E-T3), no second roll during a projectile impact (E-T6), C2 AuthorizedHit + Evaded closes as Evaded with no observer mismatch while AuthorizedMiss + Evaded is rejected (E-T4), setup table line + source gates (E-T12; asset contract via Z-T9).");
+            // [2026-12-21 회귀 고정 수치 정리] 셋업 도구 삭제로 PASS 문구 끝의 「setup table line + source gates」 → 「source gates」(문구만).
+            Debug.Log("[UAS-DIAG][SKILL-EVADE] self-validation PASS: deterministic seed+key hash with boundary 0% / 100% / bucket == chance-1 evades and == chance hits, order-independent, 0.5 sample rate, per-path keys, miss point formula, single fallback key ordinal (E-T10), ally-only smoke membership with no move / attack side effect and executor guards (E-T1), same-skill overlap once and exit / expiry / death / Close release (E-T2), Hitscan evasion on the single writer, the keyed writer and the bundle writer with HP unchanged and zero damage events plus no-roll regressions and 0.5 recomputation (E-T3), no second roll during a projectile impact (E-T6), C2 AuthorizedHit + Evaded closes as Evaded with no observer mismatch while AuthorizedMiss + Evaded is rejected (E-T4), source gates (E-T12; asset contract via Z-T9).");
         }
 
         // 연막 fixture — 새 유닛 목록 · 전투 UseCase · 구역 서비스 · 회피 서비스 + 피해 · 공격받음 이벤트 수집.
@@ -433,15 +436,12 @@ namespace Hexiege.Editor.Combat
             }
         }
 
-        /// <summary> E-T12 — 연막탄 셋업 표 줄 · 소스 게이트(관문 자리 · 조합 루트 · 경기 종료 닫기 · 코디네이터 갈래). </summary>
+        /// <summary> E-T12 — 연막탄 소스 게이트(관문 자리 · 조합 루트 · 경기 종료 닫기 · 코디네이터 갈래). </summary>
         private static void ValidateSmokeBombSourceGates()
         {
-            string setup = File.ReadAllText("Assets/Editor/Setup/SupportSkillLoadoutSetup.cs");
-            Require(SupportActiveLineCount(setup, "PointPlaceholder(\"Skill_Human_SmokeBomb\"") == 0
-                    && SupportActiveLineCount(setup, "PersistentZone(\"Skill_Human_SmokeBomb\", h, 3, \"연막탄\",") == 1
-                    && SupportActiveLineCount(setup, "StatusEffectKind.EvadeChance, 0.5f, duration: 6f, radius: 2f, cooldown: 15f, targetsAllies: true),") == 1
-                    && SupportActiveLineCount(setup, "StatusKind = (int)kind, Magnitude = magnitude, TargetsAllies = targetsAllies,") == 1,
-                "E-T12 the setup table must build Smoke Bomb as an ally PersistentZone (EvadeChance 0.5 · 6 s · radius 2 · cd 15), not a placeholder.");
+            // [2026-12-21 삭제] 옛 「셋업 표의 연막탄 줄」 소스 검사(SupportSkillLoadoutSetup.cs를 읽던 것)는 셋업 도구를 지우면서 뺐다.
+            //   목적이 "도구를 다시 돌려도 연막탄이 꺼지지 않게"였는데 도구가 없어져 그 위험도 사라졌다. 자산 자체는 아래
+            //   ValidateSmokeBombAssetContract(Z-T9가 부른다)가, 「모든 칸 사용 가능」은 공용 SL-T1이 계속 본다.
 
             const string root = "Assets/_Project/Scripts/";
             string combat = File.ReadAllText(root + "Application/UseCases/UnitCombatUseCase.cs");
@@ -511,11 +511,17 @@ namespace Hexiege.Editor.Combat
             SkillDefinition def = AssetDatabase.LoadAssetAtPath<SkillDefinition>(SmokeBombAssetPath);
             Require(def != null, "E-T12 Smoke Bomb asset must exist: " + SmokeBombAssetPath);
             SkillData data = def.ToSkillData();
+            // 구조(사용 가능 · 지점 조준 · 타입 4 · 회피 확률 상태 · 아군 대상 · 피해 0)는 정확히 본다.
             Require(data.IsAvailable && data.AimType == SkillAimType.PointTarget && data.Mechanic == SkillMechanicType.PersistentStatusZone
-                    && (StatusEffectKind)data.StatusKind == StatusEffectKind.EvadeChance && Mathf.Approximately(data.Magnitude, 0.5f)
-                    && Mathf.Approximately(data.Duration, 6f) && Mathf.Approximately(data.Radius, 2f)
-                    && Mathf.Approximately(data.Cooldown, 15f) && data.TargetsAllies && data.TotalDamage == 0,
-                "E-T12 Smoke Bomb must be available / point aim / type 4 / EvadeChance 0.5 / 6 s / radius 2 / cooldown 15 / allies / damage 0 (U-2 temporary values).");
+                    && (StatusEffectKind)data.StatusKind == StatusEffectKind.EvadeChance && data.TargetsAllies && data.TotalDamage == 0,
+                "E-T12 Smoke Bomb must be available / point aim / type 4 / EvadeChance / allies / damage 0.");
+            // [2026-12-21 회귀 고정 수치 정리] 수치는 고정값(옛 0.5 · 6초 · 반경 2 · 쿨 15) 대신 「의미상 맞는 범위」만 본다:
+            //   - 회피 확률: 0 초과 1 이하(0이면 아무 공격도 피하지 못하고, 1 = 100%가 최대다).
+            //   - 지속 · 반경 · 쿨다운: 0보다 큼.
+            //   밸런싱으로 값을 바꿔도 실패하지 않는 대신 "정확한 값이 실수로 바뀐 것"은 못 잡는다(사용자 결정 2026-12-21).
+            Require(data.Magnitude > 0f && data.Magnitude <= 1f && data.Duration > 0f && data.Radius > 0f && data.Cooldown > 0f,
+                "E-T12 Smoke Bomb values must fit their meaning: 0 < evade chance <= 1, duration / radius / cooldown > 0 (asset chance "
+                + data.Magnitude + " / duration " + data.Duration + " / radius " + data.Radius + " / cooldown " + data.Cooldown + ").");
             var human = loadout.GetLoadout(RaceId.Human);
             Require(human != null && human.Count > 3 && human[3] != null && human[3].DisplayName == data.DisplayName && human[3].IsAvailable,
                 "E-T12 Smoke Bomb must be the available skill in the Human loadout slot index 3 (4th button).");

@@ -1235,15 +1235,22 @@ namespace Hexiege.Editor.Combat
             var config = AssetDatabase.LoadAssetAtPath<ProjectileConfig>("Assets/_Project/Resources/Config/ProjectileConfig.asset");
             Require(config != null, "ProjectileConfig.asset exists under Resources/Config (Resources.Load fallback path).");
             ProjectileSettings settings = config.ToSettings();
-            Require(Mathf.Approximately(settings.GetUnitSpeed(UnitType.StreamSpirit), 4f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.Tank), 4f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.CannonCart), 4f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.InfernoSpirit), 5f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.FoxMagician), 5f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.EagleArcher), 6f)
-                    && Mathf.Approximately(settings.GetUnitSpeed(UnitType.MushroomBomber), 5f)
-                    && Mathf.Approximately(settings.HumanTowerSpeed, 4f),
-                "Initial server speeds match the 2026-10-20 decision (Inspector-tunable; update this check when tuned).");
+            // [2026-12-21 회귀 고정 수치 정리] 옛 검사는 투사체 속도를 2026-10-20 초기값(4 · 4 · 4 · 5 · 5 · 6 · 5, 인간 탑 4)과
+            //   정확히 비교했고, 실패 문구에 "튜닝하면 이 검사를 고쳐라"라고 적혀 있었다. 속도는 Inspector로 튜닝하는 밸런스 값이라
+            //   이제는 "투사체가 실제로 날아갈 수 있는 값인가" — 유한하고 0보다 큼 — 만 본다(0 이하면 비행 시간이 0이나 무한대가 된다).
+            UnitType[] projectileUnits =
+            {
+                UnitType.StreamSpirit, UnitType.Tank, UnitType.CannonCart, UnitType.InfernoSpirit,
+                UnitType.FoxMagician, UnitType.EagleArcher, UnitType.MushroomBomber,
+            };
+            foreach (UnitType projectileUnit in projectileUnits)
+            {
+                float unitSpeed = settings.GetUnitSpeed(projectileUnit);
+                Require(IsFinitePositive(unitSpeed),
+                    "Server projectile speed for " + projectileUnit + " must be finite and positive (Inspector-tunable): " + unitSpeed);
+            }
+            Require(IsFinitePositive(settings.HumanTowerSpeed),
+                "Server projectile speed for the human cannon tower must be finite and positive (Inspector-tunable): " + settings.HumanTowerSpeed);
             // [단계 C] 인간 타워 포구(발사 원점) — 에셋 값이 측정값(CannonTower 메시 포신 끝)과 같고 설정 묶음으로 그대로 넘어간다.
             Require((config.HumanTowerMuzzleOffset - ProjectileSettings.DefaultHumanTowerMuzzleOffset).sqrMagnitude < 1e-8f
                     && (settings.HumanTowerMuzzleOffset - config.HumanTowerMuzzleOffset).sqrMagnitude < 1e-8f,

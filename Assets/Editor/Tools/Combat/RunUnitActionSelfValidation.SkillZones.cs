@@ -23,6 +23,9 @@
 //        연막탄 자산 계약(E-T12 — SmokeBomb.cs. 2026-11-23 연막탄 S-1에서 바꿨다 — 직전 「연막탄은 여전히 사용 불가」) ·
 //        채워진 VFX 칸은 상태 이펙트 계약(Looping · Stop Action None · Hierarchy).
 //   Z-T10 스키마 == 9 · 셋업 도구 기대 수 == 8 · 소스 게이트(틱 자리 · 구독 · RPC).
+//   *(2026-12-21 회귀 고정 수치 정리 — Z-T9의 지속 · 반경 · 쿨다운 · 수액 늪 배율은 고정값(4 · 6 · 2 · 15 · 0.4) 대신 「의미상 맞는 범위」만 본다
+//    (지속 · 반경 · 쿨 > 0, 수액 늪 둔화 0 < 배율 < 1). 서리 감옥 배율 0은 「빙결 = 이동 0」이라는 의미 자체라 그대로 0을 요구한다.
+//    Z-T10의 「셋업 도구 기대 수」는 셋업 도구 삭제와 함께 뺐다 — 모든 칸 사용 가능은 공용 SL-T1이 본다.)*
 //
 // 실제 씬 · 멀티 전송 · 화면 이펙트 모양은 여기서 확인하지 않는다(사용자 실기 항목 — Plan 6절).
 // 모든 fixture는 새 인스턴스를 만들고, 이벤트 구독은 finally에서 해제한다(다른 검사에 영향 없음).
@@ -31,7 +34,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using Hexiege.Application;
 using Hexiege.Domain;
 using Hexiege.Infrastructure;
@@ -68,7 +70,8 @@ namespace Hexiege.Editor.Combat
             // [2026-11-23 연막탄 Task S-1] PASS 문구의 「Smoke Bomb still unavailable」 → 「Smoke Bomb asset contract」, 「13」 → 「14」(문구만).
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 「schema 12」(문구만 — Z-T10 검사는 S-3부터 == 12).
             // [2026-11-25 물결의 가호 Task T-4] PASS 문구의 「setup expected count 14」 → 15(물결의 가호를 켜 셋업 기대 수가 15가 됐다 — 문구만).
-            Debug.Log("[UAS-DIAG][SKILL-ZONE] self-validation PASS: no-zone regression exact (Z-T1), tile-centre entry/late entry/exit restore 1.0 with next-tick membership announcements and allies untouched (Z-T2), freeze = move 0 + no attack then exact restore (Z-T3), same-skill overlap applied once and different skills multiply (Z-T4), tailwind 1.3 × sap 0.4 = 0.52 and tailwind kept after exit (Z-T5), death removes membership and announces exit (Z-T6), Close releases all and rejects new zones while the caster building is never consulted (Z-T7), executor guards and bridge values (Z-T8), Frost Prison / Sap Swamp asset contract and Smoke Bomb asset contract (Z-T9 / E-T12), schema 13 + setup expected count 15 + tick/subscription/RPC source gates (Z-T10).");
+            // [2026-12-21 회귀 고정 수치 정리] 셋업 도구 삭제로 PASS 문구의 「+ setup expected count 15」를 뺐다(문구만).
+            Debug.Log("[UAS-DIAG][SKILL-ZONE] self-validation PASS: no-zone regression exact (Z-T1), tile-centre entry/late entry/exit restore 1.0 with next-tick membership announcements and allies untouched (Z-T2), freeze = move 0 + no attack then exact restore (Z-T3), same-skill overlap applied once and different skills multiply (Z-T4), tailwind 1.3 × sap 0.4 = 0.52 and tailwind kept after exit (Z-T5), death removes membership and announces exit (Z-T6), Close releases all and rejects new zones while the caster building is never consulted (Z-T7), executor guards and bridge values (Z-T8), Frost Prison / Sap Swamp asset contract and Smoke Bomb asset contract (Z-T9 / E-T12), schema 13 + tick/subscription/RPC source gates (Z-T10).");
         }
 
         // 구역 fixture — 새 유닛 목록 · 전투 UseCase · 상태 시스템 · 구역 서비스 + 구성원 알림 수집.
@@ -303,26 +306,42 @@ namespace Hexiege.Editor.Combat
             Require(loadout != null, "Z-T9 SkillLoadoutConfig asset must exist at " + loadoutPath + ".");
             loadout.ClearCache();
 
-            ValidateSkillZoneAsset(loadout, FrostPrisonAssetPath, RaceId.Spirit, 1, StatusEffectKind.Freeze, 0f, 4f);
-            ValidateSkillZoneAsset(loadout, SapSwampAssetPath, RaceId.Transcendence, 0, StatusEffectKind.MoveSpeedMul, 0.4f, 6f);
+            // [2026-12-21 회귀 고정 수치 정리] 옛 호출은 배율 · 지속을 고정값(서리 감옥 0 · 4초, 수액 늪 0.4 · 6초)으로 넘겼다.
+            //   이제 배율 규칙은 상태 종류에서 나오고(아래 ValidateSkillZoneAsset 설명), 지속 · 반경 · 쿨다운은 「0보다 큼」만 본다.
+            ValidateSkillZoneAsset(loadout, FrostPrisonAssetPath, RaceId.Spirit, 1, StatusEffectKind.Freeze);
+            ValidateSkillZoneAsset(loadout, SapSwampAssetPath, RaceId.Transcendence, 0, StatusEffectKind.MoveSpeedMul);
 
             // [2026-11-23 연막탄 Task S-1] 연막탄을 「사용 가능」(아군 대상 지속 상태 구역 · 회피 확률)으로 켰다 →
             //   「사용 불가 유지」 검사를 연막탄 자산 계약 검사로 바꿨다(검사 본문은 RunUnitActionSelfValidation.SmokeBomb.cs E-T12).
             ValidateSmokeBombAssetContract(loadout);
         }
 
-        private static void ValidateSkillZoneAsset(SkillLoadoutConfig loadout, string path, RaceId race, int slot,
-                                                   StatusEffectKind kind, float magnitude, float duration)
+        /// <summary>
+        /// Z-T9 — 지속 상태 구역 자산 1개의 계약을 본다.
+        /// 구조(사용 가능 · 지점 조준 · 타입 4 · 상태 종류 · 적 대상 · 피해 0 · 로드아웃 슬롯)는 정확히 확인하고,
+        /// 수치는 「의미상 맞는 범위」만 본다(2026-12-21 사용자 결정 — 밸런싱으로 값을 바꿔도 실패하지 않게):
+        ///   - 빙결(Freeze): 배율은 정확히 0이어야 한다. 「이동 배율 0 = 못 움직임」이 빙결의 정의라 밸런스 값이 아니다.
+        ///   - 이동 속도 배율(MoveSpeedMul, 수액 늪 = 둔화): 0 &lt; 배율 &lt; 1. 1 이상이면 둔화가 아니라 가속, 0이면 빙결과 같아진다.
+        ///   - 지속 · 반경 · 쿨다운: 0보다 커야 한다(0이면 구역이 생기지 않거나 크기가 없거나 연속 발동이 된다).
+        /// </summary>
+        private static void ValidateSkillZoneAsset(SkillLoadoutConfig loadout, string path, RaceId race, int slot, StatusEffectKind kind)
         {
             SkillDefinition def = AssetDatabase.LoadAssetAtPath<SkillDefinition>(path);
             Require(def != null, "Z-T9 zone skill asset must exist: " + path);
             SkillData data = def.ToSkillData();
             Require(data.IsAvailable && data.AimType == SkillAimType.PointTarget && data.Mechanic == SkillMechanicType.PersistentStatusZone
-                    && (StatusEffectKind)data.StatusKind == kind && Mathf.Approximately(data.Magnitude, magnitude)
-                    && Mathf.Approximately(data.Duration, duration) && Mathf.Approximately(data.Radius, 2f)
-                    && Mathf.Approximately(data.Cooldown, 15f) && !data.TargetsAllies && data.TotalDamage == 0,
-                "Z-T9 " + path + " must be available / point aim / type 4 / kind " + kind + " / magnitude " + magnitude +
-                " / duration " + duration + " / radius 2 / cooldown 15 / enemies / damage 0 (Z-10 temporary values).");
+                    && (StatusEffectKind)data.StatusKind == kind && !data.TargetsAllies && data.TotalDamage == 0,
+                "Z-T9 " + path + " must be available / point aim / type 4 / kind " + kind + " / enemies / damage 0.");
+            // 상태 종류별 배율 규칙(위 설명). 이 검사가 아는 두 종류 밖이면 사람이 규칙을 정하도록 일부러 실패시킨다.
+            bool magnitudeOk = kind == StatusEffectKind.Freeze ? data.Magnitude == 0f
+                : kind == StatusEffectKind.MoveSpeedMul ? data.Magnitude > 0f && data.Magnitude < 1f
+                : false;
+            Require(magnitudeOk,
+                "Z-T9 " + path + " magnitude " + data.Magnitude + " does not fit kind " + kind
+                + " (Freeze needs exactly 0, MoveSpeedMul slow needs 0 < m < 1).");
+            Require(data.Duration > 0f && data.Radius > 0f && data.Cooldown > 0f,
+                "Z-T9 " + path + " duration / radius / cooldown must be positive (asset " + data.Duration + " / " + data.Radius
+                + " / " + data.Cooldown + ").");
             var raceLoadout = loadout.GetLoadout(race);
             Require(raceLoadout != null && slot < raceLoadout.Count && raceLoadout[slot] != null
                     && raceLoadout[slot].DisplayName == data.DisplayName && raceLoadout[slot].IsAvailable,
@@ -343,7 +362,7 @@ namespace Hexiege.Editor.Combat
                     "Z-T9 " + path + " " + slotName + " particle '" + ps.name + "' must use Scaling Mode Hierarchy.");
         }
 
-        /// <summary> Z-T10 — 스키마 · 셋업 기대 수 · 소스 게이트. </summary>
+        /// <summary> Z-T10 — 스키마 · 소스 게이트. (2026-12-21 — 셋업 도구 삭제로 「셋업 기대 수」 검사는 뺐다.) </summary>
         private static void ValidateSkillZoneSourceGates()
         {
             // [2026-11-17 공습 Task L-2] 10 → 11 — 공습 조준 방향이 요청 · 발동 알림 RPC에 붙었다.
@@ -351,15 +370,9 @@ namespace Hexiege.Editor.Combat
             Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
                 "Z-T10 the persistent-zone membership RPC raised the presentation schema to 9 (the shield-broken RPC then raised it to 10, the air-strike direction arguments to 11, the smoke-bomb projectile launch RPC arguments to 12).; current merged DoT provenance + smoke evasion require schema 13.");
 
-            FieldInfo expected = typeof(Hexiege.EditorTools.SupportSkillLoadoutSetup).GetField("ExpectedAvailableCount",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            // [2026-11-17 공습 Task L-6] 11 → 12 — 공습(직선 연속 폭격)을 「사용 가능」으로 켰다.
-            // [2026-11-18 메테오 Task S2-4] 12 → 13 — 메테오(타입 A · 착탄 지연 · 착탄 화상)를 「사용 가능」으로 켰다.
-            // [2026-11-23 연막탄 Task S-1] 13 → 14 — 연막탄(지속 상태 구역 · 아군 대상 · 회피 확률)을 「사용 가능」으로 켰다.
-            // [2026-11-25 물결의 가호 Task T-4] 14 → 15 — 정령 슬롯 5(0부터 4)의 원소 공명(사용 불가) 자리에 물결의 가호(유닛 재생 · 받는 회복 배율)를
-            //   「사용 가능」으로 넣었다.
-            Require(expected != null && (int)expected.GetRawConstantValue() == 15,
-                "Z-T10 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (six earlier skills + Frost Prison + Sap Swamp + Earth Armor + Sacred Tree Awakening + Roots of Regeneration + Air Strike + Meteor + Smoke Bomb + Tide Blessing).");
+            // [2026-12-21 삭제] 옛 「셋업 도구 기대 수 15」 검사(SupportSkillLoadoutSetup.ExpectedAvailableCount 리플렉션)는
+            //   셋업 도구를 지우면서 뺐다. 켜진 스킬 개수는 스킬을 더하거나 뺄 때마다 바뀌는 숫자였다.
+            //   대신 공용 SL-T1(RunUnitActionSelfValidation.SkillLoadoutAvailability.cs)이 로드아웃 모든 칸이 사용 가능인지 본다.
 
             string net = File.ReadAllText("Assets/_Project/Scripts/Infrastructure/Network/NetworkCombatController.cs");
             int zoneTick = net.IndexOf("GetSkillActivationUseCase()?.TickZones(elapsed);", StringComparison.Ordinal);

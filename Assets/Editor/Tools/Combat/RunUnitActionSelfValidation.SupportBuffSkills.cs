@@ -16,6 +16,8 @@
 //   B-4 (후보 8) 걸린 뒤 새로 생긴 유닛에는 걸리지 않는다(사용자 결정 D1 — 발동 순간의 아군만).
 //   B-5 (후보 4) 네 자산 계약: 사용 가능 · 즉시 발동 · 타입 C · 지속 > 0 · 상태 종류 · 강도 > 0 · 아군 · 쿨다운 15 + 로드아웃의 그 슬롯에
 //        들어 있다 + 실제 실행기(GlobalStatusChangeExecutor)가 그 값으로 적용 다리를 부른다.
+//        *(2026-12-21 회귀 고정 수치 정리 — 자산 수치는 고정값(배율 1.5 · 1.5 · 1.5 · 1.3, 지속 8, 쿨 15) 대신 「의미상 맞는 범위」
+//         (강화 배율 > 1, 지속 · 쿨 > 0)만 본다. 실행기 검사는 기대값을 자산에서 읽는다 — 검출력은 그대로.)*
 //   B-6 (후보 5) 네 자산 중 강화 상태 VFX 칸이 채워진 것은 「상태 이펙트 계약」(모든 파티클 Looping ON · Stop Action None ·
 //        Scaling Mode Hierarchy)을 지킨다 — 런타임 재생 검사(EffectManager.CheckUnitBuffLoopContract)와 같은 함수 + Hierarchy.
 //   B-7 (후보 6) 확인 번호(lease): 따라가기는 지금 번호일 때만 움직이고, 옛 번호 · 정지 뒤에는 움직이지 않는다.
@@ -39,30 +41,33 @@ namespace Hexiege.Editor.Combat
 {
     public static partial class RunUnitActionSelfValidation
     {
-        // 네 자산의 경로 · 기대값(D4 시험용 임시값). 값이 바뀌면 이 표도 함께 바꾼다(밸런싱 단계).
+        // 네 자산의 경로 · 로드아웃 자리 · 상태 종류(구조 기대값).
+        // [2026-12-21 회귀 고정 수치 정리] 예전에는 배율(1.5 · 1.5 · 1.5 · 1.3)도 이 표에 적어 「정확히 같은가」로 비교했다.
+        //   그래서 밸런싱으로 자산 배율만 바꿔도 B-5가 실패했다. 배율 칸(Magnitude)은 지우고, 자산 계약은 「강화 배율 > 1」 범위만,
+        //   실행기 검사는 자산 값 그대로를 기대값으로 쓴다. 남은 칸(경로 · 종족 · 슬롯 · 종류)은 밸런스 값이 아니라 구조라 유지한다.
         private struct SupportBuffAssetExpectation
         {
             public string Path;
             public RaceId Race;
             public int Slot;
             public StatusEffectKind Kind;
-            public float Magnitude;
         }
 
         private static readonly SupportBuffAssetExpectation[] SupportBuffAssets =
         {
             new SupportBuffAssetExpectation { Path = "Assets/_Project/Resources/Config/Skills/Skill_Human_TacticalOrder.asset",
-                Race = RaceId.Human, Slot = 4, Kind = StatusEffectKind.AttackPowerMul, Magnitude = 1.5f },
+                Race = RaceId.Human, Slot = 4, Kind = StatusEffectKind.AttackPowerMul },
             new SupportBuffAssetExpectation { Path = "Assets/_Project/Resources/Config/Skills/Skill_Spirit_FlameBlessing.asset",
-                Race = RaceId.Spirit, Slot = 2, Kind = StatusEffectKind.AttackPowerMul, Magnitude = 1.5f },
+                Race = RaceId.Spirit, Slot = 2, Kind = StatusEffectKind.AttackPowerMul },
             new SupportBuffAssetExpectation { Path = "Assets/_Project/Resources/Config/Skills/Skill_Trans_ForestRoar.asset",
-                Race = RaceId.Transcendence, Slot = 3, Kind = StatusEffectKind.AttackPowerMul, Magnitude = 1.5f },
+                Race = RaceId.Transcendence, Slot = 3, Kind = StatusEffectKind.AttackPowerMul },
             new SupportBuffAssetExpectation { Path = "Assets/_Project/Resources/Config/Skills/Skill_Trans_ForestTailwind.asset",
-                Race = RaceId.Transcendence, Slot = 4, Kind = StatusEffectKind.MoveSpeedMul, Magnitude = 1.3f },
+                Race = RaceId.Transcendence, Slot = 4, Kind = StatusEffectKind.MoveSpeedMul },
         };
 
+        // [2026-12-21 회귀 고정 수치 정리] 아래 지속 8초는 이제 "fixture 입력값"이다 — B-1 ~ B-4가 직접 거는 상태의 지속으로만 쓴다.
+        //   자산 비교(B-5)에는 더 이상 쓰지 않는다. 옛 SupportBuffCooldown(15)은 자산 비교에만 쓰여 지웠다.
         private const float SupportBuffDuration = 8f;
-        private const float SupportBuffCooldown = 15f;
 
         /// <summary>
         /// 지원 스킬 1차 강화 4종 + 강화 상태 VFX 경로 회귀 검증 진입점(B-1 ~ B-8).
@@ -173,10 +178,14 @@ namespace Hexiege.Editor.Combat
                 SkillData data = def.ToSkillData();
                 Require(data.IsAvailable && data.AimType == SkillAimType.Instant && data.Mechanic == SkillMechanicType.GlobalStatusChange,
                     "B-5 " + e.Path + " must be available, instant and type C (GlobalStatusChange).");
-                Require(data.Duration > 0f && Mathf.Approximately(data.Duration, SupportBuffDuration)
-                        && (StatusEffectKind)data.StatusKind == e.Kind && data.Magnitude > 0f && Mathf.Approximately(data.Magnitude, e.Magnitude)
-                        && data.TargetsAllies && Mathf.Approximately(data.Cooldown, SupportBuffCooldown),
-                    "B-5 " + e.Path + " must keep duration 8 / kind " + e.Kind + " / magnitude " + e.Magnitude + " / allies / cooldown 15 (D4 temporary values).");
+                // [2026-12-21 회귀 고정 수치 정리] 구조(상태 종류 · 아군 대상)는 정확히, 수치는 「의미상 맞는 범위」만 본다:
+                //   - 배율: 1보다 커야 한다. 네 스킬 모두 「강화」(공격력 · 이동 속도 증가)라 1 이하면 강화가 아니게 된다.
+                //   - 지속 · 쿨다운: 0보다 커야 한다.
+                Require((StatusEffectKind)data.StatusKind == e.Kind && data.TargetsAllies,
+                    "B-5 " + e.Path + " must keep kind " + e.Kind + " / allies.");
+                Require(data.Magnitude > 1f && data.Duration > 0f && data.Cooldown > 0f,
+                    "B-5 " + e.Path + " values must fit a buff: multiplier > 1, duration / cooldown > 0 (asset ×" + data.Magnitude
+                    + " / " + data.Duration + " s / cooldown " + data.Cooldown + ").");
 
                 // 로드아웃의 그 종족 · 슬롯에 이 자산이 들어 있다(이름으로 대조 — GetLoadout은 SkillData를 새로 만든다).
                 var raceLoadout = loadout.GetLoadout(e.Race);
@@ -192,8 +201,10 @@ namespace Hexiege.Editor.Combat
                     (t, k, m, d) => { called = true; calledTeam = t; calledKind = k; calledMag = m; calledDur = d; },
                     (t, c, r, d) => { });
                 new GlobalStatusChangeExecutor().Execute(ctx);
-                Require(called && calledTeam == TeamId.Blue && calledKind == e.Kind && Mathf.Approximately(calledMag, e.Magnitude)
-                        && Mathf.Approximately(calledDur, SupportBuffDuration),
+                // [2026-12-21] 기대값은 고정 표 값이 아니라 자산 값(data.Magnitude · data.Duration)이다 — 실행기가 자산 값을
+                //   바꾸지 않고 그대로 넘기는지를 보는 검사라 검출력은 그대로다.
+                Require(called && calledTeam == TeamId.Blue && calledKind == e.Kind && Mathf.Approximately(calledMag, data.Magnitude)
+                        && Mathf.Approximately(calledDur, data.Duration),
                     "B-5 GlobalStatusChangeExecutor must call the status bridge for the caster team with the asset values: " + e.Path);
 
                 // B-6: 강화 상태 VFX 칸이 채워져 있으면 상태 이펙트 계약을 지킨다(비어 있으면 검사할 것이 없다 — 칸이 비면 효과만 동작).

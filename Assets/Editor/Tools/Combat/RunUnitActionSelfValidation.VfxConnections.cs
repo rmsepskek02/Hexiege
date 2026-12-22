@@ -86,10 +86,22 @@ namespace Hexiege.Editor.Combat
             Require(markers.Length == 1 && markers[0].functionName == "OnAttackHit" && Mathf.Abs(markers[0].time - 1f) < .00001f
                 && Mathf.Abs(clip.length - 3f) < .00001f, "Mushroom canonical 30fps marker1/cycle3, unchanged cycle.");
             var stats = AssetDatabase.LoadAssetAtPath<UnitStatsConfig>("Assets/_Project/Resources/Config/UnitStatsConfig.asset");
+            // [2026-12-21 회귀 고정 수치 정리] 옛 검사는 설정 값을 고정 숫자(타격 1초 · 쿨다운 3초)와 비교했다. 이 검사의 목적은
+            //   "설정이 실제 애니메이션(마커 · 클립 길이)과 맞는가"이므로, 고정 숫자 대신 바로 위에서 읽은 클립과 직접 비교하는 관계 검사로 바꿨다:
+            //     설정 타격 시각 == 클립의 OnAttackHit 마커 시각,  설정 쿨다운 == 클립 길이(한 번 공격 = 한 사이클).
+            //   마커 1초 · 클립 3초 자체는 위 Require가 애니메이션 계약으로 계속 고정해서 본다(값이 바뀌면 거기서 멈춘다).
             bool found = false;
+            float rowHit = float.NaN, rowCooldown = float.NaN;
             foreach (var row in stats.Stats) if (row.unitType == UnitType.MushroomBomber)
-            { found = row.hitFrameTimes.Length == 1 && row.hitFrameTimes[0] == 1f && row.attackCooldown == 3f; }
-            Require(found, "Protected Mushroom Stats agree with canonical marker/cycle.");
+            {
+                found = row.hitFrameTimes != null && row.hitFrameTimes.Length == 1
+                    && Mathf.Abs(row.hitFrameTimes[0] - markers[0].time) < .00001f
+                    && Mathf.Abs(row.attackCooldown - clip.length) < .00001f;
+                rowHit = row.hitFrameTimes != null && row.hitFrameTimes.Length > 0 ? row.hitFrameTimes[0] : float.NaN;
+                rowCooldown = row.attackCooldown;
+            }
+            Require(found, "Protected Mushroom Stats must agree with the Attack clip: config hit " + rowHit + " == marker " + markers[0].time
+                + ", config cooldown " + rowCooldown + " == clip length " + clip.length + ".");
             ValidateDamageCurrentState();
             ValidateDamageNetworkCurrentValue();
             ValidateDamageParticles(units.GetTimedDamage(UnitType.MushroomBomber));

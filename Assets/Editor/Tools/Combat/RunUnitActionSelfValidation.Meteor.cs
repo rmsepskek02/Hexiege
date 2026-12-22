@@ -24,6 +24,9 @@
 //   M-T6  시전 건물 파괴 뒤 착탄 = 피해 + 화상(U-5) / 경기 종료(ClosePendingImpacts) 뒤 = 피해 · 화상 0.
 //   M-T7  포격 회귀(화상 칸 0) — 0.4초 예약 · 피해 1회 · 화상 없음 · 화면 메테오 경로 아님(UsesImpactPresentation false).
 //   M-T8  사용 가능 수 14 — SupportSkillLoadoutSetup.ExpectedAvailableCount == 14(2026-11-23 연막탄으로 13 → 14 — 직전 「13」), 셋업 표의 메테오 줄(자리표시 아님 · 화상 50 · 3).
+//         *(2026-12-21 회귀 고정 수치 정리 — 셋업 도구를 지워 M-T8은 삭제했다. 「모든 칸 사용 가능」은 공용 SL-T1(SkillLoadoutAvailability.cs)이 본다.
+//          M-T1의 자산 수치도 고정값(1.5 · 150 · 2 · 10 · 50 × 3) 대신 「0보다 큼」만 본다 — 밸런싱으로 값을 바꿔도 실패하지 않게.
+//          아래 fixture 상수 MeteorDamage 등은 fixture가 직접 넣는 값이라 그대로 두되, 자산 비교에는 더 이상 쓰지 않는다.)*
 //   M-T9  예고 재생 속도 — 기준 1.5 · 지연 1.5 → 1, 지연 0.75 → 2, 잘못된 값 → 1, 상한 · 하한, 풀 항목에서 바꾼 속도가 Return 뒤 원래 값.
 //   M-T10 메테오는 RPC · 동기화 형식 변경 없음 — 스키마 값은 12(2026-11-23 연막탄이 11 → 12로 올림 — 직전 「스키마 11 그대로」).
 //   덧붙여 소스 게이트 — 화면 메테오 분기가 원형 「프리팹 없음」 검사보다 앞 · Update 연결 · 재생 속도 복원 · 안전 마감 연결.
@@ -59,11 +62,13 @@ namespace Hexiege.Editor.Combat
             {
                 ValidateMeteorFixtureLogic();          // M-T2 ~ M-T7 · M-T9(순수 계산) — 헤드리스로도 돈다
             }
-            ValidateMeteorSourceAndSetupGates();       // M-T8 · M-T10 · 소스 게이트
+            ValidateMeteorSourceGates();               // M-T10 · 소스 게이트 (M-T8 셋업 검사는 2026-12-21 셋업 도구와 함께 삭제)
             ValidateMeteorAssetContract();             // M-T1
             ValidateMeteorWarningSpeedPoolRestore();   // M-T9(풀 항목 — ParticleSystem)
             // [2026-11-25 물결의 가호 Task T-4] PASS 문구의 「setup count 14 with the Meteor spec」 → 15(물결의 가호를 켜 셋업 기대 수가 15가 됐다 — 문구만).
-            Debug.Log("[UAS-DIAG][SKILL-METEOR] self-validation PASS: Meteor asset available as type A / point / delay 1.5 / burn 50 × 3 / Spirit slot 0 with filled-slot VFX contracts (M-T1), impact exactly at the 15th 0.1 s tick with cooldown at activation (M-T2), circle judged at impact incl. moved-out / moved-in units (M-T3), burn only on surviving enemy units with source −1 and 50 per second for 3 s, none on buildings / killed / allies / outside, delay-0 burn kept (M-T4), existing burn refreshed as one record with the new values (M-T5), impact + burn after caster loss and nothing after game end (M-T6), Bombardment unchanged without burn (M-T7), setup count 15 with the Meteor spec (M-T8), warning playback speed math and pool restore (M-T9), schema 13 (M-T10).");
+            // [2026-12-21 회귀 고정 수치 정리] M-T8 삭제로 「setup count 15 with the Meteor spec (M-T8)」를 빼고, M-T1 문구의 고정 수치
+            //   「delay 1.5 / burn 50 × 3」 → 「positive delay / damage / radius / cooldown / burn」(범위 검사)로 바꿨다.
+            Debug.Log("[UAS-DIAG][SKILL-METEOR] self-validation PASS: Meteor asset available as type A / point / positive delay / damage / radius / cooldown / burn / Spirit slot 0 with filled-slot VFX contracts (M-T1), impact exactly at the 15th 0.1 s tick with cooldown at activation (M-T2), circle judged at impact incl. moved-out / moved-in units (M-T3), burn only on surviving enemy units with source −1 and 50 per second for 3 s, none on buildings / killed / allies / outside, delay-0 burn kept (M-T4), existing burn refreshed as one record with the new values (M-T5), impact + burn after caster loss and nothing after game end (M-T6), Bombardment unchanged without burn (M-T7), warning playback speed math and pool restore (M-T9), schema 13 (M-T10).");
         }
 
         /// <summary> 서버 판정 fixture 묶음(M-T2 ~ M-T7)과 순수 계산(M-T9 앞부분). 헤드리스 하네스가 이 메서드만 부른다. </summary>
@@ -138,6 +143,9 @@ namespace Hexiege.Editor.Combat
 
         // ── fixture ─────────────────────────────────────────────────────
 
+        // [2026-12-21 회귀 고정 수치 정리] 아래 다섯 상수는 "fixture 입력값"이다. 검사가 직접 만든 스킬 데이터(MeteorSkill)에 넣고,
+        //   그 값대로 피해 · 화상이 나오는지 본다. 실제 자산(Skill_Spirit_Meteor.asset) 값과 같을 필요가 없어서
+        //   자산 비교(M-T1)에는 더 이상 쓰지 않는다 — 밸런싱으로 자산을 바꿔도 이 상수는 고칠 필요가 없다.
         private const int MeteorDamage = 150;        // 착탄 피해(U-8 임시값)
         private const float MeteorCooldown = 10f;    // 쿨다운(U-8 임시값)
         private const float MeteorDelay = 1.5f;      // 착탄 지연(U-8 임시값)
@@ -443,29 +451,18 @@ namespace Hexiege.Editor.Combat
 
         // ── M-T8 · M-T10 · 소스 게이트 ───────────────────────────────────
 
-        /// <summary> M-T8 — 셋업 기대 수 14 · 메테오 표 줄, M-T10 — 스키마 12(2026-11-23 연막탄으로 13 → 14 · 11 → 12), 소스 게이트(서버 · 화면 연결). </summary>
-        private static void ValidateMeteorSourceAndSetupGates()
+        /// <summary> M-T10 — 스키마 12(2026-11-23 연막탄으로 11 → 12), 소스 게이트(서버 · 화면 연결). (2026-12-21 — 셋업 도구 삭제로 M-T8 「셋업 기대 수 · 메테오 표 줄」은 뺐다.) </summary>
+        private static void ValidateMeteorSourceGates()
         {
             // M-T10 — 메테오는 RPC · 동기화 형식을 바꾸지 않는다(Plan O-2 · Research 12절 끝).
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
             Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
                 "M-T10 the Meteor adds no RPC or sync field — the presentation schema is 13 only because of the smoke-bomb projectile launch RPC arguments.; current merged DoT provenance + smoke evasion require schema 13.");
 
-            // M-T8 — 셋업 기대 수 14(다른 스위트 5파일의 같은 검사와 같은 값. 2026-11-23 연막탄 — 직전 「13」).
-            FieldInfo expected = typeof(Hexiege.EditorTools.SupportSkillLoadoutSetup).GetField("ExpectedAvailableCount",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            // [2026-11-23 연막탄 Task S-1] 13 → 14 — 연막탄(지속 상태 구역 · 아군 대상 · 회피 확률)을 「사용 가능」으로 켰다.
-            // [2026-11-25 물결의 가호 Task T-4] 14 → 15 — 정령 슬롯 5(0부터 4)의 원소 공명(사용 불가) 자리에 물결의 가호(유닛 재생 · 받는 회복 배율)를
-            //   「사용 가능」으로 넣었다.
-            Require(expected != null && (int)expected.GetRawConstantValue() == 15,
-                "M-T8 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Meteor enabled, then Smoke Bomb + Tide Blessing).");
-            string setup = File.ReadAllText("Assets/Editor/Setup/SupportSkillLoadoutSetup.cs");
-            Require(SupportActiveLineCount(setup, "PointPlaceholder(\"Skill_Spirit_Meteor\"") == 0
-                    && SupportActiveLineCount(setup, "FileName = \"Skill_Spirit_Meteor\", Race = s, Slot = 0,") == 1
-                    && SupportActiveLineCount(setup, "ImpactBurnPerSecond = 50f, ImpactBurnDuration = 3f") == 1
-                    && SupportActiveLineCount(setup, "ImpactDelay = 1.5f, UseBombardmentVfx = false,") == 1
-                    && SupportActiveLineCount(setup, "meteor,") == 1,
-                "M-T8 the setup table must list the Meteor as an available type-A spec with delay 1.5 and burn 50 × 3 (not the old placeholder).");
+            // [2026-12-21 삭제] 옛 M-T8(셋업 도구 기대 수 15 리플렉션 + 셋업 표의 메테오 줄 소스 검사)은 셋업 도구
+            //   SupportSkillLoadoutSetup.cs를 지우면서 뺐다. 「켜진 스킬 개수」는 스킬을 더하거나 뺄 때마다 바뀌는 숫자였고,
+            //   표 줄 검사는 "도구를 다시 돌려도 메테오가 꺼지지 않게"가 목적이었는데 도구가 없어져 그 위험도 사라졌다.
+            //   지금은 공용 SL-T1이 로드아웃의 모든 칸이 사용 가능인지 보고, 메테오 자산 자체는 M-T1이 본다.
 
             const string root = "Assets/_Project/Scripts/";
             string skill = File.ReadAllText(root + "Application/UseCases/SkillActivationUseCase.cs");
@@ -500,12 +497,22 @@ namespace Hexiege.Editor.Combat
             SkillData m = def.ToSkillData();
             Require(m.IsAvailable && m.AimType == SkillAimType.PointTarget && m.Mechanic == SkillMechanicType.InstantAreaDamage,
                 "M-T1 Meteor must be available / point target / type A (InstantAreaDamage).");
-            Require(Math.Abs(m.ImpactDelay - MeteorDelay) < 1e-4f && m.TotalDamage == MeteorDamage && Math.Abs(m.Radius - 2f) < 1e-4f
-                    && Math.Abs(m.Cooldown - MeteorCooldown) < 1e-4f
-                    && Math.Abs(m.ImpactBurnDamagePerSecond - MeteorBurnPerSecond) < 1e-4f && Math.Abs(m.ImpactBurnDuration - MeteorBurnDuration) < 1e-4f,
-                "M-T1 Meteor values must be delay 1.5 / damage 150 / radius 2 / cooldown 10 / burn 50 × 3 (temporary — U-7 · U-8).");
-            Require(Math.Abs(m.WarningVfxReferenceTime - 1.5f) < 1e-4f && m.UsesImpactPresentation,
-                "M-T1 Meteor warning reference time must be 1.5 (speed 1 at delay 1.5) and use the impact presentation path.");
+            // [2026-12-21 회귀 고정 수치 정리] 예전에는 자산 값을 fixture 상수(MeteorDelay 1.5 · MeteorDamage 150 · 반경 2 · 쿨 10 ·
+            //   화상 50 × 3)와 "정확히 같은가"로 비교했다. 그래서 밸런싱으로 자산만 바꿔도 이 검사가 실패했다.
+            //   이제는 "메테오로 동작할 수 있는 값인가"만 본다:
+            //     - 착탄 지연 > 0: 지연이 0이면 「떨어지는 시간」이 없는 포격과 같아진다(메테오의 정체성).
+            //     - 피해 · 반경 · 쿨다운 > 0.
+            //     - 화상 초당 피해 · 화상 시간 > 0(= HasImpactBurn. 화상이 없으면 메테오가 아니라 포격이다).
+            //   "정확한 값이 실수로 바뀐 것"은 이제 못 잡는다 — 사용자 결정(2026-12-21 「범위 검사로 변경」)으로 감수한 부분이다.
+            Require(m.ImpactDelay > 0f && m.TotalDamage > 0 && m.Radius > 0f && m.Cooldown > 0f
+                    && m.ImpactBurnDamagePerSecond > 0f && m.ImpactBurnDuration > 0f,
+                "M-T1 Meteor values must be positive: delay / damage / radius / cooldown / burn per second / burn duration (asset delay "
+                + m.ImpactDelay + " / damage " + m.TotalDamage + " / radius " + m.Radius + " / cooldown " + m.Cooldown
+                + " / burn " + m.ImpactBurnDamagePerSecond + " × " + m.ImpactBurnDuration + ").");
+            // 예고 VFX 기준 시간: 「착탄 지연이 이 시간일 때 재생 속도 1」이라는 기준이다. 지연을 바꾼다고 이 값을 같이 맞출 필요는 없다
+            //   (재생 속도 = 기준 ÷ 지연으로 자동 계산 — M-T9 fixture가 그 계산을 본다). 그래서 옛 「== 1.5」 대신 「0보다 큼」만 본다.
+            Require(m.WarningVfxReferenceTime > 0f && m.UsesImpactPresentation,
+                "M-T1 Meteor warning reference time must be positive (asset " + m.WarningVfxReferenceTime + ") and use the impact presentation path.");
 
             SkillLoadoutConfig loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillLoadoutConfig>(
                 "Assets/_Project/Resources/Config/Skills/SkillLoadoutConfig.asset");

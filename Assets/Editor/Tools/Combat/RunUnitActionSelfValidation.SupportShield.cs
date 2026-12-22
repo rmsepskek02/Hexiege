@@ -21,6 +21,8 @@
 //         추가 효과 정확히 1줄(건물 · 쉴드 · 500) · 채워진 상태 VFX 칸은 상태 이펙트 계약 · 실행기가 상태 다리 없이 지원 다리 2번 ·
 //         재생의 뿌리는 여전히 사용 불가. (2026-11-17 — 이 검사는 단계 B 테스트 통과 뒤 삭제. 재생의 뿌리 계약은 SupportRegen.cs R-T8.)
 //   Sh-T9 소스 게이트 — 스키마 10 · 셋업 기대 수 10 · 헬퍼의 흡수 호출 2곳 · 깨짐 RPC · S-6 차이 0 재발행 2곳 · 배선 · 건물 VFX 장치.
+//   *(2026-12-21 회귀 고정 수치 정리 — Sh-T8 자산 수치는 고정값(쉴드 150 · 500, 8초, 쿨 15) 대신 「0보다 큼」만 보고, 실행기 검사는
+//    기대값을 자산에서 읽는다(검출력 그대로). Sh-T9의 「셋업 기대 수」는 셋업 도구 삭제와 함께 뺐다 — 공용 SL-T1이 대신 본다.)*
 //
 // 실제 씬 · 멀티 전송 · 이펙트 모양은 여기서 확인하지 않는다(사용자 실기 항목 — Plan 6-1-7).
 // 모든 fixture는 새 인스턴스를 만든다. 실행 중(Play)에는 돌지 않는다.
@@ -64,7 +66,8 @@ namespace Hexiege.Editor.Combat
             ValidateBuildingVfxTargetScope();    // Sh-T10 [2026-11-17 S-10 — 전술 지령 건물 이펙트 = 아군 생산 건물 전부]
             Debug.Log("[UAS-DIAG][SKILL-BVFX] self-validation PASS: building status VFX target scope (Sh-T10) — Tactical Order → ProductionBuildings (late built / upgraded production buildings attach), Sacred Tree → ActivationBuildings (activation-time buildings only), Earth Armor / null → None; every production stage 1-3 of all three races is a target, non-production buildings / enemy team / dead buildings are not.");
             // [2026-11-24 연막탄 정리] PASS 문구의 「schema 11」 → 「schema 12」(연막탄 S-3이 올린 값 — 문구만). 「setup 12」는 이 정리 범위 밖이라 그대로 — 메테오(13) 때부터 실제 값과 달랐다(지금 14).
-            Debug.Log("[UAS-DIAG][SKILL-SHIELD] self-validation PASS: shield absorbs the value after the incoming-damage multiplier (Sh-T1), unit partial absorb / break with remainder to HP / next-tick break notice with sequence and ids / expiry discard / replace on re-apply (Sh-T2), building shield on direct and skill damage with separate building id list (Sh-T3), no-shield targets unchanged (Sh-T4), newcomers / new buildings / upgraded buildings excluded (Sh-T5), death / destruction / tick cleanup (Sh-T6), Close rejects and drops pending notices (Sh-T7), Sacred Tree asset + executor routing (Sh-T8), schema 13 / setup 12 / helper absorb / RPC / zero-diff republish / wiring source gates (Sh-T9).");
+            // [2026-12-21 회귀 고정 수치 정리] 셋업 도구 삭제로 PASS 문구의 「setup 12」를 뺐다(문구만).
+            Debug.Log("[UAS-DIAG][SKILL-SHIELD] self-validation PASS: shield absorbs the value after the incoming-damage multiplier (Sh-T1), unit partial absorb / break with remainder to HP / next-tick break notice with sequence and ids / expiry discard / replace on re-apply (Sh-T2), building shield on direct and skill damage with separate building id list (Sh-T3), no-shield targets unchanged (Sh-T4), newcomers / new buildings / upgraded buildings excluded (Sh-T5), death / destruction / tick cleanup (Sh-T6), Close rejects and drops pending notices (Sh-T7), Sacred Tree asset + executor routing (Sh-T8), schema 13 / helper absorb / RPC / zero-diff republish / wiring source gates (Sh-T9).");
         }
 
         // 쉴드 깨짐 「확정」 이벤트를 모으는 도우미(검사 동안만 구독).
@@ -304,14 +307,20 @@ namespace Hexiege.Editor.Combat
             loadout.ClearCache();
 
             SkillData tree = AssetDatabase.LoadAssetAtPath<SkillDefinition>(SacredTreeAssetPath).ToSkillData();
+            // 구조(사용 가능 · 즉시 · 타입 C · 쉴드 종류 · 아군)는 정확히 본다.
             Require(tree.IsAvailable && tree.AimType == SkillAimType.Instant && tree.Mechanic == SkillMechanicType.GlobalStatusChange
-                    && (StatusEffectKind)tree.StatusKind == StatusEffectKind.Shield && Mathf.Approximately(tree.Magnitude, 150f)
-                    && Mathf.Approximately(tree.Duration, 8f) && Mathf.Approximately(tree.Cooldown, 15f) && tree.TargetsAllies,
-                "Sh-T8 Sacred Tree Awakening must be available / instant / type C / kind 8 / 150 / 8 s / cooldown 15 / allies (Plan S-1 temporary values).");
+                    && (StatusEffectKind)tree.StatusKind == StatusEffectKind.Shield && tree.TargetsAllies,
+                "Sh-T8 Sacred Tree Awakening must be available / instant / type C / kind 8 (Shield) / allies.");
+            // [2026-12-21 회귀 고정 수치 정리] 수치는 고정값(옛 유닛 쉴드 150 · 8초 · 쿨 15 · 건물 쉴드 500) 대신
+            //   「의미상 맞는 범위」만 본다: 쉴드 양 > 0(0이면 흡수할 양이 없다), 지속 > 0, 쿨다운 > 0.
+            Require(tree.Magnitude > 0f && tree.Duration > 0f && tree.Cooldown > 0f,
+                "Sh-T8 Sacred Tree values must be positive: unit shield / duration / cooldown (asset " + tree.Magnitude + " / "
+                + tree.Duration + " s / cooldown " + tree.Cooldown + ").");
             Require(tree.ExtraEffects.Count == 1 && tree.ExtraEffects[0].Target == SkillEffectTarget.Building
-                    && tree.ExtraEffects[0].Kind == StatusEffectKind.Shield && Mathf.Approximately(tree.ExtraEffects[0].Magnitude, 500f)
+                    && tree.ExtraEffects[0].Kind == StatusEffectKind.Shield && tree.ExtraEffects[0].Magnitude > 0f
                     && tree.HasBuildingEffect() && tree.HasBuildingShield(),
-                "Sh-T8 Sacred Tree Awakening has exactly one extra effect: building shield 500.");
+                "Sh-T8 Sacred Tree Awakening has exactly one extra effect: a positive building shield (asset "
+                + (tree.ExtraEffects.Count > 0 ? tree.ExtraEffects[0].Magnitude.ToString() : "none") + ").");
             var trans = loadout.GetLoadout(RaceId.Transcendence);
             Require(trans != null && trans.Count > 2 && trans[2] != null && trans[2].DisplayName == tree.DisplayName && trans[2].IsAvailable,
                 "Sh-T8 Sacred Tree Awakening must be the available skill in Transcendence slot 2 (button 3).");
@@ -326,7 +335,12 @@ namespace Hexiege.Editor.Combat
             }
             // 재생의 뿌리 자산 계약은 SupportRegen.cs R-T8이 본다.
 
-            // 실행기 — 주 효과(유닛 쉴드 150)와 추가 효과(건물 쉴드 500)가 모두 지원 다리로 가고 상태 시스템 다리는 부르지 않는다(R-7).
+            // 실행기 — 주 효과(유닛 쉴드)와 추가 효과(건물 쉴드)가 모두 지원 다리로 가고 상태 시스템 다리는 부르지 않는다(R-7).
+            // [2026-12-21 회귀 고정 수치 정리] 기대값은 고정 150 · 500 · 8초 대신 자산 값(tree.Magnitude · ExtraEffects[0].Magnitude ·
+            //   tree.Duration)이다. "실행기가 자산 값을 그대로 넘기는가"를 보는 검사라 검출력은 그대로다.
+            float expectedUnitShield = tree.Magnitude;
+            float expectedBuildingShield = tree.ExtraEffects[0].Magnitude; // 위 Require가 정확히 1줄임을 이미 확인했다.
+            float expectedDuration = tree.Duration;
             var statusCalls = new List<StatusEffectKind>();
             var supportCalls = new List<(SkillEffectTarget target, StatusEffectKind kind, float mag, float dur)>();
             var ctx = new SkillActivationContext(tree, TeamId.Blue, 2, Vector3.zero, false,
@@ -337,10 +351,11 @@ namespace Hexiege.Editor.Combat
                 (t, tg, k, m, d) => { supportCalls.Add((tg, k, m, d)); });
             new GlobalStatusChangeExecutor().Execute(ctx);
             Require(statusCalls.Count == 0 && supportCalls.Count == 2
-                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Shield && Mathf.Approximately(supportCalls[0].mag, 150f)
-                    && supportCalls[1].target == SkillEffectTarget.Building && supportCalls[1].kind == StatusEffectKind.Shield && Mathf.Approximately(supportCalls[1].mag, 500f)
-                    && Mathf.Approximately(supportCalls[0].dur, 8f) && Mathf.Approximately(supportCalls[1].dur, 8f),
-                "Sh-T8 the executor sends unit shield 150 and building shield 500 (8 s) to the support bridge only.");
+                    && supportCalls[0].target == SkillEffectTarget.Unit && supportCalls[0].kind == StatusEffectKind.Shield && Mathf.Approximately(supportCalls[0].mag, expectedUnitShield)
+                    && supportCalls[1].target == SkillEffectTarget.Building && supportCalls[1].kind == StatusEffectKind.Shield && Mathf.Approximately(supportCalls[1].mag, expectedBuildingShield)
+                    && Mathf.Approximately(supportCalls[0].dur, expectedDuration) && Mathf.Approximately(supportCalls[1].dur, expectedDuration),
+                "Sh-T8 the executor sends unit shield " + expectedUnitShield + " and building shield " + expectedBuildingShield + " ("
+                + expectedDuration + " s, asset values) to the support bridge only.");
             Require(SupportSkillEffectSystem.IsSupported(SkillEffectTarget.Building, StatusEffectKind.Shield)
                     && SupportSkillEffectSystem.IsSupported(SkillEffectTarget.Unit, StatusEffectKind.Shield)
                     && !SupportSkillEffectSystem.IsSupported(SkillEffectTarget.Building, StatusEffectKind.IncomingDamageMul)
@@ -355,15 +370,9 @@ namespace Hexiege.Editor.Combat
             // [2026-11-23 연막탄 Task 단계 S-3] 11 → 12 — 서버 권위 투사체 발사 RPC에 회피 여부 · 빗나간 지점이 붙었다(이 검사 대상과 무관한 변경).
             Require(UnitAttackShadowProfileResolver.PresentationContractSchemaRevision == 13,
                 "Sh-T9 the shield-broken RPC raised the presentation schema to 10 (the air-strike direction arguments then raised it to 11, the smoke-bomb projectile launch RPC arguments to 12).; current merged DoT provenance + smoke evasion require schema 13.");
-            FieldInfo expected = typeof(Hexiege.EditorTools.SupportSkillLoadoutSetup).GetField("ExpectedAvailableCount",
-                BindingFlags.NonPublic | BindingFlags.Static);
-            // [2026-11-17 공습 Task L-6] 11 → 12 — 공습(직선 연속 폭격)을 「사용 가능」으로 켰다(신목의 각성과 무관한 변경).
-            // [2026-11-18 메테오 Task S2-4] 12 → 13 — 메테오(타입 A · 착탄 지연 · 착탄 화상)를 「사용 가능」으로 켰다.
-            // [2026-11-23 연막탄 Task S-1] 13 → 14 — 연막탄(지속 상태 구역 · 아군 대상 · 회피 확률)을 「사용 가능」으로 켰다.
-            // [2026-11-25 물결의 가호 Task T-4] 14 → 15 — 정령 슬롯 5(0부터 4)의 원소 공명(사용 불가) 자리에 물결의 가호(유닛 재생 · 받는 회복 배율)를
-            //   「사용 가능」으로 넣었다.
-            Require(expected != null && (int)expected.GetRawConstantValue() == 15,
-                "Sh-T9 SupportSkillLoadoutSetup.ExpectedAvailableCount must be 15 (Sacred Tree Awakening + Roots of Regeneration + Air Strike + Meteor + Smoke Bomb enabled + Tide Blessing).");
+            // [2026-12-21 삭제] 옛 「셋업 도구 기대 수 15」 검사(SupportSkillLoadoutSetup.ExpectedAvailableCount 리플렉션)는
+            //   셋업 도구를 지우면서 뺐다. 대신 공용 SL-T1(RunUnitActionSelfValidation.SkillLoadoutAvailability.cs)이
+            //   로드아웃의 모든 칸이 비어 있지 않고 사용 가능인지를 개수와 상관없이 본다.
 
             const string root = "Assets/_Project/Scripts/";
             string helper = File.ReadAllText(root + "Application/Combat/IncomingDamage.cs");

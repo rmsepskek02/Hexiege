@@ -422,6 +422,8 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/` P
     repo got exactly 14 × 1 line. Re-running `SupportSkillLoadoutSetup.Run` in batchmode afterwards left the Skills folder
     byte-identical and its 「교체 후」 lines print `아이콘 ui_icon_skill_…`. Sync the Skills folder into the copy first — the
     merge had re-serialised 14 assets and added TideBlessing.
+    **[2026-12-21 note — original kept above: `SupportSkillLoadoutSetup` was deleted 2026-12-21 (skill-system.md §12), so the
+    re-run check above can no longer be repeated; skill `_icon` lines are edited on the assets directly.]**
   **[🔴 2026-12-09 correction — original kept: the batch above was redrawn in round 2 (`a94df01f` · `fc34768a`); the
   「sha256 of the 3 trial icons」 check and `draw_<x>`/`DRAWERS` structure no longer apply.]** Current structure: `make_icons.py`
   = `pic_<x>` picture functions + `ICONS` table + `build_icon` (two-pass draw so the final outline is 26 px; no-badge picture long

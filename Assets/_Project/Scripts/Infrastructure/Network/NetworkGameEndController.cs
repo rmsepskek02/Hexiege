@@ -644,7 +644,22 @@ namespace Hexiege.Infrastructure
         {
             _forcedJudged = true;
 
-            TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles);
+            if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles))
+            {
+                // [2026-12-21 — 그리드 읽기 실패 기록]
+                //   그리드를 못 읽으면 양쪽 타일 수가 모두 0으로 들어가 「타일 동률」이 되고,
+                //   판정은 그대로 다음 기준(본기지 체력 → 골드 → 킬)으로 넘어간다.
+                //   12분 판정은 더 미룰 곳이 없어 판정 흐름·결과는 예전과 똑같이 둔다
+                //   (실패 시 어떻게 판정할지는 규칙 결정이라 이번에는 바꾸지 않는다).
+                //   다만 예전에는 실패 결과를 버려 아무 흔적이 없었으므로, 나중에 원인을
+                //   추적할 수 있게 경고 로그만 남긴다.
+                //   출시 빌드에서도 남아야 하므로 운영(Ops) 로그로 남긴다
+                //   (Dev 로그는 릴리스 빌드에서 지워진다 — LogRules 1.7).
+                GameLog.Ops.Warn(LogEvent.MatchForcedJudgmentGridUnavailable,
+                    "Network", nameof(NetworkGameEndController),
+                    "12분 강제 판정 — 그리드를 읽지 못해 타일 수 0 동률로 다음 기준을 비교한다",
+                    $"ElapsedSec={_matchTimer.ElapsedSec:F1}");
+            }
             var blue = new MatchTimeJudgment.ForcedJudgmentStats(
                 blueTiles, GetCastleHp(TeamId.Blue), GetGold(TeamId.Blue), _blueKills);
             var red = new MatchTimeJudgment.ForcedJudgmentStats(

@@ -58,7 +58,9 @@ namespace Hexiege.Infrastructure
         // 스킬 이름 · 설명 칸(2026-11-03 추가 — 지원 스킬 Task 커밋 1).
         //   왜 데이터에 두는가: 스킬 규칙 7(데이터 주도) — 스킬 하나의 정보는 한 자산에 모은다.
         //   이름은 지금 게임 화면에 쓰이지 않는다(2026-12-10 — 스킬 패널 슬롯은 아이콘 그림만 보이고 이름 글자를 띄우지 않는다).
-        //   개발용 진단 로그(스킬 패널의 [SKILL-PANEL] 로그)와 에디터 셋업 도구의 검사에서만 읽는다.
+        //   개발용 진단 로그(BuildingSkillPanelUI의 [SKILL-PANEL] 로그 — 몇 번 슬롯이 어떤 스킬인지)와 에디터 회귀 스위트
+        //   (RunUnitActionSelfValidation — 로드아웃 슬롯에 그 스킬 자산이 들어 있는지 이름으로 대조, 물결의 가호 이름 확인)에서만 읽는다.
+        //   (2026-12-21 — 이름을 읽던 에디터 셋업 도구 SupportSkillLoadoutSetup은 삭제됐다.)
         //   설명도 아직 화면에 쓰이지 않는다 — 설명 탭은 추후 별도 UI 작업 범위다.
         //   기존 자산(이 칸이 없던 때 만든 것)은 빈 문자열로 읽힌다 — 동작에는 영향이 없다.
         [Tooltip("스킬 이름(한글 이름). 지금은 게임 화면에 표시되지 않고 개발용 로그 · 에디터 검사에서만 쓰인다.")]
@@ -155,7 +157,7 @@ namespace Hexiege.Infrastructure
         //   비워 두면(기본값) 효과(빙결 · 둔화)는 그대로 걸리고 화면에는 바닥 이펙트가 없다 — 진단 「ZoneVfxSkipped Reason=NoPrefab」.
         //   🔴 넣는 프리팹은 「상태 이펙트 계약」을 지켜야 한다(VFXSFXGuide 「코드 계약」 1): 모든 Particle System Looping ON ·
         //      Stop Action None · Scaling Mode Hierarchy. 어기면 재생하지 않는다(「ZoneVfxSkipped Reason=LoopContract」).
-        //   기존 자산은 파일에 이 칸이 없어 초기값(프리팹 없음)으로 읽힌다 → 동작 무변경. 셋업 도구는 이 칸을 쓰지 않는다.
+        //   기존 자산은 파일에 이 칸이 없어 초기값(프리팹 없음)으로 읽힌다 → 동작 무변경. 이 칸은 자산 Inspector에서 직접 넣는다(옛 셋업 도구 SupportSkillLoadoutSetup은 2026-12-21 삭제됐다).
         [Tooltip("지속 상태 구역이 남아 있는 동안 조준 지점 바닥에 반복 재생할 VFX 프리팹(Looping). 비우면 이펙트 없이 효과만 동작.")]
         [SerializeField] private GameObject _zoneVfxPrefab;
 
@@ -186,7 +188,7 @@ namespace Hexiege.Infrastructure
         //      스킬 데이터는 Presentation 타입인 EffectPreset을 참조할 수 없어서 — 레이어 규칙 — 숫자 칸 두 개로 둔다.)
         //
         //   기존 자산은 파일에 이 칸이 없어 아래 초기값(프리팹 없음 · 배율 1 · 보정 0)으로 읽힌다 → 동작 무변경.
-        //   일회성 셋업 도구(SupportSkillLoadoutSetup)는 이 칸을 쓰지 않는다 — 도구를 다시 실행해도 넣은 프리팹이 지워지지 않는다.
+        //   이 칸은 자산 Inspector에서 직접 넣는다(옛 일회성 셋업 도구 SupportSkillLoadoutSetup은 2026-12-21 삭제됐다).
         //   [2026-11-11 Z-14] 구역 스킬(서리 감옥 등)이면 "구역 안에 있는 동안" 붙는다 — 들어오면 붙고 나가거나 구역이 끝나면 떨어진다.
         //   옛 툴팁(기록용): "효과를 받은 유닛 몸에 붙일 반복(Looping) VFX 프리팹. 비우면 이펙트 없이 효과만 걸린다."
         [Tooltip("효과를 받은 유닛 몸에 붙일 반복(Looping) VFX 프리팹. 강화 스킬(타입 C)은 효과 시간 동안, 지속 상태 구역은 구역 안에 있는 동안 붙는다. 비우면 이펙트 없이 효과만 걸린다.")]
@@ -250,7 +252,7 @@ namespace Hexiege.Infrastructure
         //   🔴 넣는 프리팹은 「상태 이펙트 계약」을 지켜야 한다(VFXSFXGuide 「코드 계약」 1): 모든 Particle System Looping ON ·
         //      Stop Action None · Scaling Mode Hierarchy. 어기면 재생하지 않는다(진단 「BuildingVfxSkipped Reason=LoopContract」).
         //   크기 = 프리팹 원본 × 아래 배율(건물 종류와 무관한 하나의 배율 — S-12). 위치 = 건물 GameObject 위치 + 아래 높이 보정(Y만).
-        //   기존 자산은 파일에 이 칸이 없어 초기값(프리팹 없음 · 배율 1 · 보정 0)으로 읽힌다 → 동작 무변경. 셋업 도구는 이 칸을 쓰지 않는다.
+        //   기존 자산은 파일에 이 칸이 없어 초기값(프리팹 없음 · 배율 1 · 보정 0)으로 읽힌다 → 동작 무변경. 이 칸은 자산 Inspector에서 직접 넣는다(옛 셋업 도구 SupportSkillLoadoutSetup은 2026-12-21 삭제됐다).
         [Tooltip("효과를 받은 건물 위에 효과 시간 동안 반복 재생할 VFX 프리팹(Looping). 추가 효과에 건물 대상 줄이 있는 스킬만 쓴다. 비우면 이펙트 없이 효과만 걸린다.")]
         [SerializeField] private GameObject _buildingStatusVfxPrefab;
 
@@ -326,7 +328,7 @@ namespace Hexiege.Infrastructure
         //   두 칸이 모두 0보다 커야 화상이 걸린다. 0(기본값)이면 화상 없음 → 포격 등 다른 스킬은 이 칸이 생겨도 동작이 같다.
         //   🔴 InfernoSpirit 설정(SpecialAttackConfig)을 읽지 않고 여기 따로 둔다 — 유닛 밸런스를 바꿔도 스킬 화상이 함께 바뀌지 않게(M-3).
         //   메테오 값(초당 50 × 3초 = 총 150)은 시험용 임시값이다(U-7 — 밸런싱 단계에서 정한다). ×10 스케일로 저작한다.
-        //   셋업 도구(SupportSkillLoadoutSetup)가 이 두 칸을 표 값으로 다시 쓴다(메테오 50 · 3, 나머지 0).
+        //   두 칸은 스킬 자산 Inspector에서 직접 고친다(옛 셋업 도구 SupportSkillLoadoutSetup이 표 값으로 다시 쓰던 방식은 2026-12-21 도구 삭제로 없어졌다).
         [Tooltip("(타입 A) 착탄 화상 초당 피해(×10 스케일). 착탄 순간 원 안에서 살아 남은 적 유닛에게 건다. 0이면 화상 없음. 메테오 임시 50.")]
         [Min(0f)]
         [SerializeField] private float _impactBurnDamagePerSecond = 0f;
@@ -351,7 +353,8 @@ namespace Hexiege.Infrastructure
         //   🔴 예고 · 착탄 프리팹은 반복(Looping)하지 않아야 한다(1회 재생 뒤 풀로 돌아간다). 몸체 프리팹은 반대로 모든 파티클이
         //      Looping ON · Stop Action None이어야 한다(「상태 이펙트 계약」 — 어기면 재생하지 않는다, MeteorVfxSkipped LoopContract).
         //   이 세 칸 중 하나라도 채워진 타입 A 착탄 지연 스킬만 이 연출 경로를 탄다(SkillData.UsesImpactPresentation) — 포격은 그대로.
-        //   셋업 도구는 이 칸들을 쓰지 않는다(다시 실행해도 넣은 값 · 프리팹이 남는다). 단 「발동 VFX」(예고) 칸은 도구가 다시 쓴다.
+        //   이 칸들과 「발동 VFX」(예고) 칸은 모두 자산 Inspector에서 직접 넣는다(옛 셋업 도구 SupportSkillLoadoutSetup이
+        //   「발동 VFX」 칸을 다시 쓰던 동작은 2026-12-21 도구 삭제로 없어졌다).
         [Tooltip("예고 VFX(위 「발동 VFX」 칸)가 만들어진 기준 시간(초). 예고 재생 속도 = 이 값 ÷ 착탄 지연. 0이면 재생 속도 맞춤 안 함(배율 1). 메테오 1.5.")]
         [Min(0f)]
         [SerializeField] private float _warningVfxReferenceTime = 0f;
