@@ -38,7 +38,7 @@ namespace GooglePlayGames {
 
         public const string ApplicationId = "896888428641"; // Filled in automatically
         public const string IosClientId = "__IOS_CLIENTID__"; // Filled in automatically
-        public const string WebClientId = "896888428641-8hl0hiov936ccl7mi7gqkrg0h7flgff3.apps.googleusercontent.com"; // Filled in automatically
+        public const string WebClientId = "896888428641-gpq0tce72f76cvqmpj0tbr73fj4s3596.apps.googleusercontent.com"; // Filled in automatically
         public const string NearbyConnectionServiceId = "";
 
         public static bool ApplicationIdInitialized() {

@@ -9,6 +9,16 @@
 //   4. 모든 View(LoginSelectView, EmailLoginView 등)에 의존성 주입
 //   5. 자동 로그인 시도 → 성공 시 Lobby 씬 이동, 실패 시 LoginRootView 활성화
 //
+// [2026-12-23 변경 — Play 게임즈 전용 로그인. 지금 동작은 이 문단이 기준이다]
+//   위 2·3·5번의 Firebase 초기화 · LoginUseCase · AccountLinkUseCase 는 더 이상 만들지 않는다(주석으로 비활성화).
+//   대신 PlayGamesLoginUseCase 하나로 로그인한다.
+//     - 앱을 켜면 화면 없이(Silent) 로그인한다.
+//     - 성공          → Tap to Start → 로비(닉네임이 없으면 닉네임 화면)
+//     - 인터넷 없음   → 한 번 로그인한 폰이면 Tap to Start → 제한된 로비(AI 대전 가능), 새 설치면 안내 화면
+//     - 그 밖의 실패  → 스플래시를 바로 걷고 로그인 선택 화면(LoginSelectPanel)에 이유와 버튼을 보여준다
+//     - 계정을 삭제한 뒤 → 자동 로그인하지 않고 「새로 시작하기」 버튼만 보여준다
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
+//
 // GameBootstrapper 와의 관계:
 //   - LoginBootstrapper 는 Login 씬에만 존재. GameBootstrapper 는 **Game 씬에만** 존재한다.
 //     (Lobby.unity 에는 부트스트래퍼가 아예 없다 — 2026-08-17 씬 파일 실측 결과 참조 0건.
@@ -88,18 +98,27 @@ namespace Hexiege.Bootstrap
         // 런타임 인스턴스
         // ====================================================================
 
-        private FirebaseAuthService _authService;
-        private LoginUseCase _loginUseCase;
-        private AccountLinkUseCase _accountLinkUseCase;
+        // [2026-12-23 비활성화] Firebase 로그인은 쓰지 않는다(결정 8 — 코드는 남기고 호출만 끊는다).
+        // private FirebaseAuthService _authService;
+        // private AccountLinkUseCase _accountLinkUseCase;
+
+        // 옛 이메일 · 게스트 화면(숨겨 둔 화면들)이 컴파일되도록 자리만 남긴다. 항상 null 이고, 그 화면들로 가는 길은 끊겨 있다.
+        private readonly LoginUseCase _loginUseCase = null;
+
+        // Play 게임즈 로그인과, 폰에 남기는 표시(한 번 로그인함 · 계정 삭제함).
+        private PlayGamesLoginUseCase _playGamesLogin;
+        private ILoginFlagStore _loginFlags;
+        private bool _loginButtonBusy; // 「로그인 다시 시도」를 연달아 눌러도 한 번만 처리하기 위한 표시
 
         // 프로필/닉네임 UseCase. IsFirstLogin 판정과 닉네임 저장에 사용한다.
         //   구현체(PlayerProfileService, UGS Cloud Save)는 Infrastructure 이지만,
         //   Bootstrap 은 모든 레이어에 접근 가능한 조합 루트이므로 여기서 생성해 주입한다.
         private PlayerProfileUseCase _playerProfileUseCase;
-        private bool _guestEntryPending;
-        private int _guestEntryVersion;
-
-        private void OnDestroy() => _guestEntryVersion++;
+        // [2026-12-23 비활성화] 게스트 로비 진입용 상태. 게스트 로그인이 없어졌다.
+        // private bool _guestEntryPending;
+        // private int _guestEntryVersion;
+        //
+        // private void OnDestroy() => _guestEntryVersion++;
 
         // ====================================================================
         // Unity 생명주기
@@ -275,32 +294,37 @@ namespace Hexiege.Bootstrap
 
         /// <summary>
         /// 전체 초기화 + 자동 로그인 분기를 수행한다.
-        /// 1) Firebase 초기화
-        /// 2) UseCase 인스턴스 생성
-        /// 3) View 들에 의존성 주입
-        /// 4) 자동 로그인 시도 → 성공 시 Lobby 이동, 실패 시 로그인 선택 화면 표시
+        /// 1) UseCase 인스턴스 생성
+        /// 2) View 들에 의존성 주입
+        /// 3) Play 게임즈 자동 로그인 → 결과에 맞는 화면으로 이동
+        /// [2026-12-23] Firebase 초기화 단계를 뺐다.
         /// </summary>
         private async Task InitializeAndDispatchAsync()
         {
-            // 1) Firebase SDK 초기화
-            _authService = new FirebaseAuthService();
-            bool fbReady = await _authService.InitializeAsync();
-            if (!fbReady)
-            {
-                // [개발] 같은 실패를 FirebaseAuthService 가 예외 객체와 함께 이미 운영 로그로 남긴다
-                //   (LogEvent.FirebaseInitializeFailed / FirebaseDependencyUnavailable).
-                //   LogRules.md 1.3 「원칙 간 우선순위」①(원칙 1 > 원칙 3)에 따라
-                //   원인을 쥔 하위 계층을 운영으로 두고, 중복되는 이 호출부는 개발로 내린다.
-                //   이 자리는 bool 만 받아 "왜" 를 말할 수 없으므로 운영으로 남길 가치도 없다.
-                GameLog.Dev.Error("Bootstrap", nameof(LoginBootstrapper),
-                                  "Firebase 초기화 실패 — 원인은 FirebaseAuthService 가 운영 로그로 남긴다. " +
-                                  "로그인 선택 화면은 그대로 표시한다");
-                // 초기화 실패해도 로그인 화면 자체는 표시 — 사용자가 재시도할 수 있도록.
-            }
+            // [2026-12-23 비활성화] Firebase 초기화와 옛 UseCase 생성.
+            // // 1) Firebase SDK 초기화
+            // _authService = new FirebaseAuthService();
+            // bool fbReady = await _authService.InitializeAsync();
+            // if (!fbReady)
+            // {
+            //     // [개발] 같은 실패를 FirebaseAuthService 가 예외 객체와 함께 이미 운영 로그로 남긴다
+            //     //   (LogEvent.FirebaseInitializeFailed / FirebaseDependencyUnavailable).
+            //     //   LogRules.md 1.3 「원칙 간 우선순위」①(원칙 1 > 원칙 3)에 따라
+            //     //   원인을 쥔 하위 계층을 운영으로 두고, 중복되는 이 호출부는 개발로 내린다.
+            //     //   이 자리는 bool 만 받아 "왜" 를 말할 수 없으므로 운영으로 남길 가치도 없다.
+            //     GameLog.Dev.Error("Bootstrap", nameof(LoginBootstrapper),
+            //                       "Firebase 초기화 실패 — 원인은 FirebaseAuthService 가 운영 로그로 남긴다. " +
+            //                       "로그인 선택 화면은 그대로 표시한다");
+            //     // 초기화 실패해도 로그인 화면 자체는 표시 — 사용자가 재시도할 수 있도록.
+            // }
+            //
+            // // 2) UseCase 생성
+            // _loginUseCase = new LoginUseCase(_authService, new UgsAuthenticationService());
+            // _accountLinkUseCase = new AccountLinkUseCase(_authService);
 
-            // 2) UseCase 생성
-            _loginUseCase = new LoginUseCase(_authService, new UgsAuthenticationService());
-            _accountLinkUseCase = new AccountLinkUseCase(_authService);
+            // 1) UseCase 생성
+            _loginFlags = new PlayerPrefsLoginFlagStore();
+            _playGamesLogin = PlayGamesService.CreateLoginUseCase();
 
             // 프로필/닉네임 UseCase 생성.
             //   IPlayerProfileService 구현체는 UGS Cloud Save 기반 PlayerProfileService(Infrastructure).
@@ -308,307 +332,510 @@ namespace Hexiege.Bootstrap
             IPlayerProfileService playerProfileService = new PlayerProfileService();
             _playerProfileUseCase = new PlayerProfileUseCase(playerProfileService);
 
-            // 3) View 의존성 주입
+            // 2) View 의존성 주입
             InjectDependencies();
 
-            // 4) 자동 로그인 시도 ~ 5) 다음 화면 결정
-            //    [2026-12-17] 인터넷 원인 실패 뒤 「다시 시도」가 같은 분기를 다시 타도록 별도 메서드로 옮겼다.
-            //    [2026-12-17 Plan 12절] 예상 못 한 오류로 「로딩 중...」에서 멈추지 않도록 오류 처리로 감싼다.
-            //      Firebase 초기화 결과는 다시 시도 때도 같은 값을 쓰도록 기억해 둔다.
-            // [이전] await DispatchLoginAsync(fbReady, 0);
-            _fbReady = fbReady;
-            await RunAutoLoginDispatchAsync(0);
+            // 3) Play 게임즈 자동 로그인
+            await RunAutoLoginAsync();
+
+            // [2026-12-23 비활성화] Firebase 자동 로그인 분기.
+            // // 4) 자동 로그인 시도 ~ 5) 다음 화면 결정
+            // //    [2026-12-17] 인터넷 원인 실패 뒤 「다시 시도」가 같은 분기를 다시 타도록 별도 메서드로 옮겼다.
+            // //    [2026-12-17 Plan 12절] 예상 못 한 오류로 「로딩 중...」에서 멈추지 않도록 오류 처리로 감싼다.
+            // //      Firebase 초기화 결과는 다시 시도 때도 같은 값을 쓰도록 기억해 둔다.
+            // // [이전] await DispatchLoginAsync(fbReady, 0);
+            // _fbReady = fbReady;
+            // await RunAutoLoginDispatchAsync(0);
         }
 
+        // ====================================================================
+        // Play 게임즈 로그인 결과 → 다음 화면 (2026-12-23)
+        // ====================================================================
+
+        // 진단 로그의 From 값 — 어디서 시작한 로그인이었는가.
+        private const string FromAutoLogin = "AutoLogin";
+        private const string FromRetryButton = "RetryButton";
+
+        /// <summary>새로 설치한 폰에서 인터넷이 없을 때의 안내 문구.</summary>
+        private const string FirstLoginOfflineMessage =
+            "처음 로그인할 때는 인터넷이 필요해요. 연결한 뒤 다시 시도해 주세요.";
+
         /// <summary>
-        /// 자동 로그인 분기(DispatchLoginAsync)를 실행하고, 예상하지 못한 오류가 나면 안내 팝업을 띄운다.
-        /// 첫 실행(attempt 0)과 팝업 확인 뒤 다시 시도(attempt 1 이상) 모두 이 메서드를 거친다.
-        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 12절]
-        ///   - 이전에는 오류를 잡는 곳이 없어, 오류가 나면 스플래시 「로딩 중...」에서 화면이 멈췄다.
-        ///   - 오류 원문은 화면에 보이지 않고 운영 로그(AutoLoginUnexpectedException)에만 남는다.
+        /// 앱을 켰을 때의 자동 로그인. 화면을 띄우지 않는 방식(Silent)으로 한 번 시도한다.
+        /// 어떤 오류가 나도 「로딩 중...」에서 멈추지 않도록 전체를 오류 처리로 감싼다.
         /// </summary>
-        /// <param name="attempt">다시 시도 횟수(첫 실행은 0).</param>
-        private async Task RunAutoLoginDispatchAsync(int attempt)
+        private async Task RunAutoLoginAsync()
         {
             try
             {
-                await DispatchLoginAsync(_fbReady, attempt);
+                // 계정을 지운 폰은 사용자가 「새로 시작하기」를 누르기 전에는 로그인하지 않는다.
+                //   자동 로그인하면 방금 지운 계정 대신 새 계정이 바로 만들어지기 때문이다.
+                if (_loginFlags.AccountDeletedPending)
+                {
+                    PlayGamesLoginUseCase.LogDiag("AutoSkipped", "Reason=AccountDeleted", nameof(LoginBootstrapper));
+                    if (_loginSelectView != null) _loginSelectView.ShowAccountDeleted();
+                    ShowLoginSelectPanel();
+                    return;
+                }
+
+                PlayGamesLoginResult result = await _playGamesLogin.LoginAsync(PlayGamesSignInMode.Silent);
+                if (this == null) return; // 기다리는 사이 씬이 바뀌었다
+                HandleLoginResult(result, FromAutoLogin);
             }
             catch (System.Exception e)
             {
-                // 오류 사이에 씬이 바뀌어 이 오브젝트가 사라졌다면 더 할 일이 없다.
                 if (this == null) return;
-
-                // [운영] 화면에는 공통 문구만 나오므로, 실제 원인은 이 기록이 유일하다(LogRules §1.5 — 신설 키).
+                // [운영] 화면에는 공통 문구만 나오므로 실제 원인은 이 기록이 유일하다(LogRules 1.5).
                 GameLog.Ops.Error(LogEvent.AutoLoginUnexpectedException, "Bootstrap", nameof(LoginBootstrapper),
-                                  "자동 로그인 중 예상하지 못한 오류 — 안내 팝업을 띄우고 다시 시도하게 한다", e,
-                                  $"Attempt={attempt}");
-                // [진단] Plan 12-4 T7 — 테스트 뒤 존속 여부를 사용자가 정한다.
-                GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] UnexpectedError",
-                                 "Diag=login-offline-notice, DiagRev=1, " +
-                                 $"Stage={(attempt == 0 ? "First" : "Retry")}, Attempt={attempt}");
-
-                ShowAutoLoginOtherError();
+                                  "자동 로그인 중 예상하지 못한 오류 — 안내 화면을 띄운다", e,
+                                  $"From={FromAutoLogin}");
+                ShowLoginFailure(PlayGamesLoginUseCase.ServerUnavailableMessage);
             }
         }
 
         /// <summary>
-        /// 자동 로그인 「그 외」 실패 안내. 네트워크 오류 팝업에 공통 문구(「로그인 중 문제가 생겼어요…」)를 띄우고,
-        /// 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
-        /// 쓰는 곳: 예상 못 한 오류(Plan 12절) · 서버 연결 실패나 닉네임 확인 실패(Plan 13절).
-        /// 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 종전 실패 경로(Tap to Start → 로그인 선택)로 간다.
-        /// [2026-12-17 Plan 13절] 이름을 ShowAutoLoginUnexpectedError 에서 바꿨다 — 「예상 못 한 오류」만 쓰는 곳이 아니게 돼서다.
+        /// 「로그인 다시 시도」 · 「새로 시작하기」 버튼. 필요하면 Play 게임즈 로그인 화면을 띄운다(Interactive).
+        /// LoginSelectView 가 부른다.
         /// </summary>
-        private void ShowAutoLoginOtherError()
+        public async Task RetryLoginAsync()
         {
-            // 「로딩 중...」 글자와 로딩 표시가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 정리한다.
-            _splashOverlay?.SetStatus(string.Empty);
-            UIManager.Instance?.ShowLoading(false);
-
-            if (_rootView != null && _rootView.ShowLoginErrorPopup(OnAutoLoginRetryRequested))
-                return;
-
-            ShowTapToStartForLoginSelect();
-        }
-
-        /// <summary>
-        /// 자동 로그인을 시도하고 결과에 따라 다음 화면(Tap to Start → 로비 · 닉네임 · 인증 · 로그인 선택)을 정한다.
-        /// [2026-12-17] InitializeAndDispatchAsync 에서 옮김 — 내용은 그대로이고,
-        ///   인터넷 원인 실패(NetworkUnavailable) 분기와 다시 시도 진단 로그만 더했다.
-        /// </summary>
-        /// <param name="fbReady">Firebase 초기화 성공 여부.</param>
-        /// <param name="retryAttempt">다시 시도 횟수(첫 시도는 0).</param>
-        private async Task DispatchLoginAsync(bool fbReady, int retryAttempt)
-        {
-            // 4) 자동 로그인 시도
-            //    AuthSystemRules.md 규칙:
-            //      - Firebase 세션이 유효하면 로그인 화면 표시 없이 Lobby 로 즉시 이동.
-            //      - 익명 로그인 상태도 자동 로그인 대상에 포함.
-            if (fbReady && _authService.IsLoggedIn)
-            {
-                AutoLoginResult autoResult = await _loginUseCase.TryAutoLoginAsync();
-                if (this == null) return;
-
-                if (retryAttempt > 0)
-                {
-                    // [진단] Plan 6절 T2 · T3 — 테스트 뒤 존속 여부를 사용자가 정한다.
-                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryResult",
-                                     "Diag=login-offline-notice, DiagRev=1, " +
-                                     $"Attempt={retryAttempt}, Result={autoResult}");
-                }
-
-                // [2026-12-17 로그인 인터넷 없음 안내 — Plan 3-3 · U-3 ①]
-                //   UGS 연결이 인터넷 문제로 실패하면 Tap to Start 를 띄우지 않고 네트워크 오류 팝업을 바로 띄운다.
-                //   닉네임 화면 · 로비로 넘어가지 않으므로 빈 프로필을 「첫 로그인」으로 오판하지 않는다.
-                if (autoResult == AutoLoginResult.NetworkUnavailable)
-                {
-                    GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
-                                     "자동 로그인: UGS 연결이 인터넷 문제로 실패 — 네트워크 오류 안내 후 다시 시도한다",
-                                     $"AutoLoginResult={autoResult}");
-                    if (ShowAutoLoginNetworkError())
-                        return;
-                    // 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 아래 실패 경로(로그인 선택 화면)로 간다.
-                }
-
-                if (autoResult == AutoLoginResult.Success)
-                {
-                    // [이전] bool isFirst = !_loginUseCase.IsAnonymous &&
-                    // [이전]                _playerProfileUseCase != null &&
-                    // [이전]                await _playerProfileUseCase.IsFirstLogin();
-                    // [2026-12-17 Plan 13절] 프로필을 못 읽은 기존 유저가 닉네임 화면으로 가지 않도록,
-                    //   서버 연결 · 닉네임을 확인해 「그 외」 실패면 안내 팝업을 띄우고 닫으면 다시 시도한다.
-                    AfterLoginStep step = await DecideNextAfterLoginAsync("AutoLogin");
-                    if (this == null) return;
-                    if (step == AfterLoginStep.Failed)
-                    {
-                        ShowAutoLoginOtherError();
-                        return;
-                    }
-                    bool isFirst = step == AfterLoginStep.NicknameSetup;
-
-                    // [개발] 정상 흐름 통보 → Info + 개발.
-                    //   ⚠️ IsFirstLogin 결과는 닉네임 설정 화면으로 갈지를 가르는 분기값이라 함께 남긴다.
-                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper),
-                                     "자동 로그인 성공 — 'Tap to Start' 후 Lobby 씬으로 이동한다",
-                                     $"IsFirstLogin={isFirst}");
-                    // 자동 로그인 성공이라도 곧바로 씬을 이동하지 않고 "Tap to Start"를 거친다.
-                    //   탭 콜백으로 GoToNextScene을 주입한 뒤, 로딩 인디케이터를 끄고 "Tap to Start"를 표시한다.
-                    //   → 사용자가 탭하면 오버레이가 페이드아웃되고 그 완료 콜백(GoToNextScene)으로 Lobby 씬으로 이동한다.
-                    //   오버레이가 없으면(개발 중 직접 진입 등) 곧바로 씬을 이동한다.
-                    if (_splashOverlay != null)
-                    {
-                        // Lobby 씬으로 넘어갈 때만 FadeOut을 생략한다.
-                        // Login 씬 안의 닉네임 설정 화면을 보여줄 때는 SplashOverlay가 FadeOut되어야
-                        // 화면을 가리지 않고 raycast 차단도 해제된다.
-                        if (isFirst)
-                            _splashOverlay.SetTapCallback(ShowEmailNicknameSetup);
-                        else
-                            _splashOverlay.SetTapCallback(GoToNextScene, skipFade: true);
-
-                        // [로딩 인디케이터 끄기] 스플래시가 "Tap to Start" 상태로 화면에 준비되는 시점이다(UI 규칙 L-3).
-                        UIManager.Instance?.ShowLoading(false);
-
-                        _splashOverlay.ShowTapToStart();
-                    }
-                    else
-                    {
-                        UIManager.Instance?.ShowLoading(false);
-                        if (isFirst)
-                            ShowEmailNicknameSetup();
-                        else
-                            GoToNextScene();
-                    }
-                    return;
-                }
-
-                if (autoResult == AutoLoginResult.NeedsEmailVerification)
-                {
-                    // [개발] 규칙대로 인증 화면으로 보내는 정상 분기다 → Info + 개발.
-                    GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper),
-                                     "자동 로그인: 이메일 미인증 계정 — 'Tap to Start' 후 인증 화면으로 이동한다",
-                                     "AutoLoginResult=NeedsEmailVerification");
-                    if (_splashOverlay != null)
-                    {
-                        _splashOverlay.SetTapCallback(ShowExistingEmailVerification);
-                        UIManager.Instance?.ShowLoading(false);
-                        _splashOverlay.ShowTapToStart();
-                    }
-                    else
-                    {
-                        UIManager.Instance?.ShowLoading(false);
-                        ShowExistingEmailVerification();
-                    }
-                    return;
-                }
-
-                // [개발] 축 A: 로그인 선택 화면으로 폴백되어 사용자가 그대로 진행할 수 있다 → Warn.
-                //   축 B: 실패 "사유"는 LoginUseCase.TryAutoLoginAsync 가 이미 남겼다
-                //         (세션 없음 / UGS 브릿지 실패 등). 여기는 결과만 아는 중복 지점 →
-                //         LogRules.md 1.3 원칙 1 에 따라 개발.
-                GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
-                                 "자동 로그인 실패 — 'Tap to Start' 후 로그인 선택 화면을 표시한다. " +
-                                 "사유는 LoginUseCase 로그 참조",
-                                 $"AutoLoginResult={autoResult}");
-            }
-
-            // 5) 자동 로그인 실패 또는 세션 없음
-            //    [2026-12-17 Plan 12절] 아래 내용은 그대로 ShowTapToStartForLoginSelect 로 옮겼다
-            //      — 예상 못 한 오류 안내 팝업이 연결 안 돼 있을 때도 같은 경로를 쓰기 위해서다.
-            ShowTapToStartForLoginSelect();
-        }
-
-        /// <summary>
-        /// 자동 로그인 실패 · 세션 없음 경로: "Tap to Start"를 띄우고, 탭하면 로그인 선택 화면을 보여 준다.
-        /// [2026-12-17 Plan 12절] DispatchLoginAsync 의 5) 단계를 내용 그대로 옮겼다.
-        /// </summary>
-        private void ShowTapToStartForLoginSelect()
-        {
-            //    "Tap to Start"를 표시하고, 사용자가 탭하면 오버레이가 페이드아웃된 뒤
-            //    그 완료 콜백(ShowLoginSelect)으로 로그인 선택 화면을 노출한다.
-            //    → 탭 콜백을 먼저 주입(SetTapCallback)한 다음 ShowTapToStart()를 호출한다.
-            //    오버레이가 없으면(개발 중 직접 진입 등) 곧바로 로그인 선택 화면을 표시한다.
-            if (_splashOverlay != null)
-            {
-                _splashOverlay.SetTapCallback(ShowLoginSelect);
-
-                // [로딩 인디케이터 끄기] 스플래시가 "Tap to Start" 상태로 화면에 준비되는 시점이다.
-                //   이 시점에는 Login 씬이 이미 사용자에게 보여줄 준비가 끝났으므로,
-                //   로그아웃 등으로 이전 씬에서 켜둔 전역 로딩 인디케이터를 여기서 끈다(UI 규칙 L-3).
-                //   (ShowLoginSelect는 사용자가 탭한 뒤에야 실행되므로, 거기서 끄면
-                //    탭 전까지 로딩 인디케이터가 계속 떠 있는 버그가 발생한다.)
-                UIManager.Instance?.ShowLoading(false);
-
-                _splashOverlay.ShowTapToStart();
-            }
-            else
-            {
-                // 스플래시가 없으면(개발 중 직접 진입 등) 곧바로 로그인 선택 화면을 표시하기 직전에 끈다.
-                UIManager.Instance?.ShowLoading(false);
-                ShowLoginSelect();
-            }
-        }
-
-        // ====================================================================
-        // 자동 로그인 — 인터넷 없음 안내와 다시 시도
-        // [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-3]
-        // ====================================================================
-
-        private int _autoLoginRetryAttempt;
-        private bool _autoLoginRetrying;
-
-        // 첫 실행 때 Firebase 초기화가 성공했는지. 다시 시도 때도 같은 값으로 분기한다(Plan 12절).
-        private bool _fbReady;
-
-        /// <summary>
-        /// 스플래시 위에 네트워크 오류 팝업을 띄운다. 팝업을 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
-        /// 팝업이 연결돼 있지 않으면 false 를 돌려준다(호출부가 종전 실패 경로로 간다).
-        /// </summary>
-        private bool ShowAutoLoginNetworkError()
-        {
-            if (_rootView == null) return false;
-
-            // 「로딩 중...」 글자가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 비운다.
-            _splashOverlay?.SetStatus(string.Empty);
-            UIManager.Instance?.ShowLoading(false);
-            return _rootView.ShowNetworkErrorPopup(OnAutoLoginRetryRequested);
-        }
-
-        /// <summary>
-        /// 네트워크 오류 팝업을 닫았을 때 — 자동 로그인을 다시 시도한다.
-        /// 사용자가 누를 때만 다시 시도한다(자동 반복 · 타이머 없음, Plan 3-3).
-        /// </summary>
-        private async void OnAutoLoginRetryRequested()
-        {
-            if (this == null || _autoLoginRetrying) return;
-            _autoLoginRetrying = true;
-            int attempt = ++_autoLoginRetryAttempt;
-
-            // [진단] Plan 6절 T2 · T3.
-            GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryStart",
-                             $"Diag=login-offline-notice, DiagRev=1, Attempt={attempt}");
-            _splashOverlay?.SetStatus("로딩 중...");
+            if (_loginButtonBusy || _playGamesLogin == null) return;
+            _loginButtonBusy = true;
+            ShowLoading(true, "로그인 중...");
             try
             {
-                // [이전] 이 경로는 Firebase 초기화가 끝나고 세션이 있을 때만 온다(fbReady = true).
-                // [이전] await DispatchLoginAsync(true, attempt);
-                // [2026-12-17 Plan 12절] 예상 못 한 오류 팝업에서도 이 메서드로 다시 시도하므로,
-                //   첫 실행 때 기억한 Firebase 초기화 결과(_fbReady)를 그대로 쓰고 오류 처리도 함께 거친다.
-                await RunAutoLoginDispatchAsync(attempt);
+                // 「새로 시작하기」를 눌렀으므로 삭제 표시를 지운다. 이제부터는 보통 폰과 같이 자동 로그인한다.
+                _loginFlags.AccountDeletedPending = false;
+
+                PlayGamesLoginResult result = await _playGamesLogin.LoginAsync(PlayGamesSignInMode.Interactive);
+                if (this == null) return;
+                HandleLoginResult(result, FromRetryButton);
+            }
+            catch (System.Exception e)
+            {
+                if (this == null) return;
+                GameLog.Ops.Error(LogEvent.AutoLoginUnexpectedException, "Bootstrap", nameof(LoginBootstrapper),
+                                  "버튼 로그인 중 예상하지 못한 오류 — 안내 화면을 띄운다", e,
+                                  $"From={FromRetryButton}");
+                ShowLoginFailure(PlayGamesLoginUseCase.ServerUnavailableMessage);
             }
             finally
             {
-                _autoLoginRetrying = false;
+                _loginButtonBusy = false;
             }
         }
 
         /// <summary>
-        /// 로그인 선택 화면을 노출한다.
-        /// 스플래시 페이드아웃 완료 콜백(탭 이후) 또는 오버레이 미연결 시 직접 호출된다.
+        /// 「AI 대전 하기」 버튼. 로그인하지 않은 채 제한된 로비로 간다.
+        /// 한 번 로그인한 폰에서만 버튼이 보인다. LoginSelectView 가 부른다.
         /// </summary>
-        private void ShowLoginSelect()
+        public void EnterLobbyWithoutLogin()
         {
-            // [주의] 로딩 인디케이터 끄기는 더 이상 여기서 하지 않는다.
-            //   ShowLoginSelect는 스플래시 "Tap to Start"를 사용자가 탭한 뒤에야 실행되므로,
-            //   여기서 끄면 탭 전까지 로딩 인디케이터가 계속 떠 있는 버그가 발생한다(TC-04).
-            //   → 로딩 끄기는 스플래시가 화면에 준비된 시점(InitializeAndDispatchAsync)으로 이동했다.
-
-            if (_rootView != null)
-                _rootView.ShowLoginSelect();
+            if (_loginButtonBusy) return;
+            LoginSessionState.SetAccess(LobbyAccess.LoginFailed);
+            LogNextStep("RestrictedLobby", "AiButton");
+            GoToNextScene();
         }
 
-        private void ShowExistingEmailVerification()
+        /// <summary>로그인 결과에 맞는 다음 화면으로 보낸다. 자동 로그인과 버튼 로그인이 같은 규칙을 쓴다.</summary>
+        /// <param name="result">로그인 결과.</param>
+        /// <param name="from">FromAutoLogin 또는 FromRetryButton.</param>
+        private void HandleLoginResult(PlayGamesLoginResult result, string from)
         {
-            if (_rootView == null) return;
-            _rootView.ShowEmailVerify(
-                _loginUseCase != null ? _loginUseCase.Email : string.Empty,
-                EmailVerificationOrigin.ExistingUnverifiedLogin);
+            bool viaSplash = from == FromAutoLogin;
+            switch (result)
+            {
+                case PlayGamesLoginResult.Success when LoginSessionState.NicknamePending:
+                    LogNextStep("NicknameSetup", from);
+                    ProceedToNickname(viaSplash);
+                    return;
+
+                case PlayGamesLoginResult.Success:
+                    LogNextStep("Lobby", from);
+                    ProceedToLobby(viaSplash);
+                    return;
+
+                // 한 번 로그인한 폰은 인터넷이 없어도 제한된 로비에서 AI 대전을 할 수 있다.
+                case PlayGamesLoginResult.Offline when _loginFlags.HasLoggedInOnce:
+                    LoginSessionState.SetAccess(LobbyAccess.Offline);
+                    PlayGamesLoginUseCase.LogDiag("OfflineLobby", $"Entered=True, From={from}", nameof(LoginBootstrapper));
+                    LogNextStep("RestrictedLobby", from);
+                    ProceedToLobby(viaSplash);
+                    return;
+
+                case PlayGamesLoginResult.Offline:
+                    ShowLoginFailure(FirstLoginOfflineMessage);
+                    return;
+
+                default:
+                    ShowLoginFailure(PlayGamesLoginUseCase.FailureMessage(result));
+                    return;
+            }
         }
 
-        private void ShowEmailNicknameSetup()
+        /// <summary>로비로 간다. 스플래시가 떠 있으면 「Tap to Start」를 거친다.</summary>
+        private void ProceedToLobby(bool viaSplash)
         {
-            if (_rootView == null) return;
-            _rootView.ShowNicknameSetup(isGooglePath: false);
+            if (!viaSplash || _splashOverlay == null)
+            {
+                GoToNextScene(); // 로딩 표시는 SceneLoader 가 켜고 로비가 끈다(UI 규칙 L-3)
+                return;
+            }
+            // 씬이 바뀌므로 스플래시를 걷지 않는다(skipFade) — 걷으면 빈 로그인 화면이 잠깐 보인다.
+            _splashOverlay.SetTapCallback(GoToNextScene, skipFade: true);
+            UIManager.Instance?.ShowLoading(false);
+            _splashOverlay.ShowTapToStart();
         }
+
+        /// <summary>첫 닉네임 화면으로 간다. 스플래시가 떠 있으면 「Tap to Start」를 거친다.</summary>
+        private void ProceedToNickname(bool viaSplash)
+        {
+            UIManager.Instance?.ShowLoading(false);
+            if (!viaSplash || _splashOverlay == null)
+            {
+                ShowNicknameSetupPanel();
+                return;
+            }
+            // 같은 씬 안의 화면이므로 스플래시를 걷은 뒤 보여준다.
+            _splashOverlay.SetTapCallback(ShowNicknameSetupPanel);
+            _splashOverlay.ShowTapToStart();
+        }
+
+        private void ShowNicknameSetupPanel()
+        {
+            // 자동 닉네임 앞글자는 이제 경로와 관계없이 「사용자」라 인자는 의미가 없다(NicknameSetupView 참조).
+            if (_rootView != null) _rootView.ShowNicknameSetup(isGooglePath: false);
+        }
+
+        /// <summary>로그인 선택 화면에 실패 이유를 보여준다. 팝업과 「Tap to Start」는 쓰지 않는다.</summary>
+        /// <param name="message">사용자에게 보여줄 이유.</param>
+        private void ShowLoginFailure(string message)
+        {
+            // AI 대전은 한 번이라도 로그인한 폰에서만 연다.
+            bool aiButton = _loginFlags != null && _loginFlags.HasLoggedInOnce;
+            PlayGamesLoginUseCase.LogDiag("FailScreen", $"AiButton={aiButton}", nameof(LoginBootstrapper));
+            if (_loginSelectView != null) _loginSelectView.ShowFailure(message, aiButton);
+            ShowLoginSelectPanel();
+        }
+
+        /// <summary>로그인 선택 화면을 열고, 스플래시가 덮고 있으면 바로 걷는다.</summary>
+        private void ShowLoginSelectPanel()
+        {
+            if (_rootView != null) _rootView.ShowLoginSelect();
+            UIManager.Instance?.ShowLoading(false);
+
+            // 화면을 먼저 준비해 두고 걷어야 빈 배경이 보이지 않는다. 버튼 로그인일 때는 이미 걷혀 있다.
+            if (_splashOverlay == null || _splashDismissed) return;
+            _splashDismissed = true;
+            _splashOverlay.FadeOut(null);
+        }
+
+        // 스플래시를 이미 걷었는가(다시 시도할 때 페이드를 반복하지 않기 위한 표시).
+        private bool _splashDismissed;
+
+        /// <summary>
+        /// 다음 화면 진단 로그.
+        /// Step = Lobby · RestrictedLobby · NicknameSetup, From = AutoLogin · RetryButton · AiButton.
+        /// (로비가 닉네임 때문에 로그인 씬으로 돌려보낼 때는 LobbyLoginGate 가 Step=LoginScene, From=Lobby 로 남긴다.)
+        /// </summary>
+        private static void LogNextStep(string step, string from)
+        {
+            PlayGamesLoginUseCase.LogDiag("NextStep", $"Step={step}, From={from}", nameof(LoginBootstrapper));
+        }
+
+        // ====================================================================
+        // [2026-12-23 비활성화] Firebase 로그인 시절의 자동 로그인 분기 · 다시 시도 팝업 · 이메일 인증 이동.
+        //   위 「Play 게임즈 로그인 결과 → 다음 화면」이 대신한다. 사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
+        // ====================================================================
+        // /// <summary>
+        // /// 자동 로그인 분기(DispatchLoginAsync)를 실행하고, 예상하지 못한 오류가 나면 안내 팝업을 띄운다.
+        // /// 첫 실행(attempt 0)과 팝업 확인 뒤 다시 시도(attempt 1 이상) 모두 이 메서드를 거친다.
+        // /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 12절]
+        // ///   - 이전에는 오류를 잡는 곳이 없어, 오류가 나면 스플래시 「로딩 중...」에서 화면이 멈췄다.
+        // ///   - 오류 원문은 화면에 보이지 않고 운영 로그(AutoLoginUnexpectedException)에만 남는다.
+        // /// </summary>
+        // /// <param name="attempt">다시 시도 횟수(첫 실행은 0).</param>
+        // private async Task RunAutoLoginDispatchAsync(int attempt)
+        // {
+        //     try
+        //     {
+        //         await DispatchLoginAsync(_fbReady, attempt);
+        //     }
+        //     catch (System.Exception e)
+        //     {
+        //         // 오류 사이에 씬이 바뀌어 이 오브젝트가 사라졌다면 더 할 일이 없다.
+        //         if (this == null) return;
+        //
+        //         // [운영] 화면에는 공통 문구만 나오므로, 실제 원인은 이 기록이 유일하다(LogRules §1.5 — 신설 키).
+        //         GameLog.Ops.Error(LogEvent.AutoLoginUnexpectedException, "Bootstrap", nameof(LoginBootstrapper),
+        //                           "자동 로그인 중 예상하지 못한 오류 — 안내 팝업을 띄우고 다시 시도하게 한다", e,
+        //                           $"Attempt={attempt}");
+        //         // [진단] Plan 12-4 T7 — 테스트 뒤 존속 여부를 사용자가 정한다.
+        //         GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] UnexpectedError",
+        //                          "Diag=login-offline-notice, DiagRev=1, " +
+        //                          $"Stage={(attempt == 0 ? "First" : "Retry")}, Attempt={attempt}");
+        //
+        //         ShowAutoLoginOtherError();
+        //     }
+        // }
+        //
+        // /// <summary>
+        // /// 자동 로그인 「그 외」 실패 안내. 네트워크 오류 팝업에 공통 문구(「로그인 중 문제가 생겼어요…」)를 띄우고,
+        // /// 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
+        // /// 쓰는 곳: 예상 못 한 오류(Plan 12절) · 서버 연결 실패나 닉네임 확인 실패(Plan 13절).
+        // /// 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 종전 실패 경로(Tap to Start → 로그인 선택)로 간다.
+        // /// [2026-12-17 Plan 13절] 이름을 ShowAutoLoginUnexpectedError 에서 바꿨다 — 「예상 못 한 오류」만 쓰는 곳이 아니게 돼서다.
+        // /// </summary>
+        // private void ShowAutoLoginOtherError()
+        // {
+        //     // 「로딩 중...」 글자와 로딩 표시가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 정리한다.
+        //     _splashOverlay?.SetStatus(string.Empty);
+        //     UIManager.Instance?.ShowLoading(false);
+        //
+        //     if (_rootView != null && _rootView.ShowLoginErrorPopup(OnAutoLoginRetryRequested))
+        //         return;
+        //
+        //     ShowTapToStartForLoginSelect();
+        // }
+        //
+        // /// <summary>
+        // /// 자동 로그인을 시도하고 결과에 따라 다음 화면(Tap to Start → 로비 · 닉네임 · 인증 · 로그인 선택)을 정한다.
+        // /// [2026-12-17] InitializeAndDispatchAsync 에서 옮김 — 내용은 그대로이고,
+        // ///   인터넷 원인 실패(NetworkUnavailable) 분기와 다시 시도 진단 로그만 더했다.
+        // /// </summary>
+        // /// <param name="fbReady">Firebase 초기화 성공 여부.</param>
+        // /// <param name="retryAttempt">다시 시도 횟수(첫 시도는 0).</param>
+        // private async Task DispatchLoginAsync(bool fbReady, int retryAttempt)
+        // {
+        //     // 4) 자동 로그인 시도
+        //     //    AuthSystemRules.md 규칙:
+        //     //      - Firebase 세션이 유효하면 로그인 화면 표시 없이 Lobby 로 즉시 이동.
+        //     //      - 익명 로그인 상태도 자동 로그인 대상에 포함.
+        //     if (fbReady && _authService.IsLoggedIn)
+        //     {
+        //         AutoLoginResult autoResult = await _loginUseCase.TryAutoLoginAsync();
+        //         if (this == null) return;
+        //
+        //         if (retryAttempt > 0)
+        //         {
+        //             // [진단] Plan 6절 T2 · T3 — 테스트 뒤 존속 여부를 사용자가 정한다.
+        //             GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryResult",
+        //                              "Diag=login-offline-notice, DiagRev=1, " +
+        //                              $"Attempt={retryAttempt}, Result={autoResult}");
+        //         }
+        //
+        //         // [2026-12-17 로그인 인터넷 없음 안내 — Plan 3-3 · U-3 ①]
+        //         //   UGS 연결이 인터넷 문제로 실패하면 Tap to Start 를 띄우지 않고 네트워크 오류 팝업을 바로 띄운다.
+        //         //   닉네임 화면 · 로비로 넘어가지 않으므로 빈 프로필을 「첫 로그인」으로 오판하지 않는다.
+        //         if (autoResult == AutoLoginResult.NetworkUnavailable)
+        //         {
+        //             GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
+        //                              "자동 로그인: UGS 연결이 인터넷 문제로 실패 — 네트워크 오류 안내 후 다시 시도한다",
+        //                              $"AutoLoginResult={autoResult}");
+        //             if (ShowAutoLoginNetworkError())
+        //                 return;
+        //             // 팝업이 연결돼 있지 않으면(개발 중 직접 진입 등) 아래 실패 경로(로그인 선택 화면)로 간다.
+        //         }
+        //
+        //         if (autoResult == AutoLoginResult.Success)
+        //         {
+        //             // [이전] bool isFirst = !_loginUseCase.IsAnonymous &&
+        //             // [이전]                _playerProfileUseCase != null &&
+        //             // [이전]                await _playerProfileUseCase.IsFirstLogin();
+        //             // [2026-12-17 Plan 13절] 프로필을 못 읽은 기존 유저가 닉네임 화면으로 가지 않도록,
+        //             //   서버 연결 · 닉네임을 확인해 「그 외」 실패면 안내 팝업을 띄우고 닫으면 다시 시도한다.
+        //             AfterLoginStep step = await DecideNextAfterLoginAsync("AutoLogin");
+        //             if (this == null) return;
+        //             if (step == AfterLoginStep.Failed)
+        //             {
+        //                 ShowAutoLoginOtherError();
+        //                 return;
+        //             }
+        //             bool isFirst = step == AfterLoginStep.NicknameSetup;
+        //
+        //             // [개발] 정상 흐름 통보 → Info + 개발.
+        //             //   ⚠️ IsFirstLogin 결과는 닉네임 설정 화면으로 갈지를 가르는 분기값이라 함께 남긴다.
+        //             GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper),
+        //                              "자동 로그인 성공 — 'Tap to Start' 후 Lobby 씬으로 이동한다",
+        //                              $"IsFirstLogin={isFirst}");
+        //             // 자동 로그인 성공이라도 곧바로 씬을 이동하지 않고 "Tap to Start"를 거친다.
+        //             //   탭 콜백으로 GoToNextScene을 주입한 뒤, 로딩 인디케이터를 끄고 "Tap to Start"를 표시한다.
+        //             //   → 사용자가 탭하면 오버레이가 페이드아웃되고 그 완료 콜백(GoToNextScene)으로 Lobby 씬으로 이동한다.
+        //             //   오버레이가 없으면(개발 중 직접 진입 등) 곧바로 씬을 이동한다.
+        //             if (_splashOverlay != null)
+        //             {
+        //                 // Lobby 씬으로 넘어갈 때만 FadeOut을 생략한다.
+        //                 // Login 씬 안의 닉네임 설정 화면을 보여줄 때는 SplashOverlay가 FadeOut되어야
+        //                 // 화면을 가리지 않고 raycast 차단도 해제된다.
+        //                 if (isFirst)
+        //                     _splashOverlay.SetTapCallback(ShowEmailNicknameSetup);
+        //                 else
+        //                     _splashOverlay.SetTapCallback(GoToNextScene, skipFade: true);
+        //
+        //                 // [로딩 인디케이터 끄기] 스플래시가 "Tap to Start" 상태로 화면에 준비되는 시점이다(UI 규칙 L-3).
+        //                 UIManager.Instance?.ShowLoading(false);
+        //
+        //                 _splashOverlay.ShowTapToStart();
+        //             }
+        //             else
+        //             {
+        //                 UIManager.Instance?.ShowLoading(false);
+        //                 if (isFirst)
+        //                     ShowEmailNicknameSetup();
+        //                 else
+        //                     GoToNextScene();
+        //             }
+        //             return;
+        //         }
+        //
+        //         if (autoResult == AutoLoginResult.NeedsEmailVerification)
+        //         {
+        //             // [개발] 규칙대로 인증 화면으로 보내는 정상 분기다 → Info + 개발.
+        //             GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper),
+        //                              "자동 로그인: 이메일 미인증 계정 — 'Tap to Start' 후 인증 화면으로 이동한다",
+        //                              "AutoLoginResult=NeedsEmailVerification");
+        //             if (_splashOverlay != null)
+        //             {
+        //                 _splashOverlay.SetTapCallback(ShowExistingEmailVerification);
+        //                 UIManager.Instance?.ShowLoading(false);
+        //                 _splashOverlay.ShowTapToStart();
+        //             }
+        //             else
+        //             {
+        //                 UIManager.Instance?.ShowLoading(false);
+        //                 ShowExistingEmailVerification();
+        //             }
+        //             return;
+        //         }
+        //
+        //         // [개발] 축 A: 로그인 선택 화면으로 폴백되어 사용자가 그대로 진행할 수 있다 → Warn.
+        //         //   축 B: 실패 "사유"는 LoginUseCase.TryAutoLoginAsync 가 이미 남겼다
+        //         //         (세션 없음 / UGS 브릿지 실패 등). 여기는 결과만 아는 중복 지점 →
+        //         //         LogRules.md 1.3 원칙 1 에 따라 개발.
+        //         GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
+        //                          "자동 로그인 실패 — 'Tap to Start' 후 로그인 선택 화면을 표시한다. " +
+        //                          "사유는 LoginUseCase 로그 참조",
+        //                          $"AutoLoginResult={autoResult}");
+        //     }
+        //
+        //     // 5) 자동 로그인 실패 또는 세션 없음
+        //     //    [2026-12-17 Plan 12절] 아래 내용은 그대로 ShowTapToStartForLoginSelect 로 옮겼다
+        //     //      — 예상 못 한 오류 안내 팝업이 연결 안 돼 있을 때도 같은 경로를 쓰기 위해서다.
+        //     ShowTapToStartForLoginSelect();
+        // }
+        //
+        // /// <summary>
+        // /// 자동 로그인 실패 · 세션 없음 경로: "Tap to Start"를 띄우고, 탭하면 로그인 선택 화면을 보여 준다.
+        // /// [2026-12-17 Plan 12절] DispatchLoginAsync 의 5) 단계를 내용 그대로 옮겼다.
+        // /// </summary>
+        // private void ShowTapToStartForLoginSelect()
+        // {
+        //     //    "Tap to Start"를 표시하고, 사용자가 탭하면 오버레이가 페이드아웃된 뒤
+        //     //    그 완료 콜백(ShowLoginSelect)으로 로그인 선택 화면을 노출한다.
+        //     //    → 탭 콜백을 먼저 주입(SetTapCallback)한 다음 ShowTapToStart()를 호출한다.
+        //     //    오버레이가 없으면(개발 중 직접 진입 등) 곧바로 로그인 선택 화면을 표시한다.
+        //     if (_splashOverlay != null)
+        //     {
+        //         _splashOverlay.SetTapCallback(ShowLoginSelect);
+        //
+        //         // [로딩 인디케이터 끄기] 스플래시가 "Tap to Start" 상태로 화면에 준비되는 시점이다.
+        //         //   이 시점에는 Login 씬이 이미 사용자에게 보여줄 준비가 끝났으므로,
+        //         //   로그아웃 등으로 이전 씬에서 켜둔 전역 로딩 인디케이터를 여기서 끈다(UI 규칙 L-3).
+        //         //   (ShowLoginSelect는 사용자가 탭한 뒤에야 실행되므로, 거기서 끄면
+        //         //    탭 전까지 로딩 인디케이터가 계속 떠 있는 버그가 발생한다.)
+        //         UIManager.Instance?.ShowLoading(false);
+        //
+        //         _splashOverlay.ShowTapToStart();
+        //     }
+        //     else
+        //     {
+        //         // 스플래시가 없으면(개발 중 직접 진입 등) 곧바로 로그인 선택 화면을 표시하기 직전에 끈다.
+        //         UIManager.Instance?.ShowLoading(false);
+        //         ShowLoginSelect();
+        //     }
+        // }
+        //
+        // // ====================================================================
+        // // 자동 로그인 — 인터넷 없음 안내와 다시 시도
+        // // [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-3]
+        // // ====================================================================
+        //
+        // private int _autoLoginRetryAttempt;
+        // private bool _autoLoginRetrying;
+        //
+        // // 첫 실행 때 Firebase 초기화가 성공했는지. 다시 시도 때도 같은 값으로 분기한다(Plan 12절).
+        // private bool _fbReady;
+        //
+        // /// <summary>
+        // /// 스플래시 위에 네트워크 오류 팝업을 띄운다. 팝업을 닫으면(확인 · X) 자동 로그인을 다시 시도한다.
+        // /// 팝업이 연결돼 있지 않으면 false 를 돌려준다(호출부가 종전 실패 경로로 간다).
+        // /// </summary>
+        // private bool ShowAutoLoginNetworkError()
+        // {
+        //     if (_rootView == null) return false;
+        //
+        //     // 「로딩 중...」 글자가 팝업 뒤에 남아 있으면 아직 불러오는 중처럼 보이므로 비운다.
+        //     _splashOverlay?.SetStatus(string.Empty);
+        //     UIManager.Instance?.ShowLoading(false);
+        //     return _rootView.ShowNetworkErrorPopup(OnAutoLoginRetryRequested);
+        // }
+        //
+        // /// <summary>
+        // /// 네트워크 오류 팝업을 닫았을 때 — 자동 로그인을 다시 시도한다.
+        // /// 사용자가 누를 때만 다시 시도한다(자동 반복 · 타이머 없음, Plan 3-3).
+        // /// </summary>
+        // private async void OnAutoLoginRetryRequested()
+        // {
+        //     if (this == null || _autoLoginRetrying) return;
+        //     _autoLoginRetrying = true;
+        //     int attempt = ++_autoLoginRetryAttempt;
+        //
+        //     // [진단] Plan 6절 T2 · T3.
+        //     GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), "[LOGIN-OFFLINE] RetryStart",
+        //                      $"Diag=login-offline-notice, DiagRev=1, Attempt={attempt}");
+        //     _splashOverlay?.SetStatus("로딩 중...");
+        //     try
+        //     {
+        //         // [이전] 이 경로는 Firebase 초기화가 끝나고 세션이 있을 때만 온다(fbReady = true).
+        //         // [이전] await DispatchLoginAsync(true, attempt);
+        //         // [2026-12-17 Plan 12절] 예상 못 한 오류 팝업에서도 이 메서드로 다시 시도하므로,
+        //         //   첫 실행 때 기억한 Firebase 초기화 결과(_fbReady)를 그대로 쓰고 오류 처리도 함께 거친다.
+        //         await RunAutoLoginDispatchAsync(attempt);
+        //     }
+        //     finally
+        //     {
+        //         _autoLoginRetrying = false;
+        //     }
+        // }
+        //
+        // /// <summary>
+        // /// 로그인 선택 화면을 노출한다.
+        // /// 스플래시 페이드아웃 완료 콜백(탭 이후) 또는 오버레이 미연결 시 직접 호출된다.
+        // /// </summary>
+        // private void ShowLoginSelect()
+        // {
+        //     // [주의] 로딩 인디케이터 끄기는 더 이상 여기서 하지 않는다.
+        //     //   ShowLoginSelect는 스플래시 "Tap to Start"를 사용자가 탭한 뒤에야 실행되므로,
+        //     //   여기서 끄면 탭 전까지 로딩 인디케이터가 계속 떠 있는 버그가 발생한다(TC-04).
+        //     //   → 로딩 끄기는 스플래시가 화면에 준비된 시점(InitializeAndDispatchAsync)으로 이동했다.
+        //
+        //     if (_rootView != null)
+        //         _rootView.ShowLoginSelect();
+        // }
+        //
+        // private void ShowExistingEmailVerification()
+        // {
+        //     if (_rootView == null) return;
+        //     _rootView.ShowEmailVerify(
+        //         _loginUseCase != null ? _loginUseCase.Email : string.Empty,
+        //         EmailVerificationOrigin.ExistingUnverifiedLogin);
+        // }
+        //
+        // private void ShowEmailNicknameSetup()
+        // {
+        //     if (_rootView == null) return;
+        //     _rootView.ShowNicknameSetup(isGooglePath: false);
+        // }
 
         /// <summary>
         /// 모든 View 에 UseCase / 자기 자신(LoginBootstrapper) 참조를 주입한다.
@@ -724,7 +951,7 @@ namespace Hexiege.Bootstrap
         /// 로그인 성공 후 다음 씬(Lobby)으로 이동한다.
         /// View 들이 로그인 완료 시 호출.
         /// </summary>
-        public async void GoToNextScene()
+        public void GoToNextScene()
         {
             if (string.IsNullOrWhiteSpace(_nextSceneName))
             {
@@ -743,72 +970,74 @@ namespace Hexiege.Bootstrap
             //   실패하면 대기열에 남아 다음 접속 때 다시 시도하고, 화면 표시는 하지 않는다.
             MatchRecordService.RecoverStaleInProgressInBackground();
 
-            if (_authService != null && _authService.IsLoggedIn && _authService.IsAnonymous)
-            {
-                if (_guestEntryPending) return;
-                _guestEntryPending = true;
-                int version = ++_guestEntryVersion;
-                string firebaseOwner = _authService.FirebaseUID;
-                string ugsOwner = Unity.Services.Core.UnityServices.State == Unity.Services.Core.ServicesInitializationState.Initialized &&
-                    Unity.Services.Authentication.AuthenticationService.Instance.IsSignedIn
-                    ? Unity.Services.Authentication.AuthenticationService.Instance.PlayerId : null;
-                bool moving = false;
-                try
-                {
-                    // Bridge 미연결은 기존 기능 제한 계약을 유지한다. 다른 UGS 소유자에 쓰지 않는다.
-                    if (_loginUseCase != null && _loginUseCase.LastUgsBridgeSucceeded &&
-                        ugsOwner != null && _playerProfileUseCase != null &&
-                        IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
-                    {
-                        PlayerProfileData profile = await _playerProfileUseCase.LoadProfileAsync(true);
-                        if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
-                        if (profile != null && !profile.HasNickname)
-                        {
-                            // 엄격 조회가 성공하고 실제 값이 없을 때만 기존 자동 저장 API를 사용한다.
-                            // SDK 제한/재시도를 그대로 사용하며 별도 타이머나 로딩 소유권을 만들지 않는다.
-                            if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
-                            await _playerProfileUseCase.SaveAutoNicknameAsync("게스트");
-                            if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
-                        }
-                    }
-                    if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
-                    moving = true;
-                }
-                catch (System.Exception e)
-                {
-                    // Cloud Save 계층이 운영 실패를 기록한다. 닉네임 준비 실패로 로그인을 막지 않는다.
-                    // 사용자 이름/식별자를 추가 기록하지 않고 현재 소유자만 기존 Lobby 진입을 계속한다.
-                    if (IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
-                    {
-                        GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
-                            "게스트 닉네임 준비 미완료 — 기존 Lobby 진입 유지",
-                            $"Operation=PrepareGuestNickname, ExceptionType={e.GetType().Name}");
-                        moving = true;
-                    }
-                }
-                finally
-                {
-                    if (!moving && version == _guestEntryVersion) _guestEntryPending = false;
-                }
-                if (moving && IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
-                    SceneLoader.Load(_nextSceneName);
-                return;
-            }
+            // [2026-12-23 비활성화] 게스트의 닉네임을 자동으로 만들어 주던 갈래. 게스트 로그인이 없어졌다.
+            // if (_authService != null && _authService.IsLoggedIn && _authService.IsAnonymous)
+            // {
+            //     if (_guestEntryPending) return;
+            //     _guestEntryPending = true;
+            //     int version = ++_guestEntryVersion;
+            //     string firebaseOwner = _authService.FirebaseUID;
+            //     string ugsOwner = Unity.Services.Core.UnityServices.State == Unity.Services.Core.ServicesInitializationState.Initialized &&
+            //         Unity.Services.Authentication.AuthenticationService.Instance.IsSignedIn
+            //         ? Unity.Services.Authentication.AuthenticationService.Instance.PlayerId : null;
+            //     bool moving = false;
+            //     try
+            //     {
+            //         // Bridge 미연결은 기존 기능 제한 계약을 유지한다. 다른 UGS 소유자에 쓰지 않는다.
+            //         if (_loginUseCase != null && _loginUseCase.LastUgsBridgeSucceeded &&
+            //             ugsOwner != null && _playerProfileUseCase != null &&
+            //             IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
+            //         {
+            //             PlayerProfileData profile = await _playerProfileUseCase.LoadProfileAsync(true);
+            //             if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
+            //             if (profile != null && !profile.HasNickname)
+            //             {
+            //                 // 엄격 조회가 성공하고 실제 값이 없을 때만 기존 자동 저장 API를 사용한다.
+            //                 // SDK 제한/재시도를 그대로 사용하며 별도 타이머나 로딩 소유권을 만들지 않는다.
+            //                 if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
+            //                 await _playerProfileUseCase.SaveAutoNicknameAsync("게스트");
+            //                 if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
+            //             }
+            //         }
+            //         if (!IsGuestEntryCurrent(version, firebaseOwner, ugsOwner)) return;
+            //         moving = true;
+            //     }
+            //     catch (System.Exception e)
+            //     {
+            //         // Cloud Save 계층이 운영 실패를 기록한다. 닉네임 준비 실패로 로그인을 막지 않는다.
+            //         // 사용자 이름/식별자를 추가 기록하지 않고 현재 소유자만 기존 Lobby 진입을 계속한다.
+            //         if (IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
+            //         {
+            //             GameLog.Dev.Warn("Bootstrap", nameof(LoginBootstrapper),
+            //                 "게스트 닉네임 준비 미완료 — 기존 Lobby 진입 유지",
+            //                 $"Operation=PrepareGuestNickname, ExceptionType={e.GetType().Name}");
+            //             moving = true;
+            //         }
+            //     }
+            //     finally
+            //     {
+            //         if (!moving && version == _guestEntryVersion) _guestEntryPending = false;
+            //     }
+            //     if (moving && IsGuestEntryCurrent(version, firebaseOwner, ugsOwner))
+            //         SceneLoader.Load(_nextSceneName);
+            //     return;
+            // }
             // [기존 직행 경로] 실계정은 닉네임 선행 조건/인증 처리를 그대로 유지한다.
             // SceneLoader.Load 가 내부에서 로딩 인디케이터를 자동 표시한다.
             SceneLoader.Load(_nextSceneName);
         }
 
-        private bool IsGuestEntryCurrent(int version, string firebaseOwner, string ugsOwner)
-        {
-            if (this == null || version != _guestEntryVersion || _authService == null ||
-                !_authService.IsLoggedIn || !_authService.IsAnonymous ||
-                _authService.FirebaseUID != firebaseOwner) return false;
-            if (Unity.Services.Core.UnityServices.State != Unity.Services.Core.ServicesInitializationState.Initialized)
-                return ugsOwner == null;
-            var auth = Unity.Services.Authentication.AuthenticationService.Instance;
-            return ugsOwner == null ? !auth.IsSignedIn : auth.IsSignedIn && auth.PlayerId == ugsOwner;
-        }
+        // [2026-12-23 비활성화] 게스트 로비 진입 중 계정이 바뀌지 않았는지 보던 확인.
+        // private bool IsGuestEntryCurrent(int version, string firebaseOwner, string ugsOwner)
+        // {
+        //     if (this == null || version != _guestEntryVersion || _authService == null ||
+        //         !_authService.IsLoggedIn || !_authService.IsAnonymous ||
+        //         _authService.FirebaseUID != firebaseOwner) return false;
+        //     if (Unity.Services.Core.UnityServices.State != Unity.Services.Core.ServicesInitializationState.Initialized)
+        //         return ugsOwner == null;
+        //     var auth = Unity.Services.Authentication.AuthenticationService.Instance;
+        //     return ugsOwner == null ? !auth.IsSignedIn : auth.IsSignedIn && auth.PlayerId == ugsOwner;
+        // }
 
         /// <summary>
         /// 로딩 인디케이터 표시 토글.

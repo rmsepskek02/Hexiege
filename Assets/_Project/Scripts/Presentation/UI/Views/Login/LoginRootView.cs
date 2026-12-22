@@ -12,6 +12,12 @@
 //       LoginSelectView 화면(스택 비어있음) → 2회 연속 입력 시 앱 종료 확인 팝업.
 //   - 익명 경고 팝업은 별도 오버레이 — 스택에 포함하지 않음.
 //
+// [2026-12-23 변경 — Play 게임즈 전용 로그인]
+//   지금 쓰는 화면은 LoginSelect(실패 · 삭제 안내)와 NicknameSetup 둘뿐이다.
+//   이메일 로그인 · 회원가입 · 이메일 인증 · 비밀번호 재설정 · 익명 경고 다섯 화면은 씬에 숨긴 채 남기고,
+//   여는 길(Show… 메서드)만 막았다. 숨김은 HideAll() 이 그대로 유지한다.
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
+//
 // 의존성:
 //   - LoginBootstrapper (씬 이동 + 로딩 표시)
 //   - LoginUseCase (로그인 상태 조회)
@@ -141,32 +147,36 @@ namespace Hexiege.Presentation
         /// <summary>이메일 로그인 화면을 표시한다.</summary>
         public void ShowEmailLogin()
         {
-            PushCurrentToStack();
-            SetActivePanel(LoginPanel.EmailLogin);
+            // [이전] PushCurrentToStack();
+            // [이전] SetActivePanel(LoginPanel.EmailLogin);
+            LogClosedRoute("EmailLogin");
         }
 
         /// <summary>이메일 회원가입 화면을 표시한다.</summary>
         public void ShowSignUp()
         {
-            PushCurrentToStack();
-            SetActivePanel(LoginPanel.SignUp);
+            // [이전] PushCurrentToStack();
+            // [이전] SetActivePanel(LoginPanel.SignUp);
+            LogClosedRoute("SignUp");
         }
 
         /// <summary>이메일 인증 대기 화면을 표시한다.</summary>
         public void ShowEmailVerify()
         {
-            ShowEmailVerify(_loginUseCase != null ? _loginUseCase.Email : string.Empty,
-                EmailVerificationOrigin.ExistingUnverifiedLogin);
+            // [이전] ShowEmailVerify(_loginUseCase != null ? _loginUseCase.Email : string.Empty,
+            // [이전]     EmailVerificationOrigin.ExistingUnverifiedLogin);
+            LogClosedRoute("EmailVerify");
         }
 
         /// <summary>Shows the email verification panel with explicit display context.</summary>
         public void ShowEmailVerify(string email, EmailVerificationOrigin origin)
         {
-            if (_emailVerifyView != null)
-                _emailVerifyView.PrepareForShow(email, origin);
-
-            PushCurrentToStack();
-            SetActivePanel(LoginPanel.EmailVerify);
+            // [이전] if (_emailVerifyView != null)
+            // [이전]     _emailVerifyView.PrepareForShow(email, origin);
+            //
+            // [이전] PushCurrentToStack();
+            // [이전] SetActivePanel(LoginPanel.EmailVerify);
+            LogClosedRoute("EmailVerify");
         }
 
         /// <summary>
@@ -188,8 +198,9 @@ namespace Hexiege.Presentation
         /// <summary>비밀번호 재설정 화면을 표시한다.</summary>
         public void ShowPasswordReset()
         {
-            PushCurrentToStack();
-            SetActivePanel(LoginPanel.PasswordReset);
+            // [이전] PushCurrentToStack();
+            // [이전] SetActivePanel(LoginPanel.PasswordReset);
+            LogClosedRoute("PasswordReset");
         }
 
         /// <summary>
@@ -218,8 +229,9 @@ namespace Hexiege.Presentation
         /// </summary>
         public void ShowAnonymousWarning()
         {
-            if (_anonymousWarningPopup != null)
-                _anonymousWarningPopup.Show();
+            // [이전] if (_anonymousWarningPopup != null)
+            // [이전]     _anonymousWarningPopup.Show();
+            LogClosedRoute("AnonymousWarning");
         }
 
         /// <summary>
@@ -389,6 +401,15 @@ namespace Hexiege.Presentation
         // ====================================================================
         // 내부 헬퍼
         // ====================================================================
+
+        /// <summary>
+        /// 막아 둔 옛 화면을 열려고 했을 때 남기는 개발 로그. 지금은 부르는 버튼이 없으므로 보이면 연결 실수다.
+        /// </summary>
+        private static void LogClosedRoute(string panel)
+        {
+            GameLog.Dev.Warn("Auth", nameof(LoginRootView), "쓰지 않는 로그인 화면을 열려고 했다 — 열지 않는다",
+                             $"Panel={panel}");
+        }
 
         /// <summary>
         /// 현재 패널을 Back 스택에 push. None 이면 무시.

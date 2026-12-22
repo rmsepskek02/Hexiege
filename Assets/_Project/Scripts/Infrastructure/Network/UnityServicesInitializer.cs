@@ -19,6 +19,11 @@
 //   변경 이유: Firebase 와 UGS 의 사용자 ID 일관성을 위해 Firebase 계정을
 //             UGS PlayerId 와 1:1 로 연결하는 OIDC Bridge 구조로 전환 (AuthSystemRules.md).
 //
+// [2026-12-23 변경 — Play 게임즈 전용 로그인]
+//   세션이 없을 때의 익명 로그인 폴백은 에디터에서만 한다(#if UNITY_EDITOR).
+//   폰에서는 초기화만 끝내고 로그인하지 않는다 — 익명 계정이 생기면 플레이어의 전적이 다른 계정으로 갈라진다.
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
+//
 // 위치: Infrastructure 레이어 — 외부 서비스 연동 담당.
 // ============================================================================
 
@@ -155,6 +160,7 @@ namespace Hexiege.Infrastructure
                 }
                 else
                 {
+#if UNITY_EDITOR
                     // 세션이 전혀 없는 경우(예: Login 씬을 거치지 않은 단독 테스트 진입).
                     // 멀티플레이가 최소한 동작하도록 익명 세션으로 폴백한다.
                     //
@@ -177,6 +183,12 @@ namespace Hexiege.Infrastructure
                         "UGS 세션 없음 — 익명 로그인으로 폴백 수행");
 
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
+#else
+                    // [2026-12-23] 폰에서는 로그인하지 않고 초기화만 끝낸다. 로그인은 PlayGamesLoginUseCase 만 한다.
+                    //   로그인하지 못한 채 로비에 있는 것은 정상 상황이라 운영 로그로 남기지 않는다.
+                    GameLog.Dev.Info("Network", nameof(UnityServicesInitializer),
+                        "UGS 세션 없음 — 폰에서는 로그인하지 않고 초기화만 끝낸다");
+#endif
                 }
 
                 onSuccess?.Invoke(PlayerId);

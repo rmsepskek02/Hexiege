@@ -264,7 +264,9 @@ namespace Hexiege.Presentation
 
             try
             {
-                string prefix = _isGooglePath ? "구글" : "사용자";
+                // [2026-12-23 Play 게임즈 전용 로그인] 로그인 방식이 하나뿐이라 앞글자를 「사용자」로 통일한다.
+                // [이전] string prefix = _isGooglePath ? "구글" : "사용자";
+                const string prefix = "사용자";
                 await _profileUseCase.SaveAutoNicknameAsync(prefix);
                 if (this == null || !_inputForm.IsCurrent(session)) return;
                 GoToNextStep();
@@ -304,6 +306,10 @@ namespace Hexiege.Presentation
         /// </summary>
         private void GoToNextStep()
         {
+            // 닉네임이 저장됐으므로 「닉네임 화면을 거쳐야 함」 표시를 지운다(저장 · 건너뛰기 공통).
+            //   지우지 않으면 로비가 다시 로그인 씬으로 돌려보낸다(2026-12-23 Play 게임즈 전용 로그인).
+            LoginSessionState.NicknamePending = false;
+
             // 항상 로비로 이동 (경로 분기 없음).
             _bootstrapper.GoToNextScene();
 

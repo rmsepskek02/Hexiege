@@ -71,8 +71,45 @@ namespace Hexiege.Infrastructure
             }
         }
 
-        /// <summary>SDK 익명 로그인 Task를 그대로 반환한다.</summary>
-        public Task SignInAnonymouslyAsync() => AuthenticationService.Instance.SignInAnonymouslyAsync();
+        /// <summary>
+        /// 에디터 개발용 계정 로그인. 에디터에서만 SDK 익명 로그인을 부른다.
+        /// [2026-12-23 Play 게임즈 전용 로그인] 폰 빌드에서는 SDK 호출이 컴파일되지 않고 예외만 던진다.
+        ///   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
+        /// </summary>
+        // [이전] public Task SignInAnonymouslyAsync() => AuthenticationService.Instance.SignInAnonymouslyAsync();
+        public Task SignInAnonymouslyAsync()
+        {
+#if UNITY_EDITOR
+            return AuthenticationService.Instance.SignInAnonymouslyAsync();
+#else
+            return Task.FromException(new InvalidOperationException("폰 빌드에서는 익명 로그인을 쓰지 않습니다."));
+#endif
+        }
+
+        /// <summary>
+        /// 폰에 저장된 UGS 세션 토큰이 있는지 조회한다.
+        /// ⚠️ 컴파일 확인 필요: com.unity.services.authentication 3.6.0 의 SessionTokenExists —
+        ///    패키지 소스가 저장소에 없어 이 환경에서 직접 보지 못했다.
+        /// </summary>
+        public bool HasSessionToken => AuthenticationService.Instance.SessionTokenExists;
+
+        /// <summary>
+        /// Play 게임즈 인증 코드로 UGS 에 로그인한다.
+        /// ⚠️ 컴파일 확인 필요: SignInWithGooglePlayGamesAsync(string authCode, 선택 인자) — 위와 같은 이유.
+        /// </summary>
+        /// <param name="serverAuthCode">Play 게임즈가 준 1회용 인증 코드.</param>
+        public Task SignInWithGooglePlayGamesAsync(string serverAuthCode) =>
+            AuthenticationService.Instance.SignInWithGooglePlayGamesAsync(serverAuthCode);
+
+        /// <summary>
+        /// 서버에서 계정 정보를 새로 받아 Play 게임즈 연결이 있는지 확인한다.
+        /// ⚠️ 컴파일 확인 필요: GetPlayerInfoAsync() 와 PlayerInfo.GetGooglePlayGamesId() — 위와 같은 이유.
+        /// </summary>
+        public async Task<bool> IsLinkedToGooglePlayGamesAsync()
+        {
+            PlayerInfo info = await AuthenticationService.Instance.GetPlayerInfoAsync();
+            return info != null && !string.IsNullOrEmpty(info.GetGooglePlayGamesId());
+        }
 
         /// <summary>SDK OpenID Connect 로그인 Task를 그대로 반환한다.</summary>
         /// <param name="providerName">OpenID Connect 제공자 이름.</param>

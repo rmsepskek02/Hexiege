@@ -315,6 +315,12 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
+        /// 로딩 인디케이터가 지금 화면에 보이는가. 다른 화면 이동이 진행 중인지 확인할 때 쓴다
+        /// (LobbyLoginGate — AI 대전으로 넘어가는 중에 로그인 씬 이동이 끼어들지 않게. 2026-12-23).
+        /// </summary>
+        public bool IsLoadingVisible => _loadingIndicator != null && _loadingIndicator.alpha > 0f;
+
+        /// <summary>
         /// 로딩 인디케이터 표시 여부를 토글한다.
         /// Firebase 처리, 씬 전환, 매칭 대기 등 로딩 사유에 관계없이 이 메서드 하나로 제어한다.
         ///
