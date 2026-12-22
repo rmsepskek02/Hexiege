@@ -1,33 +1,35 @@
-# Muse work 브랜�??�스??보고??(코덱???�달??
+# Muse work 브랜치 테스트 보고서 (코덱스 전달용)
 
-지?�문: `Assets/_Project/Docs/_Tasks/2026-12-19/12_28_combat-sync-integration/MuseTest.md`
-?�?? work `af00d5409f75757023630756f166c187964b3bb4` (Add opt-in deterministic timed combat scheduling)
+지시문: `Assets/_Project/Docs/_Tasks/2026-12-19/12_28_combat-sync-integration/MuseTest.md`
+대상 work `af00d5409f75757023630756f166c187964b3bb4` (Add opt-in deterministic timed combat scheduling)
 
-## ?�경
+## 환경
 - goro PC, Unity 6000.3.5f2, worktree `D:\Projects\Hexiege\Hexiege-qa-1221`, branch work, HEAD af00d540
-- ?�행: Unity 배치 모드 `Hexiege.Editor.Combat.RunUnitActionSelfValidation.Run`, 2026-12-22 05:12 KST ?�작
-- 로그: `D:\Projects\Hexiege\work-regression-20261222.log` (301,811,075바이?? 마�?�?기록 11:45 KST)
-- 겹친 ?�업: 같�? PC GUI Unity ?�디??MPPM ?�론???�전 �??�행 중이?�다.
+- 실행: Unity 배치 모드 `Hexiege.Editor.Combat.RunUnitActionSelfValidation.Run`, 2026-12-22 05:12 KST 시작
+- 로그: `D:\Projects\Hexiege\work-regression-20261222.log` (301,811,075바이트, 마지막 기록 11:45 KST)
+- 겹친 작업: 같은 PC GUI Unity 에디터 MPPM 클론이 사전 실행 중이었다.
 
-## 결과 (배치 ?��?)
+## 결과 (배치 회귀)
 - PASS: `[UAS-DIAG] Deterministic timed scheduler PASS: negotiation, shared FIFO, frame barrier and teardown.`
 - PASS: `[UAS-DIAG] Next-match Legacy rollback PASS: in-match switch rejected, teardown clears contract, next match accepts Legacy.`
-- PASS: Inferno native burn scope, BloomFairy timeline, UAS-AUTH-PRESENT, UAS-DIAG self-validation(25-type attack manifest ?�함), PRODUCTION-TIMELINE, C2-AUTHORITY, C3-PRESENTATION-SHADOW
+- PASS: Inferno native burn scope, BloomFairy timeline, UAS-AUTH-PRESENT, UAS-DIAG self-validation(25-type attack manifest 포함), PRODUCTION-TIMELINE, C2-AUTHORITY, C3-PRESENTATION-SHADOW
 - PASS: PROJECTILE-END verdict=PASS (server/server-tower/server-charge)
-- 로그 마�?�?구간?�서 FAIL, error CS, TIMED-QUEUE 줄�? ?�인?��? ?�았??
-- 주의: 검�?PASS 줄�? 05:24 KST??기록?�으??Unity ?�로?�스???�후 ADB ?�캔 로그�??�기�?11:45 KST까�? 종료?��? ?�았�? Exiting batchmode �??�이 ?�로?�스가 ?�라졌다. 배치 종료가 ?�상 ?�료?�는지??미확?�이?? 검�??�체??PASS?� ?�로?�스 종료 ?�상??분리?�서 봐야 ?�다.
+- 로그 마지막 구간에서 FAIL, error CS, TIMED-QUEUE 줄이 확인되지 않았다.
+- 주의: 검증 PASS 줄은 05:24 KST에 기록됐으나 Unity 프로세스는 이후 ADB 스캔 로그만 남기며 11:45 KST까지 종료되지 않았고 Exiting batchmode 없이 프로세스가 사라졌다. 배치 종료가 정상 완료됐는지는 미확인이다. 검증 자체의 PASS와 프로세스 종료 이상은 분리해서 봐야 한다.
 
-## 미�?�?(GUI ???�라?�언???�기)
-SSH 무화면이???�래???�행 불�?, 미�?증으�??�긴??
-- ResultPresentation(�?2) 경기 ??DeterministicTimedScheduler(�?3) 경기, PresentationShadow(�?1)
-- Host/Client ??�� 교�?, RhinoBreaker ?��? 1.05�? LittleKnight ?�속 0.25�?1.15�? Tank ?�사�?0.1667�?분리 ?�인
-- [TIMED-QUEUE] enqueue/dispatch 로그 ?��? scope ?�함/?�는 치명?� ?�합, ?�??교체 fixture
-- ?�체 25�?멀???�기 경로, 종료 ????경기 Legacy 복�? ?�기 ?�인
-- Codex 기록?��?Relay DTLS ?�결 ?�패�?Game ???�달???�행 과제??
+## 미검증 (GUI 두 클라이언트 실기)
+SSH 무화면이라 아래는 실행 불가, 미검증으로 남긴다.
+- ResultPresentation(값 2) 경기와 DeterministicTimedScheduler(값 3) 경기, PresentationShadow(값 1)
+- Host/Client 역할 교대, RhinoBreaker 타격 1.05초, LittleKnight 연속 0.25초·1.15초, Tank 발사 후 0.1667초 분리 확인
+- [TIMED-QUEUE] enqueue/dispatch 로그 대조, scope 포함/없는 치명타 혼합, 대상 교체 fixture
+- 전체 25종 멀티 실기 경로, 종료 후 새 경기 Legacy 복귀 실기 확인
+- Codex 기록대로 Relay DTLS 연결 실패로 Game 씬 도달이 선행 과제다.
 
 ## 발견 문제
-- Python 경로: `HEXIEGE_PYTHON` ?�경변???�선?�로 바뀌었?�나 ?�백?� ?�전??`~/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe` ?�드코딩?�다. PATH ?�색??근본 ?�정?�다.
-- 배치 ?�로?�스 종료 ?�상: 검�??�료 ?�에??Unity가 ???�간 종료?��? ?�았?? MPPM ?�론/ADB ?�캔�??��? 가?�성�?기록?�고 ?�인?� ?�정?��? ?�는??
+- Python 경로: `HEXIEGE_PYTHON` 환경변수 우선으로 바뀌었으나 폴백은 여전히 `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe` 하드코딩이다. PATH 탐색이 근본 수정이다.
+- 배치 프로세스 종료 이상: 검증 완료 후에도 Unity가 수 시간 종료되지 않았다. MPPM 클론/ADB 스캔과의 관계 가능성을 기록하고 원인 확정은 하지 않는다.
 
-main 병합?� ?��? ?�았?? ?�심 문서??갱신?��? ?�았??
+main 병합은 하지 않았다. 핵심 문서도 갱신하지 않았다.
 
+---
+인코딩 복원 기록 (2026-12-22): 원본 파일의 한글 일부가 깨져 UTF-8로 읽히지 않아, 내용과 수치는 그대로 두고 UTF-8로 다시 저장했다. 복원이 불가능한 일부 글자는 문맥으로 재구성했다.
