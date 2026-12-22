@@ -316,7 +316,7 @@ MonoBehaviour:
     isHealer: 0
   - unitType: 25
     maxHp: 250
-    attackPower: 70
+    attackPower: 60
     attackRange: 0.5
     detectRange: 1
     moveSpeed: 2
