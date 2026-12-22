@@ -103,7 +103,11 @@ namespace Hexiege.Presentation
                     _account.text = "로그인 정보를 확인할 수 없습니다.";
                     return;
                 }
-                _account.text = "Play 게임즈 계정";
+                // 로그인한 사람의 Play 게임즈 이름을 보여 준다(사용자 결정 2026-12-23, 로비 프로필 탭과 같다).
+                // 이름을 얻지 못하면 빈 문자열이 오므로 종전 문구를 대신 보여 준다.
+                // [이전] _account.text = "Play 게임즈 계정";
+                string playGamesName = PlayGamesService.GetSignedInDisplayName();
+                _account.text = playGamesName.Length > 0 ? playGamesName : "Play 게임즈 계정";
 
                 PlayerProfileData profile;
                 try
@@ -180,6 +184,11 @@ namespace Hexiege.Presentation
                 new Vector2(.08f, .86f), new Vector2(.84f, .96f));
             _account = Text("Account", transform, "", false, 36,
                 new Vector2(.07f, .72f), new Vector2(.93f, .85f));
+            // 이 칸에는 사람이 지은 이름이 들어온다.
+            //   richText = false : 이름 속 < > 를 글자 꾸밈 태그로 해석하지 않고 그대로 보여 준다.
+            //   Ellipsis         : 긴 이름은 줄을 바꿔 보여 주고, 칸 높이까지 넘치면 끝을 「…」으로 줄인다.
+            _account.richText = false;
+            _account.overflowMode = TextOverflowModes.Ellipsis;
 
             RectTransform viewport = Rect("ProfileViewport", transform, new Vector2(.07f, .18f), new Vector2(.93f, .70f));
             Image surface = viewport.gameObject.AddComponent<Image>();

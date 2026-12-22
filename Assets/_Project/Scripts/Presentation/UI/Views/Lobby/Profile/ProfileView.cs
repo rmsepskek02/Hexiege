@@ -295,7 +295,7 @@ namespace Hexiege.Presentation
             bool signedIn = CurrentOwnerId() != null;
             SetChangeNicknameVisible(signedIn);
             if (_accountInfoText != null)
-                _accountInfoText.text = signedIn ? AccountLabel : "로그인 정보가 없습니다.";
+                _accountInfoText.text = signedIn ? AccountDisplayText() : "로그인 정보가 없습니다.";
 
             // [2026-12-23 비활성화] Firebase 계정 종류(익명 · Google · 이메일)에 따른 표시.
             // if (_authService == null || !_authService.IsLoggedIn)
@@ -339,8 +339,18 @@ namespace Hexiege.Presentation
             // }
         }
 
-        /// <summary>계정 이름 칸에 보여줄 글자. Play 게임즈 계정 이름은 받아 오지 않는다.</summary>
+        /// <summary>Play 게임즈 이름을 얻지 못했을 때(에디터 · 인증 전 등) 계정 이름 칸에 대신 보여 줄 글자.</summary>
         private const string AccountLabel = "Play 게임즈 계정";
+
+        /// <summary>
+        /// 로그인했을 때 계정 이름 칸에 보여 줄 글자. Play 게임즈 이름이 있으면 그 이름이다
+        /// (사용자 결정 2026-12-23, 인게임 프로필과 같다). 화면을 갱신할 때마다 새로 읽고 저장하지 않는다.
+        /// </summary>
+        private static string AccountDisplayText()
+        {
+            string playGamesName = PlayGamesService.GetSignedInDisplayName();
+            return playGamesName.Length > 0 ? playGamesName : AccountLabel;
+        }
 
         /// <summary>
         /// 지금 로그인한 UGS PlayerId. 초기화 전이거나 로그인하지 않았으면 null.
@@ -1065,6 +1075,14 @@ namespace Hexiege.Presentation
 
             // 이전 정보값25~31/안내24를 확대하되 실제 Light/Bold 역할은 그대로 유지한다.
             StyleText(_accountInfoText, 36, TextAlignmentOptions.Center, Color.white);
+            if (_accountInfoText != null)
+            {
+                // 이 칸에는 사람이 지은 이름이 들어온다.
+                //   richText = false : 이름 속 < > 를 글자 꾸밈 태그로 해석하지 않고 그대로 보여 준다.
+                //   Ellipsis         : 긴 이름은 줄을 바꿔 보여 주고, 칸 높이까지 넘치면 끝을 「…」으로 줄인다.
+                _accountInfoText.richText = false;
+                _accountInfoText.overflowMode = TextOverflowModes.Ellipsis;
+            }
             StyleText(_nicknameText, 42, TextAlignmentOptions.Center, Color.white);
             StyleText(_totalGamesText, 36, TextAlignmentOptions.Right, Color.white);
             StyleText(_winsText, 36, TextAlignmentOptions.Right, Color.white);

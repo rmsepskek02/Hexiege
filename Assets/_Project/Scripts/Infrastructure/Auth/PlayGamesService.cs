@@ -49,6 +49,38 @@ namespace Hexiege.Infrastructure
         public static bool IsInternetReachable() =>
             UnityEngine.Application.internetReachability != UnityEngine.NetworkReachability.NotReachable;
 
+        /// <summary>
+        /// 로그인한 사람의 Play 게임즈 이름. 얻지 못하면 빈 문자열을 돌려주고, 대신 보여 줄 문구는 화면이 정한다.
+        /// 새로 로그인하거나 인터넷에 묻지 않는다. 플러그인이 로그인할 때 받아 메모리에 둔 이름을 읽기만 한다.
+        ///
+        /// 빈 문자열이 되는 경우: Android 가 아님 · 에디터(플러그인이 항상 「인증 안 됨」으로 답한다) ·
+        ///   Play 게임즈 인증 전 · 이름이 비어 있음 · 예외.
+        /// 🔴 이름은 개인 정보다. 로그에 남기지 않고, 폰이나 서버에 저장하지 않는다.
+        /// </summary>
+        public static string GetSignedInDisplayName()
+        {
+#if !UNITY_ANDROID
+            return string.Empty;
+#else
+            try
+            {
+                // 인증 전에 이름을 물으면 플러그인이 경고 로그를 남기므로 먼저 확인한다.
+                if (!PlayGamesPlatform.Instance.IsAuthenticated()) return string.Empty;
+
+                // 플러그인은 사용자 정보가 없으면 null 을 돌려준다. 공백뿐인 이름도 「없음」으로 본다.
+                string displayName = PlayGamesPlatform.Instance.GetUserDisplayName();
+                return string.IsNullOrWhiteSpace(displayName) ? string.Empty : displayName;
+            }
+            catch (System.Exception e)
+            {
+                // 이름은 표시용이라 실패해도 화면이 멈추면 안 된다. 예외는 종류만 남긴다.
+                GameLog.Dev.Warn("Auth", nameof(PlayGamesService), "Play 게임즈 이름 조회 예외 — 이름 없이 표시한다",
+                                 $"ExceptionType={e.GetType().Name}");
+                return string.Empty;
+            }
+#endif
+        }
+
         /// <summary>Play 게임즈 로그인을 확인(요청)하고 서버 인증 코드를 받는다.</summary>
         /// <param name="mode">Silent=화면 없이 확인, Interactive=필요하면 로그인 화면 표시.</param>
         public Task<PlayGamesAuthResult> AuthenticateAsync(PlayGamesSignInMode mode)
