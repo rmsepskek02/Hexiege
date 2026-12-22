@@ -831,3 +831,13 @@ __pycache__/
 /Assets/_Project/Docs/_Logs/**/*.txt
 /Assets/_Project/Docs/_Logs/**/*.txt.meta
 /Assets/_Project/Docs/_Logs/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].meta
+
+# ----------------------------------------------------------------------------
+# [2026-12-22] 서명 키와 빌드 산출물은 저장소에 넣지 않는다 (2026-12-15 사용자 결정 — 출시 전 정리, 뮤즈 발견 6).
+#   - 키 파일: 공개 저장소에 올라가면 누구나 내려받을 수 있다. 키는 저장소 밖(D:\Projects\Hexiege\keys)에 둔다.
+#   - 빌드 산출물: Unity 가 빌드할 때마다 새로 만드는 폴더다(이름 자체가 "출시본에 넣지 말 것"이라는 뜻).
+# ----------------------------------------------------------------------------
+*.keystore
+*.jks
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
