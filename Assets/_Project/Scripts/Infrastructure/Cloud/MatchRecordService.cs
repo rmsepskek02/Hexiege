@@ -233,9 +233,19 @@ namespace Hexiege.Infrastructure
                             record.MatchId, record.Outcome == MatchRecordOutcome.Win);
                         queue.RemoveAt(index);
                         changed = true;
+                        // [2026-12-22 뮤즈 발견 4] 반영한 항목은 그 자리에서 바로 저장된 대기열에서도 뺀다.
+                        //   예전에는 반복이 끝난 뒤 한 번만 저장해서, 2건 이상 반영한 뒤 저장 전에 앱이 꺼지면
+                        //   다음 접속 때 모두 다시 세어졌다(서버의 중복 확인 값이 마지막 1건뿐이라서).
+                        //   이제 꺼져도 "반영했는데 대기열에 남은 항목"은 많아야 1건이고, 그 1건은 서버의
+                        //   마지막 기록 식별자와 같아 건너뛴다 → 두 번 세지 않는다.
+                        //   Task: Assets/_Project/Docs/_Tasks/2026-12-22/00_19_muse-findings-fixes/Plan.md 4절.
+                        int remaining = RemoveStoredRecord(record.MatchId);
                         GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
                             applied ? "전적 기록 완료" : "이미 기록된 경기 — 중복 반영 없이 대기열에서 지운다",
                             $"MatchId={record.MatchId}, Outcome={record.Outcome}, Pending={queue.Count}");
+                        // 진단 로그(임시 — 사용자 테스트 통과 뒤 삭제). Plan 「테스트 항목 ↔ 진단 로그」 T6.
+                        GameLog.Dev.Info("Cloud", nameof(MatchRecordService), "[MUSE-1222] MatchRecordFlushSaved",
+                            $"MatchId={record.MatchId}, Remaining={remaining}");
                     }
                     catch (Exception)
                     {
@@ -247,7 +257,11 @@ namespace Hexiege.Infrastructure
                         break;
                     }
                 }
-                if (changed) SaveQueue(queue);
+                // [2026-12-22 이전] 반복이 끝난 뒤 한 번만 저장했다. 항목마다 RemoveStoredRecord 로 저장하므로
+                //   비활성화한다. 이 줄이 남으면 반영 중에 새로 들어온 결과(RecordConclusion)를 옛 목록으로 덮어
+                //   지워 버린다(Research 4절 추가 발견). 사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
+                // if (changed) SaveQueue(queue);
+                _ = changed;
             }
             catch (Exception e)
             {
@@ -281,6 +295,21 @@ namespace Hexiege.Infrastructure
             {
                 return string.Empty;
             }
+        }
+
+        /// <summary>
+        /// [2026-12-22] 저장된 대기열을 다시 읽어 이 경기 항목만 빼고 바로 저장한다.
+        /// 메모리에 들고 있던 목록이 아니라 "지금 저장된 목록"을 고치므로, 반영을 기다리는 사이
+        /// 새로 들어온 결과가 있어도 지워지지 않는다(읽기와 저장 사이에 기다림이 없어 끼어들 틈이 없다).
+        /// </summary>
+        /// <param name="matchId">반영을 마친 경기 식별자.</param>
+        /// <returns>저장 뒤 대기열에 남은 항목 수(로그용).</returns>
+        private static int RemoveStoredRecord(string matchId)
+        {
+            List<PendingMatchRecord> stored = LoadQueue();
+            int removed = stored.RemoveAll(r => string.Equals(r.MatchId, matchId, StringComparison.Ordinal));
+            if (removed > 0) SaveQueue(stored);
+            return stored.Count;
         }
 
         private static List<PendingMatchRecord> LoadQueue()
