@@ -898,12 +898,15 @@ GameEvents.OnBuildingDied.OnNext(new BuildingDiedEvent(building));
 
 #### 영토 확장 (건물 건설 시)
 
-건물의 공통 배치 처리에서 인접 타일을 건물 팀 소유로 변경한다. 이미 같은 팀인 타일은 건너뛴다.
+건물의 공통 배치 처리에서 인접 타일을 건물 팀 소유로 변경한다. 막힌 타일(`TileKind.Blocked`, `AcceptsCapture == false`)과 이미 같은 팀인 타일은 건너뛴다. 막힌 타일 제외의 규칙 원본은 [무작위 맵 규칙](GameSystemRules/GameSystemRules_RandomMap.md) 5장 `TileKind` 표다.
 ```csharp
 // BuildingPlacementUseCase.ClaimAdjacentTiles() 내부
 var neighbors = _grid.GetNeighbors(position);
 foreach (var neighbor in neighbors)
 {
+    // 막힌 타일은 건물로도 점령하지 않는다
+    if (!neighbor.AcceptsCapture) continue;
+
     if (neighbor.Owner != team)
     {
         _grid.SetOwner(neighbor.Coord, team);
