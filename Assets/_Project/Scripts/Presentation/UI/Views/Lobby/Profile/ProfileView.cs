@@ -1,35 +1,25 @@
 // ============================================================================
 // ProfileView.cs
-// 로비 씬 Profile 탭. 계정 정보·닉네임·전적·내 랭킹 표시 + 계정 연동 + 로그아웃 UI.
+// 로비 씬 Profile 탭. 계정 정보·닉네임·전적·내 랭킹 표시 + 계정 삭제 UI.
 //
 // 역할:
-//   - 현재 계정 상태(익명 / Google / 이메일) 에 따라 다른 UI 표시
-//   - 익명 상태: 계정 연동(Google / 이메일) 버튼 + 로그아웃 버튼
-//   - 실계정 상태: 표시 이름 / 이메일 + 로그아웃 버튼 (연동 버튼 숨김)
-//   - 닉네임#코드 표시 + 닉네임 변경 모달 열기(실계정 전용)
+//   - 계정 이름 칸에 Play 게임즈 이름 표시
+//   - 닉네임#코드 표시 + 닉네임 변경 모달 열기
 //   - 전적(총 게임 수 / 승 / 패 / 승률 / 마지막 접속)과 내 랭킹 표시 + 수동 새로고침
-//   - 연동 성공 시 UI 자동 갱신
-//   - 로그아웃 시 Firebase + UGS 세션 종료 후 Login 씬으로 이동
+//   - 계정 삭제 버튼 (삭제가 끝나면 Login 씬으로 이동)
 //
-// [2026-12-23 변경 — Play 게임즈 전용 로그인. 지금 동작은 이 문단이 기준이다]
-//   - 계정은 Play 게임즈 하나뿐이다. 로그인 여부와 계정 주인은 Firebase 대신 UGS 세션과 PlayerId 로 확인한다.
-//   - 로그아웃 버튼과 연동 버튼은 화면에서 숨긴다(코드는 비활성화해 남긴다). 계정 삭제 버튼은 그대로 보인다.
+// Play 게임즈 전용 로그인 (2026-12-23):
+//   - 계정은 Play 게임즈 하나뿐이다. 로그인 여부와 계정 주인은 UGS 세션과 PlayerId 로 확인한다.
+//   - 씬에 남아 있는 로그아웃 버튼과 연동 영역은 화면에서 숨긴다. 로그아웃 버튼은 계정 삭제 버튼을 복제할 원본으로 쓴다.
 //   - 로그인하지 못한 로비에서는 이 탭이 잠겨 있다(LobbyLoginGate). 풀린 뒤 탭을 열면 그때 정보를 읽는다.
 //   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
-//
-// AuthSystemRules.md 규칙:
-//   - 익명 계정에만 연동 버튼 표시.
-//   - 연동 충돌(이미 다른 계정에 연결) 시 안내 팝업 표시 후 익명 상태 유지.
-//   - 로그아웃 후 Login 씬 이동.
 //
 // 의존성 처리:
 //   Lobby 씬에는 의존성을 조립해 주는 조합 루트가 아예 없다 — 그것은 Game 씬에만 있다.
 //   (타입 이름은 일부러 적지 않는다. 「조합 루트를 Presentation 에서 참조하지 않는가」를
 //    세는 검사가 이 설명 주석까지 함께 세게 되기 때문이다.)
-//   그래서 주입해 줄 주체가 없고, 본 View 가 자체적으로 FirebaseAuthService 와
+//   그래서 주입해 줄 주체가 없고, 본 View 가 자체적으로 UgsAuthenticationService 와
 //   프로필·랭킹 UseCase 를 생성해 쓴다(RankingView 도 같은 방식이다).
-//   Login 씬에서 이미 초기화가 끝난 상태이므로 InitializeAsync() 는 Firebase 의존성 체크만
-//   수행하고 즉시 반환한다.
 //
 // Presentation 레이어 — MonoBehaviour.
 // ============================================================================
@@ -44,7 +34,7 @@ using Hexiege.Infrastructure;
 namespace Hexiege.Presentation
 {
     /// <summary>
-    /// 프로필 탭 View. 계정 연동 + 로그아웃.
+    /// 프로필 탭 View. 계정 정보 · 전적 표시 + 계정 삭제.
     /// </summary>
     public class ProfileView : MonoBehaviour
     {
@@ -132,11 +122,6 @@ namespace Hexiege.Presentation
         // 런타임 의존성
         // ====================================================================
 
-        // [2026-12-23 비활성화] Firebase 계정 확인 · 로그아웃 · 계정 연동.
-        // private FirebaseAuthService _authService;
-        // private LoginUseCase _loginUseCase;
-        // private AccountLinkUseCase _accountLinkUseCase;
-
         // 지금 로그인한 UGS 계정을 확인하는 창구. 상태를 갖지 않고 부를 때마다 SDK 값을 읽는다.
         private readonly UgsAuthenticationService _ugsService = new UgsAuthenticationService();
 
@@ -172,7 +157,6 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 조회 · 삭제에 쓸 UseCase 를 만들고 버튼을 연결한 뒤 화면을 한 번 갱신한다.
-        /// [2026-12-23] Firebase 초기화를 기다리던 단계를 뺐다(async 가 아니게 됐다).
         /// </summary>
         private void Start()
         {
@@ -185,18 +169,6 @@ namespace Hexiege.Presentation
                 if (!_anonymousSection.TryGetComponent(out _anonymousSectionGroup))
                     _anonymousSectionGroup = _anonymousSection.AddComponent<CanvasGroup>();
             }
-
-            // [2026-12-23 비활성화]
-            // _authService = new FirebaseAuthService();
-            // bool ready = await _authService.InitializeAsync();
-            // if (!ready)
-            // {
-            //     SetStatus("인증 서비스 초기화에 실패했습니다.");
-            //     return;
-            // }
-            //
-            // _loginUseCase = new LoginUseCase(_authService, new UgsAuthenticationService());
-            // _accountLinkUseCase = new AccountLinkUseCase(_authService);
 
             // 프로필/랭킹 UseCase 생성(구현체는 Infrastructure — Presentation 에서 생성 허용).
             IPlayerProfileService profileService = new PlayerProfileService();
@@ -215,10 +187,6 @@ namespace Hexiege.Presentation
             }
 
             // 버튼 리스너 등록
-            // [2026-12-23 비활성화] 연동 · 로그아웃 버튼은 숨겼다.
-            // if (_linkGoogleButton != null) _linkGoogleButton.onClick.AddListener(OnLinkGoogleClicked);
-            // if (_linkEmailButton != null) _linkEmailButton.onClick.AddListener(OnLinkEmailClicked);
-            // if (_logoutButton != null) _logoutButton.onClick.AddListener(OnLogoutClicked);
             if (_deleteAccountButton != null) _deleteAccountButton.onClick.AddListener(OnDeleteAccountClicked);
             if (_changeNicknameButton != null) _changeNicknameButton.onClick.AddListener(OnChangeNicknameClicked);
             if (_refreshButton != null) _refreshButton.onClick.AddListener(OnRefreshClicked);
@@ -296,47 +264,6 @@ namespace Hexiege.Presentation
             SetChangeNicknameVisible(signedIn);
             if (_accountInfoText != null)
                 _accountInfoText.text = signedIn ? AccountDisplayText() : "로그인 정보가 없습니다.";
-
-            // [2026-12-23 비활성화] Firebase 계정 종류(익명 · Google · 이메일)에 따른 표시.
-            // if (_authService == null || !_authService.IsLoggedIn)
-            // {
-            //     if (_accountInfoText != null)
-            //         _accountInfoText.text = "로그인 정보가 없습니다.";
-            //     SetAnonymousSectionVisible(false);
-            //     // 로그인 정보가 없으면 닉네임 변경 버튼도 숨긴다.
-            //     SetChangeNicknameVisible(false);
-            //     return;
-            // }
-            //
-            // if (_authService.IsAnonymous)
-            // {
-            //     if (_accountInfoText != null)
-            //     {
-            //         _accountInfoText.text =
-            //             "현재 익명으로 로그인 중입니다.\n" +
-            //             "계정을 연동하면 기기 변경 시에도 데이터를 유지할 수 있습니다.";
-            //     }
-            //     SetAnonymousSectionVisible(true);
-            //     // 익명 계정에는 닉네임 변경 버튼을 표시하지 않는다.
-            //     // (닉네임은 Cloud Save 에 저장되는데 익명 계정은 기기를 벗어나면 복구되지 않는다.
-            //     //  이 판단을 적어 둔 규칙 문서 조항은 없고 근거는 이 코드가 유일하다.)
-            //     SetChangeNicknameVisible(false);
-            // }
-            // else
-            // {
-            //     // 실계정 → 닉네임 변경 버튼 표시.
-            //     SetChangeNicknameVisible(true);
-            //     // 실계정(Google 또는 이메일).
-            //     //   Google 로그인은 DisplayName 이 채워지고, 이메일 로그인은 Email 만 채워지는 경향.
-            //     string label = !string.IsNullOrWhiteSpace(_authService.DisplayName)
-            //         ? _authService.DisplayName
-            //         : _authService.Email;
-            //
-            //     if (_accountInfoText != null)
-            //         _accountInfoText.text = string.IsNullOrWhiteSpace(label) ? "로그인됨" : label;
-            //
-            //     SetAnonymousSectionVisible(false);
-            // }
         }
 
         /// <summary>Play 게임즈 이름을 얻지 못했을 때(에디터 · 인증 전 등) 계정 이름 칸에 대신 보여 줄 글자.</summary>
@@ -376,54 +303,6 @@ namespace Hexiege.Presentation
             if (_profileUseCase == null)
                 return;
 
-            // [2026-12-23 비활성화] 게스트 · 실계정을 Firebase 로 나누던 조회.
-            // bool guest = _authService != null && _authService.IsAnonymous;
-            // PlayerProfileData profile;
-            // if (guest)
-            // {
-            //     string firebaseOwner = _authService.FirebaseUID;
-            //     if (Unity.Services.Core.UnityServices.State != Unity.Services.Core.ServicesInitializationState.Initialized ||
-            //         !Unity.Services.Authentication.AuthenticationService.Instance.IsSignedIn)
-            //     {
-            //         if (_nicknameText != null) _nicknameText.text = "닉네임 확인 불가";
-            //         return;
-            //     }
-            //     string ugsOwner = Unity.Services.Authentication.AuthenticationService.Instance.PlayerId;
-            //     try
-            //     {
-            //         profile = await _profileUseCase.LoadProfileAsync(true);
-            //     }
-            //     catch (System.Exception)
-            //     {
-            //         // 원인은 Cloud Save 계층이 기록한다. 조회 실패를 실제 미설정과 구분해 표시한다.
-            //         if (IsGuestProfileOwnerCurrent(firebaseOwner, ugsOwner) && _nicknameText != null)
-            //             _nicknameText.text = "닉네임 확인 불가";
-            //         return;
-            //     }
-            //     if (!IsGuestProfileOwnerCurrent(firebaseOwner, ugsOwner)) return;
-            // }
-            // // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 3-2 · 사용자 결정 D-3 「전부 추천대로」]
-            // //   종전: 실계정은 느슨한 조회(실패하면 빈 프로필)를 써서, 읽기 실패 때 「게스트」와 전적 0이 보였다.
-            // //   이제: 게스트처럼 엄격 조회를 써서 실패를 구분하고, 「닉네임 확인 불가」와 「-」를 보여 준다.
-            // //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
-            // // else profile = await _profileUseCase.LoadProfileAsync();
-            // else
-            // {
-            //     // 응답이 오기 전에 로그아웃 · 계정 전환이 일어났는지 확인하려고 요청 시점의 계정을 기억한다.
-            //     string realOwner = _authService != null ? _authService.FirebaseUID : null;
-            //     try
-            //     {
-            //         profile = await _profileUseCase.LoadProfileAsync(true);
-            //     }
-            //     catch (System.Exception)
-            //     {
-            //         // 원인은 Cloud Save 계층(PlayerProfileService)이 운영 로그로 이미 남겼다 — 여기서는 화면만 바꾼다.
-            //         if (IsRealProfileOwnerCurrent(realOwner))
-            //             ShowProfileReadFailed();
-            //         return;
-            //     }
-            // }
-
             // 응답이 오기 전에 계정이 바뀌면 남의 정보를 보여주지 않도록, 요청 시점의 PlayerId 를 기억한다.
             string owner = CurrentOwnerId();
             if (owner == null)
@@ -450,7 +329,6 @@ namespace Hexiege.Presentation
 
             // 저장된 닉네임#코드를 표시한다. 닉네임이 없으면 「사용자」로 표시한다
             // (종전 「게스트」 — 게스트 로그인이 없어져 바꿨다. 사용자 결정 2026-12-23).
-            // [이전] profile.HasNickname ? profile.DisplayName : (guest ? "닉네임 확인 불가" : "게스트")
             if (_nicknameText != null)
                 _nicknameText.text = profile.HasNickname ? profile.DisplayName : "사용자";
 
@@ -470,18 +348,6 @@ namespace Hexiege.Presentation
             // 내 랭킹.
             await RefreshMyRankAsync(profile.TotalGames, owner);
         }
-
-        // [2026-12-23 비활성화] Firebase 계정으로 확인하던 것.
-        // /// <summary>
-        // /// 요청을 보낸 실계정(Google · 이메일)이 지금도 그대로 로그인돼 있는지 확인한다.
-        // /// 응답이 늦게 와서 다른 계정의 화면에 실패 표시를 덮어쓰는 일을 막는다.
-        // /// [2026-12-18 — Plan 3-2]
-        // /// </summary>
-        // private bool IsRealProfileOwnerCurrent(string firebaseOwner)
-        // {
-        //     return this != null && _authService != null && _authService.IsLoggedIn && !_authService.IsAnonymous &&
-        //         !string.IsNullOrEmpty(firebaseOwner) && _authService.FirebaseUID == firebaseOwner;
-        // }
 
         /// <summary>
         /// 요청을 보낸 계정이 지금도 그대로 로그인돼 있는가. 화면이 사라졌으면 false.
@@ -508,16 +374,6 @@ namespace Hexiege.Presentation
             GameLog.Dev.Info("UI", nameof(ProfileView), "[PROFILE-VIEW] ReadFailed",
                              "Diag=code-only-followups, DiagRev=1, View=Lobby, Account=Real");
         }
-
-        // [2026-12-23 비활성화]
-        // private bool IsGuestProfileOwnerCurrent(string firebaseOwner, string ugsOwner)
-        // {
-        //     return this != null && _authService != null && _authService.IsLoggedIn && _authService.IsAnonymous &&
-        //         _authService.FirebaseUID == firebaseOwner &&
-        //         Unity.Services.Core.UnityServices.State == Unity.Services.Core.ServicesInitializationState.Initialized &&
-        //         Unity.Services.Authentication.AuthenticationService.Instance.IsSignedIn &&
-        //         Unity.Services.Authentication.AuthenticationService.Instance.PlayerId == ugsOwner;
-        // }
 
         /// <summary>
         /// 내 순위를 조회해 텍스트에 바인딩한다.
@@ -620,158 +476,6 @@ namespace Hexiege.Presentation
             _changeNicknameButtonGroup.interactable = visible;
         }
 
-        // [2026-12-23 비활성화] Google · 이메일 연동과 로그아웃. 사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
-        // // ====================================================================
-        // // Google 연동
-        // // ====================================================================
-        //
-        // /// <summary>
-        // /// Google 연동 버튼 클릭 → AccountLinkUseCase.LinkWithGoogleAsync().
-        // /// </summary>
-        // private async void OnLinkGoogleClicked()
-        // {
-        //     ClearStatus();
-        //     SetInteractable(false);
-        //
-        //     try
-        //     {
-        //         LinkResult result = await _accountLinkUseCase.LinkWithGoogleAsync();
-        //
-        //         switch (result)
-        //         {
-        //             case LinkResult.Success:
-        //                 SetStatus("Google 계정 연동에 성공했습니다.");
-        //                 RefreshUI();
-        //                 return;
-        //
-        //             case LinkResult.AlreadyLinkedElsewhere:
-        //                 ShowAlert("이미 다른 계정에 연동된 정보입니다.");
-        //                 return;
-        //
-        //             case LinkResult.Failed:
-        //                 var err = _accountLinkUseCase.LastError;
-        //                 SetStatus(err != null ? err.Message : "연동에 실패했습니다.");
-        //                 return;
-        //         }
-        //     }
-        //     finally
-        //     {
-        //         SetInteractable(true);
-        //     }
-        // }
-        //
-        // // ====================================================================
-        // // 이메일 연동
-        // // ====================================================================
-        //
-        // /// <summary>
-        // /// 이메일 연동 버튼 클릭 → 이메일/비밀번호 입력 검증 후 AccountLinkUseCase.LinkWithEmailAsync().
-        // /// </summary>
-        // private async void OnLinkEmailClicked()
-        // {
-        //     ClearStatus();
-        //
-        //     string email = _linkEmailInput != null ? _linkEmailInput.text.Trim() : string.Empty;
-        //     string password = _linkPasswordInput != null ? _linkPasswordInput.text : string.Empty;
-        //
-        //     if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
-        //     {
-        //         SetStatus("이메일과 비밀번호를 모두 입력하세요.");
-        //         return;
-        //     }
-        //     if (password.Length < 6)
-        //     {
-        //         SetStatus("비밀번호는 6자 이상이어야 합니다.");
-        //         return;
-        //     }
-        //
-        //     SetInteractable(false);
-        //
-        //     try
-        //     {
-        //         LinkResult result = await _accountLinkUseCase.LinkWithEmailAsync(email, password);
-        //
-        //         switch (result)
-        //         {
-        //             case LinkResult.Success:
-        //                 SetStatus("이메일 계정 연동에 성공했습니다. 인증 메일을 확인하세요.");
-        //                 RefreshUI();
-        //                 return;
-        //
-        //             case LinkResult.AlreadyLinkedElsewhere:
-        //                 ShowAlert("이미 사용 중인 이메일입니다.");
-        //                 return;
-        //
-        //             case LinkResult.Failed:
-        //                 var err = _accountLinkUseCase.LastError;
-        //                 SetStatus(err != null ? err.Message : "연동에 실패했습니다.");
-        //                 return;
-        //         }
-        //     }
-        //     finally
-        //     {
-        //         SetInteractable(true);
-        //     }
-        // }
-        //
-        // // ====================================================================
-        // // 로그아웃
-        // // ====================================================================
-        //
-        // /// <summary>
-        // /// 로그아웃 버튼 클릭 → Firebase + UGS 세션 종료 후 Login 씬 이동.
-        // /// 익명 계정 로그아웃은 복구 불가하므로 일반적으로 연동 권유가 필요하지만,
-        // /// AuthSystemRules.md 규칙 3 에 따라 강제하지는 않는다 — 본 View 는 즉시 진행.
-        // /// </summary>
-        // private async void OnLogoutClicked()
-        // {
-        //     SetInteractable(false);
-        //
-        //     // 로그아웃은 Firebase/UGS 세션 종료(비동기)가 진행되는 동안 사용자가 멈춘 화면을
-        //     // 보지 않도록, 세션 종료 시작 시점부터 전역 로딩 인디케이터를 띄운다.
-        //     // (비동기 대기가 있어 SceneLoader.Load 보다 먼저 로딩을 표시해야 한다.)
-        //     // 로딩을 끄는 책임은 목적지 씬(Login)의 LoginBootstrapper가 담당한다(UI 규칙 L-3).
-        //     // UIManager가 null일 수 있는 상황(씬 직접 진입 등)을 대비해 ?. 로 안전 처리한다(규칙 L-4).
-        //     UIManager.Instance?.ShowLoading(true, "로그아웃 중...");
-        //
-        //     try
-        //     {
-        //         await _loginUseCase.SignOutAsync();
-        //         // SceneLoader.Load 가 내부에서 ShowLoading(true)를 다시 호출하므로 메시지가 갱신된다.
-        //         SceneLoader.Load(_loginSceneName, "로그아웃 중...");
-        //     }
-        //     catch (System.Exception e)
-        //     {
-        //         // [운영] ⚠️ 잠정 판정 — Warn + 운영. 키는 기존 FirebaseAuthOperationFailed 재사용.
-        //         //
-        //         //   ⭐ 이 자리는 앞의 닉네임 계열과 달리 "중복"이 아니다. 실제 호출 경로를 따라가 확인했다 —
-        //         //      LoginUseCase.SignOutAsync 는 UGS SignOut 실패만 자체 catch 로 운영 기록하고
-        //         //      (LogEvent.UgsSignOutFailed), 그 뒤의 _authService.SignOutAsync() 는 try 로 감싸지
-        //         //      않는다. FirebaseAuthService.SignOutAsync 도 catch 가 없어 예외가 그대로 올라온다.
-        //         //      즉 Firebase 로그아웃 실패의 예외 객체를 손에 쥐는 계층은 이 catch 가 유일하다
-        //         //      → LogRules 1.3 ② 의 "최종 처리 지점"이 여기다.
-        //         //
-        //         //   축 A: 예외로 씬 전환이 일어나지 않아 사용자는 프로필 화면에 남고, 버튼이 다시 활성화되어
-        //         //         재시도할 수 있다 → 대체 경로로 계속 진행 → Warn.
-        //         //   축 B ①: Firebase/Play 서비스 상태에 좌우돼 에디터에서 재현되지 않는 부류다 → 예.
-        //         //   축 B ②: 화면에는 고정 문구("로그아웃 중 오류가 발생했습니다")만 뜨고 원인은 어디에도
-        //         //           남지 않는다 → 예. 둘 다 "예" 이므로 운영(1.2 축 B).
-        //         //           (1.3 「2↔3 단서」: UI 로 알렸더라도 원인이 이 로그에만 있으면 개발로 내리지 않는다.)
-        //         //
-        //         //   키를 신설하지 않은 근거: FirebaseAuthOperationFailed 는 이미 Operation= 값으로
-        //         //   작업 종류를 가르도록 설계된 키다(FirebaseAuthService.ConvertException 이 같은 방식으로 쓴다).
-        //         //   집계가 섞이지 않고 조치도 같은 부류(Firebase/회선 상태 확인)라 신설 조건 두 개를
-        //         //   모두 충족하지 못한다 → 재사용.
-        //         GameLog.Ops.Warn(LogEvent.FirebaseAuthOperationFailed, "UI", nameof(ProfileView),
-        //                          "로그아웃 처리 실패 — 세션이 남은 채 프로필 화면에 머문다", e,
-        //                          "Operation=SignOut");
-        //         SetStatus("로그아웃 중 오류가 발생했습니다.");
-        //         SetInteractable(true);
-        //         // 예외로 씬 전환이 일어나지 않으므로 여기서 로딩을 직접 끈다(UI 규칙 L-3 예외 경로).
-        //         UIManager.Instance?.ShowLoading(false);
-        //     }
-        // }
-
         // ====================================================================
         // 계정 삭제 (2026-12-22 뮤즈 발견 3 — Play 정책: 앱 안 계정 삭제)
         // ====================================================================
@@ -802,7 +506,7 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
-        /// 계정 삭제 버튼 클릭 → 확인 창 → 삭제 → 결과에 따라 로그인 화면 이동 / 재로그인 안내 / 실패 안내.
+        /// 계정 삭제 버튼 클릭 → 확인 창 → 삭제 → 결과에 따라 로그인 화면 이동 / 실패 안내.
         /// 규칙: AuthSystemRules.md 「계정 삭제」.
         /// </summary>
         private void OnDeleteAccountClicked()
@@ -856,13 +560,6 @@ namespace Hexiege.Presentation
                     SceneLoader.Load(_loginSceneName, "계정을 삭제했습니다.");
                     return;
 
-                // [2026-12-23 비활성화] Firebase 의 「최근 로그인 필요」 안내. 이 결과는 더 이상 나오지 않는다.
-                // case AccountDeletionResult.NeedsRelogin:
-                //     UIManager.Instance?.ShowLoading(false);
-                //     ShowAlertThen("보안을 위해 다시 로그인한 뒤 계정 삭제 버튼을 한 번 더 눌러 주세요.\n아직 아무것도 삭제되지 않았습니다.",
-                //                   () => SceneLoader.Load(_loginSceneName, "로그인 화면으로 이동 중..."));
-                //     return;
-
                 default:
                     UIManager.Instance?.ShowLoading(false);
                     ReportDeletionFailure();
@@ -878,7 +575,7 @@ namespace Hexiege.Presentation
             System.Exception error = _accountDeletionUseCase.LastError;
 
             // [운영] Warn — 사용자는 화면에 남아 다시 누를 수 있다(대체 경로로 계속). 원인은 이 로그에만 남는다.
-            //   키는 로그아웃 실패와 같은 FirebaseAuthOperationFailed 를 Operation= 값으로 가른다(키 신설 조건 미충족).
+            //   키 이름은 옛 로그인 때 붙은 것이고 서버 집계와 이어지도록 그대로 쓴다. 작업 종류는 Operation= 값으로 가른다.
             string data = $"Operation=DeleteAccount, Stage={stage}";
             if (error != null)
                 GameLog.Ops.Warn(LogEvent.FirebaseAuthOperationFailed, "UI", nameof(ProfileView),
@@ -890,9 +587,6 @@ namespace Hexiege.Presentation
             string text;
             if (stage == AccountDeletionStage.Precheck)
                 text = "로그인 상태를 확인하지 못해 계정을 삭제하지 못했습니다.\n앱을 다시 시작한 뒤 시도해 주세요.";
-            // [2026-12-23 비활성화] Firebase 단계는 없어졌다.
-            // else if (stage == AccountDeletionStage.Firebase)
-            //     text = "계정 삭제 중 오류가 발생했습니다. 아직 아무것도 삭제되지 않았습니다.\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
             else
                 // Cloud Save · UGS 단계 — 일부가 이미 지워졌을 수 있다. 같은 화면에서 다시 누르면 남은 단계만 지운다.
                 text = "계정 삭제가 끝나지 않았습니다.\n앱을 끄지 말고 계정 삭제 버튼을 한 번 더 눌러 주세요.";
@@ -900,26 +594,6 @@ namespace Hexiege.Presentation
             ShowAlert(text);
             SetStatus(text);
         }
-
-        // [2026-12-23 비활성화] 다시 로그인 안내에서만 쓰던 도우미.
-        // /// <summary>
-        // /// 알림 팝업을 띄우고 「확인」을 누르면 next 를 실행한다. UIManager 가 없으면 바로 실행한다.
-        // /// </summary>
-        // private void ShowAlertThen(string message, System.Action next)
-        // {
-        //     if (UIManager.Instance == null)
-        //     {
-        //         next?.Invoke();
-        //         return;
-        //     }
-        //
-        //     UIManager.Instance.ShowConfirm(
-        //         message: message,
-        //         onConfirm: next,
-        //         onCancel: null,
-        //         confirmLabel: "확인",
-        //         cancelLabel: string.Empty);
-        // }
 
         // ====================================================================
         // UI 헬퍼
@@ -1062,11 +736,9 @@ namespace Hexiege.Presentation
                 }
             }
 
-            // [2026-12-23 비활성화] 연동 영역과 로그아웃 버튼은 패널로 옮기지 않고 숨긴다.
+            // 연동 영역과 로그아웃 버튼은 패널로 옮기지 않고 숨긴다.
             //   옮긴 뒤 투명하게만 하면 세로 배치에 빈 자리가 남기 때문이다.
-            // MoveToPanel(_anonymousSection != null ? _anonymousSection.transform : null, 92f, 0f);
             MoveToPanel(_statusText != null ? _statusText.transform : null, 64f, 0f);
-            // MoveToPanel(_logoutButton != null ? _logoutButton.transform : null, 88f, 0f);
             // 계정 삭제 버튼은 로그아웃 버튼을 복제해 만들므로, 로그아웃을 숨기기 전에 먼저 만든다.
             EnsureDeleteAccountButton();
             MoveToPanel(_deleteAccountButton != null ? _deleteAccountButton.transform : null, 88f, 0f);

@@ -322,7 +322,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 로딩 인디케이터 표시 여부를 토글한다.
-        /// Firebase 처리, 씬 전환, 매칭 대기 등 로딩 사유에 관계없이 이 메서드 하나로 제어한다.
+        /// 로그인 처리, 씬 전환, 매칭 대기 등 로딩 사유에 관계없이 이 메서드 하나로 제어한다.
         ///
         /// 최소 표시 시간 보장:
         ///   ShowLoading(true) 후 _loadingMinDuration(기본 1초)이 지나기 전에

@@ -12,7 +12,7 @@ namespace Hexiege.Presentation
 {
     /// <summary>
     /// 인게임 설정 안의 조회 전용 프로필. 인증 변경/저장/로그아웃 버튼을 만들지 않는다.
-    /// [2026-12-23 Play 게임즈 전용 로그인] 계정 확인을 Firebase 대신 UGS 세션과 PlayerId 로 한다.
+    /// 계정 확인은 UGS 세션과 PlayerId 로 한다(2026-12-23 Play 게임즈 전용 로그인).
     /// CanvasGroup 숨김은 OnDisable을 부르지 않으므로 소유 설정 화면이 조회 회차를 닫는다.
     /// </summary>
     public sealed class InGameProfileSummaryView : MonoBehaviour
@@ -52,50 +52,6 @@ namespace Hexiege.Presentation
             foreach (TextMeshProUGUI value in _values) value.text = "-";
             try
             {
-                // [2026-12-23 비활성화] Firebase 계정(게스트 · 실계정)으로 나누던 확인과 조회.
-                // // 의존성 확인만 수행한다. 로그인/로그아웃/UGS 브릿지를 다시 실행하지 않는다.
-                // var auth = new FirebaseAuthService();
-                // bool ready = await auth.InitializeAsync();
-                // if (!IsCurrent(version)) return;
-                // if (!ready || !auth.IsLoggedIn || !AuthenticationService.Instance.IsSignedIn)
-                // {
-                //     _account.text = "로그인 정보를 확인할 수 없습니다.";
-                //     return;
-                // }
-                // string owner = AuthenticationService.Instance.PlayerId;
-                // bool guest = auth.IsAnonymous;
-                // string firebaseOwner = auth.FirebaseUID;
-                // _account.text = guest ? "닉네임 확인 불가" :
-                //     (!string.IsNullOrWhiteSpace(auth.DisplayName) ? auth.DisplayName : auth.Email);
-                // if (guest) _values[0].text = "닉네임 확인 불가";
-                // // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 3-2 · 사용자 결정 D-3 「전부 추천대로」]
-                // //   종전: 실계정은 느슨한 조회(실패하면 빈 프로필)를 써서, 읽기 실패 때 「게스트」와 전적 0이 보였다.
-                // //   이제: 실계정도 엄격 조회를 쓰고, 실패하면 닉네임 칸만 「닉네임 확인 불가」로 바꾼다.
-                // //         나머지 칸은 위에서 넣어 둔 「-」 그대로 둔다(로비 프로필 탭과 같은 표시).
-                // //   옛 줄은 사용자 테스트 통과 뒤 지운다(WORKFLOW [4] 기존 로직 제거 규칙).
-                // // PlayerProfileData profile = guest ? await _profiles.LoadProfileAsync(true) : await _profiles.LoadProfileAsync();
-                // PlayerProfileData profile;
-                // if (guest) profile = await _profiles.LoadProfileAsync(true);
-                // else
-                // {
-                //     try
-                //     {
-                //         profile = await _profiles.LoadProfileAsync(true);
-                //     }
-                //     catch (Exception)
-                //     {
-                //         // 원인은 Cloud Save 계층(PlayerProfileService)이 운영 로그로 이미 남겼다 — 여기서는 화면만 바꾼다.
-                //         // 응답 사이에 계정이 바뀌었으면(UGS PlayerId 또는 Firebase 계정) 아무것도 표시하지 않는다.
-                //         if (!IsCurrent(version, owner) || !auth.IsLoggedIn || auth.IsAnonymous ||
-                //             auth.FirebaseUID != firebaseOwner) return;
-                //         _values[0].text = "닉네임 확인 불가";
-                //         // [진단] Plan 5절 T4 — 테스트 뒤 존속 여부를 사용자가 정한다.
-                //         GameLog.Dev.Info("UI", nameof(InGameProfileSummaryView), "[PROFILE-VIEW] ReadFailed",
-                //                          "Diag=code-only-followups, DiagRev=1, View=InGame, Account=Real");
-                //         return;
-                //     }
-                // }
-
                 // 이미 로그인한 세션만 확인한다. 여기서 로그인하거나 초기화하지 않는다.
                 string owner = CurrentOwnerId();
                 if (owner == null)
@@ -104,8 +60,7 @@ namespace Hexiege.Presentation
                     return;
                 }
                 // 로그인한 사람의 Play 게임즈 이름을 보여 준다(사용자 결정 2026-12-23, 로비 프로필 탭과 같다).
-                // 이름을 얻지 못하면 빈 문자열이 오므로 종전 문구를 대신 보여 준다.
-                // [이전] _account.text = "Play 게임즈 계정";
+                // 이름을 얻지 못하면 빈 문자열이 오므로 「Play 게임즈 계정」을 대신 보여 준다.
                 string playGamesName = PlayGamesService.GetSignedInDisplayName();
                 _account.text = playGamesName.Length > 0 ? playGamesName : "Play 게임즈 계정";
 
@@ -125,11 +80,7 @@ namespace Hexiege.Presentation
                                      "Diag=code-only-followups, DiagRev=1, View=InGame, Account=Real");
                     return;
                 }
-                // [이전] if (!IsCurrent(version, owner) || profile == null ||
-                // [이전]     (guest && (!auth.IsLoggedIn || !auth.IsAnonymous || auth.FirebaseUID != firebaseOwner))) return;
                 if (!IsCurrent(version, owner) || profile == null) return;
-                // [이전] string displayName = profile.HasNickname ? profile.DisplayName : (guest ? "닉네임 확인 불가" : "게스트");
-                // [이전] if (guest) _account.text = displayName;
                 // 닉네임이 없으면 「사용자」로 표시한다(종전 「게스트」 — 사용자 결정 2026-12-23, 로비 프로필 탭과 같다).
                 _values[0].text = profile.HasNickname ? profile.DisplayName : "사용자";
                 _values[1].text = profile.TotalGames.ToString();

@@ -1,10 +1,9 @@
 // ============================================================================
 // IUgsAuthenticationService.cs
 // 로그인 흐름에서 필요한 UGS 초기화·세션·인증 작업을 SDK 타입 없이 제공하는 계약.
-// 로그인 정책과 오류 처리는 LoginUseCase가 담당한다.
+// 로그인 정책과 오류 처리는 PlayGamesLoginUseCase가 담당한다.
 // ============================================================================
 
-using System;
 using System.Threading.Tasks;
 
 namespace Hexiege.Application
@@ -26,9 +25,6 @@ namespace Hexiege.Application
 
         /// <summary>SDK 초기화를 요청한다. 로그인이나 익명 세션 폴백은 수행하지 않는다.</summary>
         Task InitializeAsync();
-
-        /// <summary>현재 세션을 SDK의 기본 자격 보존 방식으로 로그아웃한다.</summary>
-        void SignOut();
 
         /// <summary>
         /// 명시적 로그아웃에 필요한 현재 세션 정리를 수행한다.
@@ -61,24 +57,11 @@ namespace Hexiege.Application
         /// </summary>
         Task<bool> IsLinkedToGooglePlayGamesAsync();
 
-        /// <summary>지정한 OpenID Connect 제공자와 토큰으로 SDK 로그인을 요청한다.</summary>
-        /// <param name="providerName">OpenID Connect 제공자 이름.</param>
-        /// <param name="idToken">제공자가 발급한 ID Token.</param>
-        Task SignInWithOpenIdConnectAsync(string providerName, string idToken);
-
         /// <summary>
         /// [2026-12-22 뮤즈 발견 3 — 계정 삭제] 지금 로그인한 UGS 플레이어 계정을 영구 삭제한다.
         /// 되돌릴 수 없다. 순서·재시도 정책은 AccountDeletionUseCase 가 정한다.
         /// Task: Assets/_Project/Docs/_Tasks/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
         /// </summary>
         Task DeleteAccountAsync();
-
-        /// <summary>
-        /// 위 UGS 작업에서 나온 예외가 인터넷 연결 문제(연결 실패 · 시간 초과)로 생긴 것인지 판정한다.
-        /// 상태를 바꾸지 않는 판정만 한다. 판정 결과를 어떻게 쓸지는 LoginUseCase가 정한다.
-        /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-1]
-        /// </summary>
-        /// <param name="error">UGS 작업에서 잡은 예외.</param>
-        bool IsNetworkFailure(Exception error);
     }
 }

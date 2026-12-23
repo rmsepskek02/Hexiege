@@ -5,7 +5,7 @@
 //
 // [어디서 왔나]
 //   제한 시간(120초 / 20초) · 콜백 예외 처리 · 호출 예외 처리 · 운영 로그 키(GooglePlayGamesAuthFailed)는
-//   FirebaseAuthService.Google.cs 에서 검증해 쓰던 것을 그대로 옮겼다. 그 파일은 바꾸지 않고 남겨 둔다.
+//   옛 Google 로그인 코드(2026-12-23 삭제)에서 검증해 쓰던 것을 그대로 옮겼다.
 //   다른 점은 두 가지다.
 //     1) 조용한 확인(Silent)과 직접 로그인(Interactive)을 나눴다.
 //     2) 실패를 빈 문자열 하나로 뭉치지 않고 종류(PlayGamesAuthStatus)로 돌려준다 — 화면 안내가 달라지기 때문이다.

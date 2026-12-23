@@ -4,10 +4,9 @@
 // 상태 없는 정적 함수 하나를 둔다.
 //
 // 이 파일이 필요한 이유 (초급 개발자용 설명):
-//   같은 판정이 두 곳에서 필요하다.
-//     ① 로그인 — UGS 연결 실패 안내(UgsAuthenticationService.IsNetworkFailure, 2026-12-17)
-//     ② 닉네임 저장 — Cloud Save 저장 실패 안내(PlayerProfileService.IsNetworkFailure, 2026-12-18)
-//   두 곳이 각자 판정 줄을 가지면 한쪽만 고쳐지는 일이 생기므로, 판정 기준을 이 한 곳에 둔다.
+//   닉네임 저장이 실패했을 때 「인터넷 문제」인지에 따라 안내 문구가 달라진다
+//   (PlayerProfileService.IsNetworkFailure, 2026-12-18). 다른 UGS 작업에도 같은 판정이 필요하면
+//   판정 줄을 새로 쓰지 말고 이 함수를 부른다 — 한쪽만 고쳐지는 일을 막기 위해서다.
 //   SDK 예외 형식(RequestFailedException · CommonErrorCodes)은 Infrastructure 안에만 둔다
 //   — Application 레이어는 각 서비스 인터페이스의 bool 결과만 본다.
 //

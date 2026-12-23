@@ -161,7 +161,6 @@ namespace Hexiege.Presentation
             // UGS 초기화 (Lobby 씬 진입 시 자동)
             // [2026-12-23 Play 게임즈 전용 로그인] 로그인하지 못한 채 들어온 로비에서는 초기화하지 않는다.
             //   로그인 상태 확인 · 메뉴 잠금 · 자동 복구 · 초기화 시점은 LobbyLoginGate 가 맡는다.
-            // [이전] _ = _networkGameManager.InitializeAsync();
             _loginGate = gameObject.AddComponent<LobbyLoginGate>();
             _loginGate.Initialize(_networkGameManager);
 

@@ -274,7 +274,6 @@ namespace Hexiege.Application
         public static bool CanRecordForOwner(PendingMatchRecord record, string currentOwnerId)
         {
             if (string.IsNullOrEmpty(currentOwnerId)) return false;
-            // [이전] if (string.IsNullOrEmpty(record.OwnerId)) return true;
             if (string.IsNullOrEmpty(record.OwnerId)) return false;
             return string.Equals(record.OwnerId, currentOwnerId, StringComparison.Ordinal);
         }

@@ -3,24 +3,15 @@
 // Login.unity 씬의 루트 View. 패널 전환 + Back 스택 관리.
 //
 // 역할:
-//   - 하위 패널 6개(LoginSelect, EmailLogin, SignUp, EmailVerify, PasswordReset, NicknameSetup)
-//     의 CanvasGroup 을 참조로 보유하고 한 번에 한 패널만 활성화.
+//   - 하위 패널 2개(LoginSelect — 실패 · 삭제 안내, NicknameSetup)의 CanvasGroup 을 참조로 보유하고 한 번에 한 패널만 활성화.
 //   - 패널 전환 시 이전 패널을 Back 스택에 push.
 //   - Android 뒤로가기 입력 처리:
 //       하위 화면 → 이전 화면으로 복귀.
 //       단, 닉네임 설정 화면은 반드시 통과해야 하는 게이트라 뒤로가기를 아예 무시한다(HandleBack 참조).
 //       LoginSelectView 화면(스택 비어있음) → 2회 연속 입력 시 앱 종료 확인 팝업.
-//   - 익명 경고 팝업은 별도 오버레이 — 스택에 포함하지 않음.
-//
-// [2026-12-23 변경 — Play 게임즈 전용 로그인]
-//   지금 쓰는 화면은 LoginSelect(실패 · 삭제 안내)와 NicknameSetup 둘뿐이다.
-//   이메일 로그인 · 회원가입 · 이메일 인증 · 비밀번호 재설정 · 익명 경고 다섯 화면은 씬에 숨긴 채 남기고,
-//   여는 길(Show… 메서드)만 막았다. 숨김은 HideAll() 이 그대로 유지한다.
-//   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
 //
 // 의존성:
 //   - LoginBootstrapper (씬 이동 + 로딩 표시)
-//   - LoginUseCase (로그인 상태 조회)
 //
 // Presentation 레이어 — MonoBehaviour.
 // ============================================================================
@@ -50,10 +41,6 @@ namespace Hexiege.Presentation
         {
             None,
             LoginSelect,
-            EmailLogin,
-            SignUp,
-            EmailVerify,
-            PasswordReset,
             NicknameSetup
         }
 
@@ -65,28 +52,13 @@ namespace Hexiege.Presentation
         [Tooltip("로그인 방식 선택 패널. CanvasGroup으로 표시/숨김 처리.")]
         [SerializeField] private CanvasGroup _loginSelectPanel;
 
-        [Tooltip("이메일 로그인 패널. CanvasGroup으로 표시/숨김 처리.")]
-        [SerializeField] private CanvasGroup _emailLoginPanel;
-
-        [Tooltip("이메일 회원가입 패널. CanvasGroup으로 표시/숨김 처리.")]
-        [SerializeField] private CanvasGroup _signUpPanel;
-
-        [Tooltip("이메일 인증 대기 패널. CanvasGroup으로 표시/숨김 처리.")]
-        [SerializeField] private CanvasGroup _emailVerifyPanel;
-
-        [Tooltip("비밀번호 재설정 패널. CanvasGroup으로 표시/숨김 처리.")]
-        [SerializeField] private CanvasGroup _passwordResetPanel;
-
         [Tooltip("닉네임 설정 패널. CanvasGroup으로 표시/숨김 처리.")]
         [SerializeField] private CanvasGroup _nicknameSetupPanel;
 
-        [Tooltip("닉네임 설정 View. 화면을 열 때 완료 경로(Google/이메일)를 전달하기 위해 참조한다.")]
+        [Tooltip("닉네임 설정 View. 화면을 열기 직전에 입력 칸을 비우기 위해 참조한다.")]
         [SerializeField] private NicknameSetupView _nicknameSetupView;
 
         [Header("팝업 (오버레이)")]
-        [Tooltip("익명 로그인 경고 팝업. 패널 전환 스택과 무관.")]
-        [SerializeField] private AnonymousWarningPopup _anonymousWarningPopup;
-
         [Tooltip("네트워크 오류 안내 팝업.")]
         [SerializeField] private NetworkErrorPopup _networkErrorPopup;
 
@@ -95,8 +67,6 @@ namespace Hexiege.Presentation
         // ====================================================================
 
         private LoginBootstrapper _bootstrapper;
-        private LoginUseCase _loginUseCase;
-        private EmailVerifyView _emailVerifyView;
 
         /// <summary>
         /// 화면 이동 이력을 담는 스택. Back 처리 시 pop 한 화면으로 이동.
@@ -122,11 +92,9 @@ namespace Hexiege.Presentation
         /// <summary>
         /// LoginBootstrapper 에서 호출. 의존성 주입.
         /// </summary>
-        public void Initialize(LoginBootstrapper bootstrapper, LoginUseCase loginUseCase, EmailVerifyView emailVerifyView = null)
+        public void Initialize(LoginBootstrapper bootstrapper)
         {
             _bootstrapper = bootstrapper;
-            _loginUseCase = loginUseCase;
-            _emailVerifyView = emailVerifyView;
             HideAll();
         }
 
@@ -144,94 +112,17 @@ namespace Hexiege.Presentation
             SetActivePanel(LoginPanel.LoginSelect);
         }
 
-        /// <summary>이메일 로그인 화면을 표시한다.</summary>
-        public void ShowEmailLogin()
-        {
-            // [이전] PushCurrentToStack();
-            // [이전] SetActivePanel(LoginPanel.EmailLogin);
-            LogClosedRoute("EmailLogin");
-        }
-
-        /// <summary>이메일 회원가입 화면을 표시한다.</summary>
-        public void ShowSignUp()
-        {
-            // [이전] PushCurrentToStack();
-            // [이전] SetActivePanel(LoginPanel.SignUp);
-            LogClosedRoute("SignUp");
-        }
-
-        /// <summary>이메일 인증 대기 화면을 표시한다.</summary>
-        public void ShowEmailVerify()
-        {
-            // [이전] ShowEmailVerify(_loginUseCase != null ? _loginUseCase.Email : string.Empty,
-            // [이전]     EmailVerificationOrigin.ExistingUnverifiedLogin);
-            LogClosedRoute("EmailVerify");
-        }
-
-        /// <summary>Shows the email verification panel with explicit display context.</summary>
-        public void ShowEmailVerify(string email, EmailVerificationOrigin origin)
-        {
-            // [이전] if (_emailVerifyView != null)
-            // [이전]     _emailVerifyView.PrepareForShow(email, origin);
-            //
-            // [이전] PushCurrentToStack();
-            // [이전] SetActivePanel(LoginPanel.EmailVerify);
-            LogClosedRoute("EmailVerify");
-        }
-
-        /// <summary>
-        /// Returns to the previous login panel, or to the login select panel when there is no history.
-        /// Used after email verification cancellation or sign-out cleanup.
-        /// </summary>
-        public void ReturnToPreviousPanelOrLoginSelect()
-        {
-            if (_backStack.Count > 0)
-            {
-                LoginPanel prev = _backStack.Pop();
-                SetActivePanel(prev);
-                return;
-            }
-
-            ShowLoginSelect();
-        }
-
-        /// <summary>비밀번호 재설정 화면을 표시한다.</summary>
-        public void ShowPasswordReset()
-        {
-            // [이전] PushCurrentToStack();
-            // [이전] SetActivePanel(LoginPanel.PasswordReset);
-            LogClosedRoute("PasswordReset");
-        }
-
         /// <summary>
         /// 닉네임 설정 화면을 표시한다.
-        /// isGooglePath 값을 NicknameSetupView 에 먼저 전달한 뒤 패널을 전환한다.
-        ///   [의미 축소] 이 값은 더 이상 완료 후 이동 경로(라우팅)를 뜻하지 않는다.
-        ///   닉네임 설정은 Google/이메일 모두 "첫 로그인 성공 직후"에만 열리고 완료 시 항상 로비로 가므로,
-        ///   isGooglePath 는 스킵 시 자동닉네임 접두사 구분("구글" vs "사용자")에만 사용된다.
+        /// 입력 칸과 안내 문구를 먼저 비운 뒤 패널을 전환한다.
         /// </summary>
-        /// <param name="isGooglePath">
-        /// true=Google 로그인 경로(스킵 접두사 "구글"), false=이메일 로그인 경로(스킵 접두사 "사용자").
-        /// </param>
-        public void ShowNicknameSetup(bool isGooglePath)
+        public void ShowNicknameSetup()
         {
-            // View 에 경로를 먼저 알려 준다(입력/상태 초기화도 함께 수행됨).
             if (_nicknameSetupView != null)
-                _nicknameSetupView.PrepareForShow(isGooglePath);
+                _nicknameSetupView.PrepareForShow();
 
             PushCurrentToStack();
             SetActivePanel(LoginPanel.NicknameSetup);
-        }
-
-        /// <summary>
-        /// 익명 경고 팝업을 표시한다.
-        /// 별도 오버레이로 동작하며 Back 스택과 무관 — 팝업이 자체적으로 닫힘 처리한다.
-        /// </summary>
-        public void ShowAnonymousWarning()
-        {
-            // [이전] if (_anonymousWarningPopup != null)
-            // [이전]     _anonymousWarningPopup.Show();
-            LogClosedRoute("AnonymousWarning");
         }
 
         /// <summary>
@@ -241,10 +132,6 @@ namespace Hexiege.Presentation
         public void HideAll()
         {
             HideGroup(_loginSelectPanel);
-            HideGroup(_emailLoginPanel);
-            HideGroup(_signUpPanel);
-            HideGroup(_emailVerifyPanel);
-            HideGroup(_passwordResetPanel);
             HideGroup(_nicknameSetupPanel);
             _currentPanel = LoginPanel.None;
         }
@@ -268,13 +155,6 @@ namespace Hexiege.Presentation
             //   (별도 안내 토스트는 넣지 않는다 — 확정 결정 1은 "무시"만 요구, Plan 1-2.)
             if (_currentPanel == LoginPanel.NicknameSetup)
                 return;
-
-            if (_currentPanel == LoginPanel.EmailVerify &&
-                _emailVerifyView != null &&
-                _emailVerifyView.TryHandleBack())
-            {
-                return;
-            }
 
             // 스택에 화면이 있으면 이전 화면으로 복귀
             if (_backStack.Count > 0)
@@ -348,7 +228,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 네트워크 오류 팝업을 표시한다.
-        /// View 들이 Firebase 호출 결과에서 NetworkError 사유를 받았을 때 호출.
+        /// 지금은 부르는 곳이 없다 — 로그인 실패는 LoginSelectView 의 안내 문구로 알린다.
         /// </summary>
         public void ShowNetworkErrorPopup()
         {
@@ -363,7 +243,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 네트워크 오류 팝업을 띄우고, 사용자가 닫으면 onClosed 를 실행한다.
-        /// 자동 로그인 다시 시도에 쓴다(LoginBootstrapper). 팝업이 연결돼 있지 않으면 false.
+        /// 지금은 부르는 곳이 없다. 팝업이 연결돼 있지 않으면 false.
         /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 3-3]
         /// </summary>
         public bool ShowNetworkErrorPopup(System.Action onClosed)
@@ -382,8 +262,8 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 로그인 「그 외」 실패 안내 — 같은 네트워크 오류 팝업에 공통 문구를 띄운다. 팝업이 연결돼 있지 않으면 false.
-        ///   - 자동 로그인: onClosed 에 다시 시도를 넘긴다(닫으면 다시 시도).
-        ///   - 버튼 로그인(Google · 이메일 · 인증 확인 · 게스트): onClosed 없이 부른다(닫으면 그 화면에 머문다).
+        ///   - onClosed 를 넘기면 닫은 뒤 그 일을 한다. 넘기지 않으면 닫기만 한다.
+        ///   - 지금은 부르는 곳이 없다.
         /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 12절 · 13절]
         /// </summary>
         public bool ShowLoginErrorPopup(System.Action onClosed = null)
@@ -401,15 +281,6 @@ namespace Hexiege.Presentation
         // ====================================================================
         // 내부 헬퍼
         // ====================================================================
-
-        /// <summary>
-        /// 막아 둔 옛 화면을 열려고 했을 때 남기는 개발 로그. 지금은 부르는 버튼이 없으므로 보이면 연결 실수다.
-        /// </summary>
-        private static void LogClosedRoute(string panel)
-        {
-            GameLog.Dev.Warn("Auth", nameof(LoginRootView), "쓰지 않는 로그인 화면을 열려고 했다 — 열지 않는다",
-                             $"Panel={panel}");
-        }
 
         /// <summary>
         /// 현재 패널을 Back 스택에 push. None 이면 무시.
@@ -435,10 +306,6 @@ namespace Hexiege.Presentation
             switch (panel)
             {
                 case LoginPanel.LoginSelect:   ShowGroup(_loginSelectPanel);   break;
-                case LoginPanel.EmailLogin:    ShowGroup(_emailLoginPanel);    break;
-                case LoginPanel.SignUp:        ShowGroup(_signUpPanel);        break;
-                case LoginPanel.EmailVerify:   ShowGroup(_emailVerifyPanel);   break;
-                case LoginPanel.PasswordReset: ShowGroup(_passwordResetPanel); break;
                 case LoginPanel.NicknameSetup: ShowGroup(_nicknameSetupPanel); break;
             }
         }
@@ -465,7 +332,6 @@ namespace Hexiege.Presentation
         {
             if (cg == null) return;
             foreach (var form in cg.GetComponentsInChildren<InputFormController>(true)) form.Close();
-            foreach (var view in cg.GetComponentsInChildren<PasswordResetView>(true)) view.OnInputScreenClosed();
             cg.alpha = 0f;
             cg.blocksRaycasts = false;
             cg.interactable = false;

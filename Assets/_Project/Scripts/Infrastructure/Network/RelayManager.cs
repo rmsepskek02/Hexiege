@@ -132,8 +132,7 @@ namespace Hexiege.Infrastructure
                 // [운영] 호출부 계약 위반 = 불변식 위반이다.
                 //   현재 호출부 3곳이 모두 사전에 빈 문자열을 걸러 내므로 정상 흐름에서는 도달할 수 없고,
                 //   도달했다면 호출 경로가 깨진 것이다. 여기서 false 를 반환해 참가가 죽고 복구 경로가 없다.
-                //   선행 판정 선례: LoginUseCase 의 "firebaseUID 가 비어 있음" → Error + 운영
-                //   (LogAudit.md 3-6 / UgsBridgeMissingFirebaseUid).
+                //   선행 판정 선례: 호출 계약 위반은 Error + 운영 (LogAudit.md 3-6).
                 GameLog.Ops.Error(LogEvent.RelaySetupFailed, "Network", nameof(RelayManager),
                                   "JoinRelay 호출에 Join Code 가 비어 있다 — 호출부 계약 위반",
                                   "Stage=CodeMissing");
