@@ -235,6 +235,8 @@ A-8은 이 작업과 다른 **별도 작업**이다. 결정 3의 「서버의 �
 | `LockedMenu` | 잠긴 메뉴를 누름 | `Reason`(`Offline`·`LoginFailed`). 어느 메뉴인지는 남지 않는다 |
 | `Delete` | 삭제 단계마다 | `Stage`(`Precheck`·`CloudSave`·`UgsAccount`), `Result`(`Ok`·`NotSignedIn`·`AccountMismatch`·`NotLinked`·`Failed`) |
 | `AutoSkipped` | 자동 로그인을 건너뜀 | `Reason=AccountDeleted` |
+| `LastEndRecorded` | 로그인 상태에서 앱을 내리거나 끔(9절 B-5) | `Reason`(`Pause`·`Quit`), `Recorded`(기기에 적었는가), `PlayerId`(해시), `EndUtc` |
+| `LastEndUpload` | 로그인 성공 뒤 「마지막 접속」 올리기가 끝남(9절 B-5) | `Result`(`Saved`·`NoRecord`·`ServerNotOlder`·`FutureTime`·`AccountChanged`·`AccountDeleting`·`Failed`), `PlayerId`(해시), `EndUtc`(기록이 없으면 `(none)`) |
 
 값은 구현 코드에서 확인했다. 항목별 자세한 절차와 판정은 [Testcase.md](Testcase.md)가 기준이다.
 
@@ -375,7 +377,7 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 
 폰 시험에서 찾은 버그를 사용자 요청으로 고쳤다. 로그인 변경과는 별개다. 문제를 처음 적은 곳은 [뮤즈 테스트 보고 Testcase](../../2026-12-22/00_19_muse-findings-fixes/Testcase.md) 「발견한 문제」 B~E와 이 작업 [Testcase.md](Testcase.md)의 「QA」다. 계정 삭제 실패 창의 빈 버튼은 거기에 없던 문제다.
 
-**상태:** 간이 컴파일 검사에서 새 오류는 없었다. **Unity 컴파일과 실기는 모두 미확인이다.**
+**상태:** 간이 컴파일 검사에서 새 오류는 없었다. B-5에서 나온 3줄은 검사기에 Cloud Save 패키지가 없어서 생긴 것이라 뺐다. B-5는 가짜 저장소를 쓴 PC 모의 실행도 통과했다. **Unity 컴파일과 실기는 모두 미확인이다.**
 
 ### 9-1. 원인과 고친 것
 
@@ -385,15 +387,29 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 | B-2 | 계정 삭제 실패 창에 글자 없는 버튼이 보임 | 버튼 둘짜리 확인 창에 빈 취소 글자를 넘겼다 | 「확인」 하나짜리 알림 창(`UIManager.ShowAlert`)을 쓴다 | `ProfileView` |
 | B-3 | 경기 시작 전에 상대가 나가면 접속 화면에서 멈춤 | Host가 씬 전환을 시작하면 준비 감시가 끝나는데 경기 감시는 아직 없어, 그 사이의 끊김이 버려졌다 | Game 씬이 열린 뒤 로비로 돌아가 기존 「경기를 시작할 수 없습니다.」 안내를 띄운다. 승패·전적은 없다. 커스텀 게임과 Client도 같다 | `NetworkGameManager`, `InGameLinkWatch`, `NetworkLinkState`, `GameBootstrapper`, `BattleViewModel`, `LobbyRootView` (`GameEvents`는 주석만) |
 | B-4 | 정상 경기에도 이동 검사가 `verdict=FAIL` | 표본이 0인 것과 경기 종료 뒤의 정상 동작을 실패로 셌다 | 판정을 `FAIL`(위반)·`INSUFFICIENT`(자료 부족)·`EVIDENCE`로 나누고 `END` 줄에 `violations`·`missing`·`observed`를 적는다. `droppedLogs`는 `FAIL` 사유에서 `INSUFFICIENT` 사유로 옮겼다 | `UnitMovementAuthorityObserver` |
+| B-5 | 프로필 「마지막 접속」이 항상 「-」 | 값을 읽기만 하고 저장하는 코드가 처음부터 없었다 | 지난번에 **게임을 끈 때**를 보여 준다(사용자 결정). 동작은 아래에 있다 | 새 파일 `LastSessionEndPolicy`, `LastSessionEndService`, `LastSessionEndRecorder`. 수정 `PlayerProfileService`, `PlayGamesLoginUseCase`, `PlayGamesService`, `ProfileView`, `InGameProfileSummaryView` (`PlayerProfileData`는 주석만) |
 
 B-4는 검사의 판정만 바꾼 것이고 유닛 이동은 바꾸지 않았다. 12월 22일 경기의 `FAIL`이 이 경우였는지는 당시 로그의 `terminal-summary` 줄이 있어야 안다.
+
+**B-5 「마지막 접속」의 동작**
+
+사용자 결정(2026-12-23 KST): 「1번, 게임을 끈 때」
+
+1. **적기:** 로그인한 상태에서 앱을 내리거나 끄면 그 시각(UTC)을 폰에 적는다. 앱이 곧 멈춰 통신이 끝난다는 보장이 없으므로 이때 서버로 보내지 않는다. 저장 위치는 PlayerPrefs 키 `Hexiege.Profile.LastSessionEnd.v1`이고, 계정은 해시로 구분한다.
+2. **올리기:** 다음 로그인에 성공하면 서버 키 `lastSessionEndAt`에 올린다. 로그인은 이것을 기다리지 않는다. 오프라인이거나 저장에 실패하면 다음 로그인에 다시 올린다.
+3. **보여 주기:** 서버 값과 폰에 있는 지난 실행의 기록 중 늦은 쪽을 현지 시각으로 보여 준다. 로비 프로필과 경기 중 설정의 프로필이 같다. 이번 실행 중에 앱을 내렸다 올려도 표시는 바뀌지 않는다. 첫 로그인은 「-」다.
+4. **계정 삭제:** 서버 데이터를 지운 뒤 폰의 그 계정 기록도 지운다. 진행 중인 올리기가 있으면 끝난 뒤에 지워, 지운 값이 되살아나지 않게 한다.
+
+알려진 한계:
+- 로그인하지 못한 실행(예: 오프라인으로 AI 대전만 한 경우)은 기록하지 않는다.
+- 앱을 다시 설치하거나 다른 폰에서 켜면 마지막 한 번 전의 시각이 나올 수 있다. 마지막 시각은 그 폰에서 다시 로그인해야 서버에 올라가기 때문이다.
+- 폰 시계를 먼 미래로 맞춘 채 서버에 저장된 값은 그 시각이 지날 때까지 바뀌지 않는다.
 
 ### 9-2. 그대로 둔 것과 남은 결정
 
 | 항목 | 상태 |
 |---|---|
 | 한쪽 로딩이 30초를 넘으면 경기가 취소됨(랜덤 매칭) | 그대로다. **사용자 결정 대기** |
-| 프로필 「마지막 접속」이 항상 「-」 | 값을 저장하는 코드가 처음부터 없었다. 무엇을 보여 줄지 **사용자 결정 대기**라 고치지 않았다 |
 | 상대가 연결된 채 멈춘 경우 | 계속 기다린다. 새 제한 시간은 넣지 않았다 |
 | 재경기 씬을 다시 불러오는 중의 이탈 | 같은 빈틈이 있지만 고치지 않고 보고만 했다. [MatchFlow](../../../GameSystemRules/GameSystemRules_MatchFlow.md) 규칙 19가 범위 밖으로 정한 구간이다 |
 
@@ -405,6 +421,11 @@ B-4는 검사의 판정만 바꾼 것이고 유닛 이동은 바꾸지 않았다
 |---|---|---|
 | SINGLE-18 | `[SDHUD-1220]` `Event=Outline` | `Text=BlueCount`·`RedCount`·`Warning`이 한 줄씩, `Rev=2` |
 | SINGLE-19 | `[PGS-LOGIN] Delete` | `Stage=Precheck, Result=NotLinked`. 버튼 모양은 로그로 알 수 없어 눈으로 본다 |
+| SINGLE-20 | `[PGS-LOGIN] LastEndUpload` | `Result=NoRecord`. 화면은 「-」 |
+| SINGLE-21 | `[PGS-LOGIN]` `LastEndRecorded` → (다시 켬) `LastEndUpload` | `Reason=Pause, Recorded=True` → `Result=Saved`, 두 줄의 `EndUtc`가 같음 |
+| SINGLE-22 | `[PGS-LOGIN] LastEndRecorded` | 내릴 때마다 한 줄. 화면 값은 그대로여야 하므로 눈으로 본다 |
+| SINGLE-23 | `[PGS-LOGIN]` `OfflineLobby` → `Reconnected`, `LastEndUpload` | `Result=Saved`, `EndUtc`가 비행기 모드 전에 내린 시각 |
+| SINGLE-24 | `[PGS-LOGIN]` `Delete` → `SignIn`, `LastEndUpload` | 새 `PlayerId`로 `Result=NoRecord`. 화면은 「-」 |
 | MULTI-2 | `[DISC-DIAG]` `PreStartWaitBegin` → `PreStartDisconnect` → `PreStartAbort` | `Reason=PeerLeft`(남은 쪽이 Host) 또는 `HostLost`(Client). 연결이 이미 내려갔으면 `NetworkStopped` |
 | MULTI-3 | `[DISC-DIAG]` `PreStartWaitBegin` → `PreStartWaitEnd` | `Result=MatchStarted`. `PreStartAbort`는 없음 |
 | MULTI-4 | `[UAS-MOVE-AUTH]` `END` | `verdict=EVIDENCE` 또는 `INSUFFICIENT`, `violations=none` |
