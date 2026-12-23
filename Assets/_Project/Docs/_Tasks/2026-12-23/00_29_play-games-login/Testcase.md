@@ -6,11 +6,16 @@
 
 가장 중요하게 볼 것은 **계정이 섞이지 않는가**다. 다른 계정의 닉네임이나 전적이 보이거나, 지우려던 것과 다른 계정이 지워지면 안 된다.
 
-**현재 상태:** 코드 구현 완료(프로필에 Play 게임즈 이름을 보여주는 변경 포함). Unity 컴파일 오류는 없고, 폰 한 대로 시험했다. 16개 항목 중 PASS 9개, 일부 PASS 3개, 미실시 4개이며 FAIL은 없다. 바꾼 내용은 [Plan.md](Plan.md)에 있다.
+**현재 상태:** 코드 구현 완료(프로필에 Play 게임즈 이름을 보여주는 변경 포함). Unity 컴파일 오류는 없고, 폰 한 대와 에디터로 시험했다. 16개 항목 중 PASS 14개, 일부 PASS 2개이며 미실시와 FAIL은 없다. 따로 세는 삭제 뒤 확인 두 항목은 SINGLE-16이 PASS, SINGLE-17이 일부 PASS다. 바꾼 내용은 [Plan.md](Plan.md)에 있다.
 
-**시험 환경:** 2026-12-23 KST, Galaxy Note10(SM-N971N) 한 대, 코드 `f5cfbdb`, Development Build, versionCode 2001, versionName 0.1.0, adb로 설치.
+**시험 환경:** 모두 2026-12-23 KST, 폰은 Galaxy Note10(SM-N971N) 한 대다.
 
-**시험 뒤 바뀐 것:** 옛 로그인 화면과 Firebase 코드를 지웠다. 위 상태와 아래 결과는 모두 지우기 전 코드 `f5cfbdb` 기준이며, 지운 뒤에는 컴파일과 폰 시험을 아직 하지 않았다. 새 빌드에서 볼 것은 [삭제 뒤 새 빌드에서 확인할 것](#삭제-뒤-새-빌드에서-확인할-것)에 있다.
+- **옛 빌드:** 코드 `f5cfbdb`, Development Build, versionCode 2001, versionName 0.1.0, adb로 설치.
+- **새 빌드:** 코드 `44567d2`(옛 로그인·Firebase 삭제 뒤, Google Play Games 플러그인 2.2.1), Development Build, `hexiege-login-test-2001-dev-gpgs221.apk`. 15:17에 빌드가 끝났고, 16:01에 기존 앱 위에 덮어 설치했다.
+- **에디터:** Unity 6000.3.5f2, 새 빌드와 같은 코드 `44567d2`.
+- **새 빌드에서 쓴 폰 계정:** 계정 A는 `PlayerId=cd82159821636fc1`, 계정 B는 `PlayerId=d5b51ed02d24ba60`이다. 계정 이름과 닉네임은 이 문서에 적지 않는다. 로그아웃과 계정 전환은 사용자 허락을 받아 작업 세션이 폰의 Play 게임즈 「게임 계정 변경」 화면에서 Hexiege 줄만 바꿔서 했다.
+
+**시험 뒤 바뀐 것:** 옛 로그인 화면과 Firebase 코드를 지웠다. 아래 결과 가운데 「새 빌드」나 「에디터」라고 적은 것만 지운 뒤 코드 `44567d2`의 결과이고, 나머지는 지우기 전 코드 `f5cfbdb`의 결과다. 지운 뒤 다시 본 것과 남은 것은 [삭제 뒤 새 빌드에서 확인할 것](#삭제-뒤-새-빌드에서-확인할-것)에 있다.
 
 ---
 
@@ -31,32 +36,32 @@
 - `Mode=Silent`는 앱이 알아서 한 로그인, `Mode=Interactive`는 버튼을 눌러서 한 로그인이다.
 - 글자가 잘 읽히는지, 메뉴가 흐려 보이는지, 버튼 배치가 어색하지 않은지는 로그로 알 수 없으므로 눈으로 본다.
 
-**모든 폰 시험에 공통:** 폰 로그에 `UgsSessionMissingAnonymousFallback`이 한 줄이라도 있으면 `FAIL`이다. 폰에서 익명 계정이 만들어졌다는 뜻이다. → 이번에 받은 폰 로그에서는 0건이다.
+**모든 폰 시험에 공통:** 폰 로그에 `UgsSessionMissingAnonymousFallback`이 한 줄이라도 있으면 `FAIL`이다. 폰에서 익명 계정이 만들어졌다는 뜻이다. → 옛 빌드 `f5cfbdb`의 폰 로그에서는 0건이다. 새 빌드 `44567d2`의 폰 로그(16:01 설치 뒤부터 17:03까지 실행 13번, 로그 13개)에서도 모두 0건이고, 같은 날 시험 구간의 에디터 로그도 0건이다.
 
-**이제 나오지 않는 로그:** 「Android 가 아니라 GooglePlayGames 활성화를 건너뛴다」는 코드 `f5cfbdb` 빌드까지 폰에서도 나왔지만 로그인 실패와 관계없었다. 이 로그를 남기던 코드를 지웠으므로 삭제 뒤 새 빌드에서는 나오지 않는다. 나오면 옛 빌드가 설치된 것이다.
+**이제 나오지 않는 로그:** 「Android 가 아니라 GooglePlayGames 활성화를 건너뛴다」는 코드 `f5cfbdb` 빌드까지 폰에서도 나왔지만 로그인 실패와 관계없었다. 이 로그를 남기던 코드를 지웠으므로 삭제 뒤 새 빌드에서는 나오지 않는다. 나오면 옛 빌드가 설치된 것이다. → 새 빌드 `44567d2`의 폰 로그(16:01~16:59, 로그 10개)에서는 0건이다.
 
 ## 한눈에 보기
 
 | TC | 시험 내용 | 결과 |
 |---|---|---|
-| SINGLE-1 | 새 설치 로그인 | 미실시 |
+| SINGLE-1 | 새 설치 로그인 | PASS |
 | SINGLE-2 | 재실행 | PASS |
 | SINGLE-3 | 비행기 모드와 복구 | PASS |
-| SINGLE-4 | 새 설치 오프라인 | PASS(조건 다름) |
+| SINGLE-4 | 새 설치 오프라인 | PASS |
 | SINGLE-5 | 옛 앱 위에 덮어 설치 | PASS |
-| SINGLE-6 | 계정 바꾸기 | 미실시 |
+| SINGLE-6 | 계정 바꾸기 | PASS |
 | SINGLE-7 | 계정 삭제와 새로 시작 | PASS |
 | SINGLE-8 | 로그인 창 닫기 | PASS |
-| SINGLE-9 | 다시 시도 | 일부 PASS(1번 남음) |
+| SINGLE-9 | 다시 시도 | PASS |
 | SINGLE-10 | 로비에서 로그인 | PASS |
 | SINGLE-11 | 잠긴 메뉴 각각의 안내 | PASS |
 | SINGLE-12 | 제한된 로비에서 AI 대전 끝까지 하고 돌아오기 | PASS |
-| SINGLE-13 | 닉네임 없는 계정으로 로비에서 로그인 | 일부 PASS(5번, 빈 닉네임 프로필 남음) |
-| SINGLE-14 | 에디터에서 계정 삭제가 막히는가 | 미실시 |
-| SINGLE-15 | 프로필의 계정 이름 | 일부 PASS(긴 이름, 특수 글자, 에디터 남음) |
-| MULTI-1 | 에디터 실행 뒤 폰과 한 판 | 미실시 |
+| SINGLE-13 | 닉네임 없는 계정으로 로비에서 로그인 | 일부 PASS(빈 닉네임 프로필 미확인) |
+| SINGLE-14 | 에디터에서 계정 삭제가 막히는가 | PASS |
+| SINGLE-15 | 프로필의 계정 이름 | 일부 PASS(긴 이름, 특수 글자 남음) |
+| MULTI-1 | 에디터 실행 뒤 폰과 한 판 | PASS |
 
-성능(PERF-) 항목은 없다.
+SINGLE-16(PASS)과 SINGLE-17(일부 PASS)은 이 표에 넣지 않고 [삭제 뒤 새 빌드에서 확인할 것](#삭제-뒤-새-빌드에서-확인할-것)에 따로 적는다. 성능(PERF-) 항목은 없다.
 
 ---
 
@@ -85,7 +90,13 @@
 
 `FirstLogin=False`가 나오면 폰의 백업 기능이 예전 앱 데이터를 되살린 것일 수 있다. 앱 데이터를 지우고 다시 한다.
 
-**결과:** 미실시. 앱을 지우고 새로 설치해야 해서 하지 않았다.
+**결과:** PASS (새 빌드 `44567d2`)
+
+- 앱을 삭제하고 같은 APK를 16:56:24에 새로 설치한 뒤 계정 B로 했다.
+- 16:56:30 `HadToken=False` → `Silent`, `Success`, `FirstLogin=True`, `PlayerId=d5b51ed02d24ba60` → `Step=NicknameSetup, From=AutoLogin`. 버튼을 누르지 않아도 로그인됐다.
+- 계정 B의 닉네임을 정하니 로비로 갔고 메뉴가 모두 밝았다.
+- 프로필: 닉네임은 방금 정한 것, 계정 이름은 계정 B의 Play 게임즈 이름, 전적은 0이다. 로그아웃·연동 버튼은 없고 계정 삭제 버튼은 있으며, 빈자리가 어색하지 않다.
+- **조건이 다른 점:** 계정 B는 같은 날 재설치 직전에 새 앱으로 로그인한 적이 있다. 닉네임은 정하지 않았다.
 
 ---
 
@@ -109,8 +120,8 @@
 **결과:** PASS
 
 - 10:22 로그: `HadToken=True` → `Silent`, `Success`, `FirstLogin=False` → `Step=Lobby`. `PlayerId=ec621e523fb9ab7f`로 SINGLE-5와 같다.
-- 닉네임 `pgstest#0939`가 그대로다.
-- SINGLE-1을 하지 않아 SINGLE-5 뒤에 했고, `PlayerId`도 SINGLE-5와 비교했다.
+- SINGLE-5에서 정한 닉네임이 그대로다.
+- 이때는 SINGLE-1을 하기 전이라 SINGLE-5 뒤에 했고, `PlayerId`도 SINGLE-5와 비교했다.
 
 ---
 
@@ -170,7 +181,18 @@
 2. `FailScreen` — `AiButton=False`
 3. 버튼을 누른 뒤 `SignIn` — `Mode=Interactive, Result=Offline`, 이어서 `FailScreen` — `AiButton=False`
 
-**결과:** PASS(조건 다름)
+**결과:** PASS
+
+**새 빌드 `44567d2`, 실제 새 설치(전제와 같은 조건):** PASS
+
+- 앱을 삭제하고 새로 설치한 뒤, 비행기 모드를 켜고 와이파이를 끈 채로 켰다.
+- 처음 켤 때 앱 화면보다 먼저 Google 로그인 창(「프로필 없음」)이 떠서 취소했다. Play 게임즈에서 Hexiege를 로그아웃해 둔 상태여서일 수 있으나 원인은 확인하지 않았다.
+- 취소한 뒤: 17:01:03 `Silent`, `Offline`, `FirstLogin=True` → `FailScreen AiButton=False`.
+- 다시 눌렀을 때: 17:01:16 `Interactive`, `Offline` → `FailScreen AiButton=False`.
+- 안내 문구는 잘리거나 겹치지 않고, 버튼은 하나다.
+- 이 실행에는 `SessionCleared` 줄이 없었다.
+
+**옛 빌드 `f5cfbdb`:** PASS(조건 다름)
 
 - **조건이 다른 점:** 앱을 새로 설치하지 않고 `pm clear`로 앱 데이터를 지워 처음 상태를 만들었다.
 - **주의:** 이 삭제는 "앱 데이터를 지우지 않는다"는 조건을 어긴 것이다. 폰 안의 앱 설정과 옛 Firebase 로그인 정보는 백업되지 않아 되돌릴 수 없다.
@@ -202,9 +224,9 @@
 
 **결과:** PASS
 
-- 옛 앱은 versionCode 1, 닉네임 `googletest#7402`, 전적 0이었다. 덮어 설치에 성공했다.
+- 옛 앱은 versionCode 1, 옛 닉네임이 있고 전적은 0이었다. 덮어 설치에 성공했다.
 - `HadToken=True` → `Silent`, `Success`, `FirstLogin=True` → `Step=NicknameSetup`.
-- 새 닉네임은 `pgstest#0939`이고 옛 닉네임은 보이지 않는다. 닉네임은 SINGLE-13의 1~3번을 한 뒤에 정했다.
+- 새로 정한 닉네임이 보이고 옛 닉네임은 보이지 않는다. 새 닉네임은 SINGLE-13의 1~3번을 한 뒤에 정했다.
 - 옛 전적이 0이라, 기록이 섞이지 않는지는 닉네임으로만 판단했다.
 
 ---
@@ -229,7 +251,17 @@
 
 앱을 끄지 않고 계정만 바꾸면 반영되지 않을 수 있다.
 
-**결과:** 미실시. 다른 Play 게임즈 계정이 필요해서 하지 않았다.
+**결과:** PASS (새 빌드 `44567d2`)
+
+SINGLE-1에서 새로 설치한 앱으로 했고, 매번 앱을 완전히 끈 뒤 계정을 바꿨다.
+
+| 시각 | 계정 | `SignIn` | `PlayerId` | 닉네임 | 전적 | 계정 이름 |
+|---|---|---|---|---|---|---|
+| 16:57:50 | A | `Success` | `cd82159821636fc1` | 계정 A의 닉네임 | 2전 1승 1패 | 계정 A의 Play 게임즈 이름 |
+| 16:58:35 | B | `Success` | `d5b51ed02d24ba60` | 계정 B의 닉네임 | 0전 | 계정 B의 Play 게임즈 이름 |
+| 16:59:22 | 다시 A | `Success` | 처음 A와 같음 | 처음 A와 같음 | 처음 A와 같음 | 처음 A와 같음 |
+
+- B로 들어갔을 때 A의 기록은 보이지 않았다.
 
 ---
 
@@ -265,11 +297,11 @@
 **결과:** PASS
 
 - 취소: `Delete` 로그가 없고 계정이 그대로다.
-- `pgstest#0939` 삭제: `Precheck`, `CloudSave`, `UgsAccount` 모두 `Ok` → `AutoSkipped Reason=AccountDeleted`. "계정을 삭제했어요"와 「새로 시작하기」만 보였다.
+- SINGLE-5의 계정 삭제: `Precheck`, `CloudSave`, `UgsAccount` 모두 `Ok` → `AutoSkipped Reason=AccountDeleted`. "계정을 삭제했어요"와 「새로 시작하기」만 보였다.
 - 인터넷이 되는 상태로 처음 다시 켰을 때는 통신사 팝업에 가려 검은 화면이었고 로그도 없어 판정하지 못했다.
 - 비행기 모드로 다시 켰을 때: `AutoSkipped`만 있고 `SignIn`은 없다.
-- 새로 시작: `Interactive`, `Success`, `FirstLogin=True` → `Step=NicknameSetup, From=RetryButton`. `PlayerId=73cb8b2987f906e6`으로 삭제 전과 다르다. 닉네임은 `pgsnew#6496`, 전적은 0이다.
-- 인터넷이 되는 상태의 재실행을 다시 보려고 `pgsnew#6496`도 앱에서 삭제했다(세 단계 모두 `Ok`). 다시 켜니 `AutoSkipped`만 있고 `SignIn`은 없다.
+- 새로 시작: `Interactive`, `Success`, `FirstLogin=True` → `Step=NicknameSetup, From=RetryButton`. `PlayerId=73cb8b2987f906e6`으로 삭제 전과 다르다. 닉네임은 새로 정한 것이고 전적은 0이다.
+- 인터넷이 되는 상태의 재실행을 다시 보려고 이 계정도 앱에서 삭제했다(세 단계 모두 `Ok`). 다시 켜니 `AutoSkipped`만 있고 `SignIn`은 없다.
 - 그 뒤 다시 시작한 계정은 `PlayerId=cd82159821636fc1`이다.
 
 ---
@@ -306,7 +338,8 @@
 - 「로그인 다시 시도」를 누르고 창을 취소하니 `Interactive`, `SignInRequired` → `FailScreen AiButton=True`.
 - 문구와 버튼 두 개가 기대대로이고, 버튼을 다시 누를 수 있다.
 - 한 번 취소한 다음 다시 켤 때는 창 없이 바로 실패 안내가 나왔다.
-- 4번(새로 설치한 폰)은 하지 못했다.
+- 위 결과는 옛 빌드 `f5cfbdb`에서 1~3번을 한 것이다.
+- 4번 PASS(새 빌드 `44567d2`): Hexiege를 로그아웃하고 앱을 삭제한 뒤 17:00에 새로 설치해서 했다. 17:02:27 `Silent`, `SignInRequired`, `FirstLogin=True` → `FailScreen AiButton=False`. 「로그인 다시 시도」를 누르고 창을 취소하니 17:02:49 `Interactive`, `SignInRequired` → `FailScreen AiButton=False`. 버튼은 「로그인 다시 시도」 하나다.
 
 ---
 
@@ -327,11 +360,11 @@
 - 1번: `SignIn` 한 줄 — `Mode=Interactive, Result=Success`, 이어서 `NextStep` — `Step=Lobby, From=RetryButton`(닉네임이 없으면 `Step=NicknameSetup`)
 - 3번: `SignIn` — `Mode=Interactive, Result=Offline` → `OfflineLobby` — `Entered=True, From=RetryButton` → `NextStep` — `Step=RestrictedLobby, From=RetryButton`
 
-**결과:** 일부 PASS(1번 남음)
+**결과:** PASS
 
-- 3번 PASS: `Interactive`, `Offline` → `OfflineLobby Entered=True, From=RetryButton` → `Step=RestrictedLobby, From=RetryButton`.
-- 1번(안내 화면에서 다시 시도해 로그인) 미실시: 로그인하면 자동 로그인이 돌아와, 다시 하려면 로그아웃이 필요하다.
-- 참고: SINGLE-4 뒤 안내 화면에서 다시 시도해 로그인한 것은 성공했다. 다만 SINGLE-8 상태에서 한 것은 아니다.
+- 3번 PASS(옛 빌드 `f5cfbdb`): `Interactive`, `Offline` → `OfflineLobby Entered=True, From=RetryButton` → `Step=RestrictedLobby, From=RetryButton`.
+- 1번 PASS(새 빌드 `44567d2`): 실패 화면에서 「로그인 다시 시도」를 누르고 로그인 창에서 계정 A로 계속했다. 16:52:54 `Interactive`, `Success`, `PlayerId=cd82159821636fc1` → `Step=Lobby, From=RetryButton`. 메뉴가 모두 밝았다.
+- 참고: 옛 빌드에서 SINGLE-4 뒤 안내 화면에서 다시 시도해 로그인한 것은 성공했다. 다만 SINGLE-8 상태에서 한 것은 아니다.
 
 ---
 
@@ -465,12 +498,14 @@
 
 5번에서 폰의 자동 로그인을 꺼 두었다면 3이 `Result=SignInRequired`가 되고 실패 안내 화면이 나올 수 있다. 그때는 「로그인 다시 시도」로 이어 가고 결과에 적는다.
 
-**결과:** 일부 PASS(5번, 빈 닉네임 프로필 남음)
+**결과:** 일부 PASS(빈 닉네임 프로필 미확인)
 
-- 1~3번 PASS: `Silent`, `Success` → `Step=LoginScene, From=Lobby` → 다시 `Silent`, `Success` → `Step=NicknameSetup`. 닉네임 화면에서 뒤로가기는 듣지 않았다.
-- 6번은 따로 확인했다: 계정을 삭제하고 새로 가입할 때 건너뛰니 `사용자_WmZ8pz#3775`로 정해졌고 로비 메뉴가 밝았다.
-- 5번(닉네임 없는 계정으로 로비에서 직접 로그인) 미실시: 닉네임 없는 계정과 로그아웃 상태가 함께 필요하다.
-- 닉네임이 빈 프로필: 미확인.
+- 1~3번 PASS(옛 빌드 `f5cfbdb`): `Silent`, `Success` → `Step=LoginScene, From=Lobby` → 다시 `Silent`, `Success` → `Step=NicknameSetup`. 닉네임 화면에서 뒤로가기는 듣지 않았다.
+- 6번은 따로 확인했다: 계정을 삭제하고 새로 가입할 때 건너뛰니 「사용자_」로 시작하는 이름(`사용자_영숫자 6자#숫자 4자`)으로 정해졌고 로비 메뉴가 밝았다.
+- 5번 PASS(새 빌드 `44567d2`): 계정 B로 닉네임 화면까지 갔다가 정하지 않고 껐다. Hexiege를 로그아웃한 뒤 제한된 로비로 들어가 「로그인」에서 계정 B를 골랐다.
+  - 16:55:04 `LockedMenu Reason=LoginFailed` → 16:55:40 `Interactive`, `Success`, `PlayerId=d5b51ed02d24ba60` → `Step=LoginScene, From=Lobby` → 16:55:42 `Silent`, `Success` → `Step=NicknameSetup, From=AutoLogin`.
+  - 이번에는 닉네임 화면에서 건너뛰지 않았다.
+- 닉네임이 빈 프로필: 미확인. 이 상태를 만드는 방법을 모른다.
 
 ---
 
@@ -490,7 +525,13 @@
 - `Delete` — `Stage=Precheck, Result=NotLinked`. `Stage=CloudSave`나 `Stage=UgsAccount`는 **없다**
 - 다시 실행한 뒤 `SignIn` — `Result=Success`. `PlayerId`가 앞과 **같다**
 
-**결과:** 미실시. 에디터가 필요해서 하지 않았다.
+**결과:** PASS (에디터, 코드 `44567d2`)
+
+- 16:14:09 `Silent`, `Success`, `FirstLogin=True`, `PlayerId=6861c16388a8f7a8`. 에디터 계정의 닉네임이 있고 전적은 1전 0승 1패다.
+- 삭제를 누름: 16:14:55 `Delete Stage=Precheck, Result=NotLinked`. "로그인 상태를 확인하지 못해 계정을 삭제하지 못했습니다. 앱을 다시 시작한 뒤 시도해 주세요."가 나왔다.
+- 실행을 멈췄다 다시 실행: 16:15:52 `PlayerId`가 같고 `FirstLogin=False`다. 닉네임과 전적도 그대로다.
+- 에디터 로그에 `SessionCleared`는 0건이다.
+- 안내 창에 글자 없는 빨간 버튼이 함께 보였다([QA](#qa)의 별도 발견 2).
 
 ---
 
@@ -515,10 +556,12 @@
 
 **볼 로그:** 없다. 이름은 개인 정보라 로그에 남기지 않으므로 **눈으로만 판정한다.** 다르게 보이면 화면을 찍어 남긴다. 긴 이름이나 특수 글자가 든 계정을 준비하지 못했으면 그 부분은 「미확인」으로 적는다.
 
-**결과:** 일부 PASS(긴 이름, 특수 글자, 에디터 남음)
+**결과:** 일부 PASS(긴 이름, 특수 글자 남음)
 
-- 로비와 인게임 프로필 모두 `SoftestUniform836`이고, Play Games 프로필 선택 화면의 이름과 같다.
-- 긴 이름, 특수 글자, 에디터는 미확인.
+- 폰(옛 빌드 `f5cfbdb`): 로비와 인게임 프로필 모두 계정 A의 Play 게임즈 이름이고, Play Games 프로필 선택 화면의 이름과 같다.
+- 5번 PASS(에디터, 코드 `44567d2`): 로비와 인게임 프로필 모두 "Play 게임즈 계정"이다.
+- 폰(새 빌드 `44567d2`): 계정 B도 로비 프로필에 계정 B의 Play 게임즈 이름이 맞게 나왔다.
+- 긴 이름과 특수 글자는 미확인. 그런 이름의 계정이 없다.
 
 ---
 
@@ -544,21 +587,36 @@
 
 에디터 로그에는 `SessionCleared`가 없는 것이 정상이다. 에디터에서는 같은 계정을 유지하려고 토큰을 지우지 않는다.
 
-**결과:** 미실시. 에디터가 필요해서 하지 않았다.
+**결과:** PASS (폰 새 빌드와 에디터, 둘 다 코드 `44567d2`)
+
+방을 만드는 쪽을 바꿔 두 판을 했다.
+
+| 판 | 방장(Blue) | 참가(Red) | 끝난 방법 | 폰 | 에디터 | 기록 완료 |
+|---|---|---|---|---|---|---|
+| 첫 판 | 폰 | 에디터 | 에디터가 「게임 포기」 | `Outcome=Win`, 1승 0패 | `Outcome=Loss`, 0승 2패 | 16:20:04 |
+| 둘째 판 | 에디터 | 폰 | 폰이 「게임 포기」 | `Outcome=Loss`, 1승 1패 | `Outcome=Win`, 1승 2패 | 16:22:32 |
+
+- 두 판 모두 양쪽 전적이 자기 결과대로 한 판씩만 늘었고, 프로필 화면의 숫자도 맞다.
+- 두 쪽의 `PlayerId`는 서로 다르다.
+- 두 판 모두 포기로 끝냈다. 성이 파괴될 때까지 한 판은 없다.
+- **「볼 로그」 2번과 다른 점:** 양쪽 `MatchId`가 서로 같다고 적었지만 실제로는 다르다. 코드가 기기마다 새로 만들고(`NetworkGameEndController.cs` 362줄), 각 기기가 자기 결과를 자기 전적에 기록하기 때문이다. 앱 결함이 아니라 이 문서의 기댓값이 틀린 것이다. 한 기기 안에서는 경기 시작 표시와 기록 완료의 `MatchId`가 같다.
+
+| 판 | 폰 `MatchId` | 에디터 `MatchId` |
+|---|---|---|
+| 첫 판 | `7aeabc729b334d0f86ee40b26482e7f8` | `3ce442eb5a9e43fabfc29834d7c80f2a` |
+| 둘째 판 | `861ee866e8124d888b2351ef992a8889` | `6106fc5663f84736bec5c7c6af54f97f` |
 
 ---
 
 ## 확인하지 못한 것
 
-- **앱을 지우고 새로 설치하는 시험.** SINGLE-1을 하지 않았다. SINGLE-4는 앱 데이터를 지워서 대신했고, SINGLE-8의 4번도 하지 못했다.
-- **다른 Play 게임즈 계정.** 계정을 바꿨을 때 기록이 섞이지 않는지(SINGLE-6)와, 긴 이름·특수 글자가 든 이름(SINGLE-15)을 보지 못했다.
+- **긴 이름과 특수 글자가 든 이름.** 그런 이름의 계정이 없어 보지 못했다(SINGLE-15).
 - **옛 전적이 있는 앱 위에 덮어 설치.** 시험한 옛 계정은 전적이 0이라 닉네임으로만 판단했다(SINGLE-5).
-- **로그아웃 상태가 다시 필요한 시험.** SINGLE-9의 1번과 SINGLE-13의 5번이 남았다.
-- **닉네임이 빈 프로필.** 보지 못했다(SINGLE-13).
-- **에디터 시험.** SINGLE-14, SINGLE-15의 5번, MULTI-1을 하지 않았다.
+- **닉네임이 빈 프로필.** 이 상태를 만드는 방법을 몰라 보지 못했다(SINGLE-13).
+- **업데이트 안내.** 스토어에서 설치한 앱이 아니어서 보지 못했다(SINGLE-17).
+- **성이 파괴될 때까지 한 멀티 경기.** 두 판 모두 포기로 끝냈다(MULTI-1).
 - **대시보드의 클라이언트 ID.** 저장소 값과 직접 대조하지 않았다. 폰에서 로그인은 성공했다.
-- **프로필 화면 배치.** 버튼을 숨긴 빈자리가 어색하지 않은지는 기록된 결과가 없다.
-- **다른 폰.** Galaxy Note10 한 대로만 시험했다.
+- **다른 폰.** 폰은 Galaxy Note10 한 대로만 시험했다.
 
 **알려진 한계:** 와이파이는 붙어 있지만 실제 인터넷이 안 되는 곳에서는 앱이 인터넷이 있다고 본다. 이때 인터넷 안내 대신 "Play 게임즈로 로그인하면 시작할 수 있어요."나 "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."가 나올 수 있다.
 
@@ -566,7 +624,7 @@
 
 2026-12-23 KST에 옛 로그인 화면 5개와 Firebase 코드·설정 파일을 지웠다([Plan.md](Plan.md) 8절). 새 로그인 동작을 바꾸려는 것은 아니지만 로그인 화면과 빌드 설정을 크게 고쳤으므로, 새 빌드로 아래를 다시 본다.
 
-**위의 PASS와 일부 PASS는 모두 삭제 전 코드 `f5cfbdb` 빌드의 결과다.** 삭제 뒤 코드에서도 되는지는 아직 모른다. 아래 두 항목은 위 표의 16개에 넣지 않고 따로 센다.
+**위 결과 가운데 「새 빌드」나 「에디터」라고 적은 것은 삭제 뒤 코드 `44567d2`의 결과이고, 나머지는 모두 삭제 전 코드 `f5cfbdb` 빌드의 결과다.** 나머지 가운데 삭제 뒤 코드에서 다시 본 것은 SINGLE-17에 적는다. 아래 두 항목은 위 표의 16개에 넣지 않고 따로 센다.
 
 ### SINGLE-16: 삭제 뒤 컴파일과 빌드 (goro PC)
 
@@ -589,12 +647,17 @@ Resolver가 `play-services-base` 줄까지 뺐으면 결과에 적는다. 이 �
 
 | 확인할 것 | 결과 |
 |---|---|
-| 컴파일 | 미실시 |
-| Login 씬 열기(빠진 스크립트 없음) | 미실시 |
-| Resolver 뒤 두 설정 파일에 Firebase 줄 없음 | 미실시 |
-| 빌드 | 미실시 |
+| 컴파일 | PASS |
+| Login 씬 열기(빠진 스크립트 없음) | PASS |
+| Resolver 뒤 두 설정 파일에 Firebase 줄 없음 | PASS |
+| 빌드 | PASS |
 
-**결과:** 미실시
+**결과:** PASS (코드 `44567d2`, Unity 6000.3.5f2)
+
+- 컴파일 오류는 0건이다.
+- Login 씬을 에디터에서 열었다. `Editor.log`에 missing script 문구가 0건이고, 씬이 쓰는 스크립트 GUID 23개를 모두 확인했다.
+- 두 설정 파일에 Firebase 줄이 없다. `play-services-base` 줄도 두 파일에 없다.
+- 개발 빌드가 오류 없이 끝났다(15:17 완료, 32분 24초).
 
 ### SINGLE-17: 삭제 뒤 폰 화면 다시 보기
 
@@ -604,28 +667,33 @@ Resolver가 `play-services-base` 줄까지 뺐으면 결과에 적는다. 이 �
 
 | 확인할 것 | 하는 방법 | 기댓값 | 볼 로그 | 결과 |
 |---|---|---|---|---|
-| 재실행 자동 로그인 | SINGLE-2 | 버튼 없이 로그인되고 로비로 간다 | `SignIn` — `Mode=Silent, Result=Success` → `NextStep` — `Step=Lobby` | 미실시 |
-| 로그인 실패 화면 | SINGLE-8 | 안내 문구와 「로그인 다시 시도」·「AI 대전 하기」가 제자리에 보이고 눌린다. 옛 화면이 비치지 않는다 | `SignIn` — `Result=SignInRequired` → `FailScreen` — `AiButton=True` | 미실시 |
-| 첫 닉네임 화면 | 닉네임이 없는 계정으로 켠다(SINGLE-1, 또는 시험용 계정으로 SINGLE-7) | 닉네임 화면이 나오고, 정하면 로비로 간다 | `NextStep` — `Step=NicknameSetup` | 미실시 |
-| 프로필 탭 | 로비에서 연다 | 닉네임·전적·계정 이름이 보인다. 로그아웃·연동 버튼은 없다 | 없음(눈으로 본다) | 미실시 |
-| 계정 삭제 버튼 | 프로필 탭에서 누르고 확인 창에서 취소한다. 실제 삭제는 시험용 계정으로만 한다 | 확인 창이 나오고, 취소하면 아무것도 지워지지 않는다 | 취소하면 `Delete`가 **없다** | 미실시 |
-| 업데이트 안내 | Play 스토어에서 설치한 앱보다 새 버전이 스토어에 있을 때 켠다 | 업데이트 안내 창이 나온다 | 검색어 `[APP-UPDATE]`, `PopupShown` | 미실시 |
+| 재실행 자동 로그인 | SINGLE-2 | 버튼 없이 로그인되고 로비로 간다 | `SignIn` — `Mode=Silent, Result=Success` → `NextStep` — `Step=Lobby` | PASS |
+| 로그인 실패 화면 | SINGLE-8 | 안내 문구와 「로그인 다시 시도」·「AI 대전 하기」가 제자리에 보이고 눌린다. 옛 화면이 비치지 않는다 | `SignIn` — `Result=SignInRequired` → `FailScreen` — `AiButton=True` | PASS |
+| 첫 닉네임 화면 | 닉네임이 없는 계정으로 켠다(SINGLE-1, 또는 시험용 계정으로 SINGLE-7) | 닉네임 화면이 나오고, 정하면 로비로 간다 | `NextStep` — `Step=NicknameSetup` | PASS |
+| 프로필 탭 | 로비에서 연다 | 닉네임·전적·계정 이름이 보인다. 로그아웃·연동 버튼은 없다 | 없음(눈으로 본다) | PASS |
+| 계정 삭제 버튼 | 프로필 탭에서 누르고 확인 창에서 취소한다. 실제 삭제는 시험용 계정으로만 한다 | 확인 창이 나오고, 취소하면 아무것도 지워지지 않는다 | 취소하면 `Delete`가 **없다** | PASS |
+| 업데이트 안내 | Play 스토어에서 설치한 앱보다 새 버전이 스토어에 있을 때 켠다 | 업데이트 안내 창이 나온다 | 검색어 `[APP-UPDATE]`, `PopupShown` | 미확인 |
 
 PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 없이 바로 로그인하는 것이 정상이다. 스토어 설치로 시험하지 못했으면 업데이트 안내는 「미확인」으로 적는다. `[APP-UPDATE]` 로그도 개발 빌드에만 남으므로, 정식 빌드라면 눈으로만 본다.
 
-**결과:** 미실시
+**결과:** 일부 PASS(업데이트 안내 미확인, 나머지 다섯 가지는 PASS)
+
+- 새 빌드 `44567d2`를 16:01에 기존 앱 위에 덮어 설치하고 시험했다.
+- 재실행 자동 로그인 PASS: `SessionCleared HadToken=True` → `Silent`, `Success`, `FirstLogin=False`, `PlayerId=cd82159821636fc1` → `Step=Lobby`.
+- 프로필 탭 PASS: 계정 A의 닉네임과 Play 게임즈 이름이 보인다. 로그아웃·연동 버튼은 없다.
+- 계정 삭제 버튼 PASS: 확인 창에서 취소했고 `Delete` 로그가 없다.
+- 업데이트 안내 미확인: 스토어에서 설치한 앱이 아니어서 `[APP-UPDATE] Checked`가 `Reason=Error:AggregateException`으로 끝났다.
+- 로그인 실패 화면 PASS: 16:52:01 `Silent`, `SignInRequired` → `FailScreen AiButton=True`. "Play 게임즈로 로그인하면 시작할 수 있어요."와 버튼 두 개가 제자리에 보였고, 옛 화면은 비치지 않았다. 「AI 대전 하기」를 누르니 16:52:13 `Step=RestrictedLobby, From=AiButton`이고 싱글플레이와 설정만 밝았다.
+- 첫 닉네임 화면 PASS: 계정 B로 16:53:51 `Step=NicknameSetup`이고 화면도 확인했다. 닉네임을 정해 로비로 가는 것은 SINGLE-1에서 확인했다.
+- 앱이 꺼지는 일은 없었다.
 
 ### 이때 함께 할 남은 테스트
 
 | TC | 남은 부분 |
 |---|---|
-| SINGLE-1 | 전체(새 설치 로그인) |
-| SINGLE-6 | 전체(계정 바꾸기) |
-| SINGLE-14 | 전체(에디터에서 계정 삭제가 막히는가) |
-| MULTI-1 | 전체(에디터와 폰이 한 판) |
-| SINGLE-9 | 1번(안내 화면에서 다시 시도해 로그인) |
-| SINGLE-13 | 5번(닉네임 없는 계정으로 로비에서 직접 로그인), 닉네임이 빈 프로필 |
-| SINGLE-15 | 긴 이름, 특수 글자, 에디터 |
+| SINGLE-13 | 닉네임이 빈 프로필(만드는 방법을 모른다) |
+| SINGLE-15 | 긴 이름, 특수 글자 |
+| SINGLE-17 | 업데이트 안내(스토어에서 설치한 앱이 있을 때) |
 
 ## 사용자가 정한 것 (2026-12-23 KST)
 
@@ -639,12 +707,24 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 ## QA
 
-**2026-12-23 KST, 폰 시험:** PASS 9개, 일부 PASS 3개, 미실시 4개. FAIL은 없다. 자세한 내용은 각 항목의 결과에 있다.
+**2026-12-23 KST, 옛 빌드 `f5cfbdb` 폰 시험:** PASS 9개, 일부 PASS 3개, 미실시 4개. FAIL은 없다.
 
-**별도 발견:** AI 대전을 시작할 때 `NullReferenceException`이 난다.
+**2026-12-23 KST, 새 빌드 `44567d2` 폰·에디터 시험까지 더한 지금:** PASS 14개, 일부 PASS 2개(SINGLE-13, SINGLE-15). 미실시와 FAIL은 없다. 새로 PASS가 된 것은 SINGLE-1, SINGLE-6, SINGLE-9, SINGLE-14, MULTI-1이다. 따로 세는 SINGLE-16은 PASS, SINGLE-17은 일부 PASS다. 자세한 내용은 각 항목의 결과에 있다.
+
+시험을 마친 뒤 17:03:16에 계정 A로 다시 로그인해 두었다(`Interactive`, `Success` → `Step=Lobby, From=RetryButton`).
+
+**새 빌드 폰 로그의 ERROR 줄:** 16:01 실행에서만 3건이고 나머지 실행은 0건이다. 3건은 별도 발견 1의 예외와 관측용 로그 `UAS-MOVE-AUTH verdict=FAIL`이다.
+
+**별도 발견 1:** AI 대전을 시작할 때 `NullReferenceException`이 난다.
 - 위치: `SuddenDeathHudUI.Awake` → `ApplyOutline` → TMP `outlineWidth`
 - 확인한 경기 로그에 남았고, 경기는 끝까지 진행됐다.
 - 서든데스 표시가 정상인지는 확인하지 못했다. 원인도 조사하지 않았다.
+- 새 빌드 `44567d2`에서도 경기를 시작할 때 나고, 에디터에서도 난다. 경기는 진행됐다.
+- 자세한 위치: `SuddenDeathHudUI.cs` 531줄 `ApplyOutline`(206줄 `Awake`에서 부른다). 폰에서는 그 아래가 `TMP_Text.set_outlineWidth` → `SetOutlineThickness`다.
+
+**별도 발견 2:** 계정 삭제 실패 안내 창에 글자 없는 빨간 버튼이 함께 보인다.
+- 원인: `ProfileView.ShowAlert`(`ProfileView.cs` 619줄 근처)가 버튼 두 개짜리 `ShowConfirm`을 취소 글자만 비워(`cancelLabel: string.Empty`) 부른다.
+- 버튼 하나짜리 `UIManager.ShowAlert`가 이미 있다. 이번에는 고치지 않았다.
 
 ---
 

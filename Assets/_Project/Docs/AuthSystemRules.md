@@ -7,7 +7,7 @@
 - **원본·참조:** 인증 도메인 규칙 원본. 기획 의도나 세션 완료 보고와 구별한다.
 - **갱신:** 승인된 인증 동작·계약이 바뀌면 해당 조항을 갱신한다. 현재 실행 증거를 규칙 사본으로 누적하지 않는다.
 
-> **현재 방식 (2026-12-23 개정):** 로그인 수단은 **Play 게임즈 하나**이고, Play 게임즈에서 UGS로 바로 로그인한다. 게스트·이메일·Firebase 로그인은 쓰지 않는다. 새 로그인은 코드 `f5cfbdb` 빌드를 폰 한 대에서 시험했다(결과와 남은 항목: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md)). 그 뒤 옛 로그인 화면과 Firebase 코드·설정 파일을 지웠으며, **지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인**이다.
+> **현재 방식 (2026-12-23 개정):** 로그인 수단은 **Play 게임즈 하나**이고, Play 게임즈에서 UGS로 바로 로그인한다. 게스트·이메일·Firebase 로그인은 쓰지 않는다. 옛 로그인 화면과 Firebase 코드·설정 파일을 지우고 플러그인을 2.2.1로 올린 코드 `44567d2`까지 **Unity 컴파일·Login 씬 열기·개발 빌드를 확인했고, 폰 한 대와 에디터로 시험했다.** 일부 항목은 삭제 전 코드 `f5cfbdb` 빌드에서만 시험했다(항목별 빌드와 남은 항목: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md)).
 >
 > **남아 있는 것:** Firebase 콘솔의 프로젝트와 서버의 옛 계정은 지우지 않았다. 이번에 지운 것은 저장소의 코드·화면·설정 파일뿐이다.
 >
@@ -49,13 +49,24 @@
 
 | SDK | 역할 |
 |-----|------|
-| Google Play Games Plugin for Unity 2.1.0 | Play 게임즈 로그인 확인, 서버 인증 코드 발급 |
+| Google Play Games Plugin for Unity 2.2.1 | Play 게임즈 로그인 확인, 서버 인증 코드 발급 |
 | UGS Authentication | 서버 인증 코드로 로그인, PlayerId 발급, 세션 관리, 계정 삭제 |
 | Firebase Authentication SDK (Unity 13.11.0) | 삭제됨(2026-12-23). 로그인 코드, 설정 파일, Android 빌드 설정의 Firebase 줄을 지웠다. 저장소 밖(PC)에 설치된 SDK 폴더는 각 PC에서 지운다 |
 
 Firebase SDK는 이제 필요 없다. 원래 저장소에 넣지 않고 PC마다 설치하던 것이라, PC에 남은 폴더는 [Task Plan 8절](_Tasks/2026-12-23/00_29_play-games-login/Plan.md#8-삭제-단계-2026-12-23-kst)의 순서로 지운다. 클라우드 세션용 설치 스크립트 `Tools/cloud_setup.sh`는 아직 남아 있으며, 실행하면 Firebase SDK를 다시 설치한다. GooglePlayGames는 저장소에 포함한다(사용자 결정 2026-11-27). Android 의존성은 `Assets/Plugins/Android/mainTemplate.gradle`을 참조한다. SDK/EDM 버전 관리의 후속 결정은 [ROADMAP](ROADMAP.md)·[PROJECT_STATUS](PROJECT_STATUS.md), 과거 stub 제거·커밋·관측 경위는 [이력](History/ImplementationVerificationHistory.md#role-maintenance-20261016-r2-auth-sdk-receipt)을 따른다.
 
-Play 게임즈의 웹 클라이언트 ID는 플러그인의 `GameInfo.cs`와 `ProjectSettings/GooglePlayGameSettings.txt` 두 곳에 같은 값으로 둔다. Unity 대시보드의 Google Play Games 제공자에도 같은 클라이언트 ID를 등록한다(등록 여부 미확인).
+Play 게임즈의 게임 ID와 웹 클라이언트 ID는 아래처럼 둔다(2026-12-23 플러그인 2.2.1 기준, 값은 2.1.0 때와 같다).
+
+| 파일 | 역할 |
+|---|---|
+| `Assets/GooglePlayGames/Resources/PlayGamesSettings.asset` | **앱이 실행 중에 읽는 웹 클라이언트 ID**(`mWebClientId`). 게임 ID(`mAppId`)도 여기에 둔다 |
+| 플러그인의 `PlayGamesSettings.cs` | 위 에셋의 형식과 읽는 코드 |
+| 플러그인의 `GameInfo.cs` | 옛 코드 호환용(사용 중단 표시). 값을 갖지 않고 위 에셋의 값을 돌려준다 |
+| `ProjectSettings/GooglePlayGameSettings.txt` | 플러그인의 옛 설정 파일. 앱은 읽지 않는다. 에디터에서 플러그인 도구(`GPGSProjectSettings.cs`)가 읽어 **값이 다르면 위 에셋을 이 파일의 값으로 바꾸므로** `proj.AppId`와 `and.ClientId`를 에셋과 같게 둔다 |
+
+플러그인 2.2.1의 `PluginVersion.cs`에는 버전 문자열이 `2.1.0`으로 들어 있어, 플러그인 로그와 `GooglePlayGameSettings.txt`의 `proj.pluginVersion`에는 2.1.0으로 나온다. 설치된 버전은 플러그인 `Editor` 폴더의 `GooglePlayGamesPlugin_v2.2.1.txt`로 확인한다.
+
+Unity 대시보드의 Google Play Games 제공자에도 같은 클라이언트 ID를 등록한다(대시보드 값은 직접 대조하지 않았다. 폰 로그인은 성공했다).
 
 ### 레이어별 구성
 
@@ -328,7 +339,7 @@ Play 게임즈에 로그인돼 있지 않거나 로그인 창을 닫은 경우 "
 
 ## 로그아웃
 
-> **삭제됨(2026-12-23)** — 로그아웃 동작을 지웠다. 버튼은 계정 삭제 버튼의 모양을 만드는 데 쓰여 로비 씬에 숨긴 채 남아 있다. 앱 안에서 계정을 바꾸는 기능은 제공하지 않는다. 폰의 Play 게임즈 계정을 바꾸면 앱을 다시 켠 뒤 그 계정으로 로그인한다(실기 미확인).
+> **삭제됨(2026-12-23)** — 로그아웃 동작을 지웠다. 버튼은 계정 삭제 버튼의 모양을 만드는 데 쓰여 로비 씬에 숨긴 채 남아 있다. 앱 안에서 계정을 바꾸는 기능은 제공하지 않는다. 폰의 Play 게임즈 계정을 바꾸면 앱을 다시 켠 뒤 그 계정으로 로그인한다(2026-12-23 실기 확인 — [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md) SINGLE-6).
 
 **규칙 1. 로그아웃 버튼 위치** — 삭제됨(2026-12-23)
 
@@ -525,7 +536,7 @@ Firebase 계정은 `CreateUserWithEmailAndPasswordAsync()` 성공 시 이미 생
 
 ## 제한된 로비
 
-*(2026-12-23 신설 — 코드 구현, 실기 미확인)*
+*(2026-12-23 신설 — 코드 구현, 규칙 1~4 실기 확인: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md) SINGLE-3·10·11·12. 규칙 4의 서버 연결 실패 때 다시 시도하는 간격과 떠 있는 안내 창 유지, 규칙 5의 내부 초기화·전적 올리기는 미확인)*
 
 **규칙 1. 들어가는 경우**
 
@@ -569,7 +580,7 @@ Firebase 계정은 `CreateUserWithEmailAndPasswordAsync()` 성공 시 이미 생
 
 ## 삭제 뒤 새로 시작
 
-*(2026-12-23 신설 — 코드 구현, 실기 미확인)*
+*(2026-12-23 신설 — 코드 구현, 실기 확인: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md) SINGLE-7. 규칙 3에서 「새로 시작하기」의 로그인이 실패한 경우는 미확인)*
 
 **규칙 1. 자동 로그인 멈춤**
 
@@ -591,7 +602,7 @@ Firebase 계정은 `CreateUserWithEmailAndPasswordAsync()` 성공 시 이미 생
 
 ## 계정 섞임 방지
 
-*(2026-12-23 신설 — 코드 구현, 실기 미확인)*
+*(2026-12-23 신설 — 코드 구현, 일부 실기 확인: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md)에서 폰의 익명 계정 로그 0건, 로그인 전 세션 정리(SINGLE-1·2), 계정을 바꿔도 기록이 섞이지 않음(SINGLE-6), 연결되지 않은 계정의 삭제 막힘(SINGLE-14)을 봤다. 규칙 2의 정리 실패, 규칙 3의 다른 계정 감지, 규칙 4의 주인이 다르거나 빈 기록 처리는 미확인)*
 
 **규칙 1. 폰에는 익명 계정을 만들지 않는다**
 
@@ -617,7 +628,7 @@ Firebase 계정은 `CreateUserWithEmailAndPasswordAsync()` 성공 시 이미 생
 
 ## 에디터 개발용 계정
 
-*(2026-12-23 신설 — 코드 구현, Unity 실행 미확인)*
+*(2026-12-23 신설 — 코드 구현, 규칙 1·2·4 에디터 확인: [Testcase](_Tasks/2026-12-23/00_29_play-games-login/Testcase.md) SINGLE-14, MULTI-1. 규칙 3은 이번에 미확인)*
 
 **규칙 1. 에디터에서만 쓴다**
 

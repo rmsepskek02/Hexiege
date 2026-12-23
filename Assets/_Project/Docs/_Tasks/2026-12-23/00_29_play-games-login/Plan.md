@@ -17,7 +17,7 @@
 | R-9 | 프로필·인게임 프로필의 Firebase 로그인 확인, 로그아웃·연동 버튼 | `ProfileView`, `InGameProfileSummaryView` | UGS 로그인으로 확인한다(결정 8). 버튼은 숨긴다(결정 4) |
 | R-10 | 계정 삭제의 Firebase 단계와 게스트 전용 순서 | `AccountDeletionUseCase` | 지울 대상이 Cloud Save와 UGS 계정 두 가지가 된다(결정 3·8) |
 
-**처음 단계에서 남긴 것:** Firebase 코드·SDK·설정 파일, `FirebaseAuthService.Google.cs` 원본, Play 게임즈 플러그인 2.1.0(결정 8·15). 이 가운데 Firebase 코드와 설정 파일은 8절에서 지웠다. 플러그인은 계속 쓴다.
+**처음 단계에서 남긴 것:** Firebase 코드·SDK·설정 파일, `FirebaseAuthService.Google.cs` 원본, Play 게임즈 플러그인 2.1.0(결정 8·15). 이 가운데 Firebase 코드와 설정 파일은 8절에서 지웠다. 플러그인은 계속 쓴다. **이후 바뀜(2026-12-23):** 플러그인은 사용자 결정으로 2.2.1로 올렸다(커밋 `44567d2`).
 
 ---
 
@@ -32,7 +32,7 @@
 
 가장 조심할 것은 **계정이 섞이지 않게 하는 것**이다. 폰에서는 익명 계정을 만들지 않고, 로그인할 때마다 옛 로그인 흔적을 먼저 지운다. 계정을 삭제하기 직전에는 지금 계정이 로그인한 그 계정인지 다시 확인한다.
 
-**현재 상태 (2026-12-23 KST):** 코드 구현 완료. A-6까지 넣은 코드 `f5cfbdb`는 Unity 컴파일 오류가 없었고 폰 한 대로 시험했다. 결과와 남은 시험은 [Testcase.md](Testcase.md)에 있다. 그 뒤 옛 화면과 Firebase 코드를 지웠으며(8절), **지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인이다.** 이 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
+**현재 상태 (2026-12-23 KST):** 코드 구현 완료. A-6까지 넣은 코드 `f5cfbdb`는 Unity 컴파일 오류가 없었고 폰 한 대로 시험했다. 결과와 남은 시험은 [Testcase.md](Testcase.md)에 있다. 그 뒤 옛 화면과 Firebase 코드를 지웠으며(8절), 플러그인을 2.2.1로 올렸다(커밋 `44567d2`). **이 코드로 Unity 컴파일(오류 0건)·Login 씬 열기·개발 빌드를 확인했고 폰과 에디터로 시험했다**(PASS 14개, 일부 PASS 2개, FAIL 0개, 8-4). *(종전 「지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인이다.」)* 처음 구현한 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
 
 **표기:** `Scripts/`는 `Assets/_Project/Scripts/`다. 「결정 N」은 Research 0-1의 번호, 「0-2」는 Research의 계정 섞임 방지 규칙이다.
 
@@ -96,7 +96,7 @@ A-8은 이 작업과 다른 **별도 작업**이다. 결정 3의 「서버의 �
 | **새** `PlayGamesLoginUseCase` (`Scripts/Application/UseCases/`) | 2-3 참고 | 결정 1·3·9·10, 0-2 |
 | `IUgsAuthenticationService`, `UgsAuthenticationService` | 세 가지 추가: 남은 토큰이 있는지, Play 게임즈로 로그인, Play 게임즈에 연결된 계정인지. SDK 모양을 직접 보지 못했으므로 「컴파일 확인 필요」 주석을 단다. 익명 로그인은 에디터에서만 SDK를 부르고 폰에서는 예외로 끝낸다(J-2) | 결정 3, 0-2 |
 | `UnityServicesInitializer` | 익명 폴백은 에디터 전용. 폰에서 세션이 없으면 초기화만 끝내고 로그인하지 않는다. 제한된 로비에서는 정상 상황이므로 운영 오류로 남기지 않는다 | 결정 6·9, 0-2 |
-| `Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/GameInfo.cs`의 `WebClientId`, `ProjectSettings/GooglePlayGameSettings.txt`의 `and.ClientId` | 웹 클라이언트 ID를 아래 새 값으로 바꾼다. Firebase 설정 파일은 바꾸지 않는다 | A-3 |
+| `Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/GameInfo.cs`의 `WebClientId`, `ProjectSettings/GooglePlayGameSettings.txt`의 `and.ClientId` | 웹 클라이언트 ID를 아래 새 값으로 바꾼다. Firebase 설정 파일은 바꾸지 않는다. **이후 바뀜(2026-12-23):** 플러그인 2.2.1(커밋 `44567d2`)부터 앱이 쓰는 값은 `Assets/GooglePlayGames/Resources/PlayGamesSettings.asset`의 `mWebClientId`다. ID 값은 그대로다. `GameInfo.cs`는 이 에셋을 읽어 돌려주기만 한다. 파일별 역할은 [AuthSystemRules](../../../AuthSystemRules.md#기술-구성) 「기술 구성」에 있다 | A-3 |
 
 웹 클라이언트 ID:
 
@@ -305,7 +305,7 @@ Research 13-1의 항목이 모두 그대로 남아 있다. 구현에 영향이 �
 
 ## 7. 범위 밖
 
-- 통계(Unity Analytics), 플러그인 버전 변경
+- 통계(Unity Analytics), 플러그인 버전 변경. **이후 바뀜(2026-12-23):** 플러그인은 이후 사용자 결정으로 2.2.1로 올렸다(커밋 `44567d2`)
 - Firebase 코드·설정 파일 삭제와 안 쓰는 화면 5개 삭제(Login 씬 수정 포함): 처음에는 폰 테스트 뒤로 미뤘고, **사용자 승인으로 지웠다(8절).** PC에 설치된 SDK 폴더는 goro PC에서 지워야 한다(8-3)
 - 기존 기록을 새 계정으로 옮기기, 서버의 기존 데이터 삭제
 - 예전 Google·이메일 계정 정리. 새 로그인이 폰에서 확인된 뒤 별도 작업으로 한다(A-8)
@@ -344,6 +344,8 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 
 ### 8-3. goro PC에서 할 일
 
+**이후 바뀜(2026-12-23): 테스트 폴더(`Hexiege-login-test`)에서는 1~4를 마쳤다.** Firebase 폴더를 지운 뒤 Android Resolver가 성공했다. 다른 PC나 다른 작업 폴더에 남은 Firebase 폴더는 확인하지 않았다. 아래는 처음 적은 순서다.
+
 **순서가 중요하다.** `Assets/Firebase`가 남은 채 Android Resolver를 돌리면 지운 빌드 설정 줄이 되살아날 수 있다.
 
 1. 새 커밋을 받는다.
@@ -356,7 +358,7 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 3. 그다음 Android Resolver를 돌린다.
 4. [Testcase.md](Testcase.md)의 「삭제 뒤 새 빌드에서 확인할 것」을 한다.
 
-**지우지 않는 것:** `Assets/ExternalDependencyManager`(Android Resolver가 들어 있다), `Assets/GeneratedLocalRepo/GooglePlayGames`(Play 게임즈 빌드에 쓴다).
+**지우지 않는 것:** `Assets/ExternalDependencyManager`(Android Resolver가 들어 있다), `Assets/GeneratedLocalRepo/GooglePlayGames`(Play 게임즈 빌드에 쓴다). **이후 바뀜(2026-12-23):** 플러그인 2.2.1은 이 폴더를 쓰지 않으며, 테스트 폴더에는 `Assets/GeneratedLocalRepo`가 없다.
 
 ### 8-4. 확인한 것과 확인하지 못한 것
 
@@ -364,7 +366,9 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 |---|---|
 | 간이 컴파일 검사(Unity가 아님) | 새 오류 0건 |
 | `Login.unity` 안의 깨진 내부 참조 | 0건 |
-| Unity 컴파일, Login 씬 열기 | 미확인 |
-| Firebase 폴더 삭제와 Android Resolver 실행 결과 | 미확인 |
-| Android 빌드 | 미확인 |
-| 폰 동작 | 미확인. 이전 폰 결과는 모두 삭제 전 코드 `f5cfbdb` 기준이다 |
+| Unity 컴파일, Login 씬 열기 | 처음 미확인 → **확인(2026-12-23, `44567d2`):** 컴파일 오류 0건, 빠진 스크립트 없음 |
+| Firebase 폴더 삭제와 Android Resolver 실행 결과 | 처음 미확인 → **확인(2026-12-23, `44567d2`):** 폴더를 지웠고 Resolver가 성공했다. 두 설정 파일에 Firebase 줄이 없다. 8-2의 `play-services-base` 줄도 빠졌고, `Firebase.meta` 3개는 커밋에서 없어졌다 |
+| Android 빌드 | 처음 미확인 → **확인(2026-12-23, `44567d2`):** 개발 빌드 APK를 오류 없이 만들었다 |
+| 폰 동작 | 처음 미확인(이전 폰 결과는 모두 삭제 전 코드 `f5cfbdb` 기준) → **확인(2026-12-23, `44567d2`):** 폰과 에디터로 시험했다. 업데이트 안내, 닉네임이 빈 프로필, 긴 이름·특수 글자는 아직 미확인이다 |
+
+8-4의 확인은 모두 테스트 폴더(`Hexiege-login-test`) 기준이다. 자세한 결과는 [Testcase.md](Testcase.md)에 있다.
