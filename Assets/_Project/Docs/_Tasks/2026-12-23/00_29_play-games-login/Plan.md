@@ -2,7 +2,7 @@
 
 ## 제거(비활성화)되는 기존 로직
 
-모두 **삭제가 아니라 주석 비활성화**다. 최종 삭제는 사용자 테스트 통과 뒤에 한다([WORKFLOW](../../../WORKFLOW.md) [4] 「기존 로직 제거 규칙」). 씬·프리팹은 고치지 않는다.
+**현재 상태: 삭제됨(2026-12-23 KST, 사용자 승인).** 처음에는 모두 주석으로만 꺼 두었고([WORKFLOW](../../../WORKFLOW.md) [4] 「기존 로직 제거 규칙」), 폰 테스트 뒤 옛 화면과 Firebase 코드를 지웠다. 지운 것과 남긴 것은 [8절](#8-삭제-단계-2026-12-23-kst)에 있다. 아래 표는 처음에 끈 것과 그 근거다.
 
 | # | 꺼지는 것 | 있는 곳 | 꺼도 되는 근거 |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | R-9 | 프로필·인게임 프로필의 Firebase 로그인 확인, 로그아웃·연동 버튼 | `ProfileView`, `InGameProfileSummaryView` | UGS 로그인으로 확인한다(결정 8). 버튼은 숨긴다(결정 4) |
 | R-10 | 계정 삭제의 Firebase 단계와 게스트 전용 순서 | `AccountDeletionUseCase` | 지울 대상이 Cloud Save와 UGS 계정 두 가지가 된다(결정 3·8) |
 
-**끄지 않는 것:** Firebase 코드·SDK·설정 파일, `FirebaseAuthService.Google.cs` 원본, Play 게임즈 플러그인 2.1.0(결정 8·15).
+**처음 단계에서 남긴 것:** Firebase 코드·SDK·설정 파일, `FirebaseAuthService.Google.cs` 원본, Play 게임즈 플러그인 2.1.0(결정 8·15). 이 가운데 Firebase 코드와 설정 파일은 8절에서 지웠다. 플러그인은 계속 쓴다.
 
 ---
 
@@ -32,7 +32,7 @@
 
 가장 조심할 것은 **계정이 섞이지 않게 하는 것**이다. 폰에서는 익명 계정을 만들지 않고, 로그인할 때마다 옛 로그인 흔적을 먼저 지운다. 계정을 삭제하기 직전에는 지금 계정이 로그인한 그 계정인지 다시 확인한다.
 
-**현재 상태 (2026-12-23 KST):** 코드 구현 완료, **Unity 컴파일과 실기는 미확인.** 계정 이름 칸에 Play 게임즈 이름을 보여주는 변경(A-6)도 같은 상태다. 이 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
+**현재 상태 (2026-12-23 KST):** 코드 구현 완료. A-6까지 넣은 코드 `f5cfbdb`는 Unity 컴파일 오류가 없었고 폰 한 대로 시험했다. 결과와 남은 시험은 [Testcase.md](Testcase.md)에 있다. 그 뒤 옛 화면과 Firebase 코드를 지웠으며(8절), **지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인이다.** 이 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
 
 **표기:** `Scripts/`는 `Assets/_Project/Scripts/`다. 「결정 N」은 Research 0-1의 번호, 「0-2」는 Research의 계정 섞임 방지 규칙이다.
 
@@ -203,7 +203,7 @@ A-8은 이 작업과 다른 **별도 작업**이다. 결정 3의 「서버의 �
 
 ## 3. 구현 순서
 
-1~7은 마쳤고 8이 남았다. 7의 결과: UGS 익명 로그인 SDK 호출은 두 곳 모두 에디터 전용이고, `new FirebaseAuthService()`를 실행하는 코드는 없다. 이 세션에서는 일반 C# 컴파일러로 수정 전후를 비교해 새 오류가 없었다. 다만 UGS·TextMesh Pro·Unity UI는 임시 대역을 썼으므로 Unity 컴파일을 대신하지 못한다.
+1~7은 마쳤다. 8은 코드 `f5cfbdb`로 컴파일과 폰 테스트 일부를 했고, 삭제 뒤 새 빌드에서 다시 확인해야 한다(8-4). 7의 결과: UGS 익명 로그인 SDK 호출은 두 곳 모두 에디터 전용이고, `new FirebaseAuthService()`를 실행하는 코드는 없다. 이 세션에서는 일반 C# 컴파일러로 수정 전후를 비교해 새 오류가 없었다. 다만 UGS·TextMesh Pro·Unity UI는 임시 대역을 썼으므로 Unity 컴파일을 대신하지 못한다.
 
 1. **기반:** 저장값·실행 상태, `IPlayGamesService`·`PlayGamesService`, UGS 인증 기능 추가, 웹 클라이언트 ID 교체
 2. **익명 막기:** `UnityServicesInitializer` 폴백을 에디터 전용으로
@@ -305,9 +305,66 @@ Research 13-1의 항목이 모두 그대로 남아 있다. 구현에 영향이 �
 
 ## 7. 범위 밖
 
-- 통계(Unity Analytics), Firebase 코드·SDK·설정 파일 삭제, 플러그인 버전 변경
-- 씬·프리팹 수정, 안 쓰는 화면 5개 삭제(폰 테스트 뒤)
+- 통계(Unity Analytics), 플러그인 버전 변경
+- Firebase 코드·설정 파일 삭제와 안 쓰는 화면 5개 삭제(Login 씬 수정 포함): 처음에는 폰 테스트 뒤로 미뤘고, **사용자 승인으로 지웠다(8절).** PC에 설치된 SDK 폴더는 goro PC에서 지워야 한다(8-3)
 - 기존 기록을 새 계정으로 옮기기, 서버의 기존 데이터 삭제
 - 예전 Google·이메일 계정 정리. 새 로그인이 폰에서 확인된 뒤 별도 작업으로 한다(A-8)
 - 전적 대기열의 기존 동시 쓰기 문제(J-4). 서버에 올리는 사이 새 기록이 적히면 그 기록이 사라질 수 있다. 원래 있던 문제이며, 이번에 더한 올리기는 제한이 풀린 뒤 한 번만 부르게 좁혔다
 - Research 12절에서 찾은 문제
+
+---
+
+## 8. 삭제 단계 (2026-12-23 KST)
+
+폰 테스트 뒤 사용자 승인을 받아, 꺼 두기만 했던 옛 로그인 화면과 Firebase 코드를 저장소에서 지웠다. 새 로그인·닉네임·계정 삭제의 동작을 바꾸려는 작업은 아니다. 커밋은 `634095c`(코드·씬)와 `8c260d7`(설정 파일)이다.
+
+승인할 때 폰 테스트는 PASS 9개, 일부 PASS 3개, 미실시 4개였다. 남은 테스트는 삭제 뒤 새 빌드에서 한다.
+
+### 8-1. 지운 것
+
+| 구분 | 지운 것 |
+|---|---|
+| 화면 5개 | `EmailLoginView`, `SignUpView`, `EmailVerifyView`, `PasswordResetView`, `AnonymousWarningPopup`. 코드와 `Login.unity`의 오브젝트 75개(128개 → 53개) |
+| 로그인 코드 | `FirebaseAuthService.cs`, `FirebaseAuthService.Google.cs`, `LoginUseCase`, `AccountLinkUseCase`, `IAuthenticationService`, `AuthException` |
+| 비활성화한 코드 | 위 표 R-1~R-10으로 꺼 두었던 부분 가운데 `LoginBootstrapper`, `LoginRootView`, `LoginSelectView`, `ProfileView`, `AccountDeletionUseCase` 등에 남아 있던 옛 코드 |
+| 설정 파일 | `Assets/google-services.json`, `Assets/StreamingAssets/google-services-desktop.json`, `Assets/Plugins/Android/FirebaseApp.androidlib` |
+| 빌드 설정 줄 | `mainTemplate.gradle`의 Firebase 5줄, `AndroidResolverDependencies.xml`의 Firebase 9줄(패키지 5, 파일 4) |
+
+Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 있다.** 옛 계정 정리는 별도 작업이다(A-8).
+
+### 8-2. 남긴 것과 이유
+
+| 남긴 것 | 이유 |
+|---|---|
+| `NetworkErrorPopup`(코드와 `Login.unity` 오브젝트) | 지금은 부르는 곳이 없지만 승인받은 삭제 목록에 없다 |
+| `ProfileView`의 연동용 연결 칸 | `Lobby.unity`와 묶여 있다. 이번에는 로비 씬을 고치지 않았다 |
+| `mainTemplate.gradle`과 `AndroidResolverDependencies.xml`의 `play-services-base` | Play 게임즈나 업데이트 안내에 간접으로 필요한지 확인하지 못했다. 줄 끝 주석의 출처는 `Assets/Firebase/Editor/AppDependencies.xml`이므로, Firebase 폴더를 지우고 Android Resolver를 돌리면 이 줄이 빠질 수 있다 |
+| `Tools/cloud_setup.sh` | Firebase 설치 스크립트지만 승인 목록에 없다. 실행하면 `Assets/Firebase`가 다시 생긴다 |
+| `Assets/Plugins/iOS/Firebase.meta`, `Assets/Plugins/tvOS/Firebase.meta`, `Assets/Editor Default Resources/Firebase.meta`, `Assets/StreamingAssets.meta` | 폴더용 `.meta`이며 승인 목록에 없다 |
+
+### 8-3. goro PC에서 할 일
+
+**순서가 중요하다.** `Assets/Firebase`가 남은 채 Android Resolver를 돌리면 지운 빌드 설정 줄이 되살아날 수 있다.
+
+1. 새 커밋을 받는다.
+2. git에 들어 있지 않은 아래 폴더가 있으면 지운다.
+   - `Assets/Firebase`와 `Assets/Firebase.meta`
+   - `Assets/Editor Default Resources/Firebase`
+   - `Assets/Plugins/iOS/Firebase`
+   - `Assets/Plugins/tvOS/Firebase`
+   - `Assets/GeneratedLocalRepo/Firebase`
+3. 그다음 Android Resolver를 돌린다.
+4. [Testcase.md](Testcase.md)의 「삭제 뒤 새 빌드에서 확인할 것」을 한다.
+
+**지우지 않는 것:** `Assets/ExternalDependencyManager`(Android Resolver가 들어 있다), `Assets/GeneratedLocalRepo/GooglePlayGames`(Play 게임즈 빌드에 쓴다).
+
+### 8-4. 확인한 것과 확인하지 못한 것
+
+| 항목 | 상태 |
+|---|---|
+| 간이 컴파일 검사(Unity가 아님) | 새 오류 0건 |
+| `Login.unity` 안의 깨진 내부 참조 | 0건 |
+| Unity 컴파일, Login 씬 열기 | 미확인 |
+| Firebase 폴더 삭제와 Android Resolver 실행 결과 | 미확인 |
+| Android 빌드 | 미확인 |
+| 폰 동작 | 미확인. 이전 폰 결과는 모두 삭제 전 코드 `f5cfbdb` 기준이다 |
