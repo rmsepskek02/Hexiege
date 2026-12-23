@@ -1,9 +1,8 @@
 fileFormatVersion: 2
-guid: 77c5e5feaf1bb418eb5dee0b81092649
-labels:
-- gvh
-DefaultImporter:
+guid: a8391488453ce834abdafb1fe8a36bd3
+NativeFormatImporter:
   externalObjects: {}
+  mainObjectFileID: 11400000
   userData: 
   assetBundleName: 
   assetBundleVariant: 

@@ -16,6 +16,7 @@ Assets/ExternalDependencyManager/Editor/1.2.182/Google.JarResolver.dll
 Assets/ExternalDependencyManager/Editor/1.2.182/Google.IOSResolver.dll
 Assets/GooglePlayGames/AssemblyInfo.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Google.Play.Games.asmdef
+Assets/GooglePlayGames/com.google.play.games/Runtime/Plugins/Android/gpgs-plugin-support.aar
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/NearbyConnectionClientFactory.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/Android/AndroidSavedGameClient.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/Android/AndroidClient.cs
@@ -27,6 +28,7 @@ Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/Android/A
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/Android/AndroidTaskUtils.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/Platforms/PlayGamesClientFactory.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/PluginVersion.cs
+Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/PlayGamesSettings.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/OurUtils/PlayGamesHelperObject.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/OurUtils/PlatformUtils.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/OurUtils/Logger.cs
@@ -58,6 +60,7 @@ Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/Nearby/Nea
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/PlayerProfile.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/IPlayGamesClient.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/LeaderboardScoreData.cs
+Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/PlayerGameEvent.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/SignInInteractivity.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/Events/Event.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/Events/IEvent.cs
@@ -67,7 +70,7 @@ Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/SignInStat
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/CommonTypes.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/BasicApi/PlayerStats.cs
 Assets/GooglePlayGames/com.google.play.games/Runtime/Scripts/GameInfo.cs
-Assets/GooglePlayGames/com.google.play.games/current-build/GooglePlayGamesPlugin-2.0.0.unitypackage
+Assets/GooglePlayGames/com.google.play.games/current-build/GooglePlayGamesPlugin-2.2.0.unitypackage
 Assets/GooglePlayGames/com.google.play.games/package.json
 Assets/GooglePlayGames/com.google.play.games/Proguard/games.txt
 Assets/GooglePlayGames/com.google.play.games/Editor/template-AndroidManifest.txt
@@ -80,21 +83,6 @@ Assets/GooglePlayGames/com.google.play.games/Editor/GPGSUtil.cs
 Assets/GooglePlayGames/com.google.play.games/Editor/template-GameInfo.txt
 Assets/GooglePlayGames/com.google.play.games/Editor/Google.Play.Games.Editor.asmdef
 Assets/GooglePlayGames/com.google.play.games/Editor/GPGSUpgrader.cs
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/maven-metadata.xml.sha256
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/maven-metadata.xml
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/maven-metadata.xml.sha512
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.srcaar.sha1
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.srcaar.md5
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.pom.md5
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.pom.sha512
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.srcaar.sha512
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.pom
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.srcaar
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.pom.sha256
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.pom.sha1
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/2.1.0/gpgs-plugin-support-2.1.0.srcaar.sha256
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/maven-metadata.xml.md5
-Assets/GooglePlayGames/com.google.play.games/Editor/m2repository/com/google/games/gpgs-plugin-support/maven-metadata.xml.sha1
 Assets/GooglePlayGames/com.google.play.games/Editor/GPGSStrings.cs
 Assets/GooglePlayGames/com.google.play.games/Editor/GPGSDocsUI.cs
 Assets/GooglePlayGames/com.google.play.games/Editor/GPGSProjectSettings.cs
