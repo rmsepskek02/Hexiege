@@ -320,6 +320,19 @@ namespace Hexiege.Infrastructure
                 }
             }
 
+            // [2026-12-23] 최초 경기 씬 전환 뒤 ~ 경기 시작 전의 끊김은 Host·Client 모두 UpdateFirstMatchStart 가 처리한다.
+            //   여기서는 기록만 남긴다. 종전에는 Host 는 바로 아래 IsServer 줄에서 버려지고, Client 는 구독자(로비 화면)가
+            //   이미 사라져, 양쪽 모두 로딩 화면에 남을 수 있었다.
+            //   아직 로비 화면이 남아 있는 Client 도 여기서 멈춘다 — 이미 시작된 Game 씬 로딩은 취소할 수 없어서,
+            //   로비 쪽이 먼저 안내를 띄우면 그 뒤에 Game 씬이 열려 버린다.
+            if (IsWaitingFirstMatchStart())
+            {
+                GameLog.Dev.Warn("Network", nameof(NetworkGameManager), DisconnectDiag.MessagePrefix + " PreStartDisconnect",
+                    DisconnectDiag.Keys("PreStartDisconnect", $"ClientId={clientId}, " +
+                        $"GameSceneReady={(GameServicesLocator.Current != null ? "True" : "False")}"));
+                return;
+            }
+
             // 서버(Host)는 OnServerDisconnected 발행 대상이 아님 (상대 클라 끊김은 ReconnectionHandler 담당)
             // ⚠️ [2026-11-26 정정 — 윗줄 괄호는 옛 사실] ReconnectionHandler 의 구독은 Plan X-1 로 꺼졌고,
             //    경기 중 상대 끊김은 이제 InGameLinkWatch(Host·Client 공통 감시기)가 같은 콜백을 따로 받아 처리한다.
@@ -458,6 +471,7 @@ namespace Hexiege.Infrastructure
             }
 
             StopHeartbeat();
+            EndFirstMatchStartWait(); // [2026-12-23] 지켜볼 매니저가 사라지므로 「시작 전」 표시도 남기지 않는다.
             // 이전 즉시 Dispose는 진행 중 요청이 복귀하여 토큰을 읽는 것과 충돌할 수 있었다.
             // _matchmakingCts?.Dispose();
             _matchmakingAttempt?.Cancellation.Cancel();
@@ -778,6 +792,7 @@ namespace Hexiege.Infrastructure
 
             // Heartbeat 중단
             if (this != null) StopHeartbeat();
+            EndFirstMatchStartWait(); // [2026-12-23] 스스로 세션을 닫는다 — 이 뒤의 연결 종료를 상대 이탈로 보지 않는다.
 
             // Client 접속 콜백 구독 해제 (Host 였을 경우 대비)
             if (network != null)
@@ -948,6 +963,7 @@ namespace Hexiege.Infrastructure
 
         private void Update()
         {
+            UpdateFirstMatchStart(); // [2026-12-23] 경기 시작 전 상대 이탈 감시(랜덤·커스텀, Host·Client 공통)
             var preparation = _randomPreparation;
             if (preparation == null || preparation.Settled) return;
             if (!IsPreparationActive(preparation)) return;
@@ -1006,6 +1022,137 @@ namespace Hexiege.Infrastructure
             preparation.Settled = true;
             DetachPreparationSceneEvents(preparation);
             if (ReferenceEquals(_randomPreparation, preparation)) _randomPreparation = null;
+            // [2026-12-23] 준비 시계는 여기서 끝난다. 이 뒤 ~ 경기 시작 전의 상대 이탈은 아래 감시가 이어받는다.
+            BeginFirstMatchStartWait("Random");
+        }
+
+        // ====================================================================
+        // [2026-12-23] 경기 시작 전 상대 이탈 — 안내하고 로비로 돌아가기
+        //
+        // [초급자용 설명] 무엇이 문제였나
+        //   경기에 들어가는 길은 「로비에서 준비 → Game 씬 불러오기 → 두 사람 모두 준비 신호 → 경기 시작」이다.
+        //   준비 단계의 이탈은 로비 화면이, 경기 중 이탈은 InGameLinkWatch 가 처리한다. 그런데 그 사이(씬을 불러오는 동안과
+        //   준비 신호를 기다리는 동안)의 이탈은 맡은 곳이 없었다. 상대가 이때 나가면 준비 신호 두 개가 영영 모이지 않아
+        //   경기가 시작되지 않고, 로딩 화면은 경기가 시작될 때만 꺼지므로 화면이 로딩에서 멈췄다.
+        //
+        // 어떻게 고쳤나
+        //   씬 전환이 시작될 때 「시작 전」 표시를 켜고 경기가 시작되면 끈다. 그 사이 상대가 없어지면
+        //   Game 씬이 다 열린 뒤 기존 로비 복귀(BackToLobby)를 부르고, 로비에 도착하면 기존 안내 모달을 띄운다.
+        //
+        // 왜 끊김 콜백이 아니라 매 프레임 확인하는가
+        //   콜백은 씬을 불러오는 도중에 올 수 있는데 그때는 씬을 바꿀 수 없어 어차피 기다려야 한다.
+        //   「지금 상대가 있는가」를 직접 보면 콜백이 언제 왔든 결과가 같다.
+        //
+        // 🔴 새 제한 시간은 없다 — 상대가 접속해 있는 한 얼마나 오래 걸려도 여기서 끝내지 않는다.
+        // 🔴 재경기는 대상이 아니다 — 재경기 씬 재로드는 이 표시를 켜지 않는다.
+        // ====================================================================
+
+        // 이 매니저가 이번 경기를 지켜보는가. 매니저가 둘 이상 남아 있어도 세션을 가진 쪽만 로비 복귀를 처리하게 한다.
+        private bool _watchingFirstMatchStart;
+        // Game 씬이 준비된 것을 본 프레임 번호(-1 = 아직). 그 다음 프레임부터 로비로 돌아간다.
+        private int _preStartGameReadyFrame = -1;
+        // 최초 경기 씬 전환이 시작된 시각(진단 로그용. 판정에는 쓰지 않는다).
+        private double _preStartBeganAt;
+
+        /// <summary>「시작 전」 표시를 켠다. 최초 경기의 Game 씬 전환이 실제로 시작된 자리에서만 부른다.</summary>
+        /// <param name="source">부른 자리(로그용 — Random / Custom).</param>
+        private void BeginFirstMatchStartWait(string source)
+        {
+            _watchingFirstMatchStart = true;
+            NetworkLinkState.SetFirstMatchStartPending(true);
+            _preStartGameReadyFrame = -1;
+            _preStartBeganAt = Time.realtimeSinceStartupAsDouble;
+            GameLog.Dev.Info("Network", nameof(NetworkGameManager), DisconnectDiag.MessagePrefix + " PreStartWaitBegin",
+                DisconnectDiag.Keys("PreStartWaitBegin", $"Source={source}"));
+        }
+
+        /// <summary>「시작 전」 표시를 끈다. 켜져 있지 않아도 안전하다.</summary>
+        private void EndFirstMatchStartWait()
+        {
+            if (!_watchingFirstMatchStart) return;
+            _watchingFirstMatchStart = false;
+            NetworkLinkState.SetFirstMatchStartPending(false);
+        }
+
+        /// <summary>지금이 「최초 경기의 씬 전환 뒤 ~ 경기 시작 전」인가.</summary>
+        private bool IsWaitingFirstMatchStart()
+        {
+            if (!_watchingFirstMatchStart) return false;
+            // GameServicesLocator.Current 는 Game 씬의 GameBootstrapper 다(로비에서는 null = 아직 시작 전).
+            IGameServices services = GameServicesLocator.Current;
+            return services == null || !services.IsNetworkGameStarted;
+        }
+
+        /// <summary>경기 시작을 보면 감시를 끝내고, 시작 전에 상대가 없어졌으면 로비로 돌아간다.</summary>
+        private void UpdateFirstMatchStart()
+        {
+            if (!_watchingFirstMatchStart) return;
+            if (!IsWaitingFirstMatchStart())
+            {
+                // 경기가 시작됐다. 이 뒤의 이탈 판정(승패·전적)은 종전 그대로 InGameLinkWatch 가 맡는다.
+                EndFirstMatchStartWait();
+                GameLog.Dev.Info("Network", nameof(NetworkGameManager), DisconnectDiag.MessagePrefix + " PreStartWaitEnd",
+                    DisconnectDiag.Keys("PreStartWaitEnd", $"Result=MatchStarted, WaitedSec={PreStartWaitedSecText()}"));
+                return;
+            }
+
+            // Game 씬을 불러오는 도중에는 연결 종료와 씬 전환을 겹치지 않는다. 다 열리고 한 프레임이 지난 뒤에 움직인다.
+            if (GameServicesLocator.Current == null) return;
+            if (_preStartGameReadyFrame < 0)
+            {
+                _preStartGameReadyFrame = Time.frameCount;
+                return;
+            }
+            if (Time.frameCount <= _preStartGameReadyFrame) return;
+
+            string reason = FindPreStartLossReason();
+            if (reason != null) AbortFirstMatchBeforeStart(reason);
+        }
+
+        /// <summary>상대와의 연결이 없어졌으면 그 이유(로그용)를, 아직 이어져 있으면 null 을 돌려준다.</summary>
+        private static string FindPreStartLossReason()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening) return "NetworkStopped";
+            // Host: 접속자 목록에는 Host 자신도 들어 있다. 2명보다 적으면 상대가 없다.
+            if (network.IsServer) return network.ConnectedClientsList.Count < 2 ? "PeerLeft" : null;
+            return network.IsConnectedClient ? null : "HostLost";
+        }
+
+        /// <summary>
+        /// 시작하지 못한 경기를 접고 로비로 돌아간다. 결과 화면·승패·전적은 만들지 않는다(시작하지 않은 경기다).
+        /// 안내 모달은 로비 화면이 다 열린 뒤 띄운다(LobbyRootView.Start).
+        /// </summary>
+        /// <param name="reason">진단용 이유. 화면에는 쓰지 않는다.</param>
+        private void AbortFirstMatchBeforeStart(string reason)
+        {
+            GameLog.Dev.Warn("Network", nameof(NetworkGameManager), DisconnectDiag.MessagePrefix + " PreStartAbort",
+                DisconnectDiag.Keys("PreStartAbort", $"Reason={reason}, Action=BackToLobby, WaitedSec={PreStartWaitedSecText()}"));
+
+            // 연결을 내리기 전에 이탈 감시를 먼저 끝낸다. 순서가 바뀌면 내가 내린 연결을 「경기 중 끊김」으로 판정할 수 있다.
+            InGameLinkWatch.StopBeforeMatchStart();
+            _isRandomMatchmaking = false;
+            NetworkLinkState.RequestFirstMatchAbortNotice();
+            BackToLobby();
+        }
+
+        /// <summary>씬 전환 시작부터 지금까지의 시간(초) — 로그용 글자.</summary>
+        private string PreStartWaitedSecText() =>
+            (Time.realtimeSinceStartupAsDouble - _preStartBeganAt).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// [커스텀 게임 Client] Host 가 시작한 Game 씬 로딩을 받으면 「시작 전」 표시를 켠다.
+        /// 랜덤 매칭은 OnInitialGameSceneEvent 가 준비 완료와 함께 켜므로 여기서는 다루지 않는다.
+        /// </summary>
+        private void OnCustomClientGameSceneEvent(SceneEvent sceneEvent)
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || network.IsServer || _randomPreparation != null) return;
+            if (sceneEvent.ClientId != network.LocalClientId) return;
+            if (sceneEvent.SceneEventType != SceneEventType.Load || sceneEvent.SceneName != "Game") return;
+            // 재경기 씬 재로드는 이미 Game 씬 안에서 시작된다 — 최초 경기가 아니므로 건너뛴다.
+            if (GameServicesLocator.Current != null) return;
+            BeginFirstMatchStartWait("Custom");
         }
 
         private void DetachPreparationSceneEvents(RandomMatchPreparation preparation)
@@ -1822,7 +1969,12 @@ namespace Hexiege.Infrastructure
             // 요청만 성공으로 간주하던 기존 코드는 실패 반환에서도 준비 시계를 끝낼 수 있었다.
             // NetworkManager.Singleton.SceneManager.LoadScene("Game", LoadSceneMode.Single);
             var status = NetworkManager.Singleton.SceneManager.LoadScene("Game", LoadSceneMode.Single);
-            if (preparation == null) return;
+            if (preparation == null)
+            {
+                // [2026-12-23] 커스텀 게임에는 준비 시계가 없다. 씬 전환이 시작됐다면 「시작 전」 감시만 켠다.
+                if (status == SceneEventProgressStatus.Started) BeginFirstMatchStartWait("Custom");
+                return;
+            }
             if (status == SceneEventProgressStatus.Started) CompletePreparationForSceneStart(preparation);
             else FailRandomMatchPreparation(preparation, "SceneLoadRejected");
         }
@@ -1919,6 +2071,19 @@ namespace Hexiege.Infrastructure
             if (result)
             {
                 GameLog.Dev.Info("Network", nameof(NetworkGameManager), "NetworkManager.StartClient() 성공");
+                // [2026-12-23] Host 가 Game 씬을 열기 시작한 순간을 알기 위해 듣는다(먼저 떼고 붙여 항상 하나만 남긴다).
+                NetworkSceneManager sceneManager = NetworkManager.Singleton.SceneManager;
+                if (sceneManager != null)
+                {
+                    sceneManager.OnSceneEvent -= OnCustomClientGameSceneEvent;
+                    sceneManager.OnSceneEvent += OnCustomClientGameSceneEvent;
+                }
+                else
+                {
+                    GameLog.Dev.Warn("Network", nameof(NetworkGameManager),
+                                     DisconnectDiag.MessagePrefix + " PreStartWatchUnavailable",
+                                     DisconnectDiag.Keys("PreStartWatchUnavailable", "Reason=NoSceneManager"));
+                }
             }
             else
             {
@@ -2003,6 +2168,8 @@ namespace Hexiege.Infrastructure
         /// <param name="lobbySceneName">전환할 로비 씬 이름.</param>
         public void BackToLobby(string lobbySceneName = "Lobby")
         {
+            EndFirstMatchStartWait(); // [2026-12-23] 스스로 나간다 — 아래 연결 종료를 상대 이탈로 보지 않는다.
+
             // 1. OnClientConnectedCallback 구독 해제
             //    (HandleClientConnected가 BeginMapTransferAndLoadGameScene 을 재트리거하는 것을 막는다)
             if (NetworkManager.Singleton != null)
@@ -2056,6 +2223,7 @@ namespace Hexiege.Infrastructure
 
             // 5. 씬 전환 — SceneLoader(Presentation)를 직접 참조하지 않고
             //    GameEvents(Application)를 경유해 GameEndUI(Presentation)가 처리하도록 한다(UI 규칙 L-4).
+            //    [2026-12-23] 경기 시작 전에는 GameEndUI 가 아직 구독하지 않아 GameBootstrapper 가 대신 처리한다.
             GameEvents.OnNetworkBackToLobby.OnNext(lobbySceneName);
         }
 

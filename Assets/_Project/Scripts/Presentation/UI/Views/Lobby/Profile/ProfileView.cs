@@ -615,18 +615,15 @@ namespace Hexiege.Presentation
         private void ClearStatus() => SetStatus(string.Empty);
 
         /// <summary>
-        /// 알림 팝업 표시. UIManager가 없으면 statusText 로 대체.
+        /// 알림 팝업 표시(제목 + 본문 + 「확인」 버튼 하나). UIManager가 없으면 statusText 로 대체.
+        /// 고를 것이 없는 안내라 버튼이 둘인 ShowConfirm 이 아니라 ShowAlert 를 쓴다.
+        /// (ShowConfirm 에 빈 취소 라벨을 넘기면 취소 버튼이 숨지 않고 글자 없는 버튼으로 보인다)
         /// </summary>
         private void ShowAlert(string message)
         {
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowConfirm(
-                    message: message,
-                    onConfirm: null,
-                    onCancel: null,
-                    confirmLabel: "확인",
-                    cancelLabel: string.Empty);
+                UIManager.Instance.ShowAlert(title: "알림", message: message, onClick: null, buttonLabel: "확인");
             }
             else
             {

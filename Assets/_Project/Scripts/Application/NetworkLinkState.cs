@@ -241,6 +241,44 @@ namespace Hexiege.Application
         /// </summary>
         public static bool IsMatchResultDecided { get; private set; }
 
+        // ====================================================================
+        // [2026-12-23] 최초 경기가 시작되기 전의 상대 이탈 — 씬을 건너는 두 값
+        //
+        // [초급자용 설명] 위 값들은 「경기 중」을 다루고, 아래 두 값은 「경기 씬으로 넘어가기 시작한 뒤 ~ 경기가
+        //   실제로 시작되기 전」을 다룬다. 이 사이에 로비 화면은 사라지고 경기 화면은 아직 없어서, 두 씬이 함께 볼 수
+        //   있는 정적 값이 필요하다. 쓰는 쪽은 NetworkGameManager 하나다.
+        // ====================================================================
+
+        /// <summary>
+        /// 최초 멀티 경기의 씬 전환이 시작됐고 경기는 아직 시작되지 않았는가. 재경기 씬 재로드에서는 켜지지 않는다.
+        /// 이 값이 켜져 있으면 연결이 이미 끊겨 있어도 Game 씬이 싱글플레이 맵을 불러오지 않는다(GameBootstrapper.Start).
+        /// </summary>
+        public static bool IsFirstMatchStartPending { get; private set; }
+
+        // 「경기 시작 전에 상대가 나가 로비로 돌려보냈다」 — 로비가 도착해서 안내를 한 번 띄우고 비운다.
+        private static bool s_firstMatchAbortNotice;
+
+        /// <summary>최초 경기의 「시작 전」 구간을 켜거나 끈다(NetworkGameManager 전용).</summary>
+        /// <param name="pending">켜면 true.</param>
+        public static void SetFirstMatchStartPending(bool pending)
+        {
+            IsFirstMatchStartPending = pending;
+        }
+
+        /// <summary>로비에 도착하면 「경기를 열지 못했다」 안내를 띄우도록 예약한다(NetworkGameManager 전용).</summary>
+        public static void RequestFirstMatchAbortNotice()
+        {
+            s_firstMatchAbortNotice = true;
+        }
+
+        /// <summary>예약된 안내가 있으면 true 를 돌려주고 예약을 비운다(로비 화면이 시작할 때 한 번 부른다).</summary>
+        public static bool TakeFirstMatchAbortNotice()
+        {
+            bool requested = s_firstMatchAbortNotice;
+            s_firstMatchAbortNotice = false;
+            return requested;
+        }
+
         /// <summary>결과 화면이 고를 종료 사유. OnGameEnd 발행 직전에 정해진다.</summary>
         public static MatchEndCause MatchEndCause { get; private set; } = MatchEndCause.Normal;
 
@@ -429,6 +467,8 @@ namespace Hexiege.Application
             IsRecovering = false;
             BlockMode = InGameLinkBlockMode.None;       // [2026-11-26 2차]
             BlockReason = InGameLinkBlockReason.None;   // [2026-11-26 2차]
+            IsFirstMatchStartPending = false;           // [2026-12-23]
+            s_firstMatchAbortNotice = false;            // [2026-12-23]
         }
     }
 }

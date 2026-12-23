@@ -33,6 +33,10 @@ namespace Hexiege.Infrastructure
         // v12: Action 전 정상 후보 보류와 Action 후 실제 target 적용 실패를 분리한다.
         // v13: 순수 Client의 Root 정지 frame과 provisional Attack 표시 순서를 직접 관측한다.
         // v14: 1~3 frame 전송/보간 차이를 gameplay 정지 실패와 별도 집계한다.
+        // [2026-12-23] END 판정을 FAIL(실제 위반) / INSUFFICIENT(위반 없음 + 표본 부족) / EVIDENCE로 나누고
+        //   END 줄에 violations= · missing= · observed= 를 덧붙였다. 기존 필드의 이름과 뜻은 그대로다.
+        //   schema 숫자는 올리지 않았다 — 에디터 자가 검사(RunUnitActionSelfValidation)가 v15를 문자열로
+        //   고정해 두어 여기만 올리면 그 검사가 깨진다. 새 판정 빌드인지는 END 줄의 violations= 유무로 가린다.
         /// <summary>
         /// 런타임 증거와 Editor 교차 감사가 함께 사용하는 현재 production schema.
         /// 문자열을 복제하지 않아 오래된 양쪽 빌드가 서로 일치한다는 이유만으로 통과하지 않게 한다.
@@ -47,6 +51,10 @@ namespace Hexiege.Infrastructure
         private const int PayloadLimit = 700;
         private const int NonManifestTerminalLines = 6;
         private const int MaximumFullLineUtf8BytesExclusive = 1000;
+        // END 한 줄이 위 1000바이트를 넘지 않도록 「이유」 목록마다 두는 글자 수 상한이다.
+        // 넘친 항목은 "+N-more"로 개수만 남긴다. 모든 수치는 terminal-summary-* 줄에 그대로 있다.
+        private const int MaximumViolationTextLength = 240;
+        private const int MaximumMissingTextLength = 160;
         private static readonly Dictionary<string, Coverage> Coverages =
             new Dictionary<string, Coverage>();
         private static readonly HashSet<string> PhaseTransitions =
@@ -482,6 +490,13 @@ namespace Hexiege.Infrastructure
         private static int _adapterFailures;
         private static bool _gameplayEnded;
         private static int _postGameAdapterFailuresSuppressed;
+        // 게임 종료 뒤의 공격 진입 handoff 실패(정상 동작)를 위반과 섞지 않고 따로 센 수다.
+        private static int _postGameHandoffFailuresSuppressed;
+        // 이 세션 동안 디스폰된 유닛 수. "유닛이 아예 없던 경기"인지 가리는 근거로만 쓴다.
+        private static int _unitsRetired;
+        // Client 화면 frame 중 이동 상태 번호(semanticRevision)가 이미 도착해 있던 frame 수다.
+        // 표본이 0일 때 "값이 안 왔다"(0)와 "값은 왔는데 수집을 못 했다"(1 이상)를 가른다.
+        private static int _clientPresentationFramesWithRevision;
 
         internal static void BeginSession(NetworkManager networkManager, bool isServer)
         {
@@ -999,6 +1014,14 @@ namespace Hexiege.Infrastructure
             string boundary)
         {
             if (!_active || !_isServer) return;
+            // 게임이 끝나면 NetworkCombatController가 전투를 멈추고 공격 진입 요청에 일부러 응답하지 않는다.
+            // 결과 화면 동안에도 유닛 이동은 계속되므로, 그때 적 사거리에 들어간 유닛은 반드시 이곳에 온다.
+            // 이는 정상 동작이라 위반으로 세지 않고 별도 숫자로만 남긴다(ObserveAdapterFailure와 같은 원칙).
+            if (_gameplayEnded)
+            {
+                IncrementBounded(ref _postGameHandoffFailuresSuppressed);
+                return;
+            }
             // callback 재시도는 같은 미해결 원인을 매 frame 다시 통과할 수 있다.
             // 성공 없이 이어진 같은 유닛의 반복은 최초 한 건만 causal failure다.
             if (!ActiveHandoffFailureEpisodes.ObserveFailure(unitId)) return;
@@ -1139,6 +1162,8 @@ namespace Hexiege.Infrastructure
                 return;
 
             _clientPresentationFrames++;
+            if (semanticRevision != 0UL)
+                IncrementBounded(ref _clientPresentationFramesWithRevision);
             if (!ClientAttackEntryTrackers.TryGetValue(
                     networkObjectId,
                     out ClientAttackEntryPresentationOrderTracker tracker))
@@ -1197,6 +1222,7 @@ namespace Hexiege.Infrastructure
         {
             if (!_active) return;
 
+            IncrementBounded(ref _unitsRetired);
             ActiveHandoffFailureEpisodes.Retire(unitId);
 
             if (_isServer)
@@ -1450,45 +1476,28 @@ namespace Hexiege.Infrastructure
                 _manifestPreflightFailures++;
                 chunks = Array.Empty<string>();
             }
-            bool failure = _rejected != 0 || _invalid != 0 || _gateFailures != 0
-                || _writerSelectionFailures != 0 || _clientWriteAttempts != 0
-                || _attackWriterOwnershipConflicts != 0 || _dropped != 0
-                || _combatPresentationHandoffFailures != 0
-                || _stationaryWalkViolations != 0
-                || _clientAttackEntryOrderViolations != 0
-                || _spatialPreflightFailures != 0
-                || _spatialCommitFailures != 0
-                || _spatialRecoveries != 0
-                || _spatialRepeatedRecoverableRepaths != 0
-                || _spatialFatalPreflights != 0
-                || _spatialCleanupAfterRecoverable != 0
-                || _spatialSameFrameRetries != 0
-                || _spatialStageDivergences != 0
-                || _spatialTransitionsPlanned != _spatialTransitionsCommitted
-                || HasAdapterFailure()
-                || !manifestValid || _manifestPreflightFailures != 0
-                || _terminalOverflow != 0 || _clientReplicatedInvalid != 0
-                || _lifecycleIdentityConflicts != 0
-                || (_isServer && (_frames == 0 || _align == 0 || _move == 0
-                    || _noIntent == 0 || entries.Count == 0))
-                || (!_isServer && _clientReplicatedSamples == 0);
+            // 실제 위반과 표본 부족을 따로 모은다. 위반이 하나라도 있으면 표본이 부족해도 FAIL이다.
+            List<string> violations = CollectViolations();
+            List<string> missing = CollectMissingEvidence(entries.Count);
 
             List<TerminalRecord> records = BuildTerminalRecords(
                 chunks,
                 entries.Count,
                 sha,
                 reason,
-                failure);
+                violations,
+                missing);
             if (!TryPreflightTerminalRecords(records, out _))
             {
                 _terminalPreflightFailures++;
-                failure = true;
+                violations = CollectViolations();
                 records = BuildTerminalRecords(
                     chunks,
                     entries.Count,
                     sha,
                     "terminal-preflight-failed",
-                    failure);
+                    violations,
+                    missing);
             }
 
             bool terminalSafe = TryPreflightTerminalRecords(records, out _);
@@ -1509,8 +1518,9 @@ namespace Hexiege.Infrastructure
                 // manifest/axis summaries are parser evidence, not independent causes.
                 // FAIL 경기에서도 이들을 ERROR로 반복하면 한 adapter failure가 수십 개의
                 // Unity stack line으로 증폭된다. 내용/schema는 유지하고 최종 END 한 줄만
-                // 이 축의 ERROR verdict로 남긴다.
-                LogLevel recordLevel = record.Message == "END" && failure
+                // 이 축의 ERROR verdict로 남긴다. INSUFFICIENT(위반 없이 표본만 부족)는 정상적으로
+                // 짧게 끝난 경기에서도 나오므로 ERROR가 아닌 Info로 남긴다.
+                LogLevel recordLevel = record.Message == "END" && violations.Count > 0
                     ? LogLevel.Error
                     : LogLevel.Info;
                 LogTerminal(recordLevel, record.Message, record.Data);
@@ -1518,12 +1528,133 @@ namespace Hexiege.Infrastructure
             Reset();
         }
 
+        /// <summary>
+        /// 이동 계약의 실제 위반(또는 검사 기록 자체의 고장)만 "이름:값"으로 모은다.
+        /// 이름은 terminal-summary-* 줄의 필드 이름과 같아 서로 찾아볼 수 있다.
+        /// 여기에 하나라도 들어가면 최종 판정은 FAIL이고 END 줄은 ERROR다.
+        /// </summary>
+        private static List<string> CollectViolations()
+        {
+            var result = new List<string>();
+            AddNonZero(result, "rejected", _rejected);
+            AddNonZero(result, "invalid", _invalid);
+            AddNonZero(result, "gateFailures", _gateFailures);
+            AddNonZero(result, "writerSelectionFailures", _writerSelectionFailures);
+            AddNonZero(result, "clientRootOrReducerWriteAttempts", _clientWriteAttempts);
+            AddNonZero(result, "attackWriterOwnershipConflicts", _attackWriterOwnershipConflicts);
+            AddNonZero(result, "combatPresentationHandoffFailures", _combatPresentationHandoffFailures);
+            AddNonZero(result, "stationaryWalkViolations", _stationaryWalkViolations);
+            AddNonZero(result, "clientAttackEntryOrderViolations", _clientAttackEntryOrderViolations);
+            AddNonZero(result, "spatialPreflightFailures", _spatialPreflightFailures);
+            AddNonZero(result, "spatialCommitFailures", _spatialCommitFailures);
+            AddNonZero(result, "spatialRecoveries", _spatialRecoveries);
+            AddNonZero(result, "spatialRepeatedRecoverableRepaths", _spatialRepeatedRecoverableRepaths);
+            AddNonZero(result, "spatialFatalPreflights", _spatialFatalPreflights);
+            AddNonZero(result, "spatialCleanupAfterRecoverable", _spatialCleanupAfterRecoverable);
+            AddNonZero(result, "spatialSameFrameRetries", _spatialSameFrameRetries);
+            AddNonZero(result, "spatialStageDivergences", _spatialStageDivergences);
+            // 계획과 커밋은 같은 함수 안에서 끊김 없이 이어서 센다. 경기가 도중에 끝나도 차이가
+            // 생기지 않으므로, 값이 다르면 커밋 실패가 실제로 있었다는 뜻이다.
+            if (_spatialTransitionsPlanned != _spatialTransitionsCommitted)
+                result.Add($"spatialPlannedVsCommitted:{_spatialTransitionsPlanned}/{_spatialTransitionsCommitted}");
+            AddNonZero(result, "adapterFailures", _adapterFailures);
+            AddNonZero(result, "failureEvidenceOverflow", _failureEvidenceOverflow);
+            AddNonZero(result, "manifestPreflightFailures", _manifestPreflightFailures);
+            AddNonZero(result, "terminalPreflightFailures", _terminalPreflightFailures);
+            AddNonZero(result, "terminalOverflow", _terminalOverflow);
+            AddNonZero(result, "clientReplicatedInvalid", _clientReplicatedInvalid);
+            AddNonZero(result, "lifecycleIdentityConflicts", _lifecycleIdentityConflicts);
+
+            // 표본 0을 전부 "부족"으로 넘기면 관측 연결이나 복제가 끊긴 것을 놓친다.
+            // 유닛이 있었다는 증거가 있는데 표본만 0인 두 경우는 종전처럼 위반으로 남긴다.
+            if (_isServer && _frames == 0)
+                AddNonZero(result, "spatialCommittedWithoutFrames", _spatialTransitionsCommitted);
+            if (ClientSawUnitWithoutReplicatedState())
+                result.Add("clientUnitsWithoutReplicatedState:1");
+            return result;
+        }
+
+        /// <summary>
+        /// 위반은 아니지만 "이상 없음"이라고 말하기에는 모자란 증거의 이름을 모은다.
+        /// 유닛을 뽑지 않았거나 일찍 끝난 경기에서는 정상적으로 생길 수 있다.
+        /// </summary>
+        private static List<string> CollectMissingEvidence(int coverageEntries)
+        {
+            var result = new List<string>();
+            if (_isServer)
+            {
+                if (_frames == 0) result.Add("frames");
+                if (_align == 0) result.Add("align");
+                if (_move == 0) result.Add("move");
+                if (_noIntent == 0) result.Add("noIntent");
+                if (coverageEntries == 0) result.Add("coverageEntries");
+            }
+            else if (_clientReplicatedSamples == 0 && !ClientSawUnitWithoutReplicatedState())
+            {
+                // Client 혼자서는 "아무도 유닛을 뽑지 않음"과 "Host에는 유닛이 있었는데 Client에 하나도
+                // 오지 않음"을 구분할 수 없다. 그 한계를 이름에 적고 같은 경기의 Host END와 비교하게 한다.
+                result.Add("clientReplicatedSamples(no-unit-seen;check-host-END)");
+            }
+
+            // 로그 줄 예산이 차서 버린 줄 수다. 위반 카운터는 모두 로그를 쓰기 전에 먼저 올라가므로
+            // 버린 줄 때문에 위반이 숨지는 않는다. 다만 자료가 빠졌으므로 EVIDENCE로 보지도 않는다.
+            AddNonZero(result, "droppedLogs", _dropped);
+            return result;
+        }
+
+        /// <summary>
+        /// Client에 유닛이 한 번이라도 있었는데 이동 상태 표본은 하나도 못 받았는지 확인한다.
+        /// 서버가 그 유닛의 이동을 아직 시작하지 않은 경우도 포함될 수 있다. 이때는 END의
+        /// presentationFramesWithRevision과 같은 경기 Host END의 frames로 구분한다.
+        /// </summary>
+        private static bool ClientSawUnitWithoutReplicatedState()
+            => !_isServer && _clientReplicatedSamples == 0
+                && (_clientPresentationFrames != 0 || _unitsRetired != 0);
+
+        private static void AddNonZero(List<string> target, string name, int value)
+        {
+            if (value != 0) target.Add($"{name}:{value}");
+        }
+
+        /// <summary>
+        /// 이유 목록을 "a:1|b:2"처럼 한 필드로 잇는다. 감사 도구가 쉼표로 필드를 나누므로 쉼표는 쓰지 않는다.
+        /// 길이 상한을 넘으면 앞에서부터 들어가는 만큼만 적고 나머지는 "+N-more"로 줄인다.
+        /// </summary>
+        private static string JoinCauses(IReadOnlyList<string> causes, int maximumLength)
+        {
+            if (causes == null || causes.Count == 0) return "none";
+            var text = new StringBuilder();
+            for (int index = 0; index < causes.Count; index++)
+            {
+                if (text.Length + causes[index].Length + 1 > maximumLength)
+                {
+                    text.Append(text.Length == 0 ? "+" : "|+").Append(causes.Count - index).Append("-more");
+                    break;
+                }
+                if (text.Length > 0) text.Append('|');
+                text.Append(causes[index]);
+            }
+            return text.ToString();
+        }
+
+        /// <summary>END 한 줄만 보고도 유닛 유무와 표본 양을 알 수 있게 핵심 수치를 짧게 적는다.</summary>
+        private static string BuildObservedText(int coverageEntries)
+            => _isServer
+                ? $"frames:{_frames}|align:{_align}|move:{_move}|noIntent:{_noIntent}|" +
+                  $"coverageEntries:{coverageEntries}|unitsRetired:{_unitsRetired}|" +
+                  $"postGameHandoffSuppressed:{_postGameHandoffFailuresSuppressed}"
+                : $"clientReplicatedSamples:{_clientReplicatedSamples}|" +
+                  $"presentationFrames:{_clientPresentationFrames}|" +
+                  $"presentationFramesWithRevision:{_clientPresentationFramesWithRevision}|" +
+                  $"unitsRetired:{_unitsRetired}";
+
         private static List<TerminalRecord> BuildTerminalRecords(
             IReadOnlyList<string> chunks,
             int coverageEntries,
             string coverageSha,
             string reason,
-            bool failure)
+            IReadOnlyList<string> violations,
+            IReadOnlyList<string> missing)
         {
             var records = new List<TerminalRecord>(
                 (chunks?.Count ?? 0) + NonManifestTerminalLines);
@@ -1617,7 +1748,10 @@ namespace Hexiege.Infrastructure
                 "END",
                 $"reason={NormalizeTerminalToken(reason)}, " +
                 $"role={(_isServer ? "host" : "client")}, " +
-                $"verdict={(failure ? "FAIL" : "EVIDENCE")}"));
+                $"verdict={(violations.Count > 0 ? "FAIL" : missing.Count > 0 ? "INSUFFICIENT" : "EVIDENCE")}, " +
+                $"violations={JoinCauses(violations, MaximumViolationTextLength)}, " +
+                $"missing={JoinCauses(missing, MaximumMissingTextLength)}, " +
+                $"observed={BuildObservedText(coverageEntries)}"));
             return records;
         }
 
@@ -1714,7 +1848,9 @@ namespace Hexiege.Infrastructure
                 coverageEntries: int.MaxValue,
                 coverageSha: new string('a', 64),
                 reason: new string('r', 64),
-                failure: true);
+                // 이유 목록이 상한까지 찬 가장 긴 END도 한 줄 제한을 지키는지 함께 확인한다.
+                violations: new[] { new string('v', MaximumViolationTextLength - 1), "overflow" },
+                missing: new[] { new string('m', MaximumMissingTextLength - 1), "overflow" });
             bool valid = TryPreflightTerminalRecords(records, out int maximumBytes);
             int lines = records.Count;
             Reset();
@@ -1854,6 +1990,9 @@ namespace Hexiege.Infrastructure
             _adapterFailures = 0;
             _gameplayEnded = false;
             _postGameAdapterFailuresSuppressed = 0;
+            _postGameHandoffFailuresSuppressed = 0;
+            _unitsRetired = 0;
+            _clientPresentationFramesWithRevision = 0;
             _causalErrorEmitted = false;
         }
 

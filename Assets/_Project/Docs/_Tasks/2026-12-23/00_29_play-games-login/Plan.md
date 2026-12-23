@@ -32,7 +32,7 @@
 
 가장 조심할 것은 **계정이 섞이지 않게 하는 것**이다. 폰에서는 익명 계정을 만들지 않고, 로그인할 때마다 옛 로그인 흔적을 먼저 지운다. 계정을 삭제하기 직전에는 지금 계정이 로그인한 그 계정인지 다시 확인한다.
 
-**현재 상태 (2026-12-23 KST):** 코드 구현 완료. A-6까지 넣은 코드 `f5cfbdb`는 Unity 컴파일 오류가 없었고 폰 한 대로 시험했다. 결과와 남은 시험은 [Testcase.md](Testcase.md)에 있다. 그 뒤 옛 화면과 Firebase 코드를 지웠으며(8절), 플러그인을 2.2.1로 올렸다(커밋 `44567d2`). **이 코드로 Unity 컴파일(오류 0건)·Login 씬 열기·개발 빌드를 확인했고 폰과 에디터로 시험했다**(PASS 14개, 일부 PASS 2개, FAIL 0개, 8-4). *(종전 「지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인이다.」)* 처음 구현한 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
+**현재 상태 (2026-12-23 KST):** 코드 구현 완료. A-6까지 넣은 코드 `f5cfbdb`는 Unity 컴파일 오류가 없었고 폰 한 대로 시험했다. 결과와 남은 시험은 [Testcase.md](Testcase.md)에 있다. 그 뒤 옛 화면과 Firebase 코드를 지웠으며(8절), 플러그인을 2.2.1로 올렸다(커밋 `44567d2`). **이 코드로 Unity 컴파일(오류 0건)·Login 씬 열기·개발 빌드를 확인했고 폰과 에디터로 시험했다**(PASS 14개, 일부 PASS 2개, FAIL 0개, 8-4). *(종전 「지운 뒤의 Unity 컴파일·씬 열기·빌드·실기는 모두 미확인이다.」)* 시험에서 찾은 버그를 고친 내용은 9절에 있고, **이 버그 수정만 아직 Unity 컴파일·실기 미확인이다.** 처음 구현한 작업 환경에는 Unity가 없어 컴파일·빌드·테스트는 goro PC에서 한다. 이 문서는 Plan 작성 뒤 확정한 보완(1-3)과 실제 구현에 맞게 고쳤다. 테스트 절차는 [Testcase.md](Testcase.md)에 있다.
 
 **표기:** `Scripts/`는 `Assets/_Project/Scripts/`다. 「결정 N」은 Research 0-1의 번호, 「0-2」는 Research의 계정 섞임 방지 규칙이다.
 
@@ -372,3 +372,43 @@ Firebase 콘솔의 프로젝트와 서버의 옛 계정은 **그대로 남아 �
 | 폰 동작 | 처음 미확인(이전 폰 결과는 모두 삭제 전 코드 `f5cfbdb` 기준) → **확인(2026-12-23, `44567d2`):** 폰과 에디터로 시험했다. 업데이트 안내, 닉네임이 빈 프로필, 긴 이름·특수 글자는 아직 미확인이다 |
 
 8-4의 확인은 모두 테스트 폴더(`Hexiege-login-test`) 기준이다. 자세한 결과는 [Testcase.md](Testcase.md)에 있다.
+
+---
+
+## 9. 발견 버그 수정 (2026-12-23 KST)
+
+폰 시험에서 찾은 버그를 사용자 요청으로 고쳤다. 로그인 변경과는 별개다. 문제를 처음 적은 곳은 [뮤즈 테스트 보고 Testcase](../../2026-12-22/00_19_muse-findings-fixes/Testcase.md) 「발견한 문제」 B~E와 이 작업 [Testcase.md](Testcase.md)의 「QA」다. 계정 삭제 실패 창의 빈 버튼은 이 작업 Testcase 「QA」의 별도 발견 2에 있다.
+
+**상태:** 간이 컴파일 검사에서 새 오류는 없었다. **Unity 컴파일과 실기는 모두 미확인이다.**
+
+### 9-1. 원인과 고친 것
+
+| # | 증상 | 원인 | 고친 것 | 바꾼 파일 |
+|---|---|---|---|---|
+| B-1 | 경기를 열 때마다 서든데스 HUD 오류 | 부모가 꺼진 채 시작해 준비되지 않은 글자에 `Awake`에서 외곽선을 넣었다. 예외 때문에 그 뒤의 경기 종료 구독도 걸리지 않았다 | 글자가 켜진 뒤 한 번만 넣는다. 경기 종료 구독도 정상으로 걸린다 | `SuddenDeathHudUI` |
+| B-2 | 계정 삭제 실패 창에 글자 없는 버튼이 보임 | 버튼 둘짜리 확인 창에 빈 취소 글자를 넘겼다 | 「확인」 하나짜리 알림 창(`UIManager.ShowAlert`)을 쓴다 | `ProfileView` |
+| B-3 | 경기 시작 전에 상대가 나가면 접속 화면에서 멈춤 | Host가 씬 전환을 시작하면 준비 감시가 끝나는데 경기 감시는 아직 없어, 그 사이의 끊김이 버려졌다 | Game 씬이 열린 뒤 로비로 돌아가 기존 「경기를 시작할 수 없습니다.」 안내를 띄운다. 승패·전적은 없다. 커스텀 게임과 Client도 같다 | `NetworkGameManager`, `InGameLinkWatch`, `NetworkLinkState`, `GameBootstrapper`, `BattleViewModel`, `LobbyRootView` (`GameEvents`는 주석만) |
+| B-4 | 정상 경기에도 이동 검사가 `verdict=FAIL` | 표본이 0인 것과 경기 종료 뒤의 정상 동작을 실패로 셌다 | 판정을 `FAIL`(위반)·`INSUFFICIENT`(자료 부족)·`EVIDENCE`로 나누고 `END` 줄에 `violations`·`missing`·`observed`를 적는다. `droppedLogs`는 `FAIL` 사유에서 `INSUFFICIENT` 사유로 옮겼다 | `UnitMovementAuthorityObserver` |
+
+B-4는 검사의 판정만 바꾼 것이고 유닛 이동은 바꾸지 않았다. 12월 22일 경기의 `FAIL`이 이 경우였는지는 당시 로그의 `terminal-summary` 줄이 있어야 안다.
+
+### 9-2. 그대로 둔 것과 남은 결정
+
+| 항목 | 상태 |
+|---|---|
+| 한쪽 로딩이 30초를 넘으면 경기가 취소됨(랜덤 매칭) | 그대로다. **사용자 결정 대기** |
+| 프로필 「마지막 접속」이 항상 「-」 | 값을 저장하는 코드가 처음부터 없었다. 무엇을 보여 줄지 **사용자 결정 대기**라 고치지 않았다 |
+| 상대가 연결된 채 멈춘 경우 | 계속 기다린다. 새 제한 시간은 넣지 않았다 |
+| 재경기 씬을 다시 불러오는 중의 이탈 | 같은 빈틈이 있지만 고치지 않고 보고만 했다. [MatchFlow](../../../GameSystemRules/GameSystemRules_MatchFlow.md) 규칙 19가 범위 밖으로 정한 구간이다 |
+
+### 9-3. 테스트 항목 ↔ 진단 로그
+
+절차와 기댓값은 [Testcase.md](Testcase.md) 「발견 버그 수정 확인」에 있다.
+
+| 테스트 | 볼 로그 | 정상 판정 값 |
+|---|---|---|
+| SINGLE-18 | `[SDHUD-1220]` `Event=Outline` | `Text=BlueCount`·`RedCount`·`Warning`이 한 줄씩, `Rev=2` |
+| SINGLE-19 | `[PGS-LOGIN] Delete` | `Stage=Precheck, Result=NotLinked`. 버튼 모양은 로그로 알 수 없어 눈으로 본다 |
+| MULTI-2 | `[DISC-DIAG]` `PreStartWaitBegin` → `PreStartDisconnect` → `PreStartAbort` | `Reason=PeerLeft`(남은 쪽이 Host) 또는 `HostLost`(Client). 연결이 이미 내려갔으면 `NetworkStopped` |
+| MULTI-3 | `[DISC-DIAG]` `PreStartWaitBegin` → `PreStartWaitEnd` | `Result=MatchStarted`. `PreStartAbort`는 없음 |
+| MULTI-4 | `[UAS-MOVE-AUTH]` `END` | `verdict=EVIDENCE` 또는 `INSUFFICIENT`, `violations=none` |
