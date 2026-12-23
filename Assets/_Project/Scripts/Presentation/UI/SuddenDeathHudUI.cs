@@ -65,7 +65,7 @@ namespace Hexiege.Presentation
         /// <summary>로그 카테고리 · 태그 · 개정 번호(진단 로그 검색용).</summary>
         private const string LogSystem = "UI";
         private const string LogTag = "[SDHUD-1220]";
-        private const int DiagRev = 1;
+        private const int DiagRev = 2;
 
         /// <summary>
         /// Client 의 표시용 경과 시간은 Host 보다 최대 1초 정도 늦을 수 있다(0.5초마다 전파 + 이어 붙이기).
@@ -191,6 +191,11 @@ namespace Hexiege.Presentation
         private int _lastTotalTiles = -1;
         private int _lastCountdownKey = int.MinValue;
 
+        // 글자별 외곽선을 이미 처리했는지. 외곽선은 글자에 한 번 넣으면 계속 남으므로 새 경기에서도 되돌리지 않는다.
+        private bool _blueOutlineDone;
+        private bool _redOutlineDone;
+        private bool _warningOutlineDone;
+
         // ====================================================================
         // Unity 생명주기
         // ====================================================================
@@ -203,9 +208,7 @@ namespace Hexiege.Presentation
             HideBorder();
 
             PlacePins();
-            ApplyOutline(_blueCountText);
-            ApplyOutline(_redCountText);
-            ApplyOutline(_warningText);
+            // 글자 외곽선은 여기서 넣지 않는다. 글자들이 아직 꺼져 있어 넣을 수 없다(이유는 ApplyPendingOutlines 설명 참고).
 
             // 어떤 경로로든 경기 결과가 정해지면(성 파괴 · 포기 · 이탈 · 시간 판정) 경고 띠와 테두리를 끈다.
             // 결과 화면 뒤에서 테두리가 계속 깜빡이지 않게 하기 위함이다.
@@ -263,6 +266,10 @@ namespace Hexiege.Presentation
                     $"Event=SuddenDeathShown On={suddenDeath} ElapsedSec={elapsed:F1} " +
                     $"RemainSec={Math.Max(0d, forced - elapsed):F1} Rev={DiagRev}");
             }
+
+            // 반드시 맨 끝에서 부른다. 위에서 게이지 줄 · 경고 띠를 켠 바로 그 프레임에 외곽선까지 넣어야
+            // 외곽선 없는 글자가 한 프레임이라도 먼저 보이는 일이 없다(화면은 Update 가 모두 끝난 뒤에 그려진다).
+            ApplyPendingOutlines();
         }
 
         // ====================================================================
@@ -522,14 +529,52 @@ namespace Hexiege.Presentation
         // ====================================================================
 
         /// <summary>
-        /// 지도 위에서도 글자가 잘 보이도록 외곽선을 두른다.
+        /// 아직 외곽선을 넣지 않은 글자 중 지금 켜져 있는 글자에 외곽선을 넣는다. 셋 다 끝나면 더 하는 일이 없다.
+        ///
+        /// [왜 Awake 에서 한꺼번에 넣지 않나]
+        ///   게이지 줄과 경고 띠는 씬에서 꺼진 채로 시작한다. Unity 는 꺼진 오브젝트의 Awake 를 부르지 않으므로,
+        ///   한 번도 켜진 적 없는 TMP 글자는 자기 재질을 아직 준비하지 못한 상태다.
+        ///   그때 outlineWidth 를 바꾸면 TMP 안에서 NullReferenceException 이 난다.
+        ///   그래서 글자가 실제로 켜진 뒤에 넣는다. 게이지 글자는 경기 시작 때, 경고 문구는 경고 띠가 처음 뜰 때다.
+        /// </summary>
+        private void ApplyPendingOutlines()
+        {
+            if (_blueOutlineDone && _redOutlineDone && _warningOutlineDone) return;
+
+            TryApplyOutline(_blueCountText, "BlueCount", ref _blueOutlineDone);
+            TryApplyOutline(_redCountText, "RedCount", ref _redOutlineDone);
+            TryApplyOutline(_warningText, "Warning", ref _warningOutlineDone);
+        }
+
+        /// <summary>
+        /// 글자 하나에 지도 위에서도 잘 보이도록 외곽선을 한 번만 두른다. 아직 꺼져 있으면 다음 프레임에 다시 본다.
         /// TMP 는 이 값을 바꾸면 그 글자 전용 재질 사본을 만들어 쓴다(공용 글꼴 재질은 바뀌지 않는다).
         /// </summary>
-        private void ApplyOutline(TextMeshProUGUI text)
+        /// <param name="text">외곽선을 두를 글자. 비어 있으면 할 일이 없는 것으로 본다.</param>
+        /// <param name="label">로그에 남길 글자 이름.</param>
+        /// <param name="done">이 글자의 처리가 끝났는지. 끝나면 true 로 바꾼다.</param>
+        private void TryApplyOutline(TextMeshProUGUI text, string label, ref bool done)
         {
-            if (text == null || _outlineWidth <= 0f) return;
+            if (done) return;
+
+            // 연결된 글자가 없거나 두께가 0 이하면 넣을 외곽선이 없다.
+            if (text == null || _outlineWidth <= 0f)
+            {
+                done = true;
+                return;
+            }
+
+            // 켜져 있다 = 그 글자의 Awake 가 이미 돌았다 = 외곽선을 넣어도 안전하다.
+            if (!text.isActiveAndEnabled) return;
+
+            // 먼저 끝난 것으로 표시한다. 혹시 아래에서 오류가 나더라도 매 프레임 같은 오류가 되풀이되지 않는다.
+            done = true;
             text.outlineWidth = _outlineWidth;
             text.outlineColor = _outlineColor;
+
+            GameLog.Dev.Info(LogSystem, nameof(SuddenDeathHudUI), $"{LogTag} 글자 외곽선 적용",
+                $"Event=Outline Text={label} Width={_outlineWidth:F2} " +
+                $"ElapsedSec={MatchClockState.ElapsedSec:F1} Rev={DiagRev}");
         }
     }
 }
