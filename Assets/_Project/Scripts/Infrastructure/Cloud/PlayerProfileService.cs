@@ -30,6 +30,19 @@ using Hexiege.Application;
 
 namespace Hexiege.Infrastructure
 {
+    /// <summary>「마지막 접속」 서버 저장 결과(로그에 그대로 적힌다).</summary>
+    public enum LastSessionEndSaveResult
+    {
+        /// <summary>서버에 저장했다.</summary>
+        Saved,
+
+        /// <summary>서버에 같거나 더 늦은 시각이 이미 있어 그대로 뒀다.</summary>
+        ServerNotOlder,
+
+        /// <summary>기다리는 사이 로그인한 계정이 바뀌었거나 로그인이 풀려 저장하지 않았다.</summary>
+        AccountChanged
+    }
+
     /// <summary>
     /// UGS Cloud Save 기반 플레이어 프로필 저장소.
     /// IPlayerProfileService(Application) 구현체.
@@ -62,6 +75,9 @@ namespace Hexiege.Infrastructure
         /// </summary>
         private const string KeyLastRecordedMatchId = "lastRecordedMatchId";
 
+        // 지금 로그인한 계정을 확인하는 창구. 상태를 갖지 않고 부를 때마다 SDK 값을 읽는다.
+        private static readonly UgsAuthenticationService Ugs = new UgsAuthenticationService();
+
         // ====================================================================
         // 공개 API (IPlayerProfileService 구현)
         // ====================================================================
@@ -79,6 +95,9 @@ namespace Hexiege.Infrastructure
 
             try
             {
+                // 응답을 기다리는 사이 계정이 바뀔 수 있어, 누구의 프로필을 읽는지 미리 적어 둔다.
+                string playerId = CurrentPlayerId();
+
                 // 필요한 키만 지정해서 로드(전체 로드보다 트래픽 절약).
                 var keys = new HashSet<string>
                 {
@@ -105,7 +124,9 @@ namespace Hexiege.Infrastructure
                 profile.TotalGames = GetInt(data, KeyTotalGames, 0);
                 profile.Wins = GetInt(data, KeyWins, 0);
                 profile.Losses = GetInt(data, KeyLosses, 0);
-                profile.LastSessionEndAt = GetString(data, KeyLastSessionEndAt, string.Empty);
+                // 이 기기의 지난 실행 기록이 아직 서버에 올라가지 않았을 수 있어 둘 중 늦은 쪽을 쓴다.
+                profile.LastSessionEndAt = LastSessionEndService.LatestFor(
+                    playerId, GetString(data, KeyLastSessionEndAt, string.Empty));
                 profile.HasUsedFreeNicknameChange = GetBool(data, KeyHasUsedFreeNicknameChange, false);
             }
             catch (Exception e)
@@ -239,9 +260,22 @@ namespace Hexiege.Infrastructure
         ///     다시 시도하면 남은 키만 지운다(이미 지운 키는 LoadAsync 에 나오지 않는다).
         ///   - ⚠️ 컴파일 확인 필요: cloudsave 3.4.1 의 Data.Player.DeleteAsync(string key) 시그니처를
         ///     이 환경에서 직접 보지 못했다(패키지 소스 없음). Task: …/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
+        ///   - [2026-12-23] 「마지막 접속」 저장이 뒤에서 진행 중이면 끝난 뒤에 지운다(지운 키가 되살아나지 않게).
+        ///     다 지우면 이 기기에 적어 둔 그 계정의 시각도 지운다.
         /// </summary>
-        public async Task DeleteAllPlayerDataAsync()
+        public Task DeleteAllPlayerDataAsync()
         {
+            string playerId = CurrentPlayerId();
+            return LastSessionEndService.DeleteAccountDataAsync(playerId, () => DeleteAllKeysAsync(playerId));
+        }
+
+        /// <summary>실제 삭제. 순서를 기다리는 사이 계정이 바뀌었으면 남의 데이터를 지우지 않도록 멈춘다.</summary>
+        /// <param name="playerId">삭제를 시작할 때의 계정.</param>
+        private static async Task DeleteAllKeysAsync(string playerId)
+        {
+            if (!string.Equals(CurrentPlayerId(), playerId, StringComparison.Ordinal))
+                throw new InvalidOperationException("삭제를 기다리는 사이 로그인 계정이 바뀌었습니다.");
+
             var keys = new HashSet<string>(AllPlayerDataKeys);
             Dictionary<string, Unity.Services.CloudSave.Models.Item> stored =
                 await CloudSaveService.Instance.Data.Player.LoadAsync(keys);
@@ -319,6 +353,51 @@ namespace Hexiege.Infrastructure
                                  "Operation=RecordMatchResult");
                 throw;
             }
+        }
+
+        /// <summary>
+        /// 앞선 실행이 끝난 시각을 lastSessionEndAt 에 저장한다. 다른 키는 건드리지 않는다.
+        /// 서버에 같거나 더 늦은 시각이 있으면 덮어쓰지 않는다(시계가 뒤로 감 · 다른 기기가 먼저 저장함).
+        /// 실패하면 예외를 그대로 던진다 — LastSessionEndService 가 기기 기록을 남겨 다음 로그인에 다시 시도한다.
+        /// </summary>
+        /// <param name="playerId">이 시각의 주인. 지금 로그인한 계정과 다르면 저장하지 않는다.</param>
+        /// <param name="endUtc">앞선 실행이 끝난 시각(UTC).</param>
+        public async Task<LastSessionEndSaveResult> SaveLastSessionEndAsync(string playerId, DateTime endUtc)
+        {
+            try
+            {
+                if (CurrentPlayerId() != playerId) return LastSessionEndSaveResult.AccountChanged;
+                Dictionary<string, Unity.Services.CloudSave.Models.Item> data =
+                    await CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { KeyLastSessionEndAt });
+
+                string serverValue = GetString(data, KeyLastSessionEndAt, string.Empty);
+                if (LastSessionEndPolicy.TryParse(serverValue, out DateTime serverUtc) && serverUtc >= endUtc)
+                    return LastSessionEndSaveResult.ServerNotOlder;
+
+                // 서버 응답을 기다리는 사이 계정이 바뀌었을 수 있어 저장 직전에 다시 본다.
+                if (CurrentPlayerId() != playerId) return LastSessionEndSaveResult.AccountChanged;
+                await CloudSaveService.Instance.Data.Player.SaveAsync(new Dictionary<string, object>
+                {
+                    { KeyLastSessionEndAt, LastSessionEndPolicy.Format(endUtc) }
+                });
+                return LastSessionEndSaveResult.Saved;
+            }
+            catch (Exception e)
+            {
+                // [운영] 전적 저장 실패와 같은 사건 종류라 같은 키를 쓰고 Operation 으로 가른다.
+                //   다음 로그인에 다시 시도하므로 Warn 이다.
+                GameLog.Ops.Warn(LogEvent.CloudSaveOperationFailed, "Cloud", nameof(PlayerProfileService),
+                                 "마지막 접속 시각 저장 실패 — 다음 로그인에 다시 시도한다", e,
+                                 "Operation=SaveLastSessionEnd");
+                throw;
+            }
+        }
+
+        /// <summary>지금 로그인한 PlayerId. 초기화 전이거나 로그인하지 않았으면 빈 문자열.</summary>
+        private static string CurrentPlayerId()
+        {
+            // 초기화 전에 SDK 를 건드리면 예외가 나므로 초기화 여부를 먼저 본다.
+            return Ugs.IsInitialized && Ugs.IsSignedIn ? Ugs.PlayerId ?? string.Empty : string.Empty;
         }
 
         // ====================================================================

@@ -38,8 +38,9 @@ namespace Hexiege.Application
         public int Losses;
 
         /// <summary>
-        /// 마지막 접속 종료 시각(ISO 8601 문자열). Cloud Save 키: lastSessionEndAt.
-        /// 표시 포맷 변환은 상위 View 가 담당한다(예: "2026-06-29 15:30").
+        /// 이번 실행보다 앞선 실행이 끝난 시각(UTC 문자열, 예: "2026-12-23 10:30:00Z"). 없으면 빈 문자열.
+        /// Cloud Save 키: lastSessionEndAt. 서버 값과 이 기기의 기록 중 늦은 쪽이 들어온다(LastSessionEndService).
+        /// 화면에는 LastSessionEndPolicy.ToDisplayText 로 현지 시각으로 바꿔 보여 준다.
         /// </summary>
         public string LastSessionEndAt;
 

@@ -39,7 +39,8 @@ namespace Hexiege.Infrastructure
                 new UgsAuthenticationService(),
                 new PlayerProfileUseCase(new PlayerProfileService()),
                 new PlayerPrefsLoginFlagStore(),
-                IsInternetReachable);
+                IsInternetReachable,
+                LastSessionEndService.OnLoggedIn);
         }
 
         /// <summary>

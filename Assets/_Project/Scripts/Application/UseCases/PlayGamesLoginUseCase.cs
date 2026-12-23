@@ -70,6 +70,7 @@ namespace Hexiege.Application
         private readonly PlayerProfileUseCase _profiles;
         private readonly ILoginFlagStore _flags;
         private readonly Func<bool> _isInternetReachable;
+        private readonly Action _onLoggedIn;
 
         // 진행 중인 로그인(앱 전체에서 하나).
         private static Task<PlayGamesLoginResult> s_running;
@@ -81,15 +82,20 @@ namespace Hexiege.Application
         /// <param name="profiles">닉네임 확인.</param>
         /// <param name="flags">폰에 남기는 표시.</param>
         /// <param name="isInternetReachable">지금 네트워크에 연결돼 있으면 true 를 돌려주는 함수.</param>
+        /// <param name="onLoggedIn">
+        /// 로그인이 끝까지 성공할 때마다 부르는 함수(지난 접속 종료 시각을 서버에 올린다).
+        /// 로그인 씬과 로비의 모든 로그인이 여기를 지나므로 한곳에서 부른다. 바로 돌아와야 한다.
+        /// </param>
         public PlayGamesLoginUseCase(IPlayGamesService playGames, IUgsAuthenticationService ugs,
                                      PlayerProfileUseCase profiles, ILoginFlagStore flags,
-                                     Func<bool> isInternetReachable)
+                                     Func<bool> isInternetReachable, Action onLoggedIn)
         {
             _playGames = playGames ?? throw new ArgumentNullException(nameof(playGames));
             _ugs = ugs ?? throw new ArgumentNullException(nameof(ugs));
             _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
             _flags = flags ?? throw new ArgumentNullException(nameof(flags));
             _isInternetReachable = isInternetReachable ?? throw new ArgumentNullException(nameof(isInternetReachable));
+            _onLoggedIn = onLoggedIn ?? throw new ArgumentNullException(nameof(onLoggedIn));
         }
 
         // ====================================================================
@@ -231,7 +237,18 @@ namespace Hexiege.Application
 
             // [4] 모두 끝난 뒤에만 상태를 바꾼다.
             LoginSessionState.SetLoggedIn(playerId, nickname == NicknameCheckResult.NeedsNickname);
+            NotifyLoggedIn();
             return PlayGamesLoginResult.Success;
+        }
+
+        /// <summary>로그인 성공을 알린다. 받는 쪽의 오류가 로그인을 실패로 만들지 않게 여기서 막는다.</summary>
+        private void NotifyLoggedIn()
+        {
+            try { _onLoggedIn(); }
+            catch (Exception e)
+            {
+                GameLog.Dev.Error("Auth", nameof(PlayGamesLoginUseCase), "로그인 성공 뒤 처리 중 예외", e);
+            }
         }
 
 #if !UNITY_EDITOR

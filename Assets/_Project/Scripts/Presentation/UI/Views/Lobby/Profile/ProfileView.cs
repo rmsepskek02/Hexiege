@@ -343,7 +343,7 @@ namespace Hexiege.Presentation
 
             // 마지막 접속 종료 날짜/시각.
             if (_lastSessionText != null)
-                _lastSessionText.text = FormatLastSession(profile.LastSessionEndAt);
+                _lastSessionText.text = LastSessionEndPolicy.ToDisplayText(profile.LastSessionEndAt);
 
             // 내 랭킹.
             await RefreshMyRankAsync(profile.TotalGames, owner);
@@ -396,20 +396,6 @@ namespace Hexiege.Presentation
             int rank = _rankingUseCase != null ? await _rankingUseCase.GetMyRankAsync() : -1;
             if (!IsProfileOwnerCurrent(owner)) return; // 기다리는 사이 화면이나 계정이 바뀌었다
             _myRankText.text = rank > 0 ? $"랭킹: {rank}위" : "랭킹: 순위 없음";
-        }
-
-        /// <summary>
-        /// ISO 문자열을 "yyyy-MM-dd HH:mm" 로 변환한다. 파싱 실패/빈 값이면 "-".
-        /// </summary>
-        private static string FormatLastSession(string iso)
-        {
-            if (string.IsNullOrWhiteSpace(iso))
-                return "-";
-
-            if (System.DateTime.TryParse(iso, out System.DateTime dt))
-                return dt.ToString("yyyy-MM-dd HH:mm");
-
-            return "-";
         }
 
         /// <summary>
