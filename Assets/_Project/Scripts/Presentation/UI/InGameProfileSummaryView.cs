@@ -87,8 +87,7 @@ namespace Hexiege.Presentation
                 _values[2].text = profile.Wins.ToString();
                 _values[3].text = profile.Losses.ToString();
                 _values[4].text = profile.TotalGames > 0 ? $"{profile.WinRate:F1}%" : "-";
-                _values[5].text = DateTime.TryParse(profile.LastSessionEndAt, out DateTime date)
-                    ? date.ToString("yyyy-MM-dd HH:mm") : "-";
+                _values[5].text = LastSessionEndPolicy.ToDisplayText(profile.LastSessionEndAt);
                 if (profile.TotalGames < RankingUseCase.MinGamesForRank)
                     _values[6].text = $"순위 없음 ({RankingUseCase.MinGamesForRank}판 이상 필요)";
                 else
