@@ -1,0 +1,4 @@
+[outer-a] start 2026-12-23T10:56:28Z     attackPower: 65
+[outer-b] start 2026-12-23T10:56:48Z     attackPower: 65
+[outer-b] end 2026-12-23T12:01:59Z rc=0
+[outer-a] end 2026-12-23T12:03:42Z rc=0

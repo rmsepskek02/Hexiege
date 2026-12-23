@@ -48,11 +48,19 @@
 //     - 결과의 initialGold 는 언제나 「맵의 원래 값」이고, 실제로 준 값은 startingGoldUsed 에 남는다.
 //     - 측정 도구에서만 동작하며 실제 게임의 골드 규칙 · 맵 모양 · 맵 해시는 바뀌지 않는다.
 //
+// 유닛 이동 기록 인자 (2026-12-23 추가 — 구현은 BalancingUnitLog.cs):
+//   -balancingUnitLogSec 2            이 게임 시간(초)마다 살아 있는 유닛의 자리를 적는다(0.5 이상의 숫자).
+//     - 넣지 않으면 꺼짐이고 종전과 똑같다. 새 파일도 만들지 않는다.
+//     - 0.5 미만 · 숫자가 아닌 값 · 값이 빠진 경우는 결과 파일을 비우기 전에 종료 코드 2로 끝낸다.
+//     - 기존 jsonl · csv · json · summary 에는 아무것도 더하지 않는다. 켰는지는 시작 로그의 unitLogSec= 로 안다.
+//     - 게임 상태를 읽기만 하며 난수를 쓰지 않는다.
+//
 // 결과 (Logs/ 아래, gitignore):
 //   <out>.jsonl  경기별 1줄 JSON (경기 종료마다 즉시 append — 중단돼도 보존)
 //   <out>.csv    경기별 요약 행
 //   <out>.json   전체 경기 배열 + 실행 조건 메타
 //   <out>-summary.txt  조합별 승률/종료사유 요약 + (뒤에) 확장 지표
+//   <out>-units.jsonl  유닛 이동 기록(-balancingUnitLogSec 를 넣었을 때만). 형식은 BalancingUnitLog.cs 머리 주석
 //   🔴 기존 jsonl 키·csv 열·summary 줄은 그대로 두고 새 값은 「뒤에만」 붙인다
 //      (예전 결과·집계 방식과의 비교를 깨지 않기 위해 — Plan 2절 공통 원칙).
 //
@@ -226,6 +234,8 @@ namespace Hexiege.Tests
         public TeamId CastleWinner;
         public double StartTimeAsDouble;
         public double StartRealtime;
+        /// <summary>유닛 이동 기록기(2026-12-23 추가). null = 꺼짐(-balancingUnitLogSec 를 넣지 않음).</summary>
+        public BalancingUnitLog UnitLog;
 
         public BalancingCollector()
         {
@@ -246,6 +256,7 @@ namespace Hexiege.Tests
             GameEvents.OnUnitProduced.Subscribe(e =>
             {
                 if (!Recording || Current == null || e.Unit == null) return;
+                UnitLog?.OnProduced(e.Unit, ElapsedGameSec());
                 if (e.Unit.Team == TeamId.Blue)
                 {
                     Current.ProducedBlue++;
@@ -261,6 +272,7 @@ namespace Hexiege.Tests
             GameEvents.OnUnitDied.Subscribe(e =>
             {
                 if (!Recording || Current == null || e.Unit == null) return;
+                UnitLog?.OnDied(e.Unit, ElapsedGameSec());
                 if (Current.FirstDeathSec < 0) Current.FirstDeathSec = ElapsedGameSec();
                 if (e.Unit.Team == TeamId.Blue)
                 {
@@ -383,6 +395,12 @@ namespace Hexiege.Tests
         /// <summary>모든 경기에 적용할 시작 골드. null = 덮어쓰지 않음(맵 원래 값 사용).</summary>
         private static int? s_startingGoldOverride;
 
+        // ── 2026-12-23 추가 (유닛 이동 기록) ──
+        /// <summary>유닛 이동 기록을 켜는 인자 이름.</summary>
+        private const string UnitLogArg = "-balancingUnitLogSec";
+        /// <summary>유닛 자리를 적는 간격(게임 초). null = 꺼짐.</summary>
+        private static double? s_unitLogSec;
+
         public static void Run()
         {
             s_runStartEditorSec = EditorApplication.timeSinceStartup;
@@ -394,6 +412,14 @@ namespace Hexiege.Tests
                     out s_startingGoldOverride, out string goldError))
             {
                 Debug.LogError("[Balancing] " + goldError);
+                EditorApplication.Exit(2);
+                return;
+            }
+
+            // 유닛 이동 기록 간격도 같은 까닭으로 결과 파일을 비우기 전에 검사한다.
+            if (!TryReadUnitLogSec(Environment.GetCommandLineArgs(), out s_unitLogSec, out string unitLogError))
+            {
+                Debug.LogError("[Balancing] " + unitLogError);
                 EditorApplication.Exit(2);
                 return;
             }
@@ -413,6 +439,8 @@ namespace Hexiege.Tests
             // 종족/seed/시나리오를 적용하고 양쪽 AI를 만든다.
             ApplyOverride(s_specs[0], 0);
             s_collector = new BalancingCollector();
+            if (s_unitLogSec.HasValue)
+                s_collector.UnitLog = new BalancingUnitLog(s_unitLogSec.Value);
 
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Game.unity", OpenSceneMode.Single);
 
@@ -425,7 +453,8 @@ namespace Hexiege.Tests
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
             EditorApplication.update += Watchdog;
             Debug.Log($"[Balancing] Entering play mode: matches={s_specs.Count} timeScale={s_timeScale} out={s_outName} " +
-                      $"preset={s_presetName} {s_metrics.Describe()} startingGoldOverride={StartingGoldOverrideText()}");
+                      $"preset={s_presetName} {s_metrics.Describe()} startingGoldOverride={StartingGoldOverrideText()} " +
+                      $"unitLogSec={(s_unitLogSec.HasValue ? F(s_unitLogSec.Value) : "none")}");
             EditorApplication.EnterPlaymode();
         }
 
@@ -465,6 +494,43 @@ namespace Hexiege.Tests
                     return false;
                 }
                 gold = value;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 유닛 이동 기록 인자(-balancingUnitLogSec)를 읽는다. 시작 골드 인자와 같은 방식이다 —
+        /// 값이 조용히 무시되면 몇 시간짜리 측정이 기록 없이 끝나므로 잘못된 값은 바로 알린다.
+        /// </summary>
+        /// <param name="args">Unity 실행 인자 전체.</param>
+        /// <param name="intervalSec">읽은 간격(초). 인자가 없으면 null(꺼짐).</param>
+        /// <param name="error">잘못된 값일 때의 설명. 정상이면 null.</param>
+        /// <returns>인자가 없거나 올바르면 true, 값이 잘못됐거나 빠졌으면 false.</returns>
+        private static bool TryReadUnitLogSec(string[] args, out double? intervalSec, out string error)
+        {
+            intervalSec = null;
+            error = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] != UnitLogArg) continue;
+
+                string need = " " + F(BalancingUnitLog.MinIntervalSec) + " 이상의 숫자(초)가 필요하다.";
+                if (i + 1 >= args.Length)
+                {
+                    error = UnitLogArg + " 뒤에 값이 없다." + need;
+                    return false;
+                }
+
+                // AllowDecimalPoint = 숫자와 소수점만 허용한다. 부호가 있으면 실패하므로 "-2" 는 물론,
+                // 값을 빠뜨려 다음 인자("-balancingOut" 등)가 온 경우도 여기서 걸린다.
+                // 숫자가 너무 길어 무한대가 된 값도 막는다.
+                if (!double.TryParse(args[i + 1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double value)
+                    || double.IsNaN(value) || double.IsInfinity(value) || value < BalancingUnitLog.MinIntervalSec)
+                {
+                    error = UnitLogArg + " 값이 잘못됐다: \"" + args[i + 1] + "\"." + need;
+                    return false;
+                }
+                intervalSec = value;
             }
             return true;
         }
@@ -875,6 +941,7 @@ namespace Hexiege.Tests
             s_collector.Begin(record);
             record.SampleSec = s_metrics.SampleSec;
             TakeSample(record, 0d);
+            s_collector.UnitLog?.Begin(record); // 유닛 이동 기록(켰을 때만): 0초 표본도 위와 같은 프레임에 적는다
             // [2026-12-21] 샘플 간격을 인자로(기본 60초 = 종전과 같음).
             // double nextSampleAt = 60d;   // 종전: 60초 고정
             double nextSampleAt = s_metrics.SampleSec;
@@ -905,6 +972,10 @@ namespace Hexiege.Tests
                     TakeSample(record, nextSampleAt);
                     nextSampleAt += s_metrics.SampleSec;
                 }
+
+                // [2026-12-23] 유닛 이동 기록(켰을 때만). 위 표본과 같은 프레임에 적어야
+                //   60초마다의 유닛 수가 두 파일에서 서로 맞는지 대조할 수 있다. 이 줄의 자리를 옮기지 말 것.
+                s_collector.UnitLog?.Tick(elapsed);
 
                 // [2026-12-21] 정해진 시각(진영 격차 시각·역전 후보 A 의 T) 타일 측정.
                 while (nextProbeIndex < s_probeTimes.Count && elapsed >= s_probeTimes[nextProbeIndex])
@@ -1190,6 +1261,14 @@ namespace Hexiege.Tests
                 "reversalA,reversalAHalf,reversalB,reversalC,reversalD,reversalDLeadChanges" +
                 // 2026-12-23 추가 열(맨 끝): 실제로 준 시작 골드
                 ",startingGoldUsed\n");
+            // 유닛 이동 기록 파일은 기록을 켰을 때만 만든다(껐을 때는 새 파일이 생기지 않는다).
+            if (s_unitLogSec.HasValue) File.WriteAllText(UnitLogPath(), "");
+        }
+
+        /// <summary>유닛 이동 기록 파일 경로(Logs/&lt;out&gt;-units.jsonl).</summary>
+        private static string UnitLogPath()
+        {
+            return Path.Combine(LogsDir(), s_outName + "-units.jsonl");
         }
 
         private static void FinishRecord(BalancingMatchRecord record)
@@ -1198,6 +1277,8 @@ namespace Hexiege.Tests
             BalancingReversal.Compute(record, s_metrics);
             s_records.Add(record);
             string dir = LogsDir();
+            // 이동 기록을 기존 jsonl 줄보다 먼저 쓴다. 실행이 그 사이에 끊겨도 jsonl 에 있는 판은 이동 기록이 반드시 있다.
+            s_collector.UnitLog?.Write(UnitLogPath(), record, SpecLine(record.Spec));
             File.AppendAllText(Path.Combine(dir, s_outName + ".jsonl"), RecordToJson(record) + "\n");
             File.AppendAllText(Path.Combine(dir, s_outName + ".csv"), RecordToCsv(record) + "\n");
             Debug.Log($"[Balancing] Done {record.Index + 1}/{s_specs.Count} " +

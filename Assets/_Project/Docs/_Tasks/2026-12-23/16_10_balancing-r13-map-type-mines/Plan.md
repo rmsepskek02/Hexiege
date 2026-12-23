@@ -234,7 +234,7 @@ xvfb-run -a /opt/unity/6000.3.5f2/Editor/Unity -batchmode -nographics \
 | 2 | game-programmer | 사본 준비, 맵 추출, V-1 ~ V-4 | [x] |
 | 3 | 메인 세션 | 측정, V-5 ~ V-8, 5절 분석 | [x] |
 | 4 | document-manager | 결과 보고 작성 | [x] |
-| 5 | 메인 세션 | 6절에 따라 사용자에게 제안 | 외곽형 원인 확인 먼저(`_Tasks/2026-12-23/19_10_balancing-outer-map-cause/`) |
+| 5 | 메인 세션 | 6절에 따라 사용자에게 제안 | 외곽형 원인 확인 끝남([결과](../23_20_balancing-outer-map-cause-result/Testcase.md)). 맵 규칙 개선안 작성 중 |
 
 - 측정을 시작한 뒤 2 · 3 · 5 · 6절을 바꿔야 하면 원래 내용을 남기고, 바꾼 이유와 **그때 어떤 결과를 본 상태였는지**를 변경 이력에 적는다.
 
@@ -269,7 +269,7 @@ xvfb-run -a /opt/unity/6000.3.5f2/Editor/Unity -batchmode -nographics \
 
 - 240판 완주. 중단이 없어 4-3은 쓰지 않았다. 난수 시드를 바꿔도 판정이 같다. 자세한 내용은 [결과 보고](../19_00_balancing-r13-result/Testcase.md)에 있다.
 - **계획과 다른 점:** 추출 스크립트의 마지막 `32` 비교를 고치지 않아 종료 코드가 3으로 나왔다(4-1의 2번). 1,000개 맵의 검사는 모두 통과해 결과에 영향이 없다.
-- **다음:** 6절에 따라 맵 생성 규칙 후보를 만든다. 그 전에 외곽형이 왜 빨리 끝나는지 확인한다(`_Tasks/2026-12-23/19_10_balancing-outer-map-cause/`).
+- **다음:** 6절에 따라 맵 생성 규칙 후보를 만든다. 그 전에 하기로 한 외곽형 원인 확인은 끝났다 — 엇갈림 「지지」, 원인 증명은 아님([결과](../23_20_balancing-outer-map-cause-result/Testcase.md)).
 
 ## 변경 이력
 
@@ -277,3 +277,4 @@ xvfb-run -a /opt/unity/6000.3.5f2/Editor/Unity -batchmode -nographics \
 |---|---|
 | 2026-12-23 | 최초 작성(document-manager). 맵 60개 · 경기 목록 · 판정 기준 · 다음 단계를 측정 전에 고정. 광산 수는 처음 생각한 「1 ~ 2개 대 5 ~ 6개」가 협곡형 · 외곽형에서 성립하지 않아 메인 세션이 2개 대 4개로 정정. |
 | 2026-12-23 | 서두 결과 줄, 8절 상태, 11절 결과 추가(document-manager). 판정 기준은 고치지 않음. |
+| 2026-12-23 | 8 · 11절에 외곽형 원인 확인 결과 연결(document-manager). 판정 기준은 고치지 않음. |
