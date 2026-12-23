@@ -41,6 +41,13 @@
 //   -balancingTargetRange 420,540     목표 길이 구간 [하한, 상한)
 //   두 실행 비교는 Hexiege.Tests.BalancingHarnessCompare.Run (BalancingHarnessStats.cs 머리 주석).
 //
+// 시작 골드 시험 인자 (2026-12-23 추가):
+//   -balancingInitialGold 400         모든 경기의 양 팀 시작 골드를 이 값으로 맞춘다(1 이상의 정수).
+//     - 넣지 않으면 종전과 같이 맵이 정한 골드(200~700)를 쓴다.
+//     - 0 · 음수 · 숫자가 아닌 값 · 값이 빠진 경우는 결과 파일을 비우기 전에 종료 코드 2로 끝낸다.
+//     - 결과의 initialGold 는 언제나 「맵의 원래 값」이고, 실제로 준 값은 startingGoldUsed 에 남는다.
+//     - 측정 도구에서만 동작하며 실제 게임의 골드 규칙 · 맵 모양 · 맵 해시는 바뀌지 않는다.
+//
 // 결과 (Logs/ 아래, gitignore):
 //   <out>.jsonl  경기별 1줄 JSON (경기 종료마다 즉시 append — 중단돼도 보존)
 //   <out>.csv    경기별 요약 행
@@ -67,6 +74,7 @@
 // 측정 조건 고정:
 //   - 양쪽 AI 난이도 Normal (수입 배율 1.0, 생산 배율 1.0)
 //   - 시작 골드는 맵 InitialGold (800 - 100 × 중립 광산 수, 200~700)
+//     단, -balancingInitialGold 를 주면 모든 경기에서 그 값으로 덮어쓴다
 //   - AI는 컨셉 시나리오(스킬 우선순위·랠리·생산 패턴 포함)를 사용한다
 //   - preset의 시나리오 인덱스는 i % 4 (종족당 컨셉 4개 순환)
 // ============================================================================
@@ -139,7 +147,13 @@ namespace Hexiege.Tests
         public string RedScenarioName;
         public ulong ActualMapSeed;
         public int NeutralMineCount = -1;
+        /// <summary>맵의 원래 시작 골드(광산 수로 정해진 값). 덮어써도 이 값은 바뀌지 않는다.</summary>
         public int InitialGold = -1;
+        /// <summary>
+        /// 이 경기에서 양 팀에게 실제로 준 시작 골드(2026-12-23 추가). 기록 전이면 -1.
+        /// -balancingInitialGold 를 쓰지 않았으면 InitialGold 와 같다.
+        /// </summary>
+        public int StartingGoldUsed = -1;
         public string Winner = "None";       // Blue / Red / Draw / Timeout / Error
         public string EndReason = "None";    // CastleDestroyed / Checkpoint70 / SuddenDeath70 /
                                              // ForcedTiles / ForcedCastleHp / ForcedGold / ForcedKills /
@@ -363,9 +377,27 @@ namespace Hexiege.Tests
         private static int s_perCombo = 10;
         private static ulong s_seedBase = 1000;
 
+        // ── 2026-12-23 추가 (시작 골드 시험 측정) ──
+        /// <summary>시작 골드를 덮어쓰는 인자 이름.</summary>
+        private const string StartingGoldArg = "-balancingInitialGold";
+        /// <summary>모든 경기에 적용할 시작 골드. null = 덮어쓰지 않음(맵 원래 값 사용).</summary>
+        private static int? s_startingGoldOverride;
+
         public static void Run()
         {
             s_runStartEditorSec = EditorApplication.timeSinceStartup;
+
+            // 시작 골드 값이 잘못됐으면 여기서 바로 끝낸다.
+            // 아래 PrepareOutputFiles() 는 같은 이름의 이전 결과 파일을 비우므로 반드시 그보다 먼저 검사해야
+            // 인자를 잘못 적은 실행이 이미 있던 측정 결과를 지우지 않는다.
+            if (!TryReadStartingGoldOverride(Environment.GetCommandLineArgs(),
+                    out s_startingGoldOverride, out string goldError))
+            {
+                Debug.LogError("[Balancing] " + goldError);
+                EditorApplication.Exit(2);
+                return;
+            }
+
             ParseArgs();
             if (s_specs.Count == 0)
             {
@@ -393,13 +425,57 @@ namespace Hexiege.Tests
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
             EditorApplication.update += Watchdog;
             Debug.Log($"[Balancing] Entering play mode: matches={s_specs.Count} timeScale={s_timeScale} out={s_outName} " +
-                      $"preset={s_presetName} {s_metrics.Describe()}");
+                      $"preset={s_presetName} {s_metrics.Describe()} startingGoldOverride={StartingGoldOverrideText()}");
             EditorApplication.EnterPlaymode();
         }
 
         // ====================================================================
         // 인자 파싱
         // ====================================================================
+
+        /// <summary>
+        /// 시작 골드 인자(-balancingInitialGold)를 읽는다.
+        /// ParseArgs 의 반복문은 「뒤에 값이 하나 더 있는」 인자만 보므로, 값 없이 맨 끝에 놓인 인자는 조용히 무시된다.
+        /// 시작 골드가 조용히 무시되면 측정 전체가 원래 골드로 돌아 버리므로 여기서 따로 끝까지 살펴본다.
+        /// </summary>
+        /// <param name="args">Unity 실행 인자 전체.</param>
+        /// <param name="gold">읽은 값. 인자가 없으면 null(덮어쓰지 않음).</param>
+        /// <param name="error">잘못된 값일 때의 설명. 정상이면 null.</param>
+        /// <returns>인자가 없거나 올바르면 true, 값이 잘못됐거나 빠졌으면 false.</returns>
+        private static bool TryReadStartingGoldOverride(string[] args, out int? gold, out string error)
+        {
+            gold = null;
+            error = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] != StartingGoldArg) continue;
+
+                if (i + 1 >= args.Length)
+                {
+                    error = StartingGoldArg + " 뒤에 값이 없다. 1 이상의 정수가 필요하다.";
+                    return false;
+                }
+
+                // NumberStyles.None = 숫자(0~9)만 허용한다. 부호 · 공백 · 소수점이 있으면 실패하므로
+                // "-5" 나 "abc" 는 물론, 값을 빠뜨려 다음 인자("-balancingOut" 등)가 온 경우도 여기서 걸린다.
+                if (!int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int value)
+                    || value < 1)
+                {
+                    error = StartingGoldArg + " 값이 잘못됐다: \"" + args[i + 1] + "\". 1 이상의 정수가 필요하다.";
+                    return false;
+                }
+                gold = value;
+            }
+            return true;
+        }
+
+        /// <summary>로그 · 요약에 적을 덮어쓴 시작 골드. 덮어쓰지 않았으면 "none".</summary>
+        private static string StartingGoldOverrideText()
+        {
+            return s_startingGoldOverride.HasValue
+                ? s_startingGoldOverride.Value.ToString(CultureInfo.InvariantCulture)
+                : "none";
+        }
 
         private static void ParseArgs()
         {
@@ -615,7 +691,8 @@ namespace Hexiege.Tests
             BalancingMatchOverride.SetMatch(
                 spec.BlueRace, spec.RedRace, spec.MapSeed,
                 spec.BlueScenarioIndex, spec.RedScenarioIndex,
-                DifficultyLevel.Normal, s_timeScale, unitySeed);
+                DifficultyLevel.Normal, s_timeScale, unitySeed,
+                s_startingGoldOverride);
         }
 
         // ====================================================================
@@ -747,6 +824,21 @@ namespace Hexiege.Tests
                 {
                     record.NeutralMineCount = preparation.NeutralMineCount;
                     record.InitialGold = preparation.InitialGold;
+                }
+                record.StartingGoldUsed = BalancingMatchOverride.LastStartingGoldUsed;
+
+                // 지정한 시작 골드가 실제로 적용되지 않았다면 이 경기의 결과는 믿을 수 없다.
+                // 잘못된 조건으로 나머지 경기까지 돌리지 않도록 오류로 기록하고 실행을 멈춘다.
+                if (s_startingGoldOverride.HasValue
+                    && record.StartingGoldUsed != s_startingGoldOverride.Value)
+                {
+                    record.Winner = "Error";
+                    record.EndReason = "Error";
+                    record.Error = $"Starting gold override not applied (requested={s_startingGoldOverride.Value}, used={record.StartingGoldUsed})";
+                    Debug.LogError("[Balancing] " + record.Error);
+                    FinishRecord(record);
+                    allOk = false;
+                    break;
                 }
 
                 if (record.BlueScenarioName == null || record.RedScenarioName == null)
@@ -1095,7 +1187,9 @@ namespace Hexiege.Tests
                 "finalTilesBlue,finalTilesRed,totalTiles,finalGoldBlue,finalGoldRed,castleHpBlue,castleHpRed" +
                 // 2026-12-21 추가 열(기존 열 뒤에만 붙임)
                 ",preset,matchKey,conceptCombo,sideSwapped,sampleSec," +
-                "reversalA,reversalAHalf,reversalB,reversalC,reversalD,reversalDLeadChanges\n");
+                "reversalA,reversalAHalf,reversalB,reversalC,reversalD,reversalDLeadChanges" +
+                // 2026-12-23 추가 열(맨 끝): 실제로 준 시작 골드
+                ",startingGoldUsed\n");
         }
 
         private static void FinishRecord(BalancingMatchRecord record)
@@ -1139,6 +1233,8 @@ namespace Hexiege.Tests
                 sb.Append("  \"timeJudgment\": \"MatchTimeJudgment.EvaluateCheckpoint/EvaluateForced (harness game clock)\",\n");
                 sb.Append($"  \"runRealSecTotal\": {F(EditorApplication.timeSinceStartup - s_runStartEditorSec)},\n");
                 sb.Append($"  \"replaySpec\": \"{Escape(ReplaySpec())}\",\n");
+                // 2026-12-23 추가 메타: 덮어쓴 시작 골드(null = 덮어쓰지 않음, 위 startingGoldNote 규칙 그대로).
+                sb.Append($"  \"startingGoldOverride\": {(s_startingGoldOverride.HasValue ? StartingGoldOverrideText() : "null")},\n");
                 sb.Append("  \"matches\": [\n");
                 for (int i = 0; i < s_records.Count; i++)
                 {
@@ -1203,7 +1299,31 @@ namespace Hexiege.Tests
                           $"planned={s_specs.Count} rule={ListRuleText().Replace(' ', '_')}");
             BalancingStats.AppendExtendedSummary(sb, s_records, s_metrics,
                 EditorApplication.timeSinceStartup - s_runStartEditorSec);
+            AppendStartingGoldSummary(sb);
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 요약 맨 끝에 시작 골드 덮어쓰기 여부와 실제로 준 값을 적는다(2026-12-23 추가).
+        /// 요약 앞쪽의 「Starting gold: map InitialGold」 줄은 예전 결과와의 비교를 위해 그대로 두므로,
+        /// 덮어쓴 실행에서는 그 줄이 적용되지 않는다는 것을 여기서 분명히 밝힌다.
+        /// </summary>
+        private static void AppendStartingGoldSummary(StringBuilder sb)
+        {
+            sb.AppendLine();
+            sb.AppendLine(s_startingGoldOverride.HasValue
+                ? $"StartingGoldOverride: {StartingGoldOverrideText()} (OVERRIDDEN by {StartingGoldArg} - the map InitialGold line above was NOT used)"
+                : "StartingGoldOverride: none (map InitialGold used)");
+
+            // 실제로 준 골드별 경기 수. 덮어썼다면 한 값만 나와야 한다.
+            var counts = new SortedDictionary<int, int>();
+            foreach (var r in s_records)
+            {
+                counts.TryGetValue(r.StartingGoldUsed, out int n);
+                counts[r.StartingGoldUsed] = n + 1;
+            }
+            foreach (var kvp in counts)
+                sb.AppendLine($"startingGoldUsed {kvp.Key}: n={kvp.Value}");
         }
 
         /// <summary>현재 목록 규칙을 한 줄로 설명한다(결과 파일에 남겨 재현 근거로 쓴다).</summary>
@@ -1317,6 +1437,8 @@ namespace Hexiege.Tests
             sb.Append($"\"reversalB\":{Tri(r.ReversalB)},\"reversalBMaxWinnerDeficitTiles\":{r.ReversalBMaxWinnerDeficitTiles},");
             sb.Append($"\"reversalC\":{Tri(r.ReversalC)},\"reversalCMaxWinnerDeficitPct\":{F(r.ReversalCMaxWinnerDeficitPct)},");
             sb.Append($"\"reversalD\":{Tri(r.ReversalD)},\"reversalDLeadChanges\":{r.ReversalDLeadChanges}");
+            // 2026-12-23 추가 키(맨 뒤): 실제로 준 시작 골드. 앞쪽 initialGold 는 맵의 원래 값이다.
+            sb.Append($",\"startingGoldUsed\":{r.StartingGoldUsed}");
             sb.Append("}");
             return sb.ToString();
         }
@@ -1361,6 +1483,8 @@ namespace Hexiege.Tests
                 TriCsv(r.ReversalA), TriCsv(r.ReversalAHalf), TriCsv(r.ReversalB),
                 TriCsv(r.ReversalC), TriCsv(r.ReversalD),
                 r.ReversalDLeadChanges.ToString(CultureInfo.InvariantCulture),
+                // 2026-12-23 추가 열(맨 끝)
+                r.StartingGoldUsed.ToString(CultureInfo.InvariantCulture),
             });
         }
     }

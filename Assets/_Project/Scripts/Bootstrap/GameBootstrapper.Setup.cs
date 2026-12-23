@@ -616,7 +616,19 @@ namespace Hexiege.Bootstrap
                                 && _mapPreparation.InitialGold > 0)
                 ? _mapPreparation.InitialGold
                 : _config.StartingGold;
+
+            // [밸런싱] AI 자동 대전 하네스가 시작 골드를 따로 지정했을 때만 그 값으로 바꾼다.
+            //   - 하네스를 켜지 않은 일반 싱글 · 멀티는 Enabled가 false라 이 안으로 들어오지 않는다(맵이 정한 골드 그대로).
+            //   - 여기서 바꾸는 이유: 양 팀의 골드가 처음 만들어지는 곳이 바로 아래 ResourceUseCase 생성 한 곳뿐이다.
+            //     경기가 시작된 뒤에 고치면 AI가 이미 원래 골드를 써 버렸을 수 있다.
+            //   - 맵 정의의 InitialGold는 건드리지 않는다. 그래서 맵 해시 · 맵 검증 · 맵 준비 로그는 원래 값을 그대로 쓴다.
+            if (BalancingMatchOverride.Enabled && BalancingMatchOverride.StartingGoldOverride.HasValue)
+                startingGold = BalancingMatchOverride.StartingGoldOverride.Value;
+
             _resource = new ResourceUseCase(startingGold);
+            // 넣으려던 값이 아니라 「만들어진 자원 서비스가 실제로 가진 골드」를 기록해 하네스가 적용 여부를 확인하게 한다.
+            // (생성 직후라 수입 · 지출이 아직 없고 양 팀 값이 같으므로 Blue 하나만 읽는다. 기록일 뿐 게임 동작은 바뀌지 않는다.)
+            BalancingMatchOverride.RecordStartingGoldUsed(_resource.GetGold(TeamId.Blue));
             _population = new PopulationUseCase(_grid, _unitSpawn, _buildingPlacement);
             _unitProduction = new UnitProductionUseCase(
                 _grid, _unitSpawn, _resource, _population, _buildingPlacement);

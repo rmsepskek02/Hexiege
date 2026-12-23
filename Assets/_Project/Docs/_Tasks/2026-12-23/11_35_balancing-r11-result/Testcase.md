@@ -164,7 +164,7 @@
 ## 8. 다음 작업
 
 - 65는 채택됐다(2026-12-23). 새 시드 576판 확정 측정은 남아 있다.
-- **다음은 경기 길이 원인 분석이다(분석 완료, 첫 조정 후보 사용자 확인 대기)** — [분석 Plan](../12_10_balancing-match-length-analysis/Plan.md). 아래 ①과 ②를 함께 본다.
+- **다음은 경기 길이 원인 분석이다(분석 완료, 이어서 r12 시작 골드 시험까지 끝남 — [r12 보고](../15_00_balancing-r12-result/Testcase.md))** — [분석 Plan](../12_10_balancing-match-length-analysis/Plan.md). 아래 ①과 ②를 함께 본다.
 - 초월이 50%라 여우(FoxMagician)를 약하게 하는 일은 급하지 않게 됐다.
 - 남은 큰 문제: ① 경기 길이 ② 5분 미만 패배(RangedFire · ElementalRush · AreaAttrition) ③ 정령 약세(44.5%).
 
