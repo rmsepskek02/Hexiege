@@ -1,0 +1,6 @@
+[r11-cross96-s2000] start 2026-12-23T00:44:31Z     attackPower: 65
+[r11-cross96-s6000] start 2026-12-23T00:44:31Z     attackPower: 65
+[r11-cross96-s2000-part2] start 2026-12-23T01:43:48Z     attackPower: 65
+[r11-cross96-s6000-part2] start 2026-12-23T01:43:48Z     attackPower: 65
+[r11-cross96-s2000-part2] end 2026-12-23T02:33:57Z rc=0
+[r11-cross96-s6000-part2] end 2026-12-23T02:34:02Z rc=0
