@@ -572,6 +572,13 @@ namespace Hexiege.Bootstrap
             LogSessionOwner.EnsureInitialized();
 
             GameServicesLocator.Register(this);
+            // [2026-12-23 경기 시작 전 상대 이탈] 멀티 경기가 시작되기 전의 로비 복귀는 여기서 씬을 바꾼다.
+            //   이 신호는 원래 GameEndUI 가 받지만, GameEndUI 의 구독은 맵을 불러올 때(경기 시작) 걸린다.
+            //   경기가 시작된 뒤에는 GameEndUI 가 처리하므로 여기서는 아무것도 하지 않는다(두 번 이동 방지).
+            GameEvents.OnNetworkBackToLobby.Subscribe(sceneName =>
+            {
+                if (!_networkGameStarted) SceneLoader.Load(sceneName);
+            }).AddTo(this);
             // 싱글/멀티 모두 종료 사건에서 미래 발사 허가를 먼저 닫는다.
             GameEvents.OnGameEnd.Subscribe(_ => _unitCombat?.CloseTorrentLaunches("game-end")).AddTo(this);
             // [2026-10-20 서버 권위 투사체] 게임 종료 뒤에는 남은 투사체 예약·비행이 피해를 주지 않게 닫는다(싱글/멀티 공통).
@@ -675,6 +682,13 @@ namespace Hexiege.Bootstrap
                 //   축 A: 정상 흐름 → Info / 축 B: 에디터에서 그대로 재현된다 → 개발.
                 GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper),
                                  "네트워크 모드 감지 — 맵 로드는 NetworkGameFlow 에 위임한다");
+            }
+            else if (NetworkLinkState.IsFirstMatchStartPending)
+            {
+                // [2026-12-23] 멀티 경기로 넘어오는 동안 연결이 끊겨 「네트워크 활성」이 켜지지 않았다.
+                //   싱글플레이로 오인해 AI 대전을 열지 않는다. 로비 복귀는 NetworkGameManager 가 곧바로 처리한다.
+                GameLog.Dev.Warn("Bootstrap", nameof(GameBootstrapper),
+                                 "멀티 경기 시작 전에 연결이 끊긴 상태로 씬이 열렸다 — 맵을 불러오지 않는다");
             }
             else
             {

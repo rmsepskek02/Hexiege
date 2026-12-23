@@ -217,6 +217,11 @@ namespace Hexiege.Presentation
             Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.LobbyReady();
             // 닉네임 때문에 로그인 씬으로 돌아가는 중이면 끄지 않는다(도착한 로그인 씬이 끈다).
             if (!_loginGate.IsLeavingToLogin) UIManager.Instance?.ShowLoading(false);
+
+            // [2026-12-23] 경기 시작 전에 상대가 나가 돌아온 경우의 안내. 예약은 한 번 읽으면 비워진다.
+            //   로딩을 끈 뒤에 띄운다(로딩에 가려지지 않게).
+            if (Hexiege.Application.NetworkLinkState.TakeFirstMatchAbortNotice() && !_loginGate.IsLeavingToLogin)
+                _battleViewModel.ShowMatchAbortedBeforeStart();
             Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.Stamp(
                 Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.Checkpoint.LobbyStartCompleted, measurementTicket);
         }
