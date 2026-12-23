@@ -1,0 +1,4 @@
+[r13-a] start 2026-12-23T08:01:58Z     attackPower: 65
+[r13-b] start 2026-12-23T08:02:18Z     attackPower: 65
+[r13-a] end 2026-12-23T09:53:20Z rc=0
+[r13-b] end 2026-12-23T09:53:24Z rc=0
