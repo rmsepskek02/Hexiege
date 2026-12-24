@@ -1,0 +1,267 @@
+
+## s2A Trans-RegenHold PrimalAltar: 판 40 복원 40  파괴 기록 확인 1  파괴 시각 중앙값 221s
+  업그레이드 단계 앞까지만 감(정지): 19판, 승 0, 첫 건물 파괴 확인 1, 마지막 기록HP 중앙 421
+  업그레이드 단계 통과: 21판, 승 12, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1500
+   Transcendence-Human-s10120-b1-r0#1 Canyon       광2 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=681 최종골드=123
+   Human-Transcendence-s10187-b0-r1#1 Canyon       광4 T= 339 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=290 최종골드=179
+   Human-Transcendence-s10131-b0-r1#1 ObstacleOpen 광4 T= 363 패 단계끝=MagicBuilding  PrimalAltar minHP=885 0시각=None 막타격=82 by=[('LittleKnight', 25)] 마지막생산=99 최종골드=908
+   Human-Transcendence-s10058-b0-r1#1 Outer        광2 T= 393 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=83 by=[('LittleKnight', 25)] 마지막생산=100 최종골드=734
+   Transcendence-Human-s10058-b1-r0#1 Outer        광2 T= 394 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=84 by=[('LittleKnight', 25)] 마지막생산=100 최종골드=735
+   Transcendence-Human-s10131-b1-r0#1 ObstacleOpen 광4 T= 363 패 단계끝=MagicBuilding  PrimalAltar minHP=885 0시각=None 막타격=86 by=[('LittleKnight', 25)] 마지막생산=101 최종골드=1005
+   Transcendence-Human-s10187-b1-r0#1 Canyon       광4 T= 326 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=290 최종골드=88
+   Human-Transcendence-s10111-b0-r1#1 Outer        광4 T= 353 패 단계끝=MagicBuilding  PrimalAltar minHP=35 0시각=None 막타격=85 by=[('LittleKnight', 50)] 마지막생산=25 최종골드=1242
+   Human-Transcendence-s10300-b0-r1#1 FullyOpen    광4 T= 399 패 단계끝=MagicBuilding  PrimalAltar minHP=421 0시각=None 막타격=85 by=[('LittleKnight', 35)] 마지막생산=25 최종골드=562
+   Human-Transcendence-s10230-b0-r1#1 ObstacleOpen 광2 T= 720 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=678 최종골드=314
+   Human-Transcendence-s10184-b0-r1#1 ThreeLane    광2 T= 322 패 단계끝=MagicBuilding  PrimalAltar minHP=856 0시각=None 막타격=298 by=[('LittleKnight', 12)] 마지막생산=146 최종골드=601
+   Human-Transcendence-s10463-b0-r1#1 ThreeLane    광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=693 최종골드=218
+   Human-Transcendence-s10353-b0-r1#1 FullyOpen    광2 T= 574 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=101 by=[('LittleKnight', 6)] 마지막생산=546 최종골드=37
+   Human-Transcendence-s10120-b0-r1#1 Canyon       광2 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=681 최종골드=120
+   Transcendence-Human-s10230-b1-r0#1 ObstacleOpen 광2 T= 720 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=679 최종골드=313
+   Transcendence-Human-s10300-b1-r0#1 FullyOpen    광4 T= 401 패 단계끝=MagicBuilding  PrimalAltar minHP=400 0시각=None 막타격=86 by=[('LittleKnight', 36)] 마지막생산=25 최종골드=566
+   Transcendence-Human-s10353-b1-r0#1 FullyOpen    광2 T= 579 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=101 by=[('LittleKnight', 6)] 마지막생산=545 최종골드=68
+   Transcendence-Human-s10111-b1-r0#1 Outer        광4 T= 288 패 단계끝=MagicBuilding  PrimalAltar minHP=35 0시각=None 막타격=86 by=[('LittleKnight', 50)] 마지막생산=25 최종골드=697
+   Transcendence-Human-s10184-b1-r0#1 ThreeLane    광2 T= 384 패 단계끝=AutoTower      PrimalAltar minHP=1228 0시각=None 막타격=176 by=[('LittleKnight', 12)] 마지막생산=236 최종골드=31
+   Transcendence-Human-s10463-b1-r0#1 ThreeLane    광4 T= 460 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=99 최종골드=23
+   Human-Transcendence-s10202-b0-r1#1 Canyon       광4 T= 405 패 단계끝=MagicBuilding  PrimalAltar minHP=6 0시각=None 막타격=100 by=[('LittleKnight', 36)] 마지막생산=99 최종골드=1075
+   Human-Transcendence-s10405-b0-r1#1 FullyOpen    광2 T= 363 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=146 최종골드=245
+   Human-Transcendence-s10126-b0-r1#1 Outer        광2 T= 310 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=76 by=[('LittleKnight', 25)] 마지막생산=100 최종골드=685
+   Transcendence-Human-s10170-b1-r0#1 ObstacleOpen 광4 T= 376 패 단계끝=MagicBuilding  PrimalAltar minHP=57 0시각=None 막타격=95 by=[('LittleKnight', 28)] 마지막생산=24 최종골드=930
+   Human-Transcendence-s10244-b0-r1#1 Canyon       광2 T= 424 승 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=417 최종골드=414
+   Transcendence-Human-s10202-b1-r0#1 Canyon       광4 T= 307 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=221 막타격=221 by=[('LittleKnight', 48)] 마지막생산=24 최종골드=1224
+   Human-Transcendence-s10138-b0-r1#1 Outer        광4 T= 325 패 단계끝=MagicBuilding  PrimalAltar minHP=467 0시각=None 막타격=99 by=[('LittleKnight', 27)] 마지막생산=99 최종골드=788
+   Transcendence-Human-s10126-b1-r0#1 Outer        광2 T= 310 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=76 by=[('LittleKnight', 25)] 마지막생산=99 최종골드=686
+   Transcendence-Human-s10405-b1-r0#1 FullyOpen    광2 T= 368 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=146 최종골드=261
+   Human-Transcendence-s10345-b0-r1#1 FullyOpen    광4 T= 262 승 단계끝=SporePatch     PrimalAltar minHP=1322 0시각=None 막타격=147 by=[('LittleKnight', 12)] 마지막생산=212 최종골드=133
+   Human-Transcendence-s10336-b0-r1#1 ObstacleOpen 광2 T= 577 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=101 by=[('LittleKnight', 6)] 마지막생산=546 최종골드=59
+   Transcendence-Human-s10244-b1-r0#1 Canyon       광2 T= 424 승 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=419 최종골드=398
+   Human-Transcendence-s10552-b0-r1#1 ThreeLane    광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=709 0시각=None 막타격=101 by=[('LittleKnight', 17)] 마지막생산=694 최종골드=212
+   Human-Transcendence-s10375-b0-r1#1 ThreeLane    광2 T= 573 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=102 by=[('LittleKnight', 6)] 마지막생산=545 최종골드=26
+   Transcendence-Human-s10336-b1-r0#1 ObstacleOpen 광2 T= 261 승 단계끝=SporePatch     PrimalAltar minHP=1322 0시각=None 막타격=147 by=[('LittleKnight', 12)] 마지막생산=212 최종골드=131
+   Transcendence-Human-s10345-b1-r0#1 FullyOpen    광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=101 by=[('LittleKnight', 6)] 마지막생산=706 최종골드=234
+   Transcendence-Human-s10138-b1-r0#1 Outer        광4 T= 379 패 단계끝=MagicBuilding  PrimalAltar minHP=312 0시각=None 막타격=102 by=[('LittleKnight', 31)] 마지막생산=99 최종골드=916
+   Transcendence-Human-s10375-b1-r0#1 ThreeLane    광2 T= 572 승 단계끝=AutoTower      PrimalAltar minHP=1262 0시각=None 막타격=104 by=[('LittleKnight', 8)] 마지막생산=546 최종골드=17
+   Transcendence-Human-s10552-b1-r0#1 ThreeLane    광4 T= 411 패 단계끝=MagicBuilding  PrimalAltar minHP=26 0시각=None 막타격=97 by=[('LittleKnight', 36)] 마지막생산=25 최종골드=1036
+   Human-Transcendence-s10170-b0-r1#1 ObstacleOpen 광4 T= 377 패 단계끝=MagicBuilding  PrimalAltar minHP=57 0시각=None 막타격=94 by=[('LittleKnight', 28)] 마지막생산=24 최종골드=931
+
+## s2base Trans-RegenHold PrimalAltar: 판 40 복원 39  파괴 기록 확인 5  파괴 시각 중앙값 121s
+  업그레이드 단계 앞까지만 감(정지): 33판, 승 5, 첫 건물 파괴 확인 5, 마지막 기록HP 중앙 725
+  업그레이드 단계 통과: 6판, 승 6, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 899.0
+   Transcendence-Human-s10120-b1-r0#1 Canyon       광2 T= 569 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=501 최종골드=354
+   Human-Transcendence-s10187-b0-r1#1 Canyon       광4 T= 359 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=208
+   Human-Transcendence-s10131-b0-r1#1 ObstacleOpen 광4 T= 313 승 단계끝=HealShrine     PrimalAltar minHP=0 0시각=295 막타격=295 by=[('LittleKnight', 49)] 마지막생산=32 최종골드=1625
+   Human-Transcendence-s10058-b0-r1#1 Outer        광2 T= 358 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=76 by=[('LittleKnight', 25)] 마지막생산=32 최종골드=87
+   Transcendence-Human-s10058-b1-r0#1 Outer        광2 T= 359 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=76 by=[('LittleKnight', 25)] 마지막생산=32 최종골드=94
+   Transcendence-Human-s10131-b1-r0#1 ObstacleOpen 광4 T= 444 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=82 by=[('LittleKnight', 25)] 마지막생산=333 최종골드=184
+   Transcendence-Human-s10187-b1-r0#1 Canyon       광4 T= 299 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=145
+   Human-Transcendence-s10111-b0-r1#1 Outer        광4 T= 320 승 단계끝=MagicBuilding  PrimalAltar minHP=12 0시각=None 막타격=87 by=[('LittleKnight', 47)] 마지막생산=293 최종골드=320
+   Human-Transcendence-s10300-b0-r1#1 FullyOpen    광4 T= 346 패 단계끝=Research       PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=188
+   Human-Transcendence-s10230-b0-r1#1 ObstacleOpen 광2 T= 447 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=443 최종골드=343
+   Human-Transcendence-s10184-b0-r1#1 ThreeLane    광2 T= 320 패 단계끝=MagicBuilding  PrimalAltar minHP=826 0시각=None 막타격=309 by=[('LittleKnight', 12)] 마지막생산=134 최종골드=244
+   Human-Transcendence-s10463-b0-r1#1 ThreeLane    광4 T= 510 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=258 최종골드=158
+   Human-Transcendence-s10353-b0-r1#1 FullyOpen    광2 T= 691 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=134 by=[('LittleKnight', 25)] 마지막생산=670 최종골드=14
+   Human-Transcendence-s10120-b0-r1#1 Canyon       광2 T= 342 승 단계끝=Research       PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=340 최종골드=267
+   Transcendence-Human-s10230-b1-r0#1 ObstacleOpen 광2 T= 448 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=443 최종골드=344
+   Transcendence-Human-s10300-b1-r0#1 FullyOpen    광4 T= 328 패 단계끝=Research       PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=59
+   Transcendence-Human-s10353-b1-r0#1 FullyOpen    광2 T= 486 승 단계끝=MagicBuilding  PrimalAltar minHP=847 0시각=None 막타격=175 by=[('LittleKnight', 33)] 마지막생산=443 최종골드=96
+   Transcendence-Human-s10111-b1-r0#1 Outer        광4 T= 319 승 단계끝=MagicBuilding  PrimalAltar minHP=12 0시각=None 막타격=83 by=[('LittleKnight', 47)] 마지막생산=292 최종골드=320
+   Transcendence-Human-s10184-b1-r0#1 ThreeLane    광2 T= 320 패 단계끝=MagicBuilding  PrimalAltar minHP=826 0시각=None 막타격=308 by=[('LittleKnight', 12)] 마지막생산=134 최종골드=242
+   Human-Transcendence-s10202-b0-r1#1 Canyon       광4 T= 439 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=205 by=[('Pistoleer', 26), ('LittleKnight', 25)] 마지막생산=355 최종골드=28
+   Human-Transcendence-s10405-b0-r1#1 FullyOpen    광2 T= 343 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=175
+   Human-Transcendence-s10126-b0-r1#1 Outer        광2 T= 356 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=104 막타격=104 by=[('LittleKnight', 33)] 마지막생산=289 최종골드=19
+   Transcendence-Human-s10170-b1-r0#1 ObstacleOpen 광4 T= 292 패 단계끝=Research       PrimalAltar minHP=229 0시각=None 막타격=87 by=[('LittleKnight', 36)] 마지막생산=267 최종골드=377
+   Human-Transcendence-s10244-b0-r1#1 Canyon       광2 T= 349 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=33 최종골드=118
+   Transcendence-Human-s10202-b1-r0#1 Canyon       광4 T= 430 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=202 by=[('LittleKnight', 25), ('Pistoleer', 24)] 마지막생산=430 최종골드=66
+   Human-Transcendence-s10138-b0-r1#1 Outer        광4 T= 312 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=75 by=[('LittleKnight', 25)] 마지막생산=194 최종골드=12
+   Transcendence-Human-s10126-b1-r0#1 Outer        광2 T= 403 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=104 막타격=104 by=[('LittleKnight', 33)] 마지막생산=331 최종골드=5
+   Transcendence-Human-s10405-b1-r0#1 FullyOpen    광2 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=689 최종골드=14
+   Human-Transcendence-s10345-b0-r1#1 FullyOpen    광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=144 by=[('LittleKnight', 25)] 마지막생산=714 최종골드=176
+   Human-Transcendence-s10336-b0-r1#1 ObstacleOpen 광2 T= 664 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=178 by=[('LittleKnight', 25)] 마지막생산=636 최종골드=59
+   Transcendence-Human-s10244-b1-r0#1 Canyon       광2 T= 348 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=32 최종골드=118
+   Human-Transcendence-s10552-b0-r1#1 ThreeLane    광4 T= 425 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=208 막타격=208 by=[('Pistoleer', 26), ('LittleKnight', 25)] 마지막생산=268 최종골드=117
+   Human-Transcendence-s10375-b0-r1#1 ThreeLane    광2 T= 316 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=316 by=[('LittleKnight', 41)] 마지막생산=299 최종골드=143
+   Transcendence-Human-s10336-b1-r0#1 ObstacleOpen 광2 T= 316 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=311 by=[('LittleKnight', 41)] 마지막생산=267 최종골드=270
+   Transcendence-Human-s10345-b1-r0#1 FullyOpen    광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=130 by=[('LittleKnight', 25)] 마지막생산=695 최종골드=191
+   Transcendence-Human-s10138-b1-r0#1 Outer        광4 T= 318 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=76 by=[('LittleKnight', 25)] 마지막생산=313 최종골드=88
+   Transcendence-Human-s10375-b1-r0#1 ThreeLane    광2 T= 669 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=183 by=[('LittleKnight', 25)] 마지막생산=636 최종골드=99
+   Transcendence-Human-s10552-b1-r0#1 ThreeLane    광4 T= 526 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=121 막타격=121 by=[('LittleKnight', 32)] 마지막생산=363 최종골드=298
+   Human-Transcendence-s10170-b0-r1#1 ObstacleOpen 광4 T= 440 패 단계끝=MagicBuilding  PrimalAltar minHP=899 0시각=None 막타격=130 by=[('LittleKnight', 25)] 마지막생산=134 최종골드=124
+
+## def Trans-RegenHold PrimalAltar: 판 40 복원 40  파괴 기록 확인 4  파괴 시각 중앙값 236s
+  업그레이드 단계 앞까지만 감(정지): 34판, 승 3, 첫 건물 파괴 확인 4, 마지막 기록HP 중앙 1500.0
+  업그레이드 단계 통과: 6판, 승 1, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1500.0
+   Transcendence-Human-s10005-b1-r0#1 Canyon       광2 T= 720 승 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=717 최종골드=150
+   Human-Transcendence-s10032-b0-r1#1 Canyon       광4 T= 410 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=37
+   Human-Transcendence-s10024-b0-r1#1 ObstacleOpen 광4 T= 443 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=32 최종골드=99
+   Human-Transcendence-s10031-b0-r1#1 Outer        광2 T= 313 패 단계끝=MagicBuilding  PrimalAltar minHP=32 0시각=None 막타격=309 by=[('LittleKnight', 41)] 마지막생산=299 최종골드=137
+   Transcendence-Human-s10031-b1-r0#1 Outer        광2 T= 314 패 단계끝=MagicBuilding  PrimalAltar minHP=32 0시각=None 막타격=310 by=[('LittleKnight', 41)] 마지막생산=299 최종골드=141
+   Transcendence-Human-s10024-b1-r0#1 ObstacleOpen 광4 T= 303 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=31
+   Transcendence-Human-s10032-b1-r0#1 Canyon       광4 T= 301 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=33
+   Human-Transcendence-s10009-b0-r1#1 Outer        광4 T= 303 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=133 최종골드=37
+   Human-Transcendence-s10052-b0-r1#1 FullyOpen    광4 T= 368 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=133 최종골드=186
+   Human-Transcendence-s10001-b0-r1#1 ObstacleOpen 광2 T= 517 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=513 최종골드=100
+   Human-Transcendence-s10012-b0-r1#1 ThreeLane    광2 T= 434 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=204 by=[('LittleKnight', 25), ('Pistoleer', 24)] 마지막생산=269 최종골드=188
+   Human-Transcendence-s10112-b0-r1#1 ThreeLane    광4 T= 422 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=84
+   Human-Transcendence-s10030-b0-r1#1 FullyOpen    광2 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=705 최종골드=227
+   Human-Transcendence-s10005-b0-r1#1 Canyon       광2 T= 720 승 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=718 최종골드=147
+   Transcendence-Human-s10001-b1-r0#1 ObstacleOpen 광2 T= 709 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=698 최종골드=107
+   Transcendence-Human-s10052-b1-r0#1 FullyOpen    광4 T= 510 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=354 최종골드=87
+   Transcendence-Human-s10030-b1-r0#1 FullyOpen    광2 T= 299 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=26
+   Transcendence-Human-s10009-b1-r0#1 Outer        광4 T= 303 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=37
+   Transcendence-Human-s10012-b1-r0#1 ThreeLane    광2 T= 445 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=211 by=[('Pistoleer', 26), ('LittleKnight', 25)] 마지막생산=266 최종골드=71
+   Transcendence-Human-s10112-b1-r0#1 ThreeLane    광4 T= 481 패 단계끝=MagicBuilding  PrimalAltar minHP=1221 0시각=None 막타격=89 by=[('LittleKnight', 9)] 마지막생산=134 최종골드=50
+   Human-Transcendence-s10081-b0-r1#1 Canyon       광4 T= 610 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=169 by=[('LittleKnight', 25)] 마지막생산=583 최종골드=138
+   Human-Transcendence-s10168-b0-r1#1 FullyOpen    광2 T= 302 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=36
+   Human-Transcendence-s10041-b0-r1#1 Outer        광2 T= 301 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=31
+   Transcendence-Human-s10093-b1-r0#1 ObstacleOpen 광4 T= 356 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=351 막타격=351 by=[('LittleKnight', 41)] 마지막생산=291 최종골드=117
+   Human-Transcendence-s10061-b0-r1#1 Canyon       광2 T= 392 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=113
+   Transcendence-Human-s10081-b1-r0#1 Canyon       광4 T= 316 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=169 by=[('LittleKnight', 41)] 마지막생산=301 최종골드=142
+   Human-Transcendence-s10084-b0-r1#1 Outer        광4 T= 532 패 단계끝=MagicBuilding  PrimalAltar minHP=12 0시각=None 막타격=78 by=[('LittleKnight', 47)] 마지막생산=425 최종골드=101
+   Transcendence-Human-s10041-b1-r0#1 Outer        광2 T= 456 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=32 최종골드=68
+   Transcendence-Human-s10168-b1-r0#1 FullyOpen    광2 T= 302 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=34
+   Human-Transcendence-s10183-b0-r1#1 FullyOpen    광4 T= 472 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=122 막타격=122 by=[('LittleKnight', 24)] 마지막생산=458 최종골드=115
+   Human-Transcendence-s10039-b0-r1#1 ObstacleOpen 광2 T= 392 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=133 최종골드=116
+   Transcendence-Human-s10061-b1-r0#1 Canyon       광2 T= 301 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=34
+   Human-Transcendence-s10327-b0-r1#1 ThreeLane    광4 T= 517 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=168 by=[('LittleKnight', 41)] 마지막생산=516 최종골드=92
+   Human-Transcendence-s10066-b0-r1#1 ThreeLane    광2 T= 413 패 단계끝=MagicBuilding  PrimalAltar minHP=601 0시각=None 막타격=94 by=[('LittleKnight', 24)] 마지막생산=317 최종골드=253
+   Transcendence-Human-s10039-b1-r0#1 ObstacleOpen 광2 T= 302 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=133 최종골드=38
+   Transcendence-Human-s10183-b1-r0#1 FullyOpen    광4 T= 466 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=121 막타격=121 by=[('LittleKnight', 34)] 마지막생산=457 최종골드=92
+   Transcendence-Human-s10084-b1-r0#1 Outer        광4 T= 319 승 단계끝=MagicBuilding  PrimalAltar minHP=12 0시각=None 막타격=79 by=[('LittleKnight', 47)] 마지막생산=293 최종골드=317
+   Transcendence-Human-s10066-b1-r0#1 ThreeLane    광2 T= 424 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=258 최종골드=129
+   Transcendence-Human-s10327-b1-r0#1 ThreeLane    광4 T= 416 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=169 by=[('LittleKnight', 41)] 마지막생산=389 최종골드=161
+   Human-Transcendence-s10093-b0-r1#1 ObstacleOpen 광4 T= 357 패 단계끝=MagicBuilding  PrimalAltar minHP=0 0시각=352 막타격=352 by=[('LittleKnight', 41)] 마지막생산=291 최종골드=127
+
+## s1A Trans-RegenHold PrimalAltar: 판 20 복원 20  파괴 기록 확인 0  파괴 시각 중앙값 0s
+  업그레이드 단계 앞까지만 감(정지): 4판, 승 0, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 921.0
+  업그레이드 단계 통과: 16판, 승 11, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1500.0
+   Human-Transcendence-s10051-b0-r1#1 Outer        광2 T= 347 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=75 by=[('LittleKnight', 25)] 마지막생산=146 최종골드=74
+   Transcendence-Human-s10051-b1-r0#1 Outer        광2 T= 416 패 단계끝=MagicBuilding  PrimalAltar minHP=925 0시각=None 막타격=74 by=[('LittleKnight', 25)] 마지막생산=145 최종골드=108
+   Human-Transcendence-s10095-b0-r1#1 Canyon       광2 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=680 최종골드=123
+   Transcendence-Human-s10095-b1-r0#1 Canyon       광2 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=680 최종골드=122
+   Human-Transcendence-s10096-b0-r1#1 Outer        광4 T= 523 승 단계끝=AutoTower      PrimalAltar minHP=1354 0시각=None 막타격=145 by=[('LittleKnight', 8)] 마지막생산=499 최종골드=109
+   Transcendence-Human-s10096-b1-r0#1 Outer        광4 T= 523 승 단계끝=AutoTower      PrimalAltar minHP=1364 0시각=None 막타격=145 by=[('LittleKnight', 8)] 마지막생산=499 최종골드=110
+   Human-Transcendence-s10124-b0-r1#1 ObstacleOpen 광4 T= 338 패 단계끝=MagicBuilding  PrimalAltar minHP=30 0시각=None 막타격=171 by=[('LittleKnight', 41)] 마지막생산=154 최종골드=767
+   Transcendence-Human-s10124-b1-r0#1 ObstacleOpen 광4 T= 401 패 단계끝=MagicBuilding  PrimalAltar minHP=917 0시각=None 막타격=130 by=[('LittleKnight', 25)] 마지막생산=99 최종골드=1140
+   Human-Transcendence-s10180-b0-r1#1 ThreeLane    광2 T= 310 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=146 최종골드=65
+   Transcendence-Human-s10180-b1-r0#1 ThreeLane    광2 T= 526 패 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=485 최종골드=335
+   Human-Transcendence-s10186-b0-r1#1 Canyon       광4 T= 423 승 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=416 최종골드=405
+   Transcendence-Human-s10186-b1-r0#1 Canyon       광4 T= 423 승 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=25 최종골드=226
+   Human-Transcendence-s10229-b0-r1#1 ObstacleOpen 광2 T= 551 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=146 최종골드=63
+   Transcendence-Human-s10229-b1-r0#1 ObstacleOpen 광2 T= 544 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=146 최종골드=240
+   Human-Transcendence-s10286-b0-r1#1 FullyOpen    광4 T= 262 승 단계끝=SporePatch     PrimalAltar minHP=1312 0시각=None 막타격=148 by=[('LittleKnight', 12)] 마지막생산=212 최종골드=137
+   Transcendence-Human-s10286-b1-r0#1 FullyOpen    광4 T= 608 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=100 by=[('LittleKnight', 6)] 마지막생산=585 최종골드=102
+   Human-Transcendence-s10299-b0-r1#1 FullyOpen    광2 T= 569 승 단계끝=AutoTower      PrimalAltar minHP=1314 0시각=None 막타격=102 by=[('LittleKnight', 6)] 마지막생산=547 최종골드=5
+   Transcendence-Human-s10299-b1-r0#1 FullyOpen    광2 T= 262 승 단계끝=SporePatch     PrimalAltar minHP=1322 0시각=None 막타격=148 by=[('LittleKnight', 12)] 마지막생산=212 최종골드=133
+   Human-Transcendence-s10409-b0-r1#1 ThreeLane    광4 T= 309 승 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=212 최종골드=179
+   Transcendence-Human-s10409-b1-r0#1 ThreeLane    광4 T= 308 승 단계끝=SporePatch     PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=212 최종골드=177
+
+## s1base Trans-RegenHold PrimalAltar: 판 20 복원 20  파괴 기록 확인 0  파괴 시각 중앙값 0s
+  업그레이드 단계 앞까지만 감(정지): 13판, 승 1, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1097
+  업그레이드 단계 통과: 7판, 승 5, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 899
+   Human-Transcendence-s10051-b0-r1#1 Outer        광2 T= 307 승 단계끝=Research       PrimalAltar minHP=725 0시각=None 막타격=74 by=[('LittleKnight', 25)] 마지막생산=32 최종골드=30
+   Transcendence-Human-s10051-b1-r0#1 Outer        광2 T= 406 패 단계끝=MagicBuilding  PrimalAltar minHP=725 0시각=None 막타격=74 by=[('LittleKnight', 25)] 마지막생산=32 최종골드=155
+   Human-Transcendence-s10095-b0-r1#1 Canyon       광2 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=696 최종골드=11
+   Transcendence-Human-s10095-b1-r0#1 Canyon       광2 T= 425 패 단계끝=Research       PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=423 최종골드=384
+   Human-Transcendence-s10096-b0-r1#1 Outer        광4 T= 313 패 단계끝=MagicBuilding  PrimalAltar minHP=32 0시각=None 막타격=171 by=[('LittleKnight', 41)] 마지막생산=301 최종골드=134
+   Transcendence-Human-s10096-b1-r0#1 Outer        광4 T= 315 패 단계끝=MagicBuilding  PrimalAltar minHP=32 0시각=None 막타격=170 by=[('LittleKnight', 41)] 마지막생산=299 최종골드=142
+   Human-Transcendence-s10124-b0-r1#1 ObstacleOpen 광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=887 0시각=None 막타격=192 by=[('LittleKnight', 25)] 마지막생산=710 최종골드=199
+   Transcendence-Human-s10124-b1-r0#1 ObstacleOpen 광4 T= 720 패 단계끝=AutoTower      PrimalAltar minHP=725 0시각=None 막타격=235 by=[('Pistoleer', 21)] 마지막생산=681 최종골드=70
+   Human-Transcendence-s10180-b0-r1#1 ThreeLane    광2 T= 302 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=36
+   Transcendence-Human-s10180-b1-r0#1 ThreeLane    광2 T= 302 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=36
+   Human-Transcendence-s10186-b0-r1#1 Canyon       광4 T= 720 승 단계끝=AutoTower      PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=697 최종골드=9
+   Transcendence-Human-s10186-b1-r0#1 Canyon       광4 T= 301 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=31
+   Human-Transcendence-s10229-b0-r1#1 ObstacleOpen 광2 T= 393 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=118
+   Transcendence-Human-s10229-b1-r0#1 ObstacleOpen 광2 T= 393 패 단계끝=MagicBuilding  PrimalAltar minHP=None 0시각=None 막타격=None by=[] 마지막생산=134 최종골드=123
+   Human-Transcendence-s10286-b0-r1#1 FullyOpen    광4 T= 656 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=139 by=[('LittleKnight', 25)] 마지막생산=628 최종골드=309
+   Transcendence-Human-s10286-b1-r0#1 FullyOpen    광4 T= 653 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=132 by=[('LittleKnight', 25)] 마지막생산=630 최종골드=279
+   Human-Transcendence-s10299-b0-r1#1 FullyOpen    광2 T= 663 승 단계끝=AutoTower      PrimalAltar minHP=899 0시각=None 막타격=178 by=[('LittleKnight', 25)] 마지막생산=636 최종골드=60
+   Transcendence-Human-s10299-b1-r0#1 FullyOpen    광2 T= 325 패 단계끝=MagicBuilding  PrimalAltar minHP=42 0시각=None 막타격=320 by=[('LittleKnight', 41)] 마지막생산=299 최종골드=175
+   Human-Transcendence-s10409-b0-r1#1 ThreeLane    광4 T= 333 패 단계끝=MagicBuilding  PrimalAltar minHP=1097 0시각=None 막타격=333 by=[('LittleKnight', 7)] 마지막생산=327 최종골드=221
+   Transcendence-Human-s10409-b1-r0#1 ThreeLane    광4 T= 338 패 단계끝=MagicBuilding  PrimalAltar minHP=1097 0시각=None 막타격=338 by=[('LittleKnight', 7)] 마지막생산=327 최종골드=256
+
+## s2A Spirit-Expansion AquaSpring: 판 40 복원 40  파괴 기록 확인 20  파괴 시각 중앙값 156s
+  업그레이드 단계 앞까지만 감(정지): 26판, 승 1, 첫 건물 파괴 확인 20, 마지막 기록HP 중앙 0.0
+  업그레이드 단계 통과: 14판, 승 4, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1314.0
+   Spirit-Human-s10531-b3-r2#1        ThreeLane    광4 T= 506 패 단계끝=FlameSpirit/Em AquaSpring minHP=384 0시각=None 막타격=176 by=[('CannonCart', 3)] 마지막생산=496 최종골드=127
+   Human-Spirit-s10306-b2-r3#1        ThreeLane    광2 T= 431 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=172 by=[('CannonCart', 1)] 마지막생산=370 최종골드=37
+   Spirit-Human-s10191-b3-r2#1        Canyon       광4 T= 599 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=170 막타격=170 by=[('CannonCart', 5)] 마지막생산=585 최종골드=16
+   Human-Spirit-s10388-b2-r3#1        FullyOpen    광2 T= 394 패 단계끝=MagicBuilding  AquaSpring minHP=818 0시각=None 막타격=169 by=[('LittleKnight', 22)] 마지막생산=81 최종골드=14
+   Human-Spirit-s10278-b2-r3#1        ObstacleOpen 광2 T= 438 패 단계끝=MagicBuilding  AquaSpring minHP=12 0시각=None 막타격=175 by=[('CannonCart', 4)] 마지막생산=431 최종골드=53
+   Human-Spirit-s10151-b2-r3#1        ObstacleOpen 광4 T= 413 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=166 막타격=166 by=[('CannonCart', 5)] 마지막생산=399 최종골드=38
+   Spirit-Human-s10306-b3-r2#1        ThreeLane    광2 T= 431 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=172 by=[('CannonCart', 1)] 마지막생산=371 최종골드=38
+   Human-Spirit-s10135-b2-r3#1        Outer        광4 T= 415 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=400 최종골드=113
+   Spirit-Human-s10388-b3-r2#1        FullyOpen    광2 T= 358 패 단계끝=MagicBuilding  AquaSpring minHP=818 0시각=None 막타격=170 by=[('LittleKnight', 22)] 마지막생산=207 최종골드=6
+   Spirit-Human-s10151-b3-r2#1        ObstacleOpen 광4 T= 412 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=171 막타격=171 by=[('CannonCart', 5)] 마지막생산=401 최종골드=28
+   Spirit-Human-s10278-b3-r2#1        ObstacleOpen 광2 T= 345 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=143 막타격=143 by=[('CannonCart', 5)] 마지막생산=314 최종골드=41
+   Human-Spirit-s10115-b2-r3#1        Outer        광2 T= 438 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=128 막타격=128 by=[('CannonCart', 5)] 마지막생산=416 최종골드=95
+   Spirit-Human-s10135-b3-r2#1        Outer        광4 T= 416 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=401 최종골드=126
+   Human-Spirit-s10322-b2-r3#1        FullyOpen    광4 T= 665 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=660 최종골드=11
+   Human-Spirit-s10233-b2-r3#1        Canyon       광2 T= 442 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=171 by=[('CannonCart', 1)] 마지막생산=425 최종골드=41
+   Spirit-Human-s10115-b3-r2#1        Outer        광2 T= 437 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=128 막타격=128 by=[('CannonCart', 5)] 마지막생산=437 최종골드=31
+   Human-Spirit-s10191-b2-r3#1        Canyon       광4 T= 422 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=170 막타격=170 by=[('CannonCart', 5)] 마지막생산=418 최종골드=43
+   Spirit-Human-s10322-b3-r2#1        FullyOpen    광4 T= 513 패 단계끝=FlameSpirit/Em AquaSpring minHP=1066 0시각=None 막타격=213 by=[('LittleKnight', 14)] 마지막생산=503 최종골드=87
+   Spirit-Human-s10233-b3-r2#1        Canyon       광2 T= 443 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=170 by=[('CannonCart', 1)] 마지막생산=360 최종골드=141
+   Human-Spirit-s10531-b2-r3#1        ThreeLane    광4 T= 461 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=146 막타격=146 by=[('CannonCart', 5)] 마지막생산=458 최종골드=87
+   Spirit-Human-s10268-b3-r2#1        Canyon       광2 T= 435 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=156 막타격=156 by=[('CannonCart', 5)] 마지막생산=431 최종골드=74
+   Spirit-Human-s10412-b3-r2#1        FullyOpen    광2 T= 330 패 단계끝=Research       AquaSpring minHP=1035 0시각=None 막타격=169 by=[('LittleKnight', 15)] 마지막생산=167 최종골드=23
+   Spirit-Human-s10430-b3-r2#1        FullyOpen    광4 T= 503 패 단계끝=Research       AquaSpring minHP=0 0시각=209 막타격=209 by=[('CannonCart', 5)] 마지막생산=489 최종골드=119
+   Spirit-Human-s10274-b3-r2#1        ObstacleOpen 광4 T= 606 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=165 막타격=165 by=[('CannonCart', 5)] 마지막생산=605 최종골드=65
+   Spirit-Human-s10177-b3-r2#1        Outer        광4 T= 597 패 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=528 최종골드=19
+   Human-Spirit-s10240-b2-r3#1        Canyon       광4 T= 451 패 단계끝=MagicBuilding  AquaSpring minHP=1128 0시각=None 막타격=166 by=[('CannonCart', 1)] 마지막생산=433 최종골드=80
+   Spirit-Human-s10396-b3-r2#1        ThreeLane    광2 T= 411 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=109 막타격=109 by=[('CannonCart', 5)] 마지막생산=397 최종골드=49
+   Spirit-Human-s10240-b3-r2#1        Canyon       광4 T= 439 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=170 by=[('CannonCart', 1)] 마지막생산=430 최종골드=40
+   Human-Spirit-s10150-b2-r3#1        Outer        광2 T= 720 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=698 최종골드=27
+   Human-Spirit-s10339-b2-r3#1        ObstacleOpen 광2 T= 629 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=144 막타격=144 by=[('CannonCart', 5)] 마지막생산=617 최종골드=30
+   Human-Spirit-s10587-b2-r3#1        ThreeLane    광4 T= 400 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=168 막타격=168 by=[('CannonCart', 5)] 마지막생산=302 최종골드=19
+   Spirit-Human-s10150-b3-r2#1        Outer        광2 T= 409 패 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=372 최종골드=18
+   Spirit-Human-s10339-b3-r2#1        ObstacleOpen 광2 T= 553 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=156 막타격=156 by=[('CannonCart', 5)] 마지막생산=552 최종골드=74
+   Human-Spirit-s10412-b2-r3#1        FullyOpen    광2 T= 386 패 단계끝=MagicBuilding  AquaSpring minHP=555 0시각=None 막타격=308 by=[('Pistoleer', 21)] 마지막생산=138 최종골드=4
+   Spirit-Human-s10587-b3-r2#1        ThreeLane    광4 T= 399 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=168 막타격=168 by=[('CannonCart', 5)] 마지막생산=302 최종골드=20
+   Human-Spirit-s10396-b2-r3#1        ThreeLane    광2 T= 409 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=109 막타격=109 by=[('CannonCart', 5)] 마지막생산=396 최종골드=35
+   Human-Spirit-s10268-b2-r3#1        Canyon       광2 T= 436 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=171 막타격=171 by=[('CannonCart', 5)] 마지막생산=429 최종골드=52
+   Human-Spirit-s10177-b2-r3#1        Outer        광4 T= 500 패 단계끝=FlameSpirit/Em AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=496 최종골드=23
+   Human-Spirit-s10274-b2-r3#1        ObstacleOpen 광4 T= 480 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=137 막타격=137 by=[('CannonCart', 5)] 마지막생산=479 최종골드=62
+   Human-Spirit-s10430-b2-r3#1        FullyOpen    광4 T= 341 승 단계끝=Research       AquaSpring minHP=0 0시각=150 막타격=150 by=[('CannonCart', 5)] 마지막생산=340 최종골드=138
+
+## def Spirit-Expansion AquaSpring: 판 40 복원 40  파괴 기록 확인 28  파괴 시각 중앙값 154s
+  업그레이드 단계 앞까지만 감(정지): 32판, 승 4, 첫 건물 파괴 확인 28, 마지막 기록HP 중앙 0.0
+  업그레이드 단계 통과: 8판, 승 5, 첫 건물 파괴 확인 0, 마지막 기록HP 중앙 1500.0
+   Spirit-Human-s10210-b3-r2#1        ThreeLane    광4 T= 406 패 단계끝=MagicBuilding  AquaSpring minHP=12 0시각=None 막타격=180 by=[('CannonCart', 4)] 마지막생산=393 최종골드=76
+   Human-Spirit-s10034-b2-r3#1        ThreeLane    광2 T= 437 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=155 막타격=155 by=[('CannonCart', 5)] 마지막생산=425 최종골드=104
+   Spirit-Human-s10060-b3-r2#1        Canyon       광4 T= 399 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=119 막타격=119 by=[('CannonCart', 5)] 마지막생산=397 최종골드=78
+   Human-Spirit-s10154-b2-r3#1        FullyOpen    광2 T= 417 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=178 막타격=178 by=[('CannonCart', 5)] 마지막생산=395 최종골드=108
+   Human-Spirit-s10029-b2-r3#1        ObstacleOpen 광2 T= 438 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=132 막타격=132 by=[('CannonCart', 5)] 마지막생산=423 최종골드=50
+   Human-Spirit-s10073-b2-r3#1        ObstacleOpen 광4 T= 392 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=390 최종골드=213
+   Spirit-Human-s10034-b3-r2#1        ThreeLane    광2 T= 438 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=155 막타격=155 by=[('CannonCart', 5)] 마지막생산=423 최종골드=106
+   Human-Spirit-s10067-b2-r3#1        Outer        광4 T= 401 패 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=390 최종골드=81
+   Spirit-Human-s10154-b3-r2#1        FullyOpen    광2 T= 417 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=178 막타격=178 by=[('CannonCart', 5)] 마지막생산=395 최종골드=108
+   Spirit-Human-s10073-b3-r2#1        ObstacleOpen 광4 T= 392 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=389 최종골드=208
+   Spirit-Human-s10029-b3-r2#1        ObstacleOpen 광2 T= 436 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=161 막타격=161 by=[('CannonCart', 5)] 마지막생산=423 최종골드=32
+   Human-Spirit-s10040-b2-r3#1        Outer        광2 T= 489 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=149 막타격=149 by=[('CannonCart', 5)] 마지막생산=481 최종골드=112
+   Spirit-Human-s10067-b3-r2#1        Outer        광4 T= 395 패 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=337 최종골드=45
+   Human-Spirit-s10065-b2-r3#1        FullyOpen    광4 T= 384 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=145 막타격=145 by=[('CannonCart', 5)] 마지막생산=368 최종골드=45
+   Human-Spirit-s10022-b2-r3#1        Canyon       광2 T= 435 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=154 막타격=154 by=[('CannonCart', 5)] 마지막생산=412 최종골드=86
+   Spirit-Human-s10040-b3-r2#1        Outer        광2 T= 602 승 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=163 막타격=163 by=[('CannonCart', 5)] 마지막생산=596 최종골드=77
+   Human-Spirit-s10060-b2-r3#1        Canyon       광4 T= 510 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=119 막타격=119 by=[('CannonCart', 5)] 마지막생산=495 최종골드=52
+   Spirit-Human-s10065-b3-r2#1        FullyOpen    광4 T= 377 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=177 막타격=177 by=[('CannonCart', 5)] 마지막생산=350 최종골드=6
+   Spirit-Human-s10022-b3-r2#1        Canyon       광2 T= 446 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=166 막타격=166 by=[('CannonCart', 5)] 마지막생산=431 최종골드=114
+   Human-Spirit-s10210-b2-r3#1        ThreeLane    광4 T= 404 패 단계끝=MagicBuilding  AquaSpring minHP=12 0시각=None 막타격=177 by=[('CannonCart', 4)] 마지막생산=370 최종골드=39
+   Spirit-Human-s10071-b3-r2#1        Canyon       광2 T= 477 승 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=112 막타격=112 by=[('CannonCart', 5)] 마지막생산=477 최종골드=56
+   Spirit-Human-s10279-b3-r2#1        FullyOpen    광2 T= 393 패 단계끝=FlameSpirit/Em AquaSpring minHP=1128 0시각=None 막타격=169 by=[('CannonCart', 1)] 마지막생산=360 최종골드=146
+   Spirit-Human-s10269-b3-r2#1        FullyOpen    광4 T= 425 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=167 막타격=167 by=[('CannonCart', 5)] 마지막생산=361 최종골드=86
+   Spirit-Human-s10118-b3-r2#1        ObstacleOpen 광4 T= 384 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=384 최종골드=168
+   Spirit-Human-s10090-b3-r2#1        Outer        광4 T= 381 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=364 최종골드=135
+   Human-Spirit-s10129-b2-r3#1        Canyon       광4 T= 396 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=118 막타격=118 by=[('CannonCart', 5)] 마지막생산=381 최종골드=56
+   Spirit-Human-s10125-b3-r2#1        ThreeLane    광2 T= 410 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=158 막타격=158 by=[('CannonCart', 5)] 마지막생산=403 최종골드=111
+   Spirit-Human-s10129-b3-r2#1        Canyon       광4 T= 395 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=119 막타격=119 by=[('CannonCart', 5)] 마지막생산=381 최종골드=50
+   Human-Spirit-s10047-b2-r3#1        Outer        광2 T= 437 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=116 막타격=116 by=[('CannonCart', 5)] 마지막생산=429 최종골드=117
+   Human-Spirit-s10223-b2-r3#1        ObstacleOpen 광2 T= 476 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=163 막타격=163 by=[('CannonCart', 5)] 마지막생산=394 최종골드=72
+   Human-Spirit-s10392-b2-r3#1        ThreeLane    광4 T= 380 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=154 막타격=154 by=[('CannonCart', 5)] 마지막생산=274 최종골드=12
+   Spirit-Human-s10047-b3-r2#1        Outer        광2 T= 435 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=116 막타격=116 by=[('CannonCart', 5)] 마지막생산=429 최종골드=102
+   Spirit-Human-s10223-b3-r2#1        ObstacleOpen 광2 T= 442 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=146 막타격=146 by=[('CannonCart', 5)] 마지막생산=314 최종골드=112
+   Human-Spirit-s10279-b2-r3#1        FullyOpen    광2 T= 456 패 단계끝=MagicBuilding  AquaSpring minHP=12 0시각=None 막타격=178 by=[('CannonCart', 4)] 마지막생산=423 최종골드=33
+   Spirit-Human-s10392-b3-r2#1        ThreeLane    광4 T= 380 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=154 막타격=154 by=[('CannonCart', 5)] 마지막생산=274 최종골드=12
+   Human-Spirit-s10125-b2-r3#1        ThreeLane    광2 T= 402 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=158 막타격=158 by=[('CannonCart', 5)] 마지막생산=386 최종골드=55
+   Human-Spirit-s10071-b2-r3#1        Canyon       광2 T= 477 승 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=112 막타격=112 by=[('CannonCart', 5)] 마지막생산=461 최종골드=55
+   Human-Spirit-s10090-b2-r3#1        Outer        광4 T= 382 승 단계끝=StreamSpirit/T AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=364 최종골드=142
+   Human-Spirit-s10118-b2-r3#1        ObstacleOpen 광4 T= 293 승 단계끝=MagicBuilding  AquaSpring minHP=None 0시각=None 막타격=None by=[] 마지막생산=222 최종골드=101
+   Human-Spirit-s10269-b2-r3#1        FullyOpen    광4 T= 425 패 단계끝=MagicBuilding  AquaSpring minHP=0 0시각=167 막타격=167 by=[('CannonCart', 5)] 마지막생산=361 최종골드=78

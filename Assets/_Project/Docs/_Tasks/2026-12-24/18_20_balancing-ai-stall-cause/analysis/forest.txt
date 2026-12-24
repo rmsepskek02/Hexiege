@@ -1,0 +1,6 @@
+s2A 40 연구소 파괴 확인 31 지은 뒤 35.499466442649094 Counter({'CannonCart': 31}) | 마지막 단계별 승 {'Research': '18/37', 'HealShrine': '3/3'}
+   생산/판 {'RabbitTrickster': 4.3, 'FoxMagician': 12.2}
+s2base 40 연구소 파괴 확인 27 지은 뒤 19.73872326470955 Counter({'CannonCart': 27}) | 마지막 단계별 승 {'Research': '8/36', 'HealShrine': '0/4'}
+   생산/판 {'RabbitTrickster': 3.2, 'MushroomBomber': 4.6}
+def 40 연구소 파괴 확인 23 지은 뒤 20.56993975296355 Counter({'CannonCart': 23}) | 마지막 단계별 승 {'Research': '4/40'}
+   생산/판 {'RabbitTrickster': 4.0, 'MushroomBomber': 3.2}

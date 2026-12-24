@@ -1,0 +1,332 @@
+UNITS: name hp atk range speed cd hitN def prodT gold pop
+Pistoleer 380 45 1 0.5 2 0 7.5 120 1
+Assault 500 8 2 1 0.2 0 15 240 1
+Sniper 380 137 5 0.25 3 0 30 380 1
+LittleKnight 440 31 0.5 1 3 0 7.5 120 1
+SpearMan 620 76 1 1 2 0 15 240 1
+BattleAxe 1000 113 0.75 1 3.05 0 30 380 1
+Tank 1250 280 3 1 4 0 30 350 1
+CannonCart 620 186 3 1 4 0 25 250 1
+FlameSpirit 440 30 0.5 2 3 0 15 230 1
+EmberSpirit 440 59 0.5 0.5 2.2 0 7.5 115 1
+InfernoSpirit 750 298 4 1 3 0 30 350 1
+DustSpirit 540 59 0.5 0.5 3 0 7.5 115 1
+BoulderSpirit 880 80 0.5 0.5 4 0 22.5 230 1
+TideSpirit 380 69 0.5 1 3 0 7.5 115 1
+StreamSpirit 380 59 3 0.5 1.15 0 15 230 1
+TorrentSpirit 1250 239 3 0.5 4 0 30 350 1
+BearGuard 1250 42 0.5 1 1.2 0 32 470 1
+FoxMagician 250 105 3 0.5 4 0 7.5 155 1
+LionKnight 620 63 0.5 2 3 0 22.5 345 1
+RhinoBreaker 750 70 0.5 2 2 0 25 345 1
+EagleArcher 440 42 3 1 1 0 18 275 1
+RabbitTrickster 250 65 0.5 2 2 0 7.5 115 1
+BloomFairy 620 0 4 1 3 0 24 265 1
+MushroomBomber 500 70 2 1 3 0 18 335 1
+QuakeSpirit 2600 199 0.5 0.5 5 0 45 540 1
+BUILDINGS
+Castle 24000 0 0 0 up 0
+MiningPost 1500 50 50 100 up 0
+AutoTower 1050 200 300 225 up 0
+FlightFacility 1500 200 0 0 up 0
+Research 1500 200 200 200 up 0
+MagicBuilding 0 0 200 200 up 0
+HealShrine 0 0 0 100 up 0
+TrainingCamp 1500 100 0 0 up 150
+WarAcademy 3000 0 0 0 up 250
+HumanBarracks 4000 0 0 0 up 0
+Gunsmith 1500 100 0 0 up 150
+Armory 3000 0 0 0 up 250
+WeaponForge 4000 0 0 0 up 0
+Garage 1500 100 0 0 up 150
+VehicleBay 3000 0 0 0 up 0
+FireSpire 0 0 75 0 up 150
+BlazeConduit 0 0 0 0 up 275
+InfernoCore 0 0 0 0 up 0
+AquaSpring 0 0 75 0 up 150
+TidalNexus 0 0 0 0 up 275
+OceanicHeart 0 0 0 0 up 0
+StoneMound 0 0 75 0 up 150
+TerraForge 0 0 0 0 up 275
+GaeaSanctum 0 0 0 0 up 0
+PrimalAltar 0 0 0 125 up 150
+PrimalDen 0 0 0 0 up 225
+PrimalSanctuary 0 0 0 0 up 0
+FeralAltar 0 0 0 125 up 150
+FeralDen 0 0 0 0 up 225
+FeralSanctuary 0 0 0 0 up 0
+SporePatch 0 0 0 125 up 150
+FloralNursery 0 0 0 0 up 0
+== Human-MassRush steps: pattern: pattern: pattern: pattern: skillSlotPriority: - 0 - 4 - 1 - 3 - 2 rallyMode: 1
+  P0 L0 +5 =5.0 Place TrainingCamp
+  P0 L0 +5 =10.0 Prod LittleKnight
+  P1 L1 +10 =20.0 Place Gunsmith
+  P1 L1 +5 =25.0 Prod Pistoleer
+  P1 L0 +15 =40.0 Upgr ->WarAcademy
+  P1 L0 +5 =45.0 Prod LittleKnight/SpearMan/LittleKnight
+  P2 L0 +15 =60.0 Place Research
+  P2 L0 +10 =70.0 Research g0 s0
+  P2 L0 +25 =95.0 Place FlightFacility
+  P2 L1 +15 =110.0 Upgr ->Armory
+  P2 L1 +5 =115.0 Prod Assault/Pistoleer
+  P3 L0 +10 =125.0 Upgr ->HumanBarracks
+  P3 L0 +5 =130.0 Prod SpearMan/BattleAxe/SpearMan
+  P3 L0 +20 =150.0 Research g0 s0
+  P3 L1 +20 =170.0 Upgr ->WeaponForge
+  P3 L1 +5 =175.0 Prod Pistoleer/Assault/Sniper
+== Human-RangedFire steps: pattern: pattern: pattern: pattern: skillSlotPriority: - 3 - 0 - 1 - 4 - 2 rallyMode: 2
+  P0 L1 +5 =5.0 Place Gunsmith
+  P0 L1 +5 =10.0 Prod Pistoleer
+  P1 L0 +10 =20.0 Place TrainingCamp
+  P1 L0 +5 =25.0 Prod LittleKnight
+  P1 L1 +15 =40.0 Upgr ->Armory
+  P1 L1 +5 =45.0 Prod Pistoleer/Assault/Pistoleer
+  P2 L0 +15 =60.0 Place Research
+  P2 L0 +10 =70.0 Research g1 s0
+  P2 L0 +25 =95.0 Place FlightFacility
+  P2 L0 +25 =120.0 Upgr ->WarAcademy
+  P2 L0 +5 =125.0 Prod SpearMan/LittleKnight
+  P3 L1 +15 =140.0 Upgr ->WeaponForge
+  P3 L1 +5 =145.0 Prod Pistoleer/Assault/Sniper
+  P3 L0 +20 =165.0 Research g1 s0
+  P3 L0 +30 =195.0 Upgr ->HumanBarracks
+  P3 L0 +5 =200.0 Prod BattleAxe/SpearMan
+== Human-SiegeTech steps: pattern: pattern: pattern: skillSlotPriority: - 2 - 1 - 0 - 4 - 3 rallyMode: 0
+  P0 L2 +5 =5.0 Place Garage
+  P0 L2 +5 =10.0 Prod CannonCart
+  P1 L0 +15 =25.0 Place TrainingCamp
+  P1 L0 +5 =30.0 Prod LittleKnight
+  P1 L2 +15 =45.0 Upgr ->VehicleBay
+  P1 L2 +5 =50.0 Prod Tank/CannonCart/Tank
+  P2 L0 +15 =65.0 Place Research
+  P2 L0 +10 =75.0 Research g2 s1
+  P2 L0 +25 =100.0 Place FlightFacility
+  P2 L0 +25 =125.0 Upgr ->WarAcademy
+  P2 L0 +5 =130.0 Prod SpearMan/LittleKnight
+  P3 L0 +15 =145.0 Research g2 s1
+  P3 L1 +20 =165.0 Place Gunsmith
+  P3 L1 +5 =170.0 Prod Pistoleer
+  P3 L0 +30 =200.0 Upgr ->HumanBarracks
+  P3 L0 +5 =205.0 Prod BattleAxe/SpearMan
+== Human-TowerEconomy steps: pattern: pattern: pattern: skillSlotPriority: - 0 - 3 - 4 - 1 - 2 rallyMode: 3
+  P0 L0 +5 =5.0 Place TrainingCamp
+  P0 L0 +5 =10.0 Prod LittleKnight
+  P1 L0 +35 =45.0 Place AutoTower
+  P1 L1 +15 =60.0 Place Gunsmith
+  P1 L1 +5 =65.0 Prod Pistoleer
+  P1 L0 +30 =95.0 Place Research
+  P1 L0 +10 =105.0 Research g0 s1
+  P2 L0 +40 =145.0 Place AutoTower
+  P2 L0 +25 =170.0 Upgr ->WarAcademy
+  P2 L0 +5 =175.0 Prod SpearMan/LittleKnight
+  P2 L0 +30 =205.0 Place FlightFacility
+  P3 L1 +15 =220.0 Upgr ->Armory
+  P3 L1 +5 =225.0 Prod Pistoleer/Assault
+  P3 L0 +20 =245.0 Research g0 s1
+  P3 L0 +30 =275.0 Upgr ->HumanBarracks
+  P3 L0 +5 =280.0 Prod BattleAxe/SpearMan
+== Spirit-ElementalRush steps: pattern: pattern: pattern: skillSlotPriority: - 0 - 2 - 1 - 3 - 4 rallyMode: 1
+  P0 L0 +5 =5.0 Place FireSpire
+  P0 L0 +5 =10.0 Prod EmberSpirit
+  P1 L1 +10 =20.0 Place AquaSpring
+  P1 L1 +5 =25.0 Prod TideSpirit
+  P1 L0 +10 =35.0 Upgr ->BlazeConduit
+  P1 L0 +5 =40.0 Prod FlameSpirit/FlameSpirit/EmberSpirit
+  P2 L0 +10 =50.0 Upgr ->InfernoCore
+  P2 L0 +5 =55.0 Prod InfernoSpirit/FlameSpirit
+  P2 L0 +15 =70.0 Place Research
+  P2 L0 +10 =80.0 Research g3 s0
+  P2 L0 +25 =105.0 Place MagicBuilding
+  P2 L1 +30 =135.0 Upgr ->TidalNexus
+  P2 L1 +5 =140.0 Prod StreamSpirit/TideSpirit
+  P3 L2 +25 =165.0 Place StoneMound
+  P3 L2 +5 =170.0 Prod DustSpirit
+  P3 L0 +20 =190.0 Research g3 s0
+== Spirit-TowerElite steps: pattern: pattern: skillSlotPriority: - 3 - 0 - 1 - 2 - 4 rallyMode: 3
+  P0 L2 +5 =5.0 Place StoneMound
+  P0 L2 +5 =10.0 Prod DustSpirit
+  P1 L0 +60 =70.0 Place AutoTower
+  P1 L2 +30 =100.0 Upgr ->TerraForge
+  P1 L2 +5 =105.0 Prod BoulderSpirit/BoulderSpirit/DustSpirit
+  P2 L0 +15 =120.0 Place Research
+  P2 L0 +10 =130.0 Research g5 s1
+  P2 L0 +25 =155.0 Place MagicBuilding
+  P2 L0 +25 =180.0 Place FireSpire
+  P2 L0 +5 =185.0 Prod EmberSpirit
+  P3 L2 +20 =205.0 Upgr ->GaeaSanctum
+  P3 L2 +5 =210.0 Prod QuakeSpirit/BoulderSpirit
+  P3 L0 +90 =300.0 Place AutoTower
+  P3 L0 +20 =320.0 Research g5 s1
+== Spirit-AreaAttrition steps: pattern: pattern: pattern: pattern: skillSlotPriority: - 1 - 0 - 2 - 3 - 4 rallyMode: 2
+  P0 L0 +5 =5.0 Place FireSpire
+  P0 L0 +5 =10.0 Prod EmberSpirit
+  P1 L1 +10 =20.0 Place AquaSpring
+  P1 L1 +5 =25.0 Prod TideSpirit
+  P1 L0 +10 =35.0 Upgr ->BlazeConduit
+  P1 L0 +5 =40.0 Prod FlameSpirit/EmberSpirit
+  P2 L0 +15 =55.0 Place MagicBuilding
+  P2 L0 +30 =85.0 Place Research
+  P2 L0 +10 =95.0 Research g3 s0
+  P2 L0 +10 =105.0 Upgr ->InfernoCore
+  P2 L0 +5 =110.0 Prod InfernoSpirit/FlameSpirit/FlameSpirit
+  P2 L1 +15 =125.0 Upgr ->TidalNexus
+  P2 L1 +5 =130.0 Prod StreamSpirit/TideSpirit
+  P3 L1 +15 =145.0 Upgr ->OceanicHeart
+  P3 L1 +5 =150.0 Prod TorrentSpirit/StreamSpirit/StreamSpirit
+  P3 L0 +30 =180.0 Place MagicBuilding
+  P3 L0 +15 =195.0 Research g4 s0
+== Spirit-Expansion steps: pattern: pattern: pattern: skillSlotPriority: - 4 - 0 - 1 - 2 - 3 rallyMode: 4
+  P0 L1 +5 =5.0 Place AquaSpring
+  P0 L1 +5 =10.0 Prod TideSpirit
+  P1 L0 +10 =20.0 Place FireSpire
+  P1 L0 +5 =25.0 Prod EmberSpirit
+  P1 L2 +20 =45.0 Place StoneMound
+  P1 L2 +5 =50.0 Prod DustSpirit
+  P2 L0 +15 =65.0 Place Research
+  P2 L0 +10 =75.0 Research g4 s0
+  P2 L0 +25 =100.0 Place MagicBuilding
+  P2 L1 +25 =125.0 Upgr ->TidalNexus
+  P2 L1 +5 =130.0 Prod StreamSpirit/TideSpirit
+  P3 L0 +10 =140.0 Upgr ->BlazeConduit
+  P3 L0 +5 =145.0 Prod FlameSpirit/EmberSpirit
+  P3 L2 +20 =165.0 Upgr ->TerraForge
+  P3 L2 +5 =170.0 Prod BoulderSpirit/DustSpirit
+  P3 L0 +20 =190.0 Research g5 s1
+== Trans-MobilityAssassin steps: pattern: pattern: pattern: pattern: skillSlotPriority: - 4 - 3 - 0 - 1 - 2 rallyMode: 1
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L1 +15 =25.0 Place FeralAltar
+  P1 L1 +5 =30.0 Prod FoxMagician
+  P1 L0 +30 =60.0 Upgr ->PrimalDen
+  P1 L0 +5 =65.0 Prod RhinoBreaker/RabbitTrickster/RabbitTrickster
+  P2 L0 +15 =80.0 Place Research
+  P2 L0 +10 =90.0 Research g6 s0
+  P2 L0 +25 =115.0 Place MagicBuilding
+  P2 L1 +30 =145.0 Upgr ->FeralDen
+  P2 L1 +5 =150.0 Prod EagleArcher/FoxMagician
+  P3 L0 +20 =170.0 Upgr ->PrimalSanctuary
+  P3 L0 +5 =175.0 Prod BearGuard/RhinoBreaker
+  P3 L0 +20 =195.0 Research g6 s0
+  P3 L1 +30 =225.0 Upgr ->FeralSanctuary
+  P3 L1 +5 =230.0 Prod LionKnight/EagleArcher
+== Trans-RegenHold steps: pattern: pattern: pattern: skillSlotPriority: - 1 - 2 - 4 - 3 - 0 rallyMode: 3
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L2 +15 =25.0 Place SporePatch
+  P1 L2 +5 =30.0 Prod MushroomBomber
+  P1 L0 +10 =40.0 Place HealShrine
+  P1 L2 +10 =50.0 Upgr ->FloralNursery
+  P1 L2 +5 =55.0 Prod BloomFairy/MushroomBomber/MushroomBomber
+  P2 L0 +15 =70.0 Place Research
+  P2 L0 +10 =80.0 Research g7 s3
+  P2 L0 +15 =95.0 Place MagicBuilding
+  P2 L0 +10 =105.0 Upgr ->PrimalDen
+  P2 L0 +5 =110.0 Prod RabbitTrickster/RhinoBreaker/RabbitTrickster
+  P3 L0 +15 =125.0 Research g7 s3
+  P3 L0 +15 =140.0 Place AutoTower
+  P3 L0 +30 =170.0 Upgr ->PrimalSanctuary
+  P3 L0 +5 =175.0 Prod BearGuard/RhinoBreaker
+== Trans-RangedHarass steps: pattern: pattern: pattern: skillSlotPriority: - 0 - 3 - 4 - 1 - 2 rallyMode: 2
+  P0 L1 +5 =5.0 Place FeralAltar
+  P0 L1 +5 =10.0 Prod FoxMagician
+  P1 L0 +15 =25.0 Place PrimalAltar
+  P1 L0 +5 =30.0 Prod RabbitTrickster
+  P1 L1 +45 =75.0 Upgr ->FeralDen
+  P1 L1 +5 =80.0 Prod EagleArcher/FoxMagician/FoxMagician
+  P2 L0 +15 =95.0 Place Research
+  P2 L0 +10 =105.0 Research g6 s0
+  P2 L0 +25 =130.0 Place MagicBuilding
+  P2 L2 +30 =160.0 Place SporePatch
+  P2 L2 +5 =165.0 Prod MushroomBomber
+  P3 L1 +20 =185.0 Upgr ->FeralSanctuary
+  P3 L1 +5 =190.0 Prod LionKnight/EagleArcher
+  P3 L0 +20 =210.0 Research g6 s0
+  P3 L2 +30 =240.0 Upgr ->FloralNursery
+  P3 L2 +5 =245.0 Prod BloomFairy/MushroomBomber
+== Trans-ForestExpansion steps: pattern: pattern: pattern: skillSlotPriority: - 2 - 1 - 4 - 3 - 0 rallyMode: 4
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L2 +25 =35.0 Place SporePatch
+  P1 L2 +5 =40.0 Prod MushroomBomber
+  P1 L1 +15 =55.0 Place FeralAltar
+  P1 L1 +5 =60.0 Prod FoxMagician
+  P2 L0 +15 =75.0 Place Research
+  P2 L0 +10 =85.0 Research g6 s1
+  P2 L0 +25 =110.0 Place MagicBuilding
+  P2 L0 +25 =135.0 Place HealShrine
+  P2 L0 +15 =150.0 Upgr ->PrimalDen
+  P2 L0 +5 =155.0 Prod RhinoBreaker/RabbitTrickster
+  P3 L2 +15 =170.0 Upgr ->FloralNursery
+  P3 L2 +5 =175.0 Prod BloomFairy/MushroomBomber
+  P3 L1 +15 =190.0 Upgr ->FeralDen
+  P3 L1 +5 =195.0 Prod EagleArcher/FoxMagician
+  P3 L0 +20 =215.0 Research g7 s0
+== Trans-MobilityAssassin steps: pattern: pattern: pattern: pattern: skillSlotPriority: - 4 - 3 - 0 - 1 - 2 rallyMode: 1
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L1 +15 =25.0 Place FeralAltar
+  P1 L1 +5 =30.0 Prod FoxMagician
+  P1 L0 +30 =60.0 Upgr ->PrimalDen
+  P1 L0 +5 =65.0 Prod RhinoBreaker/RabbitTrickster/RabbitTrickster
+  P2 L0 +15 =80.0 Place Research
+  P2 L0 +10 =90.0 Research g6 s0
+  P2 L0 +25 =115.0 Place MagicBuilding
+  P2 L1 +30 =145.0 Upgr ->FeralDen
+  P2 L1 +5 =150.0 Prod EagleArcher/FoxMagician
+  P3 L0 +20 =170.0 Upgr ->PrimalSanctuary
+  P3 L0 +5 =175.0 Prod BearGuard/RhinoBreaker
+  P3 L0 +20 =195.0 Research g6 s0
+  P3 L1 +30 =225.0 Upgr ->FeralSanctuary
+  P3 L1 +5 =230.0 Prod LionKnight/EagleArcher
+== Trans-RegenHold steps: pattern: pattern: pattern: skillSlotPriority: - 1 - 2 - 4 - 3 - 0 rallyMode: 3
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L0 +10 =20.0 Place HealShrine
+  P2 L0 +15 =35.0 Place Research
+  P2 L0 +10 =45.0 Research g7 s3
+  P2 L0 +15 =60.0 Place MagicBuilding
+  P2 L0 +10 =70.0 Upgr ->PrimalDen
+  P2 L0 +5 =75.0 Prod RabbitTrickster/RhinoBreaker/RabbitTrickster
+  P2 L2 +15 =90.0 Place SporePatch
+  P2 L2 +5 =95.0 Prod MushroomBomber
+  P3 L2 +10 =105.0 Upgr ->FloralNursery
+  P3 L2 +5 =110.0 Prod BloomFairy/MushroomBomber/MushroomBomber
+  P3 L0 +15 =125.0 Research g7 s3
+  P3 L0 +15 =140.0 Place AutoTower
+  P3 L0 +30 =170.0 Upgr ->PrimalSanctuary
+  P3 L0 +5 =175.0 Prod BearGuard/RhinoBreaker
+== Trans-RangedHarass steps: pattern: pattern: pattern: skillSlotPriority: - 0 - 3 - 4 - 1 - 2 rallyMode: 2
+  P0 L1 +5 =5.0 Place FeralAltar
+  P0 L1 +5 =10.0 Prod FoxMagician
+  P1 L0 +15 =25.0 Place PrimalAltar
+  P1 L0 +5 =30.0 Prod RabbitTrickster
+  P1 L1 +45 =75.0 Upgr ->FeralDen
+  P1 L1 +5 =80.0 Prod EagleArcher/FoxMagician/FoxMagician
+  P2 L0 +15 =95.0 Place Research
+  P2 L0 +10 =105.0 Research g6 s0
+  P2 L0 +25 =130.0 Place MagicBuilding
+  P2 L2 +30 =160.0 Place SporePatch
+  P2 L2 +5 =165.0 Prod MushroomBomber
+  P3 L1 +20 =185.0 Upgr ->FeralSanctuary
+  P3 L1 +5 =190.0 Prod LionKnight/EagleArcher
+  P3 L0 +20 =210.0 Research g6 s0
+  P3 L2 +30 =240.0 Upgr ->FloralNursery
+  P3 L2 +5 =245.0 Prod BloomFairy/MushroomBomber
+== Trans-ForestExpansion steps: pattern: pattern: pattern: skillSlotPriority: - 2 - 1 - 4 - 3 - 0 rallyMode: 4
+  P0 L0 +5 =5.0 Place PrimalAltar
+  P0 L0 +5 =10.0 Prod RabbitTrickster
+  P1 L1 +15 =25.0 Place FeralAltar
+  P1 L1 +5 =30.0 Prod FoxMagician
+  P2 L0 +15 =45.0 Place Research
+  P2 L0 +10 =55.0 Research g6 s1
+  P2 L0 +25 =80.0 Place MagicBuilding
+  P2 L0 +25 =105.0 Place HealShrine
+  P2 L0 +15 =120.0 Upgr ->PrimalDen
+  P2 L0 +5 =125.0 Prod RhinoBreaker/RabbitTrickster
+  P2 L2 +25 =150.0 Place SporePatch
+  P2 L2 +5 =155.0 Prod MushroomBomber
+  P3 L2 +15 =170.0 Upgr ->FloralNursery
+  P3 L2 +5 =175.0 Prod BloomFairy/MushroomBomber
+  P3 L1 +15 =190.0 Upgr ->FeralDen
+  P3 L1 +5 =195.0 Prod EagleArcher/FoxMagician
+  P3 L0 +20 =215.0 Research g7 s0

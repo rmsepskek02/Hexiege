@@ -1,0 +1,4 @@
+mine2 None R2 True Aqua@5 u:Tide@12 u:Tide@14 u:Tide@20 Tower@91 Tidal@134 Fire@156 next@213
+mine2 None R2 False Aqua@5 u:Tide@12 u:Tide@14 u:Tide@20 Tower@91 Tidal@134 Fire@156 next@213
+mine2 30 R2 True Aqua@5 u:Tide@12 u:Tide@14 u:Tide@20 mine2@30 Tower@68 Tidal@89 Fire@109 next@129
+mine2 30 R2 False Aqua@5 u:Tide@12 u:Tide@14 u:Tide@20 mine2@30 Tower@68 Tidal@89 Fire@109 next@129

@@ -1,0 +1,50 @@
+
+## s2A n=40
+  Human-SiegeTech 건물사망 합계(기록)/판 1.43 시작광산 파괴 확인 0 중앙 None
+    {'MiningPost': ('10/85', '중앙184s'), 'FlightFacility': ('4/39', '중앙285s'), 'Gunsmith': ('2/39', '중앙316s'), 'Garage': ('1/40', '중앙65s'), 'VehicleBay': ('4/39', '중앙215s'), 'WarAcademy': ('5/39', '중앙320s'), 'HumanBarracks': ('2/17', '중앙378s'), 'TrainingCamp': ('2/40', '중앙128s')}
+    막타 [(('MiningPost', 'TideSpirit'), 8), (('FlightFacility', 'TideSpirit'), 3), (('Gunsmith', 'TideSpirit'), 2), (('WarAcademy', 'TideSpirit'), 2), (('VehicleBay', 'TideSpirit'), 2), (('HumanBarracks', 'EmberSpirit'), 2), (('TrainingCamp', 'CannonCart'), 2), (('WarAcademy', 'EmberSpirit'), 2)]
+    추가 채굴소 수명(확인분) 중앙 111 n 10
+  Spirit-Expansion 건물사망 합계(기록)/판 9.2 시작광산 파괴 확인 8 중앙 234
+    {'MiningPost': ('58/237', '중앙147s'), 'StoneMound': ('26/40', '중앙145s'), 'AquaSpring': ('20/40', '중앙156s'), 'MagicBuilding': ('2/37', '중앙219s'), 'FireSpire': ('5/40', '중앙167s'), 'Research': ('2/40', '중앙151s'), 'TidalNexus': ('3/27', '중앙178s')}
+    막타 [(('MiningPost', 'CannonCart'), 47), (('StoneMound', 'CannonCart'), 24), (('AquaSpring', 'CannonCart'), 20), (('MiningPost', 'Pistoleer'), 9), (('FireSpire', 'CannonCart'), 5), (('Research', 'CannonCart'), 2), (('TidalNexus', 'CannonCart'), 2), (('MagicBuilding', 'Pistoleer'), 1)]
+    추가 채굴소 수명(확인분) 중앙 55 n 58
+
+## def n=40
+  Human-SiegeTech 건물사망 합계(기록)/판 1.2 시작광산 파괴 확인 1 중앙 100
+    {'Research': ('4/40', '중앙218s'), 'MiningPost': ('7/70', '중앙366s'), 'WarAcademy': ('1/37', '중앙344s'), 'FlightFacility': ('2/39', '중앙221s'), 'VehicleBay': ('2/40', '중앙133s')}
+    막타 [(('MiningPost', 'EmberSpirit'), 5), (('Research', 'TideSpirit'), 4), (('MiningPost', 'TideSpirit'), 2), (('FlightFacility', 'TideSpirit'), 2), (('VehicleBay', 'TideSpirit'), 2), (('WarAcademy', 'EmberSpirit'), 1)]
+    추가 채굴소 수명(확인분) 중앙 72 n 7
+  Spirit-Expansion 건물사망 합계(기록)/판 6.65 시작광산 파괴 확인 5 중앙 148
+    {'MiningPost': ('47/148', '중앙145s'), 'FireSpire': ('5/40', '중앙276s'), 'AquaSpring': ('28/40', '중앙154s'), 'StoneMound': ('21/40', '중앙134s'), 'MagicBuilding': ('3/40', '중앙179s'), 'Research': ('3/40', '중앙145s'), 'BlazeConduit': ('1/8', '중앙369s'), 'TidalNexus': ('3/24', '중앙179s')}
+    막타 [(('MiningPost', 'CannonCart'), 38), (('AquaSpring', 'CannonCart'), 28), (('StoneMound', 'CannonCart'), 19), (('MiningPost', 'Pistoleer'), 8), (('FireSpire', 'Pistoleer'), 3), (('MagicBuilding', 'CannonCart'), 3), (('Research', 'CannonCart'), 3), (('TidalNexus', 'CannonCart'), 3)]
+    추가 채굴소 수명(확인분) 중앙 52 n 47
+
+## s2A n=40
+  Human-MassRush 건물사망 합계(기록)/판 1.7 시작광산 파괴 확인 0 중앙 None
+    {'FlightFacility': ('2/36', '중앙446s'), 'MiningPost': ('5/85', '중앙530s'), 'Research': ('1/36', '중앙207s'), 'WeaponForge': ('1/19', '중앙606s'), 'TrainingCamp': ('1/40', '중앙65s')}
+    막타 [(('MiningPost', 'RabbitTrickster'), 3), (('FlightFacility', 'RabbitTrickster'), 2), (('Research', 'RabbitTrickster'), 1), (('WeaponForge', 'MushroomBomber'), 1), (('TrainingCamp', 'RabbitTrickster'), 1), (('MiningPost', 'MushroomBomber'), 1), (('MiningPost', 'SpearMan'), 1)]
+    추가 채굴소 수명(확인분) 중앙 87 n 5
+  Trans-RegenHold 건물사망 합계(기록)/판 3.6 시작광산 파괴 확인 3 중앙 123
+    {'MagicBuilding': ('7/40', '중앙198s'), 'MiningPost': ('16/77', '중앙377s'), 'PrimalDen': ('1/26', '중앙329s'), 'PrimalSanctuary': ('2/15', '중앙656s'), 'FloralNursery': ('1/21', '중앙399s'), 'SporePatch': ('1/21', '중앙630s'), 'Research': ('1/40', '중앙358s'), 'PrimalAltar': ('1/40', '중앙221s')}
+    막타 [(('MiningPost', 'Pistoleer'), 7), (('MagicBuilding', 'Pistoleer'), 5), (('MiningPost', 'SpearMan'), 4), (('MiningPost', 'LittleKnight'), 3), (('MiningPost', 'BattleAxe'), 2), (('MagicBuilding', 'SpearMan'), 2), (('PrimalDen', 'SpearMan'), 1), (('PrimalSanctuary', 'SpearMan'), 1)]
+    추가 채굴소 수명(확인분) 중앙 102 n 16
+
+## s2base n=39
+  Human-MassRush 건물사망 합계(기록)/판 1.44 시작광산 파괴 확인 0 중앙 None
+    {'TrainingCamp': ('8/39', '중앙68s'), 'MiningPost': ('3/69', '중앙467s'), 'FlightFacility': ('1/31', '중앙286s'), 'WarAcademy': ('3/31', '중앙82s'), 'Gunsmith': ('1/39', '중앙56s')}
+    막타 [(('TrainingCamp', 'RabbitTrickster'), 8), (('WarAcademy', 'RabbitTrickster'), 3), (('MiningPost', 'MushroomBomber'), 2), (('MiningPost', 'RabbitTrickster'), 1), (('FlightFacility', 'RabbitTrickster'), 1), (('Gunsmith', 'RabbitTrickster'), 1)]
+    추가 채굴소 수명(확인분) 중앙 114 n 3
+  Trans-RegenHold 건물사망 합계(기록)/판 4.74 시작광산 파괴 확인 8 중앙 198
+    {'MagicBuilding': ('3/34', '중앙347s'), 'PrimalSanctuary': ('1/14', '중앙367s'), 'MiningPost': ('29/94', '중앙372s'), 'PrimalAltar': ('5/39', '중앙121s'), 'Research': ('3/38', '중앙163s'), 'FloralNursery': ('6/38', '중앙220s'), 'SporePatch': ('3/39', '중앙167s'), 'HealShrine': ('1/39', '중앙265s')}
+    막타 [(('MiningPost', 'Pistoleer'), 10), (('MiningPost', 'SpearMan'), 8), (('MiningPost', 'BattleAxe'), 4), (('PrimalAltar', 'LittleKnight'), 4), (('MiningPost', 'Assault'), 4), (('FloralNursery', 'Pistoleer'), 4), (('Research', 'Pistoleer'), 3), (('MiningPost', 'LittleKnight'), 3)]
+    추가 채굴소 수명(확인분) 중앙 59 n 29
+
+## def n=40
+  Human-MassRush 건물사망 합계(기록)/판 0.97 시작광산 파괴 확인 0 중앙 None
+    {'MiningPost': ('2/73', '중앙59s'), 'Gunsmith': ('1/40', '중앙57s'), 'TrainingCamp': ('1/40', '중앙57s')}
+    막타 [(('MiningPost', 'RabbitTrickster'), 2), (('Gunsmith', 'RabbitTrickster'), 1), (('TrainingCamp', 'RabbitTrickster'), 1)]
+    추가 채굴소 수명(확인분) 중앙 29 n 2
+  Trans-RegenHold 건물사망 합계(기록)/판 4.62 시작광산 파괴 확인 7 중앙 243
+    {'Research': ('3/40', '중앙367s'), 'MiningPost': ('14/93', '중앙421s'), 'PrimalSanctuary': ('1/12', '중앙439s'), 'FloralNursery': ('7/40', '중앙357s'), 'MagicBuilding': ('5/40', '중앙322s'), 'PrimalDen': ('1/26', '중앙367s'), 'SporePatch': ('4/40', '중앙249s'), 'PrimalAltar': ('4/40', '중앙236s')}
+    막타 [(('MiningPost', 'SpearMan'), 9), (('FloralNursery', 'SpearMan'), 4), (('PrimalAltar', 'LittleKnight'), 4), (('MiningPost', 'BattleAxe'), 3), (('MagicBuilding', 'SpearMan'), 3), (('FloralNursery', 'Pistoleer'), 2), (('MagicBuilding', 'Pistoleer'), 2), (('SporePatch', 'LittleKnight'), 2)]
+    추가 채굴소 수명(확인분) 중앙 97 n 14

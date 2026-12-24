@@ -1,0 +1,24 @@
+s2A 40 {'TideSpirit': 248, 'FlameSpirit': 14, 'EmberSpirit': 270, 'StreamSpirit': 34}
+ first TideSpirit 40 10
+ first FlameSpirit 8 324
+ first EmberSpirit 28 204
+ first StreamSpirit 8 310
+ min 0 {'TideS': 146}
+ min 1 {'TideS': 40}
+ min 2 {'TideS': 25, 'Ember': 13}
+ min 3 {'TideS': 6, 'Ember': 44}
+ min 4 {'Ember': 58, 'Strea': 4, 'Flame': 1}
+ min 5 {'Flame': 7, 'Ember': 57, 'TideS': 8, 'Strea': 7}
+ pays [('AquaSpring', 5), ('MiningPost', 30), ('FireSpire', 40), ('StoneMound', 65), ('Research', 115), ('MiningPost', 141), ('MiningPost', 179), ('MagicBuilding', 190), ('MiningPost', 220), ('MiningPost', 260), ('MiningPost', 280), ('MiningPost', 304), ('MiningPost', 340), ('MiningPost', 388)]
+def 40 {'TideSpirit': 224, 'EmberSpirit': 336, 'StreamSpirit': 20, 'FlameSpirit': 1}
+ first TideSpirit 40 10
+ first EmberSpirit 32 200
+ first StreamSpirit 7 271
+ first FlameSpirit 1 319
+ min 0 {'TideS': 138}
+ min 1 {'TideS': 40}
+ min 2 {'TideS': 25, 'Ember': 21}
+ min 3 {'Ember': 58, 'TideS': 4}
+ min 4 {'Ember': 94, 'Strea': 7, 'TideS': 5}
+ min 5 {'Ember': 84, 'TideS': 10, 'Strea': 9, 'Flame': 1}
+ pays [('AquaSpring', 5), ('MiningPost', 30), ('FireSpire', 40), ('StoneMound', 65), ('Research', 115), ('MiningPost', 145), ('MiningPost', 187), ('MagicBuilding', 220), ('MiningPost', 251), ('MiningPost', 307), ('MiningPost', 339), ('MiningPost', 372)]

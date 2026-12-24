@@ -1,0 +1,141 @@
+
+===== s2A: Spirit-Expansion vs Human-SiegeTech  n=40
+Spirit-Expansion: 생산 1765골드/판, 사망 1492골드/판
+   EmberSpirit      값 115 생산 6.75/판 ( 44%) 사망률  91% 사망까지 중앙값 12s
+   TideSpirit       값 115 생산 6.20/판 ( 40%) 사망률  87% 사망까지 중앙값 28s
+   StreamSpirit     값 230 생산 0.85/판 ( 11%) 사망률  50% 사망까지 중앙값 37s
+   FlameSpirit      값 230 생산 0.35/판 (  5%) 사망률  86% 사망까지 중앙값 6s
+Human-SiegeTech: 생산 1853골드/판, 사망 559골드/판
+   Pistoleer        값 120 생산 9.68/판 ( 63%) 사망률  31% 사망까지 중앙값 41s
+   CannonCart       값 250 생산 1.30/판 ( 18%) 사망률  35% 사망까지 중앙값 296s
+   LittleKnight     값 120 생산 1.02/판 (  7%) 사망률  39% 사망까지 중앙값 70s
+   Tank             값 350 생산 0.42/판 (  8%) 사망률  18% 사망까지 중앙값 31s
+   SpearMan         값 240 생산 0.20/판 (  3%) 사망률  12% 사망까지 중앙값 73s
+   BattleAxe        값 380 생산 0.12/판 (  3%) 사망률  20% 사망까지 중앙값 56s
+   0-180s 잃은 골드 Spirit-Expansion 546 : Human-SiegeTech 12  => 43.70배
+   180-300s 잃은 골드 Spirit-Expansion 216 : Human-SiegeTech 58  => 3.75배
+   300-420s 잃은 골드 Spirit-Expansion 388 : Human-SiegeTech 275  => 1.41배
+   420-800s 잃은 골드 Spirit-Expansion 342 : Human-SiegeTech 214  => 1.59배
+   로그에 남은 타격(유닛당 64줄·투사체 96줄 상한이라 표본): 종류 유닛피해 건물피해 유닛처치 건물파괴 (/판)
+     CannonCart          1905    5209 4.58 2.73
+     Pistoleer            694    5154 1.70 0.55
+     TideSpirit           210    2703 0.10 0.45
+     EmberSpirit          488     747 0.78 0.17
+     LittleKnight          78     433 0.20 0.07
+     SpearMan              52     211 0.12 0.07
+     BattleAxe             38     116 0.07 0.00
+     FlameSpirit           59      62 0.07 0.00
+     StreamSpirit           0      54 0.00 0.00
+   스킬 {'BlueSpirit-Expansion_unitkill': 0.53, 'Human-SiegeTech_act_slot2': 1.9, 'Human-SiegeTech_act_slot3': 0.72, 'Human-SiegeTech_act_slot4': 5.38, 'RedSpirit-Expansion_unitkill': 0.2, 'Spirit-Expansion_act_slot0': 0.55, 'Spirit-Expansion_act_slot4': 0.65, 'Spirit-Expansion_impacts': 0.53}
+   Spirit-Expansion: 사망 490기, 죽을 때 3칸 안 아군 0기 71% 1기 19% 2기 6% 3+ 4%; 4칸 안 적 평균 2.1 (적 0기 0%)
+   Human-SiegeTech: 사망 158기, 죽을 때 3칸 안 아군 0기 24% 1기 27% 2기 21% 3+ 28%; 4칸 안 적 평균 1.6 (적 0기 16%)
+
+===== def: Spirit-Expansion vs Human-SiegeTech  n=40
+Spirit-Expansion: 생산 1731골드/판, 사망 1311골드/판
+   EmberSpirit      값 115 생산 8.40/판 ( 56%) 사망률  85% 사망까지 중앙값 10s
+   TideSpirit       값 115 생산 5.60/판 ( 37%) 사망률  75% 사망까지 중앙값 27s
+   StreamSpirit     값 230 생산 0.50/판 (  7%) 사망률   0% 사망까지 중앙값 nans
+   FlameSpirit      값 230 생산 0.03/판 (  0%) 사망률   0% 사망까지 중앙값 nans
+Human-SiegeTech: 생산 1482골드/판, 사망 227골드/판
+   Pistoleer        값 120 생산 8.78/판 ( 71%) 사망률  11% 사망까지 중앙값 51s
+   CannonCart       값 250 생산 1.05/판 ( 18%) 사망률  21% 사망까지 중앙값 222s
+   LittleKnight     값 120 생산 0.88/판 (  7%) 사망률  57% 사망까지 중앙값 32s
+   Tank             값 350 생산 0.17/판 (  4%) 사망률   0% 사망까지 중앙값 nans
+   0-180s 잃은 골드 Spirit-Expansion 492 : Human-SiegeTech 25  => 19.66배
+   180-300s 잃은 골드 Spirit-Expansion 388 : Human-SiegeTech 70  => 5.56배
+   300-420s 잃은 골드 Spirit-Expansion 380 : Human-SiegeTech 114  => 3.31배
+   420-800s 잃은 골드 Spirit-Expansion 52 : Human-SiegeTech 18  => 2.88배
+   로그에 남은 타격(유닛당 64줄·투사체 96줄 상한이라 표본): 종류 유닛피해 건물피해 유닛처치 건물파괴 (/판)
+     CannonCart          1763    5108 4.20 2.48
+     Pistoleer            681    5601 1.27 0.53
+     TideSpirit           215    2831 0.15 0.28
+     EmberSpirit          578    1008 0.78 0.15
+     LittleKnight         105     274 0.15 0.10
+     StreamSpirit           0     110 0.00 0.00
+     FlameSpirit            0      22 0.00 0.00
+   스킬 {'BlueSpirit-Expansion_unitkill': 0.05, 'Human-SiegeTech_act_slot2': 3.38, 'Human-SiegeTech_act_slot3': 0.7, 'Human-SiegeTech_act_slot4': 4.85, 'RedSpirit-Expansion_unitkill': 0.0, 'Spirit-Expansion_act_slot0': 0.12, 'Spirit-Expansion_act_slot4': 0.7, 'Spirit-Expansion_impacts': 0.12}
+   Spirit-Expansion: 사망 456기, 죽을 때 3칸 안 아군 0기 82% 1기 15% 2기 2% 3+ 0%; 4칸 안 적 평균 2.4 (적 0기 1%)
+   Human-SiegeTech: 사망 66기, 죽을 때 3칸 안 아군 0기 41% 1기 27% 2기 20% 3+ 12%; 4칸 안 적 평균 1.9 (적 0기 6%)
+
+===== s2A: Trans-RegenHold vs Human-MassRush  n=40
+Trans-RegenHold: 생산 970골드/판, 사망 503골드/판
+   RabbitTrickster  값 115 생산 4.72/판 ( 56%) 사망률  87% 사망까지 중앙값 37s
+   MushroomBomber   값 335 생산 0.80/판 ( 28%) 사망률   3% 사망까지 중앙값 22s
+   BloomFairy       값 265 생산 0.60/판 ( 16%) 사망률  12% 사망까지 중앙값 73s
+Human-MassRush: 생산 1870골드/판, 사망 900골드/판
+   Pistoleer        값 120 생산 5.03/판 ( 32%) 사망률  42% 사망까지 중앙값 45s
+   LittleKnight     값 120 생산 3.85/판 ( 25%) 사망률  47% 사망까지 중앙값 77s
+   SpearMan         값 240 생산 1.43/판 ( 18%) 사망률  60% 사망까지 중앙값 28s
+   Assault          값 240 생산 0.90/판 ( 12%) 사망률  28% 사망까지 중앙값 76s
+   BattleAxe        값 380 생산 0.65/판 ( 13%) 사망률  65% 사망까지 중앙값 37s
+   0-180s 잃은 골드 Trans-RegenHold 224 : Human-MassRush 132  => 1.70배
+   180-300s 잃은 골드 Trans-RegenHold 80 : Human-MassRush 3  => 26.83배
+   300-420s 잃은 골드 Trans-RegenHold 60 : Human-MassRush 210  => 0.29배
+   420-800s 잃은 골드 Trans-RegenHold 138 : Human-MassRush 554  => 0.25배
+   로그에 남은 타격(유닛당 64줄·투사체 96줄 상한이라 표본): 종류 유닛피해 건물피해 유닛처치 건물파괴 (/판)
+     RabbitTrickster      893    3284 1.55 0.20
+     LittleKnight         311    2203 0.62 0.15
+     Pistoleer            345    2132 0.68 0.38
+     SpearMan             177    1067 0.20 0.25
+     BattleAxe             85     476 0.25 0.07
+     MushroomBomber       161     370 0.30 0.05
+     Assault               66      96 0.05 0.00
+   스킬 {'BlueHuman-MassRush_unitkill': 0.62, 'Human-MassRush_act_slot0': 2.45, 'Human-MassRush_act_slot2': 3.77, 'Human-MassRush_act_slot3': 3.1, 'Human-MassRush_act_slot4': 4.53, 'Human-MassRush_impacts': 2.42, 'RedHuman-MassRush_unitkill': 0.47, 'Trans-RegenHold_act_slot0': 5.12, 'Trans-RegenHold_act_slot1': 0.9}
+   Trans-RegenHold: 사망 169기, 죽을 때 3칸 안 아군 0기 50% 1기 21% 2기 19% 3+ 9%; 4칸 안 적 평균 1.4 (적 0기 20%)
+   Human-MassRush: 사망 219기, 죽을 때 3칸 안 아군 0기 37% 1기 33% 2기 19% 3+ 11%; 4칸 안 적 평균 1.1 (적 0기 35%)
+
+===== s2base: Trans-RegenHold vs Human-MassRush  n=40
+Trans-RegenHold: 생산 1079골드/판, 사망 544골드/판
+   RabbitTrickster  값 115 생산 4.35/판 ( 46%) 사망률  90% 사망까지 중앙값 116s
+   MushroomBomber   값 335 생산 1.07/판 ( 33%) 사망률   9% 사망까지 중앙값 86s
+   BloomFairy       값 265 생산 0.82/판 ( 20%) 사망률  27% 사망까지 중앙값 20s
+Human-MassRush: 생산 1946골드/판, 사망 804골드/판
+   Pistoleer        값 120 생산 4.08/판 ( 25%) 사망률  18% 사망까지 중앙값 123s
+   LittleKnight     값 120 생산 3.65/판 ( 23%) 사망률  58% 사망까지 중앙값 71s
+   Assault          값 240 생산 1.62/판 ( 20%) 사망률  15% 사망까지 중앙값 62s
+   SpearMan         값 240 생산 1.48/판 ( 18%) 사망률  66% 사망까지 중앙값 34s
+   BattleAxe        값 380 생산 0.68/판 ( 13%) 사망률  67% 사망까지 중앙값 36s
+   Sniper           값 380 생산 0.05/판 (  1%) 사망률   0% 사망까지 중앙값 nans
+   0-180s 잃은 골드 Trans-RegenHold 285 : Human-MassRush 150  => 1.90배
+   180-300s 잃은 골드 Trans-RegenHold 142 : Human-MassRush 12  => 11.86배
+   300-420s 잃은 골드 Trans-RegenHold 68 : Human-MassRush 210  => 0.33배
+   420-800s 잃은 골드 Trans-RegenHold 49 : Human-MassRush 432  => 0.11배
+   로그에 남은 타격(유닛당 64줄·투사체 96줄 상한이라 표본): 종류 유닛피해 건물피해 유닛처치 건물파괴 (/판)
+     RabbitTrickster      738    3559 1.45 0.35
+     Pistoleer            179    2529 0.88 0.60
+     LittleKnight         253    2026 0.47 0.38
+     SpearMan             155    1335 0.07 0.40
+     BattleAxe             91     694 0.07 0.17
+     MushroomBomber       234     397 0.55 0.05
+     Assault               58     226 0.00 0.10
+     Sniper                38       0 0.00 0.00
+   스킬 {'BlueHuman-MassRush_unitkill': 0.8, 'Human-MassRush_act_slot0': 3.7, 'Human-MassRush_act_slot2': 3.83, 'Human-MassRush_act_slot3': 2.65, 'Human-MassRush_act_slot4': 4.58, 'Human-MassRush_impacts': 3.67, 'RedHuman-MassRush_unitkill': 0.88, 'Trans-RegenHold_act_slot0': 5.25, 'Trans-RegenHold_act_slot1': 1.4}
+   Trans-RegenHold: 사망 170기, 죽을 때 3칸 안 아군 0기 38% 1기 17% 2기 32% 3+ 13%; 4칸 안 적 평균 1.6 (적 0기 39%)
+   Human-MassRush: 사망 180기, 죽을 때 3칸 안 아군 0기 43% 1기 26% 2기 13% 3+ 18%; 4칸 안 적 평균 1.4 (적 0기 13%)
+
+===== def: Trans-RegenHold vs Human-MassRush  n=40
+Trans-RegenHold: 생산 904골드/판, 사망 536골드/판
+   RabbitTrickster  값 115 생산 4.08/판 ( 52%) 사망률  94% 사망까지 중앙값 125s
+   BloomFairy       값 265 생산 0.72/판 ( 21%) 사망률  31% 사망까지 중앙값 44s
+   MushroomBomber   값 335 생산 0.72/판 ( 27%) 사망률  14% 사망까지 중앙값 47s
+Human-MassRush: 생산 1684골드/판, 사망 654골드/판
+   LittleKnight     값 120 생산 4.05/판 ( 29%) 사망률  43% 사망까지 중앙값 123s
+   Pistoleer        값 120 생산 2.38/판 ( 17%) 사망률  20% 사망까지 중앙값 89s
+   Assault          값 240 생산 1.55/판 ( 22%) 사망률  24% 사망까지 중앙값 102s
+   SpearMan         값 240 생산 1.43/판 ( 20%) 사망률  54% 사망까지 중앙값 41s
+   BattleAxe        값 380 생산 0.53/판 ( 12%) 사망률  57% 사망까지 중앙값 43s
+   0-180s 잃은 골드 Trans-RegenHold 270 : Human-MassRush 108  => 2.50배
+   180-300s 잃은 골드 Trans-RegenHold 165 : Human-MassRush 21  => 7.85배
+   300-420s 잃은 골드 Trans-RegenHold 86 : Human-MassRush 226  => 0.38배
+   420-800s 잃은 골드 Trans-RegenHold 15 : Human-MassRush 300  => 0.05배
+   로그에 남은 타격(유닛당 64줄·투사체 96줄 상한이라 표본): 종류 유닛피해 건물피해 유닛처치 건물파괴 (/판)
+     RabbitTrickster      671    3151 1.02 0.10
+     LittleKnight         223    2462 0.60 0.23
+     Pistoleer            186    1582 0.35 0.35
+     SpearMan             144    1360 0.03 0.55
+     BattleAxe             69     486 0.00 0.10
+     MushroomBomber       235     248 0.78 0.00
+     Assault               52     230 0.05 0.07
+   스킬 {'BlueHuman-MassRush_unitkill': 1.1, 'Human-MassRush_act_slot0': 2.5, 'Human-MassRush_act_slot2': 2.23, 'Human-MassRush_act_slot3': 3.95, 'Human-MassRush_act_slot4': 6.12, 'Human-MassRush_impacts': 2.5, 'RedHuman-MassRush_unitkill': 0.9, 'Trans-RegenHold_act_slot0': 5.92, 'Trans-RegenHold_act_slot1': 0.6}
+   Trans-RegenHold: 사망 167기, 죽을 때 3칸 안 아군 0기 38% 1기 10% 2기 48% 3+ 4%; 4칸 안 적 평균 1.5 (적 0기 47%)
+   Human-MassRush: 사망 146기, 죽을 때 3칸 안 아군 0기 28% 1기 30% 2기 18% 3+ 23%; 4칸 안 적 평균 1.2 (적 0기 18%)

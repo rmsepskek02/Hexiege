@@ -4,8 +4,9 @@
 
 Source: `_Tasks/2026-12-24/11_10_balancing-race-paid-buildings-result/Testcase.md`. Verdict "retune"; trial values are not in the game.
 
-- An AI build order that buys a second building and then saves for an expensive unit (SporePatch → 335-gold mushroom) stops producing at 1–3 min once buildings cost gold. Moving it later fixed ForestExpansion (8 → 21/40 vs Human) but not RegenHold (12 → 12/40 with more production), so RegenHold has another, unknown cause.
-- Spirit Expansion loses to Human SiegeTech in both measurements (9:31, 5:35); cause not investigated. The user decides what to look at next.
+- An AI build order that buys a second building and then saves for an expensive unit (SporePatch → 335-gold mushroom) stops producing at 1–3 min once buildings cost gold. Moving it later fixed ForestExpansion (8 → 21/40 vs Human) but not RegenHold (12 → 12/40 with more production), because the gap only moved to 3–6 min and the AI stalls once its single production building dies (`_Tasks/2026-12-24/18_20_balancing-ai-stall-cause/Research.md` §3). *(2026-12-24 — was "another, unknown cause")*
+- Spirit Expansion loses to Human SiegeTech in both measurements (9:31, 5:35); the first CannonCart is not killed and later lines starve (same Research §4; correlation, about 20 independent maps). Fix rules 37–40, Spirit order E and the trial design are **proposals awaiting user approval** (Plan §7). *(2026-12-24 — was "cause not investigated")*
+- Do not assume a defence tower beats a CannonCart: carts deal 2× to buildings (372 per 4 s vs tower HP 1050); 1:1 the tower wins only narrowly by calculation, and placement is unverified.
 - Changing an AI build order does not change balance between human players; building costs and unit stats do.
 
 ## Support-skill VFX design lessons (2026-11-02~03)
