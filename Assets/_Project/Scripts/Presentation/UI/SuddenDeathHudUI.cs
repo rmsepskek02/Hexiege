@@ -65,7 +65,9 @@ namespace Hexiege.Presentation
         /// <summary>로그 카테고리 · 태그 · 개정 번호(진단 로그 검색용).</summary>
         private const string LogSystem = "UI";
         private const string LogTag = "[SDHUD-1220]";
-        private const int DiagRev = 2;
+        // 3 = 2026-12-24 남은 시간 글자의 줄 수 기록(Event=CountdownLines) 추가
+        //     task: Assets/_Project/Docs/_Tasks/2026-12-24/13_30_timer-wrap-lobby-404/Plan.md
+        private const int DiagRev = 3;
 
         /// <summary>
         /// Client 의 표시용 경과 시간은 Host 보다 최대 1초 정도 늦을 수 있다(0.5초마다 전파 + 이어 붙이기).
@@ -191,6 +193,13 @@ namespace Hexiege.Presentation
         private int _lastTotalTiles = -1;
         private int _lastCountdownKey = int.MinValue;
 
+        // [진단] 남은 시간 글자가 몇 줄로 그려졌는지 경기 동안 모아 두는 값.
+        // 매초 로그를 쓰지 않고 여기에 모았다가 경기마다 한 줄만 남긴다(CloseCountdownLines).
+        private int _countdownMaxLines;           // 지금까지 본 가장 큰 줄 수. 정상이면 1
+        private int _countdownCheckedCount;       // 줄 수를 확인한 글자 개수
+        private string _countdownFirstWrappedText; // 처음으로 두 줄 이상이 된 글자. 없으면 null
+        private bool _countdownLinesClosed;       // 이번 경기 기록을 이미 마감했는지. 두 번 남기지 않게 막는다
+
         // 글자별 외곽선을 이미 처리했는지. 외곽선은 글자에 한 번 넣으면 계속 남으므로 새 경기에서도 되돌리지 않는다.
         private bool _blueOutlineDone;
         private bool _redOutlineDone;
@@ -219,6 +228,10 @@ namespace Hexiege.Presentation
         {
             _gameEndSubscription?.Dispose();
             _gameEndSubscription = null;
+
+            // 경기 도중 씬이 바뀌는 등 아직 남기지 못한 줄 수 기록이 있으면 여기서 남긴다.
+            // 이때는 글자 오브젝트가 먼저 사라졌을 수 있으므로 마지막 글자는 읽지 않고, 모아 둔 값만 쓴다.
+            CloseCountdownLines(checkLastText: false);
         }
 
         private void Update()
@@ -229,6 +242,8 @@ namespace Hexiege.Presentation
             if (running != _wasRunning)
             {
                 _wasRunning = running;
+                // 줄을 끄기 전에 남긴다. 끄고 나면 마지막 글자가 몇 줄이었는지 확인할 수 없다.
+                if (!running) CloseCountdownLines(checkLastText: true);
                 SetRunningLayout(running);
                 if (running) ResetMatchState();
                 else
@@ -279,6 +294,15 @@ namespace Hexiege.Presentation
         /// <summary>새 경기가 시작될 때 경고 · 테두리 · 캐시를 처음 상태로 되돌린다.</summary>
         private void ResetMatchState()
         {
+            // 지난 경기의 줄 수 기록을 먼저 남긴 뒤 비운다. 아래에서 _lastCountdownKey 를 되돌리면
+            // 지금 화면의 글자가 지난 경기 것인지 알 수 없게 되므로 반드시 맨 앞에서 부른다.
+            // 이미 남겼거나(경기 종료 때) 확인한 글자가 없으면(첫 경기) 아무것도 남지 않는다.
+            CloseCountdownLines(checkLastText: true);
+            _countdownMaxLines = 0;
+            _countdownCheckedCount = 0;
+            _countdownFirstWrappedText = null;
+            _countdownLinesClosed = false;
+
             _matchEnded = false;
             _warningShown = false;
             _warningStartTime = -1f;
@@ -297,6 +321,7 @@ namespace Hexiege.Presentation
         {
             if (_matchEnded) return;
             _matchEnded = true;
+            CloseCountdownLines(checkLastText: true);
             HideWarning();
             HideBorder();
             if (_wasRunning)
@@ -412,6 +437,11 @@ namespace Hexiege.Presentation
             int whole = (int)Math.Ceiling(Math.Max(0d, target - elapsed));
             int key = suddenDeath ? -1 - whole : whole;
             if (key == _lastCountdownKey) return;
+
+            // 새 글자를 넣기 직전, 지금 화면에 그려져 있는 글자의 줄 수를 확인한다(이유는 메서드 설명 참고).
+            // _lastCountdownKey 를 새 값으로 바꾸기 전에 불러야 "이번 경기의 첫 글자"인지 알 수 있다.
+            CollectCountdownLines();
+
             bool modeChanged = (key < 0) != (_lastCountdownKey < 0) || _lastCountdownKey == int.MinValue;
             _lastCountdownKey = key;
 
@@ -424,6 +454,57 @@ namespace Hexiege.Presentation
                     $"Event=Countdown Target={(suddenDeath ? "Forced" : "Checkpoint")} RemainSec={whole} " +
                     $"ElapsedSec={elapsed:F1} Rev={DiagRev}");
             }
+        }
+
+        /// <summary>
+        /// [진단] 지금 화면에 그려져 있는 남은 시간 글자가 몇 줄인지 확인해 모아 둔다. 로그는 쓰지 않는다.
+        ///
+        /// [왜 새 글자를 넣은 직후가 아니라 다음 글자를 넣기 직전에 읽나]
+        ///   TMP 는 text 를 바꾼 순간이 아니라 그 프레임 끝에 화면을 그릴 때 줄 수(textInfo.lineCount)를 계산한다.
+        ///   넣자마자 읽으면 바로 전 글자의 줄 수가 나온다. 그래서 이미 그려진 뒤인 다음 갱신 때 읽는다.
+        /// 표시할 초가 바뀔 때만(약 1초에 한 번) 불리고, 값만 읽으므로 메모리를 새로 쓰지 않는다.
+        /// </summary>
+        private void CollectCountdownLines()
+        {
+            // 이번 경기 기록을 이미 마감했다(경기 결과가 정해진 뒤). 더 모으지 않는다.
+            if (_countdownLinesClosed || _countdownText == null) return;
+
+            // 이번 경기에서 아직 글자를 넣은 적이 없다. 지금 있는 것은 씬의 기본 글자나 지난 경기의 글자다.
+            if (_lastCountdownKey == int.MinValue) return;
+
+            // havePropertiesChanged 가 true 면 글자를 바꿨지만 TMP 가 아직 다시 그리지 않은 상태다.
+            // 같은 프레임에 막 넣은 글자가 여기에 해당한다. 줄 수가 이전 글자의 값이므로 세지 않는다.
+            if (_countdownText.havePropertiesChanged) return;
+
+            // 0 이면 한 번도 그려지지 않은 것이다.
+            int lines = _countdownText.textInfo.lineCount;
+            if (lines <= 0) return;
+
+            _countdownCheckedCount++;
+            if (lines > _countdownMaxLines) _countdownMaxLines = lines;
+            if (lines >= 2 && _countdownFirstWrappedText == null)
+                _countdownFirstWrappedText = _countdownText.text;
+        }
+
+        /// <summary>
+        /// [진단] 이번 경기의 줄 수 기록을 마감하고 로그 한 줄을 남긴다.
+        /// 경기 종료 · HUD 꺼짐 · 재경기 시작 · 오브젝트 파괴 중 먼저 오는 때에 남고, 나머지는 그냥 지나간다.
+        /// 확인한 글자가 하나도 없으면(싱글플레이 등) 남기지 않는다.
+        /// </summary>
+        /// <param name="checkLastText">
+        /// 화면에 남아 있는 마지막 글자도 확인할지. 마지막 글자는 "다음 글자"가 없어 아직 확인되지 않았다.
+        /// 오브젝트가 사라지는 중이면 false 로 부른다.
+        /// </param>
+        private void CloseCountdownLines(bool checkLastText)
+        {
+            if (_countdownLinesClosed) return;
+            if (checkLastText) CollectCountdownLines();
+            _countdownLinesClosed = true;
+
+            if (_countdownCheckedCount == 0) return;
+            GameLog.Dev.Info(LogSystem, nameof(SuddenDeathHudUI), $"{LogTag} 남은 시간 글자 줄 수",
+                $"Event=CountdownLines, MaxLines={_countdownMaxLines}, Checked={_countdownCheckedCount}, " +
+                $"WrappedText={_countdownFirstWrappedText ?? "None"}, Rev={DiagRev}");
         }
 
         /// <summary>초를 "mm:ss"(예: 09:30, 01:42) 로 바꾼다.</summary>
