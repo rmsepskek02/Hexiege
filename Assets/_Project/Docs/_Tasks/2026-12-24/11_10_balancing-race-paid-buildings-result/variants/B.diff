@@ -1,0 +1,11 @@
+--- a/BuildingStatsConfig.asset
++++ b/BuildingStatsConfig.asset
+@@ -36,7 +36,7 @@
+     transcendenceMaxHp: 1500
+     humanGoldCost: 50
+     spiritGoldCost: 50
+-    transcendenceGoldCost: 100
++    transcendenceGoldCost: 50
+     humanAttackPower: 0
+     spiritAttackPower: 0
+     transcendenceAttackPower: 0

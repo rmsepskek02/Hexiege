@@ -234,7 +234,7 @@ xvfb-run -a /opt/unity/6000.3.5f2/Editor/Unity -batchmode -nographics \
 | 2 | game-programmer | 사본 준비, 맵 추출, V-1 ~ V-4 | [x] |
 | 3 | 메인 세션 | 측정, V-5 ~ V-8, 5절 분석 | [x] |
 | 4 | document-manager | 결과 보고 작성 | [x] |
-| 5 | 메인 세션 | 6절에 따라 사용자에게 제안 | 외곽형 원인 확인 끝남([결과](../23_20_balancing-outer-map-cause-result/Testcase.md)). 외곽형 맵 규칙 개선안은 폐기했고([Plan](../23_30_balancing-outer-map-rule/Plan.md)), AI 수비 규칙 시험은 「필요성 판단 요청」으로 사용자 결정을 기다린다([결과](../../2026-12-24/05_10_balancing-ai-defense-result/Testcase.md)). *(2026-12-24 갱신 — 종전 「맵 규칙 개선안 작성 중」)* |
+| 5 | 메인 세션 | 6절에 따라 사용자에게 제안 | 외곽형 원인 확인 끝남([결과](../23_20_balancing-outer-map-cause-result/Testcase.md)). 외곽형 맵 규칙 개선안은 폐기했고([Plan](../23_30_balancing-outer-map-rule/Plan.md)), AI 수비 규칙 시험은 「필요성 판단 요청」 뒤 사용자가 넣지 않기로 정했다([결과](../../2026-12-24/05_10_balancing-ai-defense-result/Testcase.md)). *(2026-12-24 갱신 — 종전 「맵 규칙 개선안 작성 중」)* |
 
 - 측정을 시작한 뒤 2 · 3 · 5 · 6절을 바꿔야 하면 원래 내용을 남기고, 바꾼 이유와 **그때 어떤 결과를 본 상태였는지**를 변경 이력에 적는다.
 

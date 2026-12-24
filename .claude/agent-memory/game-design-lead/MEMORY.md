@@ -1,5 +1,13 @@
 # Game Design Lead Memory — Hexiege
 
+## AI race balance with paid buildings (2026-12-24)
+
+Source: `_Tasks/2026-12-24/11_10_balancing-race-paid-buildings-result/Testcase.md`. Verdict "retune"; trial values are not in the game.
+
+- An AI build order that buys a second building and then saves for an expensive unit (SporePatch → 335-gold mushroom) stops producing at 1–3 min once buildings cost gold. Moving it later fixed ForestExpansion (8 → 21/40 vs Human) but not RegenHold (12 → 12/40 with more production), so RegenHold has another, unknown cause.
+- Spirit Expansion loses to Human SiegeTech in both measurements (9:31, 5:35); cause not investigated. The user decides what to look at next.
+- Changing an AI build order does not change balance between human players; building costs and unit stats do.
+
 ## Support-skill VFX design lessons (2026-11-02~03)
 
 Source: `Assets/_Project/Docs/_Tasks/2026-11-02/14_25_race-support-skills-design/Plan.md` §7-2 · §7-3 (decisions 27~31) and

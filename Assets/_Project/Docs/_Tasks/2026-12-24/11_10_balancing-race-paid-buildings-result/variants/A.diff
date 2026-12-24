@@ -1,0 +1,316 @@
+--- a/AIScenarioConfig_Transcendence.asset
++++ b/AIScenarioConfig_Transcendence.asset
+@@ -187,22 +187,6 @@
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+     - actionType: 0
+-      buildingType: 30
+-      unitType: 0
+-      targetBuildingLine: 2
+-      phaseIndex: 1
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 26
+-      targetBuildingLine: 2
+-      phaseIndex: 1
+-      delaySecondsEasy: 7.5
+-      delaySecondsNormal: 5
+-      delaySecondsHard: 4
+-    - actionType: 0
+       buildingType: 6
+       unitType: 0
+       targetBuildingLine: 0
+@@ -210,14 +194,76 @@
+       delaySecondsEasy: 15
+       delaySecondsNormal: 10
+       delaySecondsHard: 7
+-    - actionType: 1
+-      buildingType: 31
+-      unitType: 0
+-      targetBuildingLine: 2
+-      phaseIndex: 1
++    - actionType: 0
++      buildingType: 4
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 3
++      buildingType: 0
++      unitType: 0
++      upgradeGroup: 7
++      upgradeStat: 3
++      targetBuildingLine: 0
++      phaseIndex: 2
+       delaySecondsEasy: 15
+       delaySecondsNormal: 10
+       delaySecondsHard: 7
++    - actionType: 0
++      buildingType: 5
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 1
++      buildingType: 25
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 15
++      delaySecondsNormal: 10
++      delaySecondsHard: 7
++    - actionType: 2
++      buildingType: 0
++      unitType: 25
++      pattern:
++      - 25
++      - 23
++      - 25
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 7.5
++      delaySecondsNormal: 5
++      delaySecondsHard: 4
++    - actionType: 0
++      buildingType: 30
++      unitType: 0
++      targetBuildingLine: 2
++      phaseIndex: 2
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 2
++      buildingType: 0
++      unitType: 26
++      targetBuildingLine: 2
++      phaseIndex: 2
++      delaySecondsEasy: 7.5
++      delaySecondsNormal: 5
++      delaySecondsHard: 4
++    - actionType: 1
++      buildingType: 31
++      unitType: 0
++      targetBuildingLine: 2
++      phaseIndex: 3
++      delaySecondsEasy: 15
++      delaySecondsNormal: 10
++      delaySecondsHard: 7
+     - actionType: 2
+       buildingType: 0
+       unitType: 27
+@@ -226,53 +272,7 @@
+       - 26
+       - 26
+       targetBuildingLine: 2
+-      phaseIndex: 1
+-      delaySecondsEasy: 7.5
+-      delaySecondsNormal: 5
+-      delaySecondsHard: 4
+-    - actionType: 0
+-      buildingType: 4
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 3
+-      buildingType: 0
+-      unitType: 0
+-      upgradeGroup: 7
+-      upgradeStat: 3
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 15
+-      delaySecondsNormal: 10
+-      delaySecondsHard: 7
+-    - actionType: 0
+-      buildingType: 5
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 1
+-      buildingType: 25
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 15
+-      delaySecondsNormal: 10
+-      delaySecondsHard: 7
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 25
+-      pattern:
+-      - 25
+-      - 23
+-      - 25
+-      targetBuildingLine: 0
+-      phaseIndex: 2
++      phaseIndex: 3
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+@@ -490,86 +490,86 @@
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+     - actionType: 0
+-      buildingType: 30
+-      unitType: 0
+-      targetBuildingLine: 2
+-      phaseIndex: 1
++      buildingType: 27
++      unitType: 0
++      targetBuildingLine: 1
++      phaseIndex: 1
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 2
++      buildingType: 0
++      unitType: 21
++      targetBuildingLine: 1
++      phaseIndex: 1
++      delaySecondsEasy: 7.5
++      delaySecondsNormal: 5
++      delaySecondsHard: 4
++    - actionType: 0
++      buildingType: 4
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 3
++      buildingType: 0
++      unitType: 0
++      upgradeGroup: 6
++      upgradeStat: 1
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 15
++      delaySecondsNormal: 10
++      delaySecondsHard: 7
++    - actionType: 0
++      buildingType: 5
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
+       delaySecondsEasy: 37.5
+       delaySecondsNormal: 25
+       delaySecondsHard: 18
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 26
+-      targetBuildingLine: 2
+-      phaseIndex: 1
+-      delaySecondsEasy: 7.5
+-      delaySecondsNormal: 5
+-      delaySecondsHard: 4
+-    - actionType: 0
+-      buildingType: 27
+-      unitType: 0
+-      targetBuildingLine: 1
+-      phaseIndex: 1
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 21
+-      targetBuildingLine: 1
+-      phaseIndex: 1
+-      delaySecondsEasy: 7.5
+-      delaySecondsNormal: 5
+-      delaySecondsHard: 4
+-    - actionType: 0
+-      buildingType: 4
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 3
+-      buildingType: 0
+-      unitType: 0
+-      upgradeGroup: 6
+-      upgradeStat: 1
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 15
+-      delaySecondsNormal: 10
+-      delaySecondsHard: 7
+-    - actionType: 0
+-      buildingType: 5
++    - actionType: 0
++      buildingType: 6
+       unitType: 0
+       targetBuildingLine: 0
+       phaseIndex: 2
+       delaySecondsEasy: 37.5
+       delaySecondsNormal: 25
+       delaySecondsHard: 18
+-    - actionType: 0
+-      buildingType: 6
+-      unitType: 0
+-      targetBuildingLine: 0
++    - actionType: 1
++      buildingType: 25
++      unitType: 0
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 22.5
++      delaySecondsNormal: 15
++      delaySecondsHard: 10
++    - actionType: 2
++      buildingType: 0
++      unitType: 23
++      pattern:
++      - 23
++      - 25
++      targetBuildingLine: 0
++      phaseIndex: 2
++      delaySecondsEasy: 7.5
++      delaySecondsNormal: 5
++      delaySecondsHard: 4
++    - actionType: 0
++      buildingType: 30
++      unitType: 0
++      targetBuildingLine: 2
+       phaseIndex: 2
+       delaySecondsEasy: 37.5
+       delaySecondsNormal: 25
+       delaySecondsHard: 18
+-    - actionType: 1
+-      buildingType: 25
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 23
+-      pattern:
+-      - 23
+-      - 25
+-      targetBuildingLine: 0
++    - actionType: 2
++      buildingType: 0
++      unitType: 26
++      targetBuildingLine: 2
+       phaseIndex: 2
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5

@@ -1,0 +1,39 @@
+## 3-1 중단 조건: 없음
+갱신 간격 a-s1-ht 0.01053 · base-s1-ht 0.01184 (-11.1%)
+갱신 간격 b-s1-ht 0.01042 · base-s1-ht 0.01184 (-12.0%)
+갱신 간격 b-s1-st 0.01229 · base-s1-st 0.01221 (+0.7%)
+
+## 3-2 초월 승
+a-s1-ht: 18/40 (기준과 차이 +9, 무승부 0)
+    Trans-ForestExpansion: 7/20
+    Trans-RegenHold: 11/20
+base-s1-ht: 9/40 (기준과 차이 +0, 무승부 0)
+    Trans-ForestExpansion: 3/20
+    Trans-RegenHold: 6/20
+b-s1-ht: 15/40 (기준과 차이 +6, 무승부 0)
+    Trans-ForestExpansion: 7/20
+    Trans-RegenHold: 8/20
+b-s1-st: 12/20 (기준과 차이 +0, 무승부 0)
+    Trans-MobilityAssassin: 3/10
+    Trans-RangedHarass: 9/10
+base-s1-st: 12/20 (기준과 차이 +0, 무승부 0)
+    Trans-MobilityAssassin: 4/10
+    Trans-RangedHarass: 8/10
+
+## 60 ~ 180초 초월 생산(60-120 + 120-180, 진행 중 1판당)
+a-s1-ht Trans-ForestExpansion: 1.00 + 0.30 = 1.30 (지난 측정 0.05, 같은 날 기준 0.00)
+a-s1-ht Trans-RegenHold: 0.90 + 0.85 = 1.75 (지난 측정 0.82, 같은 날 기준 0.85)
+b-s1-ht Trans-ForestExpansion: 0.05 + 0.00 = 0.05 (지난 측정 0.05, 같은 날 기준 0.00)
+b-s1-ht Trans-RegenHold: 0.00 + 0.90 = 0.90 (지난 측정 0.82, 같은 날 기준 0.85)
+base-s1-ht Trans-ForestExpansion: 0.00 + 0.00 = 0.00 (지난 측정 0.05, 같은 날 기준 0.00)
+base-s1-ht Trans-RegenHold: 0.05 + 0.80 = 0.85 (지난 측정 0.82, 같은 날 기준 0.85)
+A 생산이 는 빌드오더: 지난 측정 대비 ['Trans-ForestExpansion', 'Trans-RegenHold'], 같은 날 기준 대비 ['Trans-ForestExpansion', 'Trans-RegenHold']
+
+## 경기 길이(판정 아님)
+a-s1-ht: 300초 미만 2 · 300 ~ 600초 32 · 600초 이상 6 · 강제 종료 2 · 중앙값 442초 (n=40)
+base-s1-ht: 300초 미만 0 · 300 ~ 600초 30 · 600초 이상 10 · 강제 종료 7 · 중앙값 415초 (n=40)
+b-s1-ht: 300초 미만 0 · 300 ~ 600초 27 · 600초 이상 13 · 강제 종료 10 · 중앙값 484초 (n=40)
+b-s1-st: 300초 미만 5 · 300 ~ 600초 12 · 600초 이상 3 · 강제 종료 1 · 중앙값 431초 (n=20)
+base-s1-st: 300초 미만 5 · 300 ~ 600초 12 · 600초 이상 3 · 강제 종료 2 · 중앙값 394초 (n=20)
+
+## 결론: A — A만 자격

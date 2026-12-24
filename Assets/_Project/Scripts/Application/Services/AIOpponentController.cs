@@ -96,6 +96,11 @@ namespace Hexiege.Application.Services
         /// <summary>선택된 빌드오더 시나리오 이름(로깅·측정 기록용).</summary>
         public string ScenarioName => _scenarioName;
 
+        /// <summary>
+        /// 채굴소를 지을 땅은 준비됐는데 골드가 모자라 미룬 횟수(점검 1회 = 1). 측정 기록용이다.
+        /// </summary>
+        public int MineGoldWaits { get; private set; }
+
         // ====================================================================
         // 빌드오더 진행 상태
         // ====================================================================
@@ -589,6 +594,10 @@ namespace Hexiege.Application.Services
             if (placed == null)
                 return false;
 
+            // 건설 값은 사람과 똑같이 낸다(사람: BuildingPlacementUI.PlaceAndClose, NetworkBuildingController).
+            // PlaceBuilding 은 골드를 건드리지 않으므로, 성공한 뒤 부른 쪽인 여기서 딱 한 번 뺀다.
+            _resource.SpendGold(AiTeam, cost);
+
             // 생산 건물이면 라인-배럭 매핑 등록 + ProductionState 등록.
             if (BuildingTypeHelper.IsProductionBuilding(placed.Type))
             {
@@ -985,7 +994,8 @@ namespace Hexiege.Application.Services
 
         /// <summary>
         /// 지정 금광에 MiningPost 배치를 시도한다.
-        /// 반환: 0=아직 점령 전(재시도), 1=점령 완료, 2=상대 점유(재선정 필요).
+        /// 반환: 0=아직 점령 전이거나 골드 부족(재시도), 1=점령 완료, 2=상대 점유(재선정 필요).
+        /// 채굴소 값도 사람과 똑같이 낸다. 모자라면 짓지 않고 다음 주기(mineCheckInterval)에 다시 본다.
         /// </summary>
         private int TryCaptureMine(HexCoord mine)
         {
@@ -996,9 +1006,19 @@ namespace Hexiege.Application.Services
                 if (existing.Team == OpponentTeam) return 2;
             }
 
-            BuildingData placed = _buildingPlacement.PlaceMiningPost(AiTeam, mine, GameRaceForAi());
-            return placed != null ? 1 : 0;
-            // 실패(인접 타일 미점령) → 유닛들이 계속 행군하며 자연 점령을 기다린다.
+            RaceId race = GameRaceForAi();
+            int cost = BuildingStats.GetGoldCost(BuildingType.MiningPost, race);
+            if (!_resource.CanAfford(AiTeam, cost))
+            {
+                // 땅은 준비됐는데 골드만 모자란 경우를 따로 센다(측정 도구가 읽는 기록용, 동작에는 영향 없음).
+                if (_buildingPlacement.CanPlaceMiningPost(mine, AiTeam)) MineGoldWaits++;
+                return 0;
+            }
+
+            BuildingData placed = _buildingPlacement.PlaceMiningPost(AiTeam, mine, race);
+            if (placed == null) return 0; // 인접 타일 미점령 → 유닛들이 계속 행군하며 자연 점령을 기다린다.
+            _resource.SpendGold(AiTeam, cost);
+            return 1;
         }
 
         /// <summary>

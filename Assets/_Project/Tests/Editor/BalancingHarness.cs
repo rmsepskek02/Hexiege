@@ -237,8 +237,58 @@ namespace Hexiege.Tests
         /// <summary>유닛 이동 기록기(2026-12-23 추가). null = 꺼짐(-balancingUnitLogSec 를 넣지 않음).</summary>
         public BalancingUnitLog UnitLog;
 
+        // ── 건물 값 지불 진단(로그만 남긴다 — 결과 파일 형식은 바뀌지 않는다) ──
+        // 건물이 놓이는 순간의 골드를 기억했다가, 같은 팀의 바로 다음 골드 변화와 견준다.
+        // 배치와 차감은 한 함수 안에서 연달아 일어나므로 바로 다음 변화가 곧 그 건물 값이어야 한다.
+        private sealed class PendingPayment
+        {
+            public BuildingType Type;
+            public int GoldBefore;
+            public int Cost;
+        }
+
+        private readonly Dictionary<TeamId, PendingPayment> _pendingPayments =
+            new Dictionary<TeamId, PendingPayment>();
+
+        /// <summary>건물이 새로 놓인 순간: 골드와 값을 기억한다(업그레이드는 다른 이벤트라 여기로 오지 않는다).</summary>
+        private void NotePlacedForPayment(BuildingData building)
+        {
+            ReportUnpaid(building.Team); // 앞 건물이 아직 값을 안 냈으면 알린다
+            RaceId race = building.Team == TeamId.Blue ? Current.Spec.BlueRace : Current.Spec.RedRace;
+            _pendingPayments[building.Team] = new PendingPayment
+            {
+                Type = building.Type,
+                GoldBefore = GameServicesLocator.Current.GetResource().GetGold(building.Team),
+                Cost = BuildingStats.GetGoldCost(building.Type, race),
+            };
+        }
+
+        /// <summary>골드가 바뀐 순간: 기다리던 건물 값과 맞는지 한 줄로 남긴다. 음수 골드도 잡는다.</summary>
+        private void NoteGoldForPayment(TeamId team, int gold)
+        {
+            if (gold < 0) Debug.LogError($"[Balancing] PAY NEGATIVE Team={team} Gold={gold}");
+            if (!_pendingPayments.TryGetValue(team, out PendingPayment pending)) return;
+            _pendingPayments.Remove(team);
+            string verdict = pending.GoldBefore - gold == pending.Cost ? "OK" : "MISMATCH";
+            Debug.Log($"[Balancing] PAY {verdict} T={ElapsedGameSec():F1} Team={team} Type={pending.Type} " +
+                      $"Cost={pending.Cost} Gold={pending.GoldBefore}->{gold}");
+        }
+
+        /// <summary>값을 내지 않은 채 남은 건물이 있으면 알린다.</summary>
+        private void ReportUnpaid(TeamId team)
+        {
+            if (!_pendingPayments.TryGetValue(team, out PendingPayment pending)) return;
+            _pendingPayments.Remove(team);
+            Debug.Log($"[Balancing] PAY UNPAID Team={team} Type={pending.Type} Cost={pending.Cost}");
+        }
+
         public BalancingCollector()
         {
+            GameEvents.OnResourceChanged.Subscribe(e =>
+            {
+                if (Recording && Current != null) NoteGoldForPayment(e.Team, e.Gold);
+            }).AddTo(_disposables);
+
             GameEvents.OnGameStarted.Subscribe(_ => { GameStarted = true; }).AddTo(_disposables);
 
             GameEvents.OnGameEnd.Subscribe(e =>
@@ -289,6 +339,7 @@ namespace Hexiege.Tests
             GameEvents.OnBuildingPlaced.Subscribe(e =>
             {
                 if (!Recording || Current == null || e.Building == null) return;
+                NotePlacedForPayment(e.Building);
                 if (e.Building.Team == TeamId.Blue)
                 {
                     Current.BuildingsPlacedBlue++;
@@ -342,6 +393,8 @@ namespace Hexiege.Tests
 
         public void End()
         {
+            ReportUnpaid(TeamId.Blue);
+            ReportUnpaid(TeamId.Red);
             Recording = false;
         }
 
@@ -1060,6 +1113,11 @@ namespace Hexiege.Tests
             if (record.DurationGameSec <= 0d)
                 record.DurationGameSec = s_collector.ElapsedGameSec();
             TakeFinalSnapshot(record);
+            // 진단: 땅은 준비됐는데 골드가 모자라 채굴소를 미룬 횟수(20초마다 하는 점검 기준).
+            var payer = UnityEngine.Object.FindFirstObjectByType<GameBootstrapper>();
+            if (payer != null)
+                Debug.Log($"[Balancing] MINE-WAIT Blue={payer.GetAiMineGoldWaits(TeamId.Blue)} " +
+                          $"Red={payer.GetAiMineGoldWaits(TeamId.Red)}");
             s_collector.End();
         }
 

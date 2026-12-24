@@ -540,6 +540,17 @@ namespace Hexiege.Bootstrap
         public MapPreparationResult GetLastMapPreparation() => _mapPreparation;
 
         /// <summary>
+        /// [밸런싱] 한 팀 AI가 골드가 모자라 채굴소를 미룬 횟수. 자동 대전 하네스의 진단 로그가 읽는다.
+        /// </summary>
+        /// <param name="team">읽을 팀.</param>
+        /// <returns>미룬 횟수. 그 팀의 AI가 없으면 -1.</returns>
+        public int GetAiMineGoldWaits(TeamId team)
+        {
+            AIOpponentController controller = team == TeamId.Blue ? _blueAiController : _aiController;
+            return controller != null && controller.Team == team ? controller.MineGoldWaits : -1;
+        }
+
+        /// <summary>
         /// 이번 판의 맵 투영 결과(무작위 맵 2단계 H).
         /// 성·시작 광산·중립 광산의 좌표 목록이 들어 있다. 아직 맵을 로드하지 않았으면 null.
         /// </summary>
