@@ -6,16 +6,17 @@
 
 가장 중요하게 볼 것은 **계정이 섞이지 않는가**다. 다른 계정의 닉네임이나 전적이 보이거나, 지우려던 것과 다른 계정이 지워지면 안 된다.
 
-**현재 상태:** 코드 구현 완료(프로필에 Play 게임즈 이름을 보여주는 변경 포함). Unity 컴파일 오류는 없고, 폰 한 대와 에디터로 시험했다. 16개 항목 중 PASS 14개, 일부 PASS 2개이며 미실시와 FAIL은 없다. 따로 세는 삭제 뒤 확인 두 항목은 SINGLE-16이 PASS, SINGLE-17이 일부 PASS다. 바꾼 내용은 [Plan.md](Plan.md)에 있다.
+**현재 상태:** 코드 구현 완료(프로필에 Play 게임즈 이름을 보여주는 변경 포함). Unity 컴파일 오류는 없고, 폰 한 대와 에디터로 시험했다. 16개 항목 중 PASS 14개, 일부 PASS 2개이며 미실시와 FAIL은 없다. 따로 세는 삭제 뒤 확인 두 항목은 SINGLE-16이 PASS, SINGLE-17이 일부 PASS다. 역시 따로 세는 발견 버그 수정 확인 열 항목(SINGLE-18~24, MULTI-2~4)은 코드 `6139c000`에서 모두 PASS다(PASS 10개, 미실시와 FAIL 없음). *(종전 「PASS 9개, 미실시 1개(SINGLE-24)」 — 2026-12-24에 SINGLE-24를 시험했다.)* **남은 것은 일부 PASS인 SINGLE-13, SINGLE-15, SINGLE-17뿐이며, 그래서 전체 완료는 아니다.** 바꾼 내용은 [Plan.md](Plan.md)에 있다.
 
-**시험 환경:** 모두 2026-12-23 KST, 폰은 Galaxy Note10(SM-N971N) 한 대다.
+**시험 환경:** 모두 2026-12-23 KST이고 SINGLE-24만 2026-12-24 KST다. 폰은 Galaxy Note10(SM-N971N) 한 대다.
 
 - **옛 빌드:** 코드 `f5cfbdb`, Development Build, versionCode 2001, versionName 0.1.0, adb로 설치.
 - **새 빌드:** 코드 `44567d2`(옛 로그인·Firebase 삭제 뒤, Google Play Games 플러그인 2.2.1), Development Build, `hexiege-login-test-2001-dev-gpgs221.apk`. 15:17에 빌드가 끝났고, 16:01에 기존 앱 위에 덮어 설치했다.
 - **에디터:** Unity 6000.3.5f2, 새 빌드와 같은 코드 `44567d2`.
-- **새 빌드에서 쓴 폰 계정:** 계정 A는 `PlayerId=cd82159821636fc1`, 계정 B는 `PlayerId=d5b51ed02d24ba60`이다. 계정 이름과 닉네임은 이 문서에 적지 않는다. 로그아웃과 계정 전환은 사용자 허락을 받아 작업 세션이 폰의 Play 게임즈 「게임 계정 변경」 화면에서 Hexiege 줄만 바꿔서 했다.
+- **새 빌드에서 쓴 폰 계정:** 계정 A는 `PlayerId=cd82159821636fc1`, 계정 B는 `PlayerId=d5b51ed02d24ba60`이다. 계정 이름과 닉네임은 이 문서에 적지 않는다. 로그아웃과 계정 전환은 사용자 허락을 받아 작업 세션이 폰의 Play 게임즈 「게임 계정 변경」 화면에서 Hexiege 줄만 바꿔서 했다. 계정 A는 2026-12-24에 게임 안에서 삭제했고(SINGLE-24), 지금 폰은 같은 구글 계정으로 새로 만든 계정 `PlayerId=3379987a525e9418`로 로그인돼 있다.
+- **버그 수정 빌드:** 코드 `6139c000`, 서명된 Development Build, versionCode 2001. 19:27에 컴파일 오류 0건을 확인했고 19:57에 빌드가 끝났다. 19:58에 Note10에 덮어 설치했다(앱 데이터 유지). 파일 크기는 263,559,345바이트로 직전보다 약 96MB 크지만, 늘어난 것은 APK 안의 빈 채움이고 내용은 약 27KB 늘었다.
 
-**시험 뒤 바뀐 것:** 옛 로그인 화면과 Firebase 코드를 지웠다. 아래 결과 가운데 「새 빌드」나 「에디터」라고 적은 것만 지운 뒤 코드 `44567d2`의 결과이고, 나머지는 지우기 전 코드 `f5cfbdb`의 결과다. 지운 뒤 다시 본 것과 남은 것은 [삭제 뒤 새 빌드에서 확인할 것](#삭제-뒤-새-빌드에서-확인할-것)에 있다.
+**시험 뒤 바뀐 것:** 옛 로그인 화면과 Firebase 코드를 지웠다. 아래 결과 가운데 「새 빌드」나 「에디터」라고 적은 것만 지운 뒤 코드 `44567d2`의 결과이고, 나머지는 지우기 전 코드 `f5cfbdb`의 결과다. 그 뒤 시험에서 찾은 버그 다섯 가지를 고쳤고, 그 결과(코드 `6139c000`)는 [발견 버그 수정 확인](#발견-버그-수정-확인)에 있다. 지운 뒤 다시 본 것과 남은 것은 [삭제 뒤 새 빌드에서 확인할 것](#삭제-뒤-새-빌드에서-확인할-것)에 있다.
 
 ---
 
@@ -614,7 +615,7 @@ SINGLE-1에서 새로 설치한 앱으로 했고, 매번 앱을 완전히 끈 �
 - **옛 전적이 있는 앱 위에 덮어 설치.** 시험한 옛 계정은 전적이 0이라 닉네임으로만 판단했다(SINGLE-5).
 - **닉네임이 빈 프로필.** 이 상태를 만드는 방법을 몰라 보지 못했다(SINGLE-13).
 - **업데이트 안내.** 스토어에서 설치한 앱이 아니어서 보지 못했다(SINGLE-17).
-- **성이 파괴될 때까지 한 멀티 경기.** 두 판 모두 포기로 끝냈다(MULTI-1).
+- **성이 파괴될 때까지 한 멀티 경기.** 두 판 모두 포기로 끝냈다(MULTI-1). → 이후 MULTI-3의 첫 경기에서 확인했다(코드 `6139c000`).
 - **대시보드의 클라이언트 ID.** 저장소 값과 직접 대조하지 않았다. 폰에서 로그인은 성공했다.
 - **다른 폰.** 폰은 Galaxy Note10 한 대로만 시험했다.
 
@@ -697,7 +698,7 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 ## 발견 버그 수정 확인
 
-시험에서 찾은 버그를 고쳤다(2026-12-23 KST, [Plan.md](Plan.md) 9절). 아직 Unity 컴파일도 실기도 하지 않았다. 아래 열 항목도 위 표의 16개에 넣지 않고 따로 센다.
+시험에서 찾은 버그를 고쳤다(2026-12-23 KST, [Plan.md](Plan.md) 9절). 코드 `6139c000`으로 컴파일하고 빌드해 같은 날 시험했고, SINGLE-24만 2026-12-24에 같은 빌드로 시험했다. **열 항목 모두 PASS이며 미실시와 FAIL은 없다.** *(종전 「PASS 9개, 미실시 1개(SINGLE-24)」)* 폰은 Note10(계정 A), 상대는 Unity 에디터(에디터 계정)다. 아래 열 항목도 위 표의 16개에 넣지 않고 따로 센다.
 
 - 로그는 개발 빌드와 에디터에만 남는다.
 - **멀티 항목은 폰과 에디터 모두 새 코드여야 한다.** 한쪽이 옛 코드면 그쪽은 예전처럼 멈출 수 있다.
@@ -725,7 +726,14 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 - 4번에서 `Event=GameEndCleanup`
 - AI 대전에는 이 표시가 나오지 않으므로 `Event=Outline`도 없다. 오류가 없는지만 본다
 
-**결과:** 미실시
+**결과:** PASS
+
+- 1번: 폰에서 AI 대전(어려움)을 끝까지 했다. 20:06:12에 패배로 끝났고 예외는 0건이다.
+- 2번: 멀티에서 폰과 에디터 모두 `Event=Outline`이 `Text=BlueCount`, `Text=RedCount`로 나왔다(`Width=0.25`, `Rev=2`, 20:17:37 등). 글자가 잘 읽힌다.
+- 3번 경고: 20:35:01에 폰 화면에서 「서든데스 30초 전!」을 봤다. 에디터는 `Event=Warning`, `ElapsedSec=570.0`과 `Event=Outline`, `Text=Warning`, `Rev=2`를 로그로만 확인했다. 경고가 3초뿐이라 에디터 화면은 찍지 못했다.
+- 3번 테두리: 20:35:31에 양쪽 화면에서 빨간 테두리를 봤다. `Border On=True`.
+- 4번: 12분 강제 판정으로 무승부가 됐다. 20:37:31 양쪽 `GameEndCleanup SuddenDeath=True`이고, 결과 화면에 경고와 테두리가 없다.
+- 새 코드로 시험하는 동안 폰과 에디터 모두 `NullReferenceException`은 0건이다.
 
 ### SINGLE-19: 계정 삭제 실패 창의 버튼
 
@@ -741,7 +749,10 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 **볼 로그:** `[PGS-LOGIN]` `Delete` — `Stage=Precheck, Result=NotLinked`. 버튼 모양은 눈으로 본다.
 
-**결과:** 미실시
+**결과:** PASS
+
+- 에디터 20:07:52 `Stage=Precheck, Result=NotLinked`.
+- 제목 「알림」, 안내 문구, 「확인」 버튼 하나가 보였다. 누르면 프로필로 돌아온다.
 
 ### SINGLE-20: 마지막 접속 — 새 빌드 첫 실행
 
@@ -755,7 +766,9 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 **볼 로그:** `[PGS-LOGIN]` `LastEndUpload` — `Result=NoRecord`
 
-**결과:** 미실시
+**결과:** PASS
+
+- 첫 실행에서 「마지막 접속」이 「-」이고 `LastEndUpload Result=NoRecord`다.
 
 ### SINGLE-21: 마지막 접속 — 끄고 다시 켜기
 
@@ -772,7 +785,11 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 1. 앱을 내릴 때 `LastEndRecorded` — `Reason=Pause, Recorded=True`
 2. 다시 켜서 로그인한 뒤 `LastEndUpload` — `Result=Saved`. `EndUtc`가 1과 같다
 
-**결과:** 미실시
+**결과:** PASS
+
+- 19:59:04 홈으로 내림: `LastEndRecorded Reason=Pause`, `EndUtc=10:59:04Z`.
+- 19:59:10 강제 종료, 20:00:25 재실행: `LastEndUpload Result=Saved`이고 `EndUtc`가 같다.
+- 화면에는 2026-12-23 19:59로 나왔다.
 
 ### SINGLE-22: 마지막 접속 — 내렸다 올려도 그대로
 
@@ -789,7 +806,11 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 **볼 로그:** `[PGS-LOGIN]` `LastEndRecorded` — `Reason=Pause`. 새 시각이 적히는 것이 정상이며, 이 시각은 다음에 앱을 새로 켰을 때 나온다. 화면 값이 그대로인지는 눈으로 본다.
 
-**결과:** 미실시
+**결과:** PASS
+
+- 20:00:57에 홈으로 내렸다가 20:02:15에 돌아왔다. 앱은 다시 시작되지 않았다.
+- 로비 프로필과 경기 중 프로필 모두 19:59 그대로다.
+- 참고: 경기 중 프로필의 이름표는 「최근 접속 종료」로, 로비의 「마지막 접속」과 다르다.
 
 ### SINGLE-23: 마지막 접속 — 비행기 모드로 켰다가 연결
 
@@ -808,7 +829,11 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 2. 연결된 뒤 `Reconnected`와 `LastEndUpload` — `Result=Saved`. `EndUtc`가 1번에서 내린 시각이다
 3. 로그인되기 전에 앱을 내리면 `LastEndRecorded`가 **없는 것이 정상이다**
 
-**결과:** 미실시
+**결과:** PASS
+
+- 20:08:09에 홈으로 내렸다. 비행기 모드로 20:09:18에 켜니 `SignIn Result=Offline`, `OfflineLobby`가 나왔다.
+- 20:09:57에 인터넷을 연결했다. 20:10:19 `Reconnected`, `LastEndUpload Result=Saved`, `EndUtc=11:08:09Z`.
+- 화면에는 20:08로 나왔다.
 
 ### SINGLE-24: 마지막 접속 — 계정 삭제 뒤 새로 시작
 
@@ -829,7 +854,15 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 폰에 적어 둔 옛 계정의 기록이 지워졌다는 로그는 따로 없다.
 
-**결과:** 미실시
+**결과:** PASS (2026-12-24 KST, Note10, 코드 `6139c000`). *(종전 「미실시」)*
+
+- 삭제 전: 13:10:17 자동 로그인 `Silent`, `Success`, `PlayerId=cd82159821636fc1`(계정 A). 프로필은 5전 2승 3패, 「마지막 접속」은 2026-12-23 23:39였다.
+- 삭제: 사용자 동의를 받고 게임 안에서 했다. 13:12:22~13:12:24 `Delete` 세 줄(`Precheck`, `CloudSave`, `UgsAccount`)이 모두 `Result=Ok`이고, 13:12:26 `AutoSkipped Reason=AccountDeleted`가 나왔다. 화면에는 "계정을 삭제했어요"와 「새로 시작하기」만 보였다.
+- 새로 시작: 같은 구글 계정으로 13:12:35 `SignIn Mode=Interactive, Result=Success, PlayerId=3379987a525e9418, FirstLogin=True`. `PlayerId`가 삭제 전과 다르다. 이어서 `LastEndUpload Result=NoRecord, EndUtc=(none)`, `NextStep Step=NicknameSetup, From=RetryButton`이 나왔다.
+- 절차와 다른 점: 2번의 닉네임은 직접 정하지 않고 「건너뛰기」로 넘겨, 자동으로 붙은 새 닉네임을 썼다.
+- 새 계정의 프로필은 전적 0, 「마지막 접속」 「-」다. 옛 닉네임, 전적, 시각은 나오지 않았다.
+- 이 실행의 앱 로그에 `UgsSessionMissingAnonymousFallback`과 ERROR 줄은 0건이다.
+- 휴대폰의 구글 계정과 다른 서버 계정은 지우지 않았다.
 
 ### MULTI-2: 경기 시작 전에 상대가 나감
 
@@ -861,7 +894,18 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 경기가 이미 시작됐거나(`PreStartWaitEnd`가 있음) `PreStartWaitBegin`이 없으면 이 상황이 재현된 것이 아니다. `FAIL`이 아니라 「재현 안 됨」으로 적는다.
 
-**결과:** 미실시
+**결과:** PASS(방법 「나」)
+
+| 경기 | 남은 쪽 | 로그 |
+|---|---|---|
+| 랜덤 | 에디터(Client) | 20:12:57 `PreStartWaitBegin Source=Random` → 폰 종료 → 20:13:20 `PreStartDisconnect` → 20:13:22 `PreStartAbort Reason=NetworkStopped, WaitedSec=24.6` |
+| 커스텀 | 에디터(Host) | `PreStartWaitBegin Source=Custom` → 20:16:18 `PreStartDisconnect`(`ProtocolTimeout`) → `PreStartAbort Reason=PeerLeft, WaitedSec=60.5` |
+| 커스텀 | 폰(Host) | 20:46:00 `PreStartWaitBegin Source=Custom` → 에디터 실행 중지 → 20:46:01 `PreStartDisconnect` → `PreStartAbort Reason=PeerLeft, WaitedSec=1.1` |
+
+- 세 번 모두 결과 화면 없이 「경기를 시작할 수 없습니다.」와 「확인」 하나가 나왔고 전적은 그대로다.
+- 이후 다시 매칭하면 경기가 정상으로 시작됐다.
+- **재현 안 됨 1회:** 20:43 시도는 맵 전송 단계에서 끊겨 `PreStartWaitBegin`이 없다(`MapTransferFailed: Disconnected`). 같은 안내와 함께 로비로 돌아왔다.
+- 방법 「가」는 하지 않았다.
 
 ### MULTI-3: 정상 경기, 재경기, 복귀 뒤 재매칭
 
@@ -884,7 +928,19 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 - 재경기에는 이 두 줄이 **없는 것이 정상이다**
 - `PreStartAbort`는 **없다**
 
-**결과:** 미실시
+**결과:** PASS(재경기는 포기로 끝냄)
+
+| 경기 | 시작 | 끝 | 전적 |
+|---|---|---|---|
+| 1. 랜덤 | 20:17:37 | 20:23:54 성 파괴. 폰 승, 에디터 패 | 양쪽 한 번씩 기록 |
+| 2. 로비로 돌아온 뒤 랜덤 재매칭 | 20:25:31 | 20:37:31 무승부 | 넣지 않음([Network](../../../GameSystemRules/GameSystemRules_Network.md) 규칙과 같다) |
+| 3. 2의 결과 화면에서 재경기(에디터 요청, 폰 수락) | 2에 이어서 | 20:39:26 폰이 포기. 에디터 승, 폰 패 | 양쪽 한 번씩 기록 |
+| 4. 커스텀(폰이 방장) | 20:41:06 | 20:41:54 폰이 포기. 에디터 승, 폰 패 | 양쪽 한 번씩 기록 |
+
+- 새로 매칭한 세 경기(1·2·4)는 양쪽 모두 `PreStartWaitBegin` → `PreStartWaitEnd Result=MatchStarted`가 한 쌍씩 나왔다. `PreStartAbort`는 0건이다.
+- 재경기(3)에는 `PreStart` 줄이 없다. 정상이다.
+- **제한:** 재경기는 싸워서 끝까지 하지 않고 포기로 끝냈다.
+- 1의 결과 화면에서 한 재경기 요청은 시간 안에 수락하지 못해 로비로 돌아왔다. 시험 조작이 늦은 것이다.
 
 ### MULTI-4: 이동 검사 판정
 
@@ -906,7 +962,13 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 - `observed` — 실제로 본 양
 - `violations`가 아예 없는 줄은 옛 코드의 로그다
 
-**결과:** 미실시
+**결과:** PASS
+
+- 싸운 경기(MULTI-3의 1): 양쪽 `verdict=EVIDENCE`, `violations=none`, `missing=none`.
+  - Host `observed=frames:27023|align:66|move:26923|noIntent:34|coverageEntries:7|unitsRetired:16`
+  - Client `observed=clientReplicatedSamples:62|presentationFrames:99317|presentationFramesWithRevision:99317`
+- 유닛 없는 세 경기: 양쪽 `INSUFFICIENT`, `violations=none`. 기댓값대로다.
+- `FAIL`은 0건이다.
 
 ## 사용자가 정한 것 (2026-12-23 KST)
 
@@ -924,7 +986,11 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 
 **2026-12-23 KST, 새 빌드 `44567d2` 폰·에디터 시험까지 더한 지금:** PASS 14개, 일부 PASS 2개(SINGLE-13, SINGLE-15). 미실시와 FAIL은 없다. 새로 PASS가 된 것은 SINGLE-1, SINGLE-6, SINGLE-9, SINGLE-14, MULTI-1이다. 따로 세는 SINGLE-16은 PASS, SINGLE-17은 일부 PASS다. 자세한 내용은 각 항목의 결과에 있다.
 
-시험을 마친 뒤 17:03:16에 계정 A로 다시 로그인해 두었다(`Interactive`, `Success` → `Step=Lobby, From=RetryButton`).
+**2026-12-23 KST, 버그 수정 빌드 `6139c000` 폰·에디터 시험:** 따로 세는 열 항목(SINGLE-18~24, MULTI-2~4) 중 PASS 9개, 미실시 1개(SINGLE-24). FAIL은 없다. SINGLE-24는 계정을 실제로 지우는 시험이라 사용자 확인을 기다린다. 위 16개 항목은 이 빌드로 다시 세지 않았다.
+
+**2026-12-24 KST, 같은 빌드 `6139c000` 폰 시험:** 사용자 동의를 받아 SINGLE-24를 시험했고 PASS다. 이로써 따로 세는 열 항목(SINGLE-18~24, MULTI-2~4)은 모두 PASS이며 미실시와 FAIL은 없다.
+
+시험을 마친 뒤 17:03:16에 계정 A로 다시 로그인해 두었다(`Interactive`, `Success` → `Step=Lobby, From=RetryButton`). **이어 적음 (2026-12-24 KST):** 계정 A는 그 뒤 SINGLE-24에서 삭제했다. 지금 폰은 새 계정 `PlayerId=3379987a525e9418`로 로그인돼 있다.
 
 **새 빌드 폰 로그의 ERROR 줄:** 16:01 실행에서만 3건이고 나머지 실행은 0건이다. 3건은 별도 발견 1의 예외와 관측용 로그 `UAS-MOVE-AUTH verdict=FAIL`이다.
 
@@ -934,12 +1000,20 @@ PC에서 직접 설치한 빌드는 업데이트를 확인할 수 없어 안내 
 - 서든데스 표시가 정상인지는 확인하지 못했다. 원인도 조사하지 않았다.
 - 새 빌드 `44567d2`에서도 경기를 시작할 때 나고, 에디터에서도 난다. 경기는 진행됐다.
 - 자세한 위치: `SuddenDeathHudUI.cs` 531줄 `ApplyOutline`(206줄 `Awake`에서 부른다). 폰에서는 그 아래가 `TMP_Text.set_outlineWidth` → `SetOutlineThickness`다.
-- **이어 적음 (2026-12-23 KST):** 원인을 찾아 코드를 고쳤다. 미확인이며 SINGLE-18에서 본다.
+- **이어 적음 (2026-12-23 KST):** 원인을 찾아 코드를 고쳤다(커밋 `364e6b4`). **수정·확인됨:** 코드 `6139c000`에서 SINGLE-18 PASS, 예외 0건.
 
 **별도 발견 2:** 계정 삭제 실패 안내 창에 글자 없는 빨간 버튼이 함께 보인다.
 - 원인: `ProfileView.ShowAlert`(`ProfileView.cs` 619줄 근처)가 버튼 두 개짜리 `ShowConfirm`을 취소 글자만 비워(`cancelLabel: string.Empty`) 부른다.
 - 버튼 하나짜리 `UIManager.ShowAlert`가 이미 있다. 이번에는 고치지 않았다.
-- **이어 적음 (2026-12-23 KST):** 코드를 고쳤다(커밋 `69ac1ba`). 미확인이며 SINGLE-19에서 본다.
+- **이어 적음 (2026-12-23 KST):** 코드를 고쳤다(커밋 `69ac1ba`). **수정·확인됨:** 코드 `6139c000`에서 SINGLE-19 PASS.
+
+**별도 발견 3 (버그 수정 빌드 시험 중):** 멀티 경기 HUD의 남은 시간이 숫자에 따라 마지막 글자가 아랫줄로 밀린다.
+- 예: 「09:4」와 「6」이 두 줄로 나뉜다. 폰과 에디터 모두 그렇다.
+- 원인은 조사하지 않았고 고치지 않았다.
+
+**별도 발견 4 (버그 수정 빌드 시험 중):** 첫 멀티 경기 뒤 로비로 돌아올 때 폰에 Lobby 나가기 실패 경고가 났다.
+- 20:24:54, `LobbyManager`, `LobbyServiceException`, HTTP 404. 개발 빌드 콘솔이 화면 아래에 떴다.
+- 진행에는 지장이 없었다. 원인은 조사하지 않았고 고치지 않았다.
 
 ---
 
