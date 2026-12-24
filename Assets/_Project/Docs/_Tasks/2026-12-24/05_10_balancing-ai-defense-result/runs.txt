@@ -1,0 +1,10 @@
+[def-b-on] 시작 aiDefense=1     attackPower: 65 2026-12-24T00:19:30Z
+[def-a-off] 시작 aiDefense=0     attackPower: 65 2026-12-24T00:19:30Z
+[def-a-off] 끝 rc=0 정상판=120/120 값지불이상=0 디스크=2.2G 2026-12-24T02:37:24Z
+[def-a-on] 시작 aiDefense=1     attackPower: 65 2026-12-24T02:37:24Z
+[def-b-on] 끝 rc=0 정상판=120/120 값지불이상=0 디스크=2.0G 2026-12-24T02:56:05Z
+[def-b-off] 시작 aiDefense=0     attackPower: 65 2026-12-24T02:56:05Z
+[def-b-off] 끝 rc=0 정상판=120/120 값지불이상=0 디스크=1.6G 2026-12-24T04:49:06Z
+[seq b] 두 실행 모두 끝 2026-12-24T04:49:06Z
+[def-a-on] 끝 rc=0 정상판=120/120 값지불이상=0 디스크=1.6G 2026-12-24T05:04:24Z
+[seq a] 두 실행 모두 끝 2026-12-24T05:04:24Z

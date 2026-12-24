@@ -1,0 +1,171 @@
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs b/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+--- a/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-24 00:11:38.890575263 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-24 00:11:38.892599898 +0000
+@@ -96,6 +96,11 @@
+         /// <summary>선택된 빌드오더 시나리오 이름(로깅·측정 기록용).</summary>
+         public string ScenarioName => _scenarioName;
+ 
++        /// <summary>
++        /// 채굴소를 지을 땅은 준비됐는데 골드가 모자라 미룬 횟수(점검 1회 = 1). 측정 기록용이다.
++        /// </summary>
++        public int MineGoldWaits { get; private set; }
++
+         // ====================================================================
+         // 빌드오더 진행 상태
+         // ====================================================================
+@@ -589,6 +594,10 @@
+             if (placed == null)
+                 return false;
+ 
++            // 건설 값은 사람과 똑같이 낸다(사람: BuildingPlacementUI.PlaceAndClose, NetworkBuildingController).
++            // PlaceBuilding 은 골드를 건드리지 않으므로, 성공한 뒤 부른 쪽인 여기서 딱 한 번 뺀다.
++            _resource.SpendGold(AiTeam, cost);
++
+             // 생산 건물이면 라인-배럭 매핑 등록 + ProductionState 등록.
+             if (BuildingTypeHelper.IsProductionBuilding(placed.Type))
+             {
+@@ -985,7 +994,8 @@
+ 
+         /// <summary>
+         /// 지정 금광에 MiningPost 배치를 시도한다.
+-        /// 반환: 0=아직 점령 전(재시도), 1=점령 완료, 2=상대 점유(재선정 필요).
++        /// 반환: 0=아직 점령 전이거나 골드 부족(재시도), 1=점령 완료, 2=상대 점유(재선정 필요).
++        /// 채굴소 값도 사람과 똑같이 낸다. 모자라면 짓지 않고 다음 주기(mineCheckInterval)에 다시 본다.
+         /// </summary>
+         private int TryCaptureMine(HexCoord mine)
+         {
+@@ -996,9 +1006,19 @@
+                 if (existing.Team == OpponentTeam) return 2;
+             }
+ 
+-            BuildingData placed = _buildingPlacement.PlaceMiningPost(AiTeam, mine, GameRaceForAi());
+-            return placed != null ? 1 : 0;
+-            // 실패(인접 타일 미점령) → 유닛들이 계속 행군하며 자연 점령을 기다린다.
++            RaceId race = GameRaceForAi();
++            int cost = BuildingStats.GetGoldCost(BuildingType.MiningPost, race);
++            if (!_resource.CanAfford(AiTeam, cost))
++            {
++                // 땅은 준비됐는데 골드만 모자란 경우를 따로 센다(측정 도구가 읽는 기록용, 동작에는 영향 없음).
++                if (_buildingPlacement.CanPlaceMiningPost(mine, AiTeam)) MineGoldWaits++;
++                return 0;
++            }
++
++            BuildingData placed = _buildingPlacement.PlaceMiningPost(AiTeam, mine, race);
++            if (placed == null) return 0; // 인접 타일 미점령 → 유닛들이 계속 행군하며 자연 점령을 기다린다.
++            _resource.SpendGold(AiTeam, cost);
++            return 1;
+         }
+ 
+         /// <summary>
+diff -urN a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs
+--- a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs	2026-12-24 00:11:38.890669805 +0000
++++ b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs	2026-12-24 00:11:38.892669569 +0000
+@@ -540,6 +540,17 @@
+         public MapPreparationResult GetLastMapPreparation() => _mapPreparation;
+ 
+         /// <summary>
++        /// [밸런싱] 한 팀 AI가 골드가 모자라 채굴소를 미룬 횟수. 자동 대전 하네스의 진단 로그가 읽는다.
++        /// </summary>
++        /// <param name="team">읽을 팀.</param>
++        /// <returns>미룬 횟수. 그 팀의 AI가 없으면 -1.</returns>
++        public int GetAiMineGoldWaits(TeamId team)
++        {
++            AIOpponentController controller = team == TeamId.Blue ? _blueAiController : _aiController;
++            return controller != null && controller.Team == team ? controller.MineGoldWaits : -1;
++        }
++
++        /// <summary>
+         /// 이번 판의 맵 투영 결과(무작위 맵 2단계 H).
+         /// 성·시작 광산·중립 광산의 좌표 목록이 들어 있다. 아직 맵을 로드하지 않았으면 null.
+         /// </summary>
+diff -urN a/Assets/_Project/Tests/Editor/BalancingHarness.cs b/Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- a/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-24 00:11:38.890807563 +0000
++++ b/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-24 00:11:38.892771039 +0000
+@@ -237,8 +237,58 @@
+         /// <summary>유닛 이동 기록기(2026-12-23 추가). null = 꺼짐(-balancingUnitLogSec 를 넣지 않음).</summary>
+         public BalancingUnitLog UnitLog;
+ 
++        // ── 건물 값 지불 진단(로그만 남긴다 — 결과 파일 형식은 바뀌지 않는다) ──
++        // 건물이 놓이는 순간의 골드를 기억했다가, 같은 팀의 바로 다음 골드 변화와 견준다.
++        // 배치와 차감은 한 함수 안에서 연달아 일어나므로 바로 다음 변화가 곧 그 건물 값이어야 한다.
++        private sealed class PendingPayment
++        {
++            public BuildingType Type;
++            public int GoldBefore;
++            public int Cost;
++        }
++
++        private readonly Dictionary<TeamId, PendingPayment> _pendingPayments =
++            new Dictionary<TeamId, PendingPayment>();
++
++        /// <summary>건물이 새로 놓인 순간: 골드와 값을 기억한다(업그레이드는 다른 이벤트라 여기로 오지 않는다).</summary>
++        private void NotePlacedForPayment(BuildingData building)
++        {
++            ReportUnpaid(building.Team); // 앞 건물이 아직 값을 안 냈으면 알린다
++            RaceId race = building.Team == TeamId.Blue ? Current.Spec.BlueRace : Current.Spec.RedRace;
++            _pendingPayments[building.Team] = new PendingPayment
++            {
++                Type = building.Type,
++                GoldBefore = GameServicesLocator.Current.GetResource().GetGold(building.Team),
++                Cost = BuildingStats.GetGoldCost(building.Type, race),
++            };
++        }
++
++        /// <summary>골드가 바뀐 순간: 기다리던 건물 값과 맞는지 한 줄로 남긴다. 음수 골드도 잡는다.</summary>
++        private void NoteGoldForPayment(TeamId team, int gold)
++        {
++            if (gold < 0) Debug.LogError($"[Balancing] PAY NEGATIVE Team={team} Gold={gold}");
++            if (!_pendingPayments.TryGetValue(team, out PendingPayment pending)) return;
++            _pendingPayments.Remove(team);
++            string verdict = pending.GoldBefore - gold == pending.Cost ? "OK" : "MISMATCH";
++            Debug.Log($"[Balancing] PAY {verdict} T={ElapsedGameSec():F1} Team={team} Type={pending.Type} " +
++                      $"Cost={pending.Cost} Gold={pending.GoldBefore}->{gold}");
++        }
++
++        /// <summary>값을 내지 않은 채 남은 건물이 있으면 알린다.</summary>
++        private void ReportUnpaid(TeamId team)
++        {
++            if (!_pendingPayments.TryGetValue(team, out PendingPayment pending)) return;
++            _pendingPayments.Remove(team);
++            Debug.Log($"[Balancing] PAY UNPAID Team={team} Type={pending.Type} Cost={pending.Cost}");
++        }
++
+         public BalancingCollector()
+         {
++            GameEvents.OnResourceChanged.Subscribe(e =>
++            {
++                if (Recording && Current != null) NoteGoldForPayment(e.Team, e.Gold);
++            }).AddTo(_disposables);
++
+             GameEvents.OnGameStarted.Subscribe(_ => { GameStarted = true; }).AddTo(_disposables);
+ 
+             GameEvents.OnGameEnd.Subscribe(e =>
+@@ -289,6 +339,7 @@
+             GameEvents.OnBuildingPlaced.Subscribe(e =>
+             {
+                 if (!Recording || Current == null || e.Building == null) return;
++                NotePlacedForPayment(e.Building);
+                 if (e.Building.Team == TeamId.Blue)
+                 {
+                     Current.BuildingsPlacedBlue++;
+@@ -342,6 +393,8 @@
+ 
+         public void End()
+         {
++            ReportUnpaid(TeamId.Blue);
++            ReportUnpaid(TeamId.Red);
+             Recording = false;
+         }
+ 
+@@ -1060,6 +1113,11 @@
+             if (record.DurationGameSec <= 0d)
+                 record.DurationGameSec = s_collector.ElapsedGameSec();
+             TakeFinalSnapshot(record);
++            // 진단: 땅은 준비됐는데 골드가 모자라 채굴소를 미룬 횟수(20초마다 하는 점검 기준).
++            var payer = UnityEngine.Object.FindFirstObjectByType<GameBootstrapper>();
++            if (payer != null)
++                Debug.Log($"[Balancing] MINE-WAIT Blue={payer.GetAiMineGoldWaits(TeamId.Blue)} " +
++                          $"Red={payer.GetAiMineGoldWaits(TeamId.Red)}");
+             s_collector.End();
+         }
+ 

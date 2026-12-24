@@ -1,0 +1,1305 @@
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs b/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs
+--- a/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs	2026-12-24 00:11:38.911054581 +0000
+@@ -0,0 +1,275 @@
++// ============================================================================
++// AIDefenseRule.cs
++// [밸런싱 시험 — 측정용 사본 전용] AI 수비 규칙의 「숫자」와 「순수 계산」만 모은 파일.
++// 명세: Assets/_Project/Docs/_Tasks/2026-12-24/00_10_balancing-ai-defense-rule/Plan.md 1 · 2절
++//
++// 이 파일에 든 것:
++//   1) AIDefenseSettings     — 규칙 숫자(보통 난이도). 재시험 때 값을 바꾸는 곳은 여기 한 곳이다.
++//   2) AIDefenseStats        — 한 팀의 수비 기록(경기 기록 파일에 적는 값).
++//   3) AIDefenseTrigger      — 「수비를 시작할까 / 끝낼까」 판정.
++//   4) AIDefenseTowerPlanner — 「수비 타워를 어느 칸에 지을까」 판정.
++//
++// 왜 AI 컨트롤러와 나눴나(유니티 초급자용):
++//   3)과 4)는 게임 상태를 바꾸지 않고 받은 값만 보고 답을 낸다. 그래서 경기를 돌리지 않고도
++//   작은 시험(Tests/Editor/AIDefenseRuleSelfTest.cs)으로 맞는지 확인할 수 있다.
++//   골드를 쓰거나 건물을 짓는 일은 AIOpponentController.Defense.cs 가 한다.
++//
++// Application 레이어 — Domain 과 같은 레이어(TowerFrontArc · IHexCoordinateMapper)만 쓴다. 난수는 쓰지 않는다.
++// ============================================================================
++
++using System.Collections.Generic;
++using UnityEngine;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    /// <summary>수비 규칙의 숫자(보통 난이도 — Plan 1절 표).</summary>
++    public static class AIDefenseSettings
++    {
++        /// <summary>검사 주기(게임 시간, 초).</summary>
++        public const float CheckIntervalSec = 1f;
++
++        /// <summary>시작 조건을 볼 범위: 성에서 이 칸 수 안.</summary>
++        public const int StartRadius = 4;
++
++        /// <summary>시작에 필요한 적 전투 유닛 수(이 수 이상).</summary>
++        public const int StartMinEnemies = 2;
++
++        /// <summary>종료 조건과 길목을 볼 범위: 성에서 이 칸 수 안.</summary>
++        public const int EndRadius = 6;
++
++        /// <summary>적이 없는 검사가 몇 번 이어지면 끝내나. 검사가 1초마다라 10번 = 10초다.</summary>
++        public const int EndQuietChecks = 10;
++
++        /// <summary>수비로 유지할 타워 수(빌드오더로 지은 타워도 함께 센다).</summary>
++        public const int MaxTowers = 2;
++
++        /// <summary>타워를 짓고 세는 범위: 성에서 이 칸 수 안.</summary>
++        public const int TowerRadius = 3;
++
++        /// <summary>저금통에 넣는 비율(시작할 때 가진 골드와 그 뒤 수입에 모두 적용).</summary>
++        public const float SaveRatio = 0.5f;
++
++        /// <summary>저금통이 덜 찼어도, 골드가 「타워 값 + 이 값」 이상이면 그냥 짓는다.</summary>
++        public const int SpareGoldToBuildAnyway = 250;
++
++        /// <summary>길목을 다시 정할 수 있는 최소 간격(검사 횟수 = 초).</summary>
++        public const int RallyMinChecks = 3;
++
++        /// <summary>지금 길목에서 이 칸 수 안에 적이 남아 있으면 길목을 바꾸지 않는다.</summary>
++        public const int RallyKeepRadius = 2;
++    }
++
++    /// <summary>한 팀의 수비 기록. 하네스가 경기 기록에 적는다.</summary>
++    public struct AIDefenseStats
++    {
++        /// <summary>수비 시작 횟수.</summary>
++        public int Starts;
++        /// <summary>수비 상태였던 시간 합(게임 초).</summary>
++        public double Seconds;
++        /// <summary>수비 규칙이 지은 타워 수(빌드오더 타워는 세지 않는다).</summary>
++        public int Towers;
++        /// <summary>첫 수비 타워를 지은 시각(게임 초). 없으면 -1.</summary>
++        public double FirstTowerSec;
++        /// <summary>수비 상태일 때 생산된 자기 유닛 수.</summary>
++        public int UnitsProduced;
++        /// <summary>타워를 지을 자리가 없던 검사 횟수.</summary>
++        public int NoTile;
++    }
++
++    /// <summary>한 번의 검사가 낸 결론.</summary>
++    public enum AIDefenseTransition
++    {
++        /// <summary>그대로 둔다(수비 중이면 계속 수비).</summary>
++        None,
++        /// <summary>이번 검사에서 수비를 시작한다.</summary>
++        Start,
++        /// <summary>이번 검사에서 수비를 끝낸다.</summary>
++        End,
++    }
++
++    /// <summary>
++    /// 수비 상태의 시작과 끝을 정하는 작은 상태 기계.
++    /// 숫자 세 개(가까운 적 · 가까운 아군 · 조금 먼 적)만 받아서 답한다.
++    /// </summary>
++    public sealed class AIDefenseTrigger
++    {
++        /// <summary>지금 수비 중인가.</summary>
++        public bool Active { get; private set; }
++
++        /// <summary>적이 없는 검사가 이어진 횟수.</summary>
++        public int QuietChecks { get; private set; }
++
++        /// <summary>검사 1회(1초마다).</summary>
++        /// <param name="enemiesInStartRadius">성 4칸 안의 적 전투 유닛 수.</param>
++        /// <param name="alliesInStartRadius">성 4칸 안의 아군 전투 유닛 수.</param>
++        /// <param name="enemiesInEndRadius">성 6칸 안의 적 전투 유닛 수.</param>
++        /// <returns>이번 검사의 결론.</returns>
++        public AIDefenseTransition Evaluate(
++            int enemiesInStartRadius, int alliesInStartRadius, int enemiesInEndRadius)
++        {
++            if (!Active)
++            {
++                if (enemiesInStartRadius < AIDefenseSettings.StartMinEnemies
++                    || enemiesInStartRadius <= alliesInStartRadius)
++                    return AIDefenseTransition.None;
++                Active = true;
++                QuietChecks = 0;
++                return AIDefenseTransition.Start;
++            }
++
++            // 적이 한 번이라도 다시 보이면 세던 시간을 처음부터 다시 센다.
++            QuietChecks = enemiesInEndRadius == 0 ? QuietChecks + 1 : 0;
++            if (QuietChecks < AIDefenseSettings.EndQuietChecks) return AIDefenseTransition.None;
++            Active = false;
++            return AIDefenseTransition.End;
++        }
++    }
++
++    /// <summary>수비 타워 자리를 고르는 순수 계산(Plan 1-3).</summary>
++    public static class AIDefenseTowerPlanner
++    {
++        // 타워 표적 탐색(TowerCombatUseCase.TryResolveAttackRangeWorld)이 사거리에 더하는 여유값과 같은 값.
++        // 빼먹으면 정확히 4칸 떨어진 적을 「못 쏜다」고 잘못 보거나, 소수점 오차 때문에 두 팀이 다른 답을 낸다.
++        private const float RangeEpsilon = 0.05f;
++
++        /// <summary>「타일 단위 사거리」를 실제 판정에 쓰는 월드 거리로 바꾼다(타워 판정과 같은 식).</summary>
++        public static float ToWorldRange(float rangeTiles, IHexCoordinateMapper mapper)
++        {
++            return rangeTiles * mapper.TileHeight + RangeEpsilon;
++        }
++
++        /// <summary>한 칸에 지은 타워가 다른 한 칸에 선 적을 쏠 수 있는가.</summary>
++        /// <param name="frontArcOnly">인간 대포탑처럼 정면 좌우 60도만 쏘는 탑이면 true.</param>
++        public static bool Covers(HexCoord tower, HexCoord target, TeamId team,
++            float worldRange, bool frontArcOnly, IHexCoordinateMapper mapper)
++        {
++            Vector3 from = mapper.HexToWorld(tower);
++            Vector3 to = mapper.HexToWorld(target);
++            if (Vector3.Distance(from, to) > worldRange) return false;
++            return !frontArcOnly || TowerFrontArc.IsInFrontArc(from, to, team, out _);
++        }
++
++        /// <summary>가장 좋은 수비 타워 자리를 고른다. 쓸모 있는 자리가 없으면 null.</summary>
++        /// <param name="castle">자기 성의 칸.</param>
++        /// <param name="focus">가장 가까운 적의 칸(없으면 마지막으로 본 칸).</param>
++        /// <param name="worldRange">타워 사거리(ToWorldRange 결과).</param>
++        /// <param name="frontArcOnly">정면만 쏘는 탑인가(인간 대포탑).</param>
++        /// <param name="buildings">맵의 모든 건물(자기 생산 건물 옆 칸을 피하는 데 쓴다).</param>
++        /// <param name="units">맵의 모든 유닛(유닛이 서 있는 칸을 피하는 데 쓴다).</param>
++        public static HexCoord? FindTile(HexGrid grid, IHexCoordinateMapper mapper, TeamId team,
++            HexCoord castle, HexCoord focus, float worldRange, bool frontArcOnly,
++            IEnumerable<BuildingData> buildings, IEnumerable<UnitData> units)
++        {
++            HashSet<HexCoord> avoid = CollectAvoidedTiles(team, buildings, units);
++            List<HexCoord> castleSides = grid.GetWalkableNeighborCoords(castle);
++
++            bool found = false;
++            Score best = default;
++            const int radius = AIDefenseSettings.TowerRadius;
++            for (int dq = -radius; dq <= radius; dq++)
++            {
++                for (int dr = -radius; dr <= radius; dr++)
++                {
++                    var coord = new HexCoord(castle.Q + dq, castle.R + dr);
++                    int castleDistance = HexCoord.Distance(coord, castle);
++                    if (castleDistance < 1 || castleDistance > radius) continue;
++
++                    HexTile tile = grid.GetTile(coord);
++                    if (tile == null || tile.Owner != team || !tile.AcceptsGeneralBuilding) continue;
++                    if (avoid.Contains(coord)) continue;
++
++                    var score = new Score
++                    {
++                        Coord = coord,
++                        CoversFocus = Covers(coord, focus, team, worldRange, frontArcOnly, mapper),
++                        FocusDistance = HexCoord.Distance(coord, focus),
++                        CastleDistance = castleDistance,
++                    };
++                    foreach (HexCoord side in castleSides)
++                    {
++                        // 후보 칸 자신은 세지 않는다. 타워가 서면 적이 그 칸에 설 수 없기 때문이다.
++                        if (side == coord) continue;
++                        if (Covers(coord, side, team, worldRange, frontArcOnly, mapper)) score.CastleSides++;
++                    }
++
++                    // 가장 가까운 적도, 성 둘레도 못 쏘는 자리는 지어도 쓸모가 없다.
++                    if (!score.CoversFocus && score.CastleSides == 0) continue;
++                    if (found && Compare(team, score, best) >= 0) continue;
++                    // 길 막힘 검사는 맵을 훑어야 해서, 지금까지의 최고보다 나은 자리만 검사한다.
++                    if (!KeepsPathsConnected(grid, coord)) continue;
++                    best = score;
++                    found = true;
++                }
++            }
++            return found ? best.Coord : (HexCoord?)null;
++        }
++
++        /// <summary>
++        /// 이 칸을 막아도 길이 끊기지 않는가.
++        /// 이 칸의 「걸어갈 수 있는 이웃」 하나에서 출발해, 이 칸을 밟지 않고 나머지 이웃에 모두 닿는지 본다.
++        /// </summary>
++        public static bool KeepsPathsConnected(HexGrid grid, HexCoord blocked)
++        {
++            List<HexCoord> targets = grid.GetWalkableNeighborCoords(blocked);
++            if (targets.Count <= 1) return true; // 이웃이 0 ~ 1칸이면 이 칸은 지나가는 길이 아니다
++
++            var remaining = new HashSet<HexCoord>(targets);
++            var visited = new HashSet<HexCoord> { blocked, targets[0] };
++            var queue = new Queue<HexCoord>();
++            queue.Enqueue(targets[0]);
++            remaining.Remove(targets[0]);
++            var neighbors = new List<HexCoord>(HexDirectionExtensions.Count);
++            while (queue.Count > 0 && remaining.Count > 0)
++            {
++                grid.GetWalkableNeighborCoords(queue.Dequeue(), neighbors);
++                foreach (HexCoord next in neighbors)
++                {
++                    if (!visited.Add(next)) continue;
++                    remaining.Remove(next);
++                    queue.Enqueue(next);
++                }
++            }
++            return remaining.Count == 0;
++        }
++
++        /// <summary>짓지 않을 칸: 자기 생산 건물의 이웃 6칸(유닛이 나올 자리)과 유닛이 서 있는 칸.</summary>
++        private static HashSet<HexCoord> CollectAvoidedTiles(TeamId team,
++            IEnumerable<BuildingData> buildings, IEnumerable<UnitData> units)
++        {
++            var avoid = new HashSet<HexCoord>();
++            foreach (BuildingData building in buildings)
++            {
++                if (building.Team != team || !BuildingTypeHelper.IsProductionBuilding(building.Type)) continue;
++                for (int i = 0; i < HexDirectionExtensions.Count; i++)
++                    avoid.Add(((HexDirection)i).Neighbor(building.Position));
++            }
++            foreach (UnitData unit in units)
++                if (unit.IsAlive) avoid.Add(unit.Position);
++            return avoid;
++        }
++
++        /// <summary>한 후보 칸의 점수표.</summary>
++        private struct Score
++        {
++            public HexCoord Coord;
++            public bool CoversFocus;
++            public int CastleSides;
++            public int FocusDistance;
++            public int CastleDistance;
++        }
++
++        /// <summary>
++        /// 두 후보를 비교한다. a 가 더 좋으면 음수(Plan 1-3 의 순위 1 ~ 5).
++        /// 마지막 동률은 팀 기준 좌표로 가려, 맵을 180도 돌린 위치에서 두 팀이 서로 대칭인 칸을 고른다.
++        /// </summary>
++        private static int Compare(TeamId team, in Score a, in Score b)
++        {
++            if (a.CoversFocus != b.CoversFocus) return a.CoversFocus ? -1 : 1;
++            if (a.CastleSides != b.CastleSides) return b.CastleSides.CompareTo(a.CastleSides);
++            if (a.FocusDistance != b.FocusDistance) return a.FocusDistance.CompareTo(b.FocusDistance);
++            if (a.CastleDistance != b.CastleDistance) return a.CastleDistance.CompareTo(b.CastleDistance);
++            return HexDirectionExtensions.CompareTeamRelative(team, a.Coord, b.Coord);
++        }
++    }
++}
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs.meta b/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs.meta
+--- a/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs.meta	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIDefenseRule.cs.meta	2026-12-24 00:11:38.911092936 +0000
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 0a582a6339ae0b04b5b4819fefbc6f21
+\ No newline at end of file
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs b/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs
+--- a/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs	2026-12-24 00:11:38.911074421 +0000
+@@ -0,0 +1,295 @@
++// ============================================================================
++// AIOpponentController.Defense.cs
++// [밸런싱 시험 — 측정용 사본 전용] AI 수비 규칙의 실행부(AIOpponentController 의 나머지 조각).
++// 명세: Assets/_Project/Docs/_Tasks/2026-12-24/00_10_balancing-ai-defense-rule/Plan.md 1 · 2절
++//
++// 무엇을 하나:
++//   성 근처에 적이 몰려오면 「수비 상태」가 된다. 그동안
++//     - 빌드오더와 광산 확장을 멈추고(본체 파일의 각 메서드 첫 줄에서 되돌아간다),
++//     - 골드의 절반을 저금통에 모아 성 옆에 방어타워를 짓고(값을 실제로 낸다),
++//     - 새로 나오는 유닛의 집결지를 적이 있는 길목으로 바꾼다.
++//   적이 물러나고 10초가 지나면 원래대로 돌아간다.
++//   🔴 이미 나간 유닛에게는 아무 명령도 내리지 않는다. 집결지는 앞으로 나올 유닛에게만 적용된다.
++//
++// partial 이란(유니티 초급자용):
++//   클래스 하나를 파일 여러 개에 나눠 적는 C# 문법이다. 이 파일의 코드는 AIOpponentController.cs 와
++//   같은 클래스라서 그쪽의 _resource, _grid 같은 private 값을 그대로 쓸 수 있다.
++//
++// 스위치:
++//   생성자의 defenseRule 이 false(기본)면 _defenseTrigger 가 null 이고 DefenseActive 는 절대 true 가 되지 않는다.
++//   그래서 본체의 모든 분기가 이 규칙이 없던 때와 똑같이 지나간다.
++// ============================================================================
++
++using System;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    public partial class AIOpponentController
++    {
++        // 수비 시작 · 종료 판정기. null = 규칙 꺼짐(기본).
++        private readonly AIDefenseTrigger _defenseTrigger;
++
++        // 저금통: 타워 값으로 따로 떼어 둔 골드. 실제 골드를 옮기는 것이 아니라
++        // 「유닛을 살 때 이만큼은 남겨라」는 금액이다.
++        private float _defenseSaved;
++
++        // 지난번에 본 골드. 이보다 늘어난 만큼을 「수입」으로 본다.
++        private int _defenseLastGold;
++
++        private float _defenseCheckTimer;   // 1초 검사 타이머
++        private int _defenseRallyAge;       // 길목을 바꾼 뒤 지난 검사 횟수
++        private HexCoord? _defenseRally;    // 지금 길목. 수비 중에만 값이 있다
++        private HexCoord _defenseThreatPos; // 마지막으로 본 가장 가까운 적의 칸
++        private double _defenseElapsed;     // 이 AI 가 만들어진 뒤 흐른 게임 시간(기록용)
++        private AIDefenseStats _defenseStats = new AIDefenseStats { FirstTowerSec = -1d };
++
++        /// <summary>수비 규칙이 켜져 있는가(지금 수비 중인지와는 다르다).</summary>
++        public bool DefenseRuleEnabled => _defenseTrigger != null;
++
++        /// <summary>이 팀의 수비 기록.</summary>
++        public AIDefenseStats DefenseStats => _defenseStats;
++
++        /// <summary>지금 수비 중인가. 규칙이 꺼져 있으면 언제나 false.</summary>
++        private bool DefenseActive => _defenseTrigger != null && _defenseTrigger.Active;
++
++        /// <summary>한 번의 검사에서 본 성 주변 상황.</summary>
++        private struct DefenseView
++        {
++            public int EnemiesNear;   // 성 4칸 안 적 전투 유닛
++            public int AlliesNear;    // 성 4칸 안 아군 전투 유닛
++            public int EnemiesAround; // 성 6칸 안 적 전투 유닛
++            public HexCoord? Nearest; // 6칸 안 적 가운데 성에 가장 가까운 적의 칸
++        }
++
++        /// <summary>매 프레임 호출. 저금은 매 프레임, 판단은 1초마다 한다.</summary>
++        private void TickDefense(float deltaTime)
++        {
++            _defenseElapsed += deltaTime;
++            int towerCost = BuildingStats.GetGoldCost(BuildingType.AutoTower, GameRaceForAi());
++            if (DefenseActive)
++            {
++                _defenseStats.Seconds += deltaTime;
++                SaveIncome(towerCost);
++            }
++
++            _defenseCheckTimer += deltaTime;
++            if (_defenseCheckTimer < AIDefenseSettings.CheckIntervalSec) return;
++            _defenseCheckTimer -= AIDefenseSettings.CheckIntervalSec;
++
++            if (!TryFindCastlePosition(AiTeam, out HexCoord castle)) return;
++            DefenseView view = LookAroundCastle(castle);
++            if (view.Nearest.HasValue) _defenseThreatPos = view.Nearest.Value;
++
++            switch (_defenseTrigger.Evaluate(view.EnemiesNear, view.AlliesNear, view.EnemiesAround))
++            {
++                case AIDefenseTransition.Start:
++                    StartDefense(castle, view, towerCost);
++                    break;
++                case AIDefenseTransition.End:
++                    EndDefense(view);
++                    break;
++                default:
++                    if (!DefenseActive) break;
++                    UpdateDefenseRally(view.Nearest);
++                    TryBuildDefenseTower(castle, towerCost);
++                    break;
++            }
++        }
++
++        /// <summary>지난 프레임보다 늘어난 골드(수입)의 절반을 저금통에 넣는다.</summary>
++        private void SaveIncome(int towerCost)
++        {
++            int gold = _resource.GetGold(AiTeam);
++            if (gold > _defenseLastGold)
++                _defenseSaved += (gold - _defenseLastGold) * AIDefenseSettings.SaveRatio;
++            // 저금은 가진 골드와 타워 값을 넘을 수 없다.
++            _defenseSaved = Math.Min(_defenseSaved, Math.Min(gold, towerCost));
++            _defenseLastGold = gold;
++        }
++
++        /// <summary>Tick 끝에서 호출. 이번 프레임에 AI 가 쓴 골드까지 반영한 값을 기억한다.</summary>
++        private void RememberGoldForDefense()
++        {
++            if (DefenseActive) _defenseLastGold = _resource.GetGold(AiTeam);
++        }
++
++        /// <summary>
++        /// 유닛을 등록해 골드를 쓴 직후 호출. 쓴 만큼 「지난번 골드」도 낮춘다.
++        /// 유닛 생산이 끝나는 순간의 재등록은 AI Tick 바깥(생산 처리 중)에서 일어나므로, 이 보정이 없으면
++        /// 같은 프레임에 들어온 수입이 지출에 가려 저금되지 않는다.
++        /// </summary>
++        private void NoteDefenseSpending(int goldBefore)
++        {
++            if (DefenseActive) _defenseLastGold -= goldBefore - _resource.GetGold(AiTeam);
++        }
++
++        /// <summary>모든 유닛을 한 번 훑어 성 주변의 전투 유닛(힐러 제외)을 센다.</summary>
++        private DefenseView LookAroundCastle(HexCoord castle)
++        {
++            var view = new DefenseView();
++            int nearestDistance = int.MaxValue;
++            foreach (var kvp in _unitSpawn.Units)
++            {
++                UnitData unit = kvp.Value;
++                if (!unit.IsAlive || unit.IsHealer) continue;
++                int distance = HexCoord.Distance(unit.Position, castle);
++                if (unit.Team == AiTeam)
++                {
++                    if (distance <= AIDefenseSettings.StartRadius) view.AlliesNear++;
++                    continue;
++                }
++                if (unit.Team != OpponentTeam || distance > AIDefenseSettings.EndRadius) continue;
++
++                view.EnemiesAround++;
++                if (distance <= AIDefenseSettings.StartRadius) view.EnemiesNear++;
++                // 거리가 같으면 팀 기준 좌표로 가린다. 사전 순회 순서에 기대면 결과가 들쭉날쭉해진다.
++                bool closer = distance < nearestDistance
++                    || (distance == nearestDistance && HexDirectionExtensions.CompareTeamRelative(
++                            AiTeam, unit.Position, view.Nearest.Value) < 0);
++                if (!closer) continue;
++                nearestDistance = distance;
++                view.Nearest = unit.Position;
++            }
++            return view;
++        }
++
++        /// <summary>수비 시작: 저금통을 채우고, 길목과 타워를 곧바로 한 번 시도한다.</summary>
++        private void StartDefense(HexCoord castle, DefenseView view, int towerCost)
++        {
++            int gold = _resource.GetGold(AiTeam);
++            _defenseStats.Starts++;
++            _defenseLastGold = gold;
++            // 타워 값이 이미 있으면 전부, 모자라면 가진 골드의 절반을 떼어 둔다.
++            _defenseSaved = gold >= towerCost ? towerCost : gold * AIDefenseSettings.SaveRatio;
++            _defenseRallyAge = AIDefenseSettings.RallyMinChecks; // 첫 길목은 기다리지 않고 바로 정한다
++            HexCoord? before = EffectiveRally();
++            UpdateDefenseRally(view.Nearest);
++            LogDefense("시작", $"Castle={castle}, EnemyNear={view.EnemiesNear}, AllyNear={view.AlliesNear}, " +
++                               $"EnemyAround={view.EnemiesAround}, Gold={gold}, Rally={before}->{EffectiveRally()}, " +
++                               BuildStepText());
++            TryBuildDefenseTower(castle, towerCost);
++        }
++
++        /// <summary>수비 끝: 집결지를 원래 규칙(광산 의도 → 컨셉)으로 돌리고 저금통을 비운다.</summary>
++        private void EndDefense(DefenseView view)
++        {
++            HexCoord? last = _defenseRally;
++            _defenseRally = null;
++            _defenseSaved = 0f;
++            ApplyEffectiveRallyToAll();
++            LogDefense("종료", $"EnemyAround={view.EnemiesAround}, QuietChecks={_defenseTrigger.QuietChecks}, " +
++                               $"Gold={_resource.GetGold(AiTeam)}, Rally={last}->{EffectiveRally()}, " +
++                               BuildStepText() + $", TotalSec={_defenseStats.Seconds:F1}");
++        }
++
++        /// <summary>
++        /// 새 유닛이 모일 길목을 가장 가까운 적의 칸으로 옮긴다.
++        /// 3초보다 자주 바꾸지 않고, 지금 길목 근처에 아직 적이 있으면 그대로 둔다(집결지가 왔다 갔다 하지 않게).
++        /// </summary>
++        private void UpdateDefenseRally(HexCoord? nearest)
++        {
++            _defenseRallyAge++;
++            if (!nearest.HasValue || _defenseRallyAge < AIDefenseSettings.RallyMinChecks) return;
++            if (_defenseRally.HasValue && HasCombatEnemyNear(_defenseRally.Value, AIDefenseSettings.RallyKeepRadius))
++                return;
++            if (!_unitProduction.CanSetRallyPointAt(nearest.Value)) return;
++            _defenseRally = nearest;
++            _defenseRallyAge = 0;
++            ApplyEffectiveRallyToAll();
++        }
++
++        /// <summary>한 칸의 주변(칸 수 이내)에 적 전투 유닛이 있는가.</summary>
++        private bool HasCombatEnemyNear(HexCoord center, int radius)
++        {
++            foreach (var kvp in _unitSpawn.Units)
++            {
++                UnitData unit = kvp.Value;
++                if (unit.Team == OpponentTeam && unit.IsAlive && !unit.IsHealer
++                    && HexCoord.Distance(unit.Position, center) <= radius) return true;
++            }
++            return false;
++        }
++
++        /// <summary>조건이 맞으면 성 옆에 방어타워를 하나 짓고 값을 낸다.</summary>
++        private void TryBuildDefenseTower(HexCoord castle, int towerCost)
++        {
++            // 타워가 이미 충분하거나, 좌표 변환기가 없어 사거리를 잴 수 없으면 짓지 않는다. 돈도 묶어 두지 않는다.
++            if (_hexMapper == null || _grid == null
++                || CountOwnTowersNear(castle) >= AIDefenseSettings.MaxTowers)
++            {
++                _defenseSaved = 0f;
++                return;
++            }
++
++            RaceId race = GameRaceForAi();
++            HexCoord? tile = AIDefenseTowerPlanner.FindTile(
++                _grid, _hexMapper, AiTeam, castle, _defenseThreatPos,
++                AIDefenseTowerPlanner.ToWorldRange(
++                    BuildingStats.GetAttackRange(BuildingType.AutoTower, race), _hexMapper),
++                TowerFrontArc.AppliesTo(BuildingType.AutoTower, race),
++                _buildingPlacement.Buildings.Values, _unitSpawn.Units.Values);
++            if (!tile.HasValue)
++            {
++                _defenseSaved = 0f; // 지을 자리가 없는데 돈만 묶어 두지 않는다
++                _defenseStats.NoTile++;
++                return;
++            }
++
++            int gold = _resource.GetGold(AiTeam);
++            if (gold < towerCost) return;
++            if (_defenseSaved < towerCost
++                && HasLivingProductionLine()
++                && gold < towerCost + AIDefenseSettings.SpareGoldToBuildAnyway) return;
++
++            if (_buildingPlacement.PlaceBuilding(BuildingType.AutoTower, AiTeam, tile.Value, race) == null) return;
++            // PlaceBuilding 은 골드를 건드리지 않으므로 여기서 한 번만 뺀다(다른 AI 건물과 같은 방식).
++            _resource.SpendGold(AiTeam, towerCost);
++            _defenseSaved = 0f;
++            _defenseStats.Towers++;
++            if (_defenseStats.FirstTowerSec < 0d) _defenseStats.FirstTowerSec = _defenseElapsed;
++            LogDefense("타워", $"Tile={tile.Value}, Castle={castle}, CastleDist={HexCoord.Distance(tile.Value, castle)}, " +
++                               $"Threat={_defenseThreatPos}, ThreatDist={HexCoord.Distance(tile.Value, _defenseThreatPos)}, " +
++                               $"Cost={towerCost}, Gold={gold}->{_resource.GetGold(AiTeam)}, " +
++                               $"TowersNear={CountOwnTowersNear(castle)}, Rally={_defenseRally}, " + BuildStepText());
++        }
++
++        /// <summary>성 3칸 안에 살아 있는 자기 타워 수(빌드오더로 지은 것 포함).</summary>
++        private int CountOwnTowersNear(HexCoord castle)
++        {
++            int count = 0;
++            foreach (var kvp in _buildingPlacement.Buildings)
++            {
++                BuildingData building = kvp.Value;
++                if (building.Team == AiTeam && building.Type == BuildingType.AutoTower && building.IsAlive
++                    && HexCoord.Distance(building.Position, castle) <= AIDefenseSettings.TowerRadius) count++;
++            }
++            return count;
++        }
++
++        /// <summary>유닛을 계속 뽑고 있는, 부서지지 않은 생산 건물이 하나라도 있는가.</summary>
++        private bool HasLivingProductionLine()
++        {
++            foreach (int barracksId in _lineProduction.Keys)
++            {
++                BuildingData barracks = _buildingPlacement.GetBuilding(barracksId);
++                if (barracks != null && barracks.IsAlive) return true;
++            }
++            return false;
++        }
++
++        /// <summary>빌드오더가 어디까지 갔고 타이머가 몇 초인지(수비 중에 멈춰 있는지 로그로 확인하는 용도).</summary>
++        private string BuildStepText()
++        {
++            return FormattableString.Invariant(
++                $"BuildStep={_currentPhaseIndex}-{_currentStepIndex}@{_stepTimer:F2}/{_retryTimer:F2}/{_mineTrackTimer:F2}");
++        }
++
++        /// <summary>진단 로그 한 줄. 규칙이 켜졌을 때만 이 파일의 코드가 돌므로 평소에는 나오지 않는다.</summary>
++        private void LogDefense(string what, string data)
++        {
++            GameLog.Dev.Info("AI", nameof(AIOpponentController), "[AI-DEFENSE] " + what,
++                FormattableString.Invariant($"Team={AiTeam}, T={_defenseElapsed:F1}, Race={GameRaceForAi()}, ") + data);
++        }
++    }
++}
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs.meta b/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs.meta
+--- a/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs.meta	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIOpponentController.Defense.cs.meta	2026-12-24 00:11:38.911106327 +0000
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 41f9bf7347794356ab5f76bed2b3cd6e
+\ No newline at end of file
+diff -urN a/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs b/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+--- a/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-24 00:11:38.908833737 +0000
++++ b/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-24 00:11:38.911002635 +0000
+@@ -44,7 +44,8 @@
+     /// 싱글플레이 AI 컨트롤러. 매 프레임 Tick()으로 구동된다.
+     /// 조종 팀은 생성자 인자(기본 Red)로 정해진다.
+     /// </summary>
+-    public class AIOpponentController : IDisposable
++    // partial: 수비 규칙(밸런싱 시험, 기본 꺼짐)은 AIOpponentController.Defense.cs 에 나눠 두었다.
++    public partial class AIOpponentController : IDisposable
+     {
+         // ====================================================================
+         // 주입 의존성
+@@ -251,6 +252,7 @@
+         /// <param name="hexMapper">헥스→월드 좌표 변환(선택 주입). 스킬 조준용.</param>
+         /// <param name="skillSlotPriority">컨셉 스킬 슬롯 우선순위. null/빈 목록이면 0→4 순서.</param>
+         /// <param name="rallyMode">컨셉 랠리 경유 방식.</param>
++        /// <param name="defenseRule">수비 규칙 사용 여부. 기본 false(종전과 같은 동작).</param>
+         public AIOpponentController(
+             BuildingPlacementUseCase buildingPlacement,
+             UnitProductionUseCase unitProduction,
+@@ -268,7 +270,8 @@
+             MistShrineUseCase mistShrine = null,
+             IHexCoordinateMapper hexMapper = null,
+             IReadOnlyList<int> skillSlotPriority = null,
+-            AIRallyMode rallyMode = AIRallyMode.None)
++            AIRallyMode rallyMode = AIRallyMode.None,
++            bool defenseRule = false)
+         {
+             AiTeam = aiTeam;
+             _buildingPlacement = buildingPlacement;
+@@ -287,6 +290,8 @@
+             _hexMapper = hexMapper;
+             _skillSlotPriority = skillSlotPriority;
+             _rallyMode = rallyMode;
++            // 판정기를 만들지 않으면(null) 수비 상태가 될 수 없다 = 규칙 꺼짐.
++            _defenseTrigger = defenseRule ? new AIDefenseTrigger() : null;
+ 
+             BuildPhaseGroups();
+             CacheMineTiles();
+@@ -401,6 +406,9 @@
+         /// <param name="deltaTime">직전 프레임과의 시간 간격(초).</param>
+         public void Tick(float deltaTime)
+         {
++            // 수비 규칙은 빌드오더보다 먼저 본다. 이번 프레임에 수비가 시작되면 곧바로 빌드오더가 멈춰야 하기 때문이다.
++            if (_defenseTrigger != null) TickDefense(deltaTime);
++
+             TickBuildOrder(deltaTime);
+             TickMineTrack(deltaTime);
+             TickProductionRetry(deltaTime);
+@@ -412,6 +420,8 @@
+             // 쿨다운 감소 (음수로 내려가도 무방 — 0 이하면 사용 가능으로 판정).
+             if (_r1CooldownTimer > 0f) _r1CooldownTimer -= deltaTime;
+             if (_r2CooldownTimer > 0f) _r2CooldownTimer -= deltaTime;
++
++            RememberGoldForDefense(); // 수비 중일 때만 동작한다
+         }
+ 
+         // ====================================================================
+@@ -424,6 +434,7 @@
+         /// </summary>
+         private void TickBuildOrder(float deltaTime)
+         {
++            if (DefenseActive) return; // 수비 중에는 타이머까지 그대로 얼려 둔다
+             if (_buildOrderComplete) return;
+ 
+             // 현재 Phase의 항목 리스트.
+@@ -695,7 +706,9 @@
+             // 비싼 선두 유닛을 살 골드가 없으면 뒤의 싼 유닛으로 건너뛰지 않고 대기한다.
+             // 다른 라인의 싼 생산도 ShouldReserveForExpensiveHead로 함께 멈춰 골드를 모은다.
+             int headCost = UnitProductionStats.GetGoldCost(line.Peek());
+-            if (headCost >= ExpensiveUnitReserveCost
++            // (수비 중에는 기다리지 않고 살 수 있는 유닛을 뽑는다.)
++            if (!DefenseActive
++                && headCost >= ExpensiveUnitReserveCost
+                 && _resource.GetGold(AiTeam) < headCost)
+                 return false;
+ 
+@@ -708,7 +721,12 @@
+                 if (ShouldReserveForExpensiveHead(type)) continue;
+                 if (_resource.GetGold(AiTeam) < UnitProductionStats.GetGoldCost(type))
+                     continue;
++                int goldBefore = _resource.GetGold(AiTeam);
++                // 수비 중에는 타워 저금통을 헐어서 유닛을 사지 않는다.
++                if (DefenseActive && goldBefore - UnitProductionStats.GetGoldCost(type) < _defenseSaved)
++                    continue;
+                 if (!_unitProduction.EnqueueUnit(barracksId, type)) return false;
++                NoteDefenseSpending(goldBefore); // 수비 중일 때만 동작한다
+                 line.AdvancePast(offset);
+                 return true;
+             }
+@@ -727,6 +745,7 @@
+         {
+             // 다른 팀(플레이어) 유닛이거나 배럭 미지정(-1)이면 무시.
+             if (e.Unit == null || e.Unit.Team != AiTeam) return;
++            if (DefenseActive) _defenseStats.UnitsProduced++;
+             if (e.BarracksId < 0) return;
+ 
+             if (_lineProduction.TryGetValue(e.BarracksId, out LineProduction line))
+@@ -765,6 +784,7 @@
+         /// </summary>
+         private bool ShouldReserveForExpensiveHead(UnitType unitType)
+         {
++            if (DefenseActive) return false; // 수비 중에는 싼 유닛이라도 바로 뽑는다
+             int unitCost = UnitProductionStats.GetGoldCost(unitType);
+             if (unitCost >= ExpensiveUnitReserveCost) return false;
+             // 예약 시간 상한을 넘긴 해제 창에서는 싼 생산을 허용한다.
+@@ -792,6 +812,13 @@
+         /// </summary>
+         private void TickExpensiveReserve(float deltaTime)
+         {
++            if (DefenseActive)
++            {
++                // 수비 중에는 비싼 유닛을 위한 저축을 하지 않는다. 끝나면 처음부터 다시 센다.
++                _expensiveReserveBlockTimer = 0f;
++                _expensiveReserveReleaseTimer = 0f;
++                return;
++            }
+             if (_expensiveReserveReleaseTimer > 0f)
+             {
+                 _expensiveReserveReleaseTimer -= deltaTime;
+@@ -835,6 +862,7 @@
+         /// </summary>
+         private bool ShouldReserveGoldForNextStep(UnitType unitType)
+         {
++            if (DefenseActive) return false; // 수비 중에는 빌드오더가 멈춰 있어 모아 둘 돈이 없다
+             if (_buildOrderComplete) return false;
+             List<BuildOrderStep> phase = _phases[_currentPhaseIndex];
+             if (_currentStepIndex >= phase.Count) return false;
+@@ -942,6 +970,7 @@
+         /// </summary>
+         private void TickMineTrack(float deltaTime)
+         {
++            if (DefenseActive) return; // 수비 중에는 광산 확장도 멈춘다(타이머 유지)
+             if (!_isPhase2MineTrackActive && !_isPhase4MineTrackActive) return;
+ 
+             _mineTrackTimer += deltaTime;
+@@ -1065,11 +1094,11 @@
+         }
+ 
+         /// <summary>
+-        /// 현재 유효 랠리 = 광산 트랙 의도(활성 시) 우선, 없으면 컨셉 랠리.
++        /// 현재 유효 랠리 = 수비 길목(수비 중에만) → 광산 트랙 의도(활성 시) → 컨셉 랠리 순.
+         /// </summary>
+         private HexCoord? EffectiveRally()
+         {
+-            return _rallyIntent ?? ResolveConceptRally();
++            return _defenseRally ?? _rallyIntent ?? ResolveConceptRally();
+         }
+ 
+         /// <summary>유효 랠리를 모든 생산 건물에 적용하고 변경 감지 기준을 갱신한다.</summary>
+@@ -1419,7 +1448,8 @@
+                 return;
+ 
+             // R2: 골드 과잉 시 빌드오더 가속.
+-            if (_r2CooldownTimer <= 0f && TryReactionR2())
++            // 수비 중에는 빌드오더가 멈춰 있으므로 가속하지 않는다.
++            if (!DefenseActive && _r2CooldownTimer <= 0f && TryReactionR2())
+                 return;
+         }
+ 
+diff -urN a/Assets/_Project/Scripts/Bootstrap/BalancingMatchOverride.cs b/Assets/_Project/Scripts/Bootstrap/BalancingMatchOverride.cs
+--- a/Assets/_Project/Scripts/Bootstrap/BalancingMatchOverride.cs	2026-12-24 00:11:38.908908290 +0000
++++ b/Assets/_Project/Scripts/Bootstrap/BalancingMatchOverride.cs	2026-12-24 00:11:38.911134349 +0000
+@@ -25,6 +25,7 @@
+ //   - 시작 골드를 따로 지정했을 때만 양 팀 시작 골드를 그 값으로 바꾼다
+ //     (StartingGoldOverride). 지정하지 않으면 하네스에서도 맵이 정한 값을 쓴다.
+ //     맵 정의·맵 해시는 건드리지 않으므로 맵 모양과 광산 위치는 그대로다.
++//   - AI 수비 규칙은 따로 켰을 때만 양쪽 AI에 적용한다(AiDefense, 기본 꺼짐).
+ //
+ // Bootstrap 레이어 — 조합 루트(GameBootstrapper)와 Editor 하네스가 함께 읽는다.
+ // ============================================================================
+@@ -79,6 +80,9 @@
+         /// </summary>
+         public static int? StartingGoldOverride { get; private set; }
+ 
++        /// <summary>양쪽 AI에 수비 규칙을 적용할지. 기본 false(종전 AI 그대로). 시험 측정용이다.</summary>
++        public static bool AiDefense { get; private set; }
++
+         // ====================================================================
+         // 실제 적용 결과 기록 — 하네스가 경기 기록에 남기기 위해 읽는다.
+         // 지정값과 실제값이 갈라지면(예: 시나리오 인덱스 범위 초과로 AI 미생성)
+@@ -108,6 +112,7 @@
+ 
+         /// <summary>한 경기 조건을 지정하고 하네스 모드를 켠다.</summary>
+         /// <param name="startingGoldOverride">양 팀 시작 골드 지정값. 생략(null)하면 맵이 정한 원래 골드를 쓴다.</param>
++        /// <param name="aiDefense">양쪽 AI에 수비 규칙을 켤지. 생략하면 꺼짐.</param>
+         public static void SetMatch(
+             RaceId blueRace,
+             RaceId redRace,
+@@ -117,7 +122,8 @@
+             DifficultyLevel difficulty,
+             float timeScale,
+             int unityRandomSeed,
+-            int? startingGoldOverride = null)
++            int? startingGoldOverride = null,
++            bool aiDefense = false)
+         {
+             Enabled = true;
+             BlueRace = blueRace;
+@@ -130,6 +136,7 @@
+             TimeScale = timeScale > 0f ? timeScale : 1f;
+             UnityRandomSeed = unityRandomSeed;
+             StartingGoldOverride = startingGoldOverride;
++            AiDefense = aiDefense;
+             LastBlueScenarioName = null;
+             LastBlueScenarioIndex = -1;
+             LastRedScenarioName = null;
+@@ -147,6 +154,7 @@
+             RedScenarioIndex = -1;
+             TimeScale = 1f;
+             StartingGoldOverride = null;
++            AiDefense = false;
+         }
+ 
+         /// <summary>GameBootstrapper 가 실제 사용 seed 를 기록한다.</summary>
+diff -urN a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.Setup.cs b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.Setup.cs
+--- a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.Setup.cs	2026-12-24 00:11:38.908970367 +0000
++++ b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.Setup.cs	2026-12-24 00:11:38.911228381 +0000
+@@ -1168,7 +1168,9 @@
+                 _mistShrine,
+                 new HexMetricsCoordinateMapper(),
+                 bundle.skillSlotPriority,
+-                bundle.rallyMode);
++                bundle.rallyMode,
++                // [밸런싱 시험] 수비 규칙은 자동 대전 하네스가 켰을 때만 쓴다. 일반 싱글플레이는 언제나 꺼짐.
++                defenseRule: BalancingMatchOverride.Enabled && BalancingMatchOverride.AiDefense);
+ 
+             BalancingMatchOverride.RecordScenario(team, selectedIndex, bundle.scenarioName);
+ 
+diff -urN a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs
+--- a/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs	2026-12-24 00:11:38.908932735 +0000
++++ b/Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs	2026-12-24 00:11:38.911156810 +0000
+@@ -540,6 +540,24 @@
+         public MapPreparationResult GetLastMapPreparation() => _mapPreparation;
+ 
+         /// <summary>
++        /// [밸런싱 시험] 한 팀 AI의 수비 기록을 읽는다. 자동 대전 하네스가 경기 기록에 적을 때 쓴다.
++        /// </summary>
++        /// <param name="team">읽을 팀.</param>
++        /// <param name="stats">수비 기록. 읽을 수 없으면 기본값.</param>
++        /// <returns>그 팀의 AI가 있고 수비 규칙이 켜져 있으면 true.</returns>
++        public bool TryGetAiDefenseStats(TeamId team, out AIDefenseStats stats)
++        {
++            AIOpponentController controller = team == TeamId.Blue ? _blueAiController : _aiController;
++            if (controller == null || controller.Team != team || !controller.DefenseRuleEnabled)
++            {
++                stats = default;
++                return false;
++            }
++            stats = controller.DefenseStats;
++            return true;
++        }
++
++        /// <summary>
+         /// [밸런싱] 한 팀 AI가 골드가 모자라 채굴소를 미룬 횟수. 자동 대전 하네스의 진단 로그가 읽는다.
+         /// </summary>
+         /// <param name="team">읽을 팀.</param>
+diff -urN a/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs b/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs
+--- a/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs	2026-12-24 00:11:38.911354256 +0000
+@@ -0,0 +1,261 @@
++// ============================================================================
++// AIDefenseRuleSelfTest.cs
++// [밸런싱 시험 — 측정용 사본 전용] 수비 규칙의 순수 계산(AIDefenseRule.cs)을 경기 없이 확인하는 작은 시험.
++//
++// 실행: Unity -batchmode -nographics -quit -executeMethod Hexiege.Tests.AIDefenseRuleSelfTest.Run
++//   성공하면 종료 코드 0, 하나라도 틀리면 종료 코드 1. 각 시험은 「[AIDefenseSelfTest] PASS / FAIL」 한 줄을 남긴다.
++//
++// 확인하는 것:
++//   1) 수비 시작 · 종료 조건(적 2기 이상이고 아군보다 많음 / 10번 연속 조용해야 끝)
++//   2) 맵을 180도 돌리면 Blue 와 Red 가 서로 대칭인 타워 자리를 고르는가(무작위 맵 2000개)
++//   3) 인간 대포탑의 정면 판정이 자리 고르기에 들어가 있는가
++//   4) 고른 자리가 조건(성 3칸 안 · 자기 땅 · 생산 건물 옆 아님 · 유닛 없음 · 길 안 막음)을 지키는가
++//   여기서 쓰는 난수는 System.Random(고정 시드)이라 게임의 난수 상태를 건드리지 않는다.
++// ============================================================================
++
++using System;
++using System.Collections.Generic;
++using Hexiege.Application;
++using Hexiege.Application.Services;
++using Hexiege.Core;
++using Hexiege.Domain;
++using UnityEditor;
++using UnityEngine;
++
++namespace Hexiege.Tests
++{
++    /// <summary>수비 규칙 순수 계산의 자체 시험.</summary>
++    public static class AIDefenseRuleSelfTest
++    {
++        private static int s_failures;
++
++        // 실제 경기 맵과 같은 크기 · 성 위치(열 5, 행 19 / 열 5, 행 1).
++        private static readonly HexCoord BlueCastle = HexGrid.OffsetToCube(5, 19, HexOrientation.FlatTop);
++        private static readonly HexCoord RedCastle = HexGrid.OffsetToCube(5, 1, HexOrientation.FlatTop);
++
++        /// <summary>배치 실행 진입점.</summary>
++        public static void Run()
++        {
++            // 좌표 계산 설정을 실제 경기와 같게 맞추고, 끝나면 되돌린다.
++            var orientation = HexMetrics.Orientation;
++            float width = HexMetrics.TileWidth, height = HexMetrics.TileHeight;
++            HexMetrics.Orientation = HexOrientation.FlatTop;
++            HexMetrics.TileWidth = 1f;
++            HexMetrics.TileHeight = 0.866f;
++            try
++            {
++                TestTrigger();
++                TestFrontArc();
++                TestRandomBoards();
++            }
++            catch (Exception e)
++            {
++                Check(false, "예외 없음: " + e);
++            }
++            finally
++            {
++                HexMetrics.Orientation = orientation;
++                HexMetrics.TileWidth = width;
++                HexMetrics.TileHeight = height;
++            }
++            Debug.Log($"[AIDefenseSelfTest] 끝 failures={s_failures}");
++            EditorApplication.Exit(s_failures == 0 ? 0 : 1);
++        }
++
++        private static void Check(bool ok, string what)
++        {
++            if (!ok) s_failures++;
++            Debug.Log($"[AIDefenseSelfTest] {(ok ? "PASS" : "FAIL")} {what}");
++        }
++
++        /// <summary>시작 · 종료 조건.</summary>
++        private static void TestTrigger()
++        {
++            var t = new AIDefenseTrigger();
++            Check(t.Evaluate(1, 0, 1) == AIDefenseTransition.None && !t.Active, "적 1기로는 시작하지 않음");
++            Check(t.Evaluate(2, 2, 5) == AIDefenseTransition.None && !t.Active, "아군과 같은 수면 시작하지 않음");
++            Check(t.Evaluate(2, 1, 2) == AIDefenseTransition.Start && t.Active, "적 2기 > 아군 1기면 시작");
++            Check(t.Evaluate(5, 0, 5) == AIDefenseTransition.None && t.Active, "수비 중에는 다시 시작하지 않음");
++            for (int i = 0; i < 9; i++) t.Evaluate(0, 0, 0);
++            Check(t.Active && t.QuietChecks == 9, "9초 조용하면 아직 수비 중");
++            t.Evaluate(0, 9, 1);
++            Check(t.Active && t.QuietChecks == 0, "6칸 안에 적이 다시 보이면 처음부터 다시 셈");
++            for (int i = 0; i < 9; i++) t.Evaluate(0, 0, 0);
++            Check(t.Evaluate(0, 0, 0) == AIDefenseTransition.End && !t.Active, "10초 이어서 조용하면 끝");
++            Check(t.Evaluate(3, 0, 3) == AIDefenseTransition.Start, "끝난 뒤 다시 시작할 수 있음");
++        }
++
++        /// <summary>인간 대포탑은 뒤쪽 적을 못 쏘고, 다른 탑은 쏜다. 두 팀의 정면은 서로 반대다.</summary>
++        private static void TestFrontArc()
++        {
++            var mapper = new HexMetricsCoordinateMapper();
++            float range = AIDefenseTowerPlanner.ToWorldRange(4f, mapper);
++            HexCoord front = BlueCastle + new HexCoord(0, -3); // Blue 기준 상대 진영 쪽
++            HexCoord back = BlueCastle + new HexCoord(0, 1);   // Blue 기준 뒤쪽
++            Check(AIDefenseTowerPlanner.Covers(BlueCastle, front, TeamId.Blue, range, true, mapper), "Blue 대포탑: 앞 3칸을 쏜다");
++            Check(!AIDefenseTowerPlanner.Covers(BlueCastle, back, TeamId.Blue, range, true, mapper), "Blue 대포탑: 뒤 1칸을 못 쏜다");
++            Check(AIDefenseTowerPlanner.Covers(BlueCastle, back, TeamId.Blue, range, false, mapper), "다른 종족 탑: 뒤 1칸을 쏜다");
++            Check(AIDefenseTowerPlanner.Covers(RedCastle, Mirror(front), TeamId.Red, range, true, mapper), "Red 대포탑: 앞 3칸을 쏜다");
++            Check(!AIDefenseTowerPlanner.Covers(RedCastle, Mirror(back), TeamId.Red, range, true, mapper), "Red 대포탑: 뒤 1칸을 못 쏜다");
++            Check(AIDefenseTowerPlanner.Covers(BlueCastle, BlueCastle + new HexCoord(0, -4), TeamId.Blue, range, true, mapper)
++                  && !AIDefenseTowerPlanner.Covers(BlueCastle, BlueCastle + new HexCoord(0, -5), TeamId.Blue, range, true, mapper),
++                "사거리 4칸은 쏘고 5칸은 못 쏜다");
++
++            // 성 옆(왼쪽 위)에서 적이 때릴 때: 인간은 그 적을 실제로 쏠 수 있는 칸을 골라야 한다.
++            var grid = NewGrid();
++            Own(grid, BlueCastle, TeamId.Blue);
++            HexCoord side = BlueCastle + new HexCoord(-1, 0);
++            HexCoord? atSide = AIDefenseTowerPlanner.FindTile(grid, mapper, TeamId.Blue, BlueCastle, side, range, true,
++                new BuildingData[0], new[] { new UnitData(UnitType.LittleKnight, TeamId.Red, side, 10, 1, 1f, 1f) });
++            Check(atSide.HasValue && atSide.Value != side
++                  && AIDefenseTowerPlanner.Covers(atSide.Value, side, TeamId.Blue, range, true, mapper),
++                $"인간: 성 옆의 적({side})을 쏠 수 있는 자리({atSide})를 고른다");
++
++            // 성 바로 뒤(맵의 맨 아랫줄)의 적은 그보다 뒤에 지을 칸이 없어 어디서도 못 쏜다.
++            // 이때는 명세의 다음 순위(성 둘레를 많이 덮는 칸)로 넘어가야 한다.
++            HexCoord? atBack = AIDefenseTowerPlanner.FindTile(grid, mapper, TeamId.Blue, BlueCastle, back, range, true,
++                new BuildingData[0], new[] { new UnitData(UnitType.LittleKnight, TeamId.Red, back, 10, 1, 1f, 1f) });
++            Check(atBack.HasValue && !AIDefenseTowerPlanner.Covers(atBack.Value, back, TeamId.Blue, range, true, mapper)
++                  && AIDefenseTowerPlanner.Covers(atBack.Value, side, TeamId.Blue, range, true, mapper),
++                $"인간: 맨 뒤의 적({back})은 못 쏘므로 성 둘레를 덮는 자리({atBack})를 고른다");
++        }
++
++        /// <summary>무작위 맵에서 두 팀의 선택이 대칭인지, 고른 자리가 조건을 지키는지.</summary>
++        private static void TestRandomBoards()
++        {
++            var mapper = new HexMetricsCoordinateMapper();
++            float range = AIDefenseTowerPlanner.ToWorldRange(4f, mapper);
++            var random = new System.Random(20261224);
++            int found = 0, none = 0, asymmetric = 0, invalid = 0, useless = 0, blockedPath = 0;
++            for (int n = 0; n < 2000; n++)
++            {
++                bool frontArc = n % 2 == 0;
++                HexGrid grid = NewGrid();
++                Own(grid, BlueCastle, TeamId.Blue);
++                Own(grid, RedCastle, TeamId.Red);
++                ScatterWalls(grid, random, random.NextDouble() * 0.45);
++
++                var blueBuildings = new List<BuildingData>();
++                var redBuildings = new List<BuildingData>();
++                var blueUnits = new List<UnitData>();
++                var redUnits = new List<UnitData>();
++                for (int k = 0; k < 6; k++)
++                {
++                    HexCoord at = Near(BlueCastle, 4, random);
++                    HexTile tile = grid.GetTile(at), mirrored = grid.GetTile(Mirror(at));
++                    if (tile == null || mirrored == null || !tile.AcceptsGeneralBuilding || !mirrored.AcceptsGeneralBuilding) continue;
++                    if (k < 3)
++                    {
++                        BuildingType type = k == 0 ? BuildingType.TrainingCamp : k == 1 ? BuildingType.Research : BuildingType.AutoTower;
++                        tile.HasBuilding = mirrored.HasBuilding = true;
++                        blueBuildings.Add(new BuildingData(type, TeamId.Blue, at, 100));
++                        redBuildings.Add(new BuildingData(type, TeamId.Red, Mirror(at), 100));
++                    }
++                    else
++                    {
++                        blueUnits.Add(new UnitData(UnitType.LittleKnight, TeamId.Red, at, 10, 1, 1f, 1f));
++                        redUnits.Add(new UnitData(UnitType.LittleKnight, TeamId.Blue, Mirror(at), 10, 1, 1f, 1f));
++                    }
++                }
++                HexCoord focus = Near(BlueCastle, 6, random);
++
++                HexCoord? blue = AIDefenseTowerPlanner.FindTile(grid, mapper, TeamId.Blue, BlueCastle, focus,
++                    range, frontArc, blueBuildings, blueUnits);
++                HexCoord? red = AIDefenseTowerPlanner.FindTile(grid, mapper, TeamId.Red, RedCastle, Mirror(focus),
++                    range, frontArc, redBuildings, redUnits);
++                if (blue.HasValue != red.HasValue || (blue.HasValue && Mirror(blue.Value) != red.Value)) asymmetric++;
++                if (!blue.HasValue) { none++; continue; }
++
++                found++;
++                HexCoord pick = blue.Value;
++                HexTile picked = grid.GetTile(pick);
++                int distance = HexCoord.Distance(pick, BlueCastle);
++                bool ok = distance >= 1 && distance <= 3 && picked.Owner == TeamId.Blue && picked.AcceptsGeneralBuilding;
++                foreach (UnitData unit in blueUnits) ok &= unit.Position != pick;
++                foreach (BuildingData b in blueBuildings)
++                    ok &= b.Type != BuildingType.TrainingCamp || HexCoord.Distance(b.Position, pick) > 1;
++                if (!ok) invalid++;
++
++                bool useful = AIDefenseTowerPlanner.Covers(pick, focus, TeamId.Blue, range, frontArc, mapper);
++                foreach (HexCoord side in grid.GetWalkableNeighborCoords(BlueCastle))
++                    useful |= side != pick && AIDefenseTowerPlanner.Covers(pick, side, TeamId.Blue, range, frontArc, mapper);
++                if (!useful) useless++;
++
++                // 길 확인은 판정 코드와 다른 방법으로 다시 센다: 막기 전과 뒤의 「서로 떨어진 땅」 수를 견준다.
++                int before = CountRegions(grid);
++                bool alone = grid.GetWalkableNeighborCoords(pick).Count == 0;
++                picked.HasBuilding = true;
++                if (CountRegions(grid) != before - (alone ? 1 : 0)) blockedPath++;
++            }
++            string sizes = $"(자리 있음 {found} · 없음 {none})";
++            Check(asymmetric == 0 && found > 500, $"180도 대칭 {sizes} 어긋남 {asymmetric}");
++            Check(none > 0, $"자리가 없는 맵도 시험에 들어 있음 {sizes}");
++            Check(invalid == 0, $"고른 자리의 조건 위반 {invalid}");
++            Check(useless == 0, $"아무것도 못 쏘는 자리 {useless}");
++            Check(blockedPath == 0, $"길을 끊은 자리 {blockedPath}");
++        }
++
++        // ── 시험용 맵 만들기 ──
++
++        /// <summary>두 성의 가운데를 중심으로 180도 돌린 칸.</summary>
++        private static HexCoord Mirror(HexCoord c) => BlueCastle + RedCastle - c;
++
++        private static HexGrid NewGrid()
++        {
++            var grid = new HexGrid(11, 21, HexOrientation.FlatTop);
++            // 돌렸을 때 맵 밖이 되는 칸(짝수 열 맨 윗줄)은 실제 맵처럼 막는다.
++            foreach (var kvp in grid.Tiles)
++                if (grid.GetTile(Mirror(kvp.Key)) == null) kvp.Value.TileKind = TileKind.Blocked;
++            grid.GetTile(BlueCastle).HasBuilding = true;
++            grid.GetTile(RedCastle).HasBuilding = true;
++            return grid;
++        }
++
++        private static void Own(HexGrid grid, HexCoord castle, TeamId team)
++        {
++            foreach (var kvp in grid.Tiles)
++                if (HexCoord.Distance(kvp.Key, castle) <= 4) grid.SetOwner(kvp.Key, team);
++        }
++
++        private static void ScatterWalls(HexGrid grid, System.Random random, double ratio)
++        {
++            foreach (var kvp in grid.Tiles)
++            {
++                HexTile mirrored = grid.GetTile(Mirror(kvp.Key));
++                if (mirrored == null || kvp.Key == BlueCastle || kvp.Key == RedCastle) continue;
++                if (random.NextDouble() >= ratio / 2d) continue; // 짝 칸에서 한 번 더 뽑으므로 절반만
++                TileKind kind = random.Next(4) == 0 ? TileKind.NoBuild : TileKind.Blocked;
++                kvp.Value.TileKind = kind;
++                mirrored.TileKind = kind;
++            }
++        }
++
++        private static HexCoord Near(HexCoord center, int radius, System.Random random)
++        {
++            while (true)
++            {
++                var c = center + new HexCoord(random.Next(-radius, radius + 1), random.Next(-radius, radius + 1));
++                int d = HexCoord.Distance(c, center);
++                if (d >= 1 && d <= radius) return c;
++            }
++        }
++
++        /// <summary>걸어갈 수 있는 칸이 몇 덩어리로 나뉘어 있는가.</summary>
++        private static int CountRegions(HexGrid grid)
++        {
++            var seen = new HashSet<HexCoord>();
++            int regions = 0;
++            foreach (var kvp in grid.Tiles)
++            {
++                if (!kvp.Value.IsWalkable || !seen.Add(kvp.Key)) continue;
++                regions++;
++                var stack = new Stack<HexCoord>();
++                stack.Push(kvp.Key);
++                while (stack.Count > 0)
++                    foreach (HexCoord next in grid.GetWalkableNeighborCoords(stack.Pop()))
++                        if (seen.Add(next)) stack.Push(next);
++            }
++            return regions;
++        }
++    }
++}
+diff -urN a/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs.meta b/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs.meta
+--- a/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs.meta	1970-01-01 00:00:00.000000000 +0000
++++ b/Assets/_Project/Tests/Editor/AIDefenseRuleSelfTest.cs.meta	2026-12-24 00:11:38.911375249 +0000
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: addbc78f35cddcb11c8a1cd27e37a413
+\ No newline at end of file
+diff -urN a/Assets/_Project/Tests/Editor/BalancingHarness.cs b/Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- a/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-24 00:11:38.909046481 +0000
++++ b/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-24 00:11:38.911308449 +0000
+@@ -55,6 +55,12 @@
+ //     - 기존 jsonl · csv · json · summary 에는 아무것도 더하지 않는다. 켰는지는 시작 로그의 unitLogSec= 로 안다.
+ //     - 게임 상태를 읽기만 하며 난수를 쓰지 않는다.
+ //
++// AI 수비 규칙 시험 인자 (측정용 사본 전용 — 규칙은 AIOpponentController.Defense.cs):
++//   -balancingAiDefense 0|1           1 = 양쪽 AI에 수비 규칙을 켠다. 0 이거나 넣지 않으면 꺼짐.
++//     - 꺼져 있으면 AI 동작도 결과 파일 형식도 규칙이 없을 때와 똑같다.
++//     - 켜면 경기별 jsonl 맨 뒤에 aiDefense… 키가 더 붙는다. csv · summary 는 그대로다.
++//     - 0 · 1 이 아닌 값이나 값이 빠진 경우는 결과 파일을 비우기 전에 종료 코드 2로 끝낸다.
++//
+ // 결과 (Logs/ 아래, gitignore):
+ //   <out>.jsonl  경기별 1줄 JSON (경기 종료마다 즉시 append — 중단돼도 보존)
+ //   <out>.csv    경기별 요약 행
+@@ -94,6 +100,7 @@
+ using System.IO;
+ using System.Text;
+ using Hexiege.Application;
++using Hexiege.Application.Services;
+ using Hexiege.Bootstrap;
+ using Hexiege.Domain;
+ using UniRx;
+@@ -214,6 +221,12 @@
+         /// <summary>후보 D 근거: 타일 리드가 바뀐 횟수.</summary>
+         public int ReversalDLeadChanges;
+ 
++        // ── AI 수비 규칙 시험(-balancingAiDefense 1 일 때만 채우고 적는다) ──
++        /// <summary>이 경기에 수비 규칙을 켰는가.</summary>
++        public bool AiDefense;
++        /// <summary>팀별 수비 기록.</summary>
++        public AIDefenseStats AiDefenseBlue, AiDefenseRed;
++
+         /// <summary>두 실행 비교용 경기 키(Spec.MatchKey 를 그대로 돌려준다).</summary>
+         public string MatchKey => Spec.MatchKey;
+     }
+@@ -454,6 +467,12 @@
+         /// <summary>유닛 자리를 적는 간격(게임 초). null = 꺼짐.</summary>
+         private static double? s_unitLogSec;
+ 
++        // ── AI 수비 규칙 시험(측정용 사본 전용) ──
++        /// <summary>수비 규칙을 켜고 끄는 인자 이름.</summary>
++        private const string AiDefenseArg = "-balancingAiDefense";
++        /// <summary>양쪽 AI에 수비 규칙을 켤지. 기본 false.</summary>
++        private static bool s_aiDefense;
++
+         public static void Run()
+         {
+             s_runStartEditorSec = EditorApplication.timeSinceStartup;
+@@ -477,6 +496,14 @@
+                 return;
+             }
+ 
++            // 수비 규칙 스위치도 결과 파일을 비우기 전에 검사한다.
++            if (!TryReadAiDefense(Environment.GetCommandLineArgs(), out s_aiDefense, out string aiDefenseError))
++            {
++                Debug.LogError("[Balancing] " + aiDefenseError);
++                EditorApplication.Exit(2);
++                return;
++            }
++
+             ParseArgs();
+             if (s_specs.Count == 0)
+             {
+@@ -507,7 +534,8 @@
+             EditorApplication.update += Watchdog;
+             Debug.Log($"[Balancing] Entering play mode: matches={s_specs.Count} timeScale={s_timeScale} out={s_outName} " +
+                       $"preset={s_presetName} {s_metrics.Describe()} startingGoldOverride={StartingGoldOverrideText()} " +
+-                      $"unitLogSec={(s_unitLogSec.HasValue ? F(s_unitLogSec.Value) : "none")}");
++                      $"unitLogSec={(s_unitLogSec.HasValue ? F(s_unitLogSec.Value) : "none")}" +
++                      (s_aiDefense ? " aiDefense=1" : ""));
+             EditorApplication.EnterPlaymode();
+         }
+ 
+@@ -588,6 +616,44 @@
+             return true;
+         }
+ 
++        /// <summary>
++        /// 수비 규칙 스위치(-balancingAiDefense)를 읽는다. 앞의 두 인자와 같은 방식이다 —
++        /// 켠 줄 알고 꺼진 채 몇 시간을 재는 일이 없도록 잘못된 값은 바로 알린다.
++        /// </summary>
++        /// <param name="args">Unity 실행 인자 전체.</param>
++        /// <param name="enabled">켰으면 true. 인자가 없거나 0이면 false.</param>
++        /// <param name="error">잘못된 값일 때의 설명. 정상이면 null.</param>
++        /// <returns>인자가 없거나 0 · 1 이면 true, 값이 잘못됐거나 빠졌으면 false.</returns>
++        private static bool TryReadAiDefense(string[] args, out bool enabled, out string error)
++        {
++            enabled = false;
++            error = null;
++            for (int i = 0; i < args.Length; i++)
++            {
++                if (args[i] != AiDefenseArg) continue;
++
++                string value = i + 1 < args.Length ? args[i + 1] : null;
++                if (value != "0" && value != "1")
++                {
++                    error = value == null
++                        ? AiDefenseArg + " 뒤에 값이 없다. 0(끔) 또는 1(켬)이 필요하다."
++                        : AiDefenseArg + " 값이 잘못됐다: \"" + value + "\". 0(끔) 또는 1(켬)이 필요하다.";
++                    return false;
++                }
++                enabled = value == "1";
++            }
++            return true;
++        }
++
++        /// <summary>양 팀 AI의 수비 기록을 읽어 경기 기록에 담는다. 어느 한쪽이라도 규칙이 꺼져 있으면 false.</summary>
++        private static bool TryReadAiDefenseStats(BalancingMatchRecord record)
++        {
++            var bootstrapper = UnityEngine.Object.FindFirstObjectByType<GameBootstrapper>();
++            return bootstrapper != null
++                   && bootstrapper.TryGetAiDefenseStats(TeamId.Blue, out record.AiDefenseBlue)
++                   && bootstrapper.TryGetAiDefenseStats(TeamId.Red, out record.AiDefenseRed);
++        }
++
+         /// <summary>로그 · 요약에 적을 덮어쓴 시작 골드. 덮어쓰지 않았으면 "none".</summary>
+         private static string StartingGoldOverrideText()
+         {
+@@ -811,7 +877,7 @@
+                 spec.BlueRace, spec.RedRace, spec.MapSeed,
+                 spec.BlueScenarioIndex, spec.RedScenarioIndex,
+                 DifficultyLevel.Normal, s_timeScale, unitySeed,
+-                s_startingGoldOverride);
++                s_startingGoldOverride, s_aiDefense);
+         }
+ 
+         // ====================================================================
+@@ -970,6 +1036,19 @@
+                     break;
+                 }
+ 
++                // 수비 규칙을 켰는데 어느 한쪽 AI에라도 적용되지 않았다면 이 측정은 믿을 수 없으므로 멈춘다.
++                record.AiDefense = s_aiDefense;
++                if (s_aiDefense && !TryReadAiDefenseStats(record))
++                {
++                    record.Winner = "Error";
++                    record.EndReason = "Error";
++                    record.Error = "AI defense rule not applied";
++                    Debug.LogError("[Balancing] " + record.Error);
++                    FinishRecord(record);
++                    allOk = false;
++                    break;
++                }
++
+                 Debug.Log($"[Balancing] Match {i + 1}/{s_specs.Count} " +
+                           $"{spec.BlueRace}({record.BlueScenarioName}) vs {spec.RedRace}({record.RedScenarioName}) " +
+                           $"seed={spec.MapSeed} timeScale={s_timeScale}");
+@@ -1113,6 +1192,7 @@
+             if (record.DurationGameSec <= 0d)
+                 record.DurationGameSec = s_collector.ElapsedGameSec();
+             TakeFinalSnapshot(record);
++            if (record.AiDefense) TryReadAiDefenseStats(record);
+             // 진단: 땅은 준비됐는데 골드가 모자라 채굴소를 미룬 횟수(20초마다 하는 점검 기준).
+             var payer = UnityEngine.Object.FindFirstObjectByType<GameBootstrapper>();
+             if (payer != null)
+@@ -1578,10 +1658,25 @@
+             sb.Append($"\"reversalD\":{Tri(r.ReversalD)},\"reversalDLeadChanges\":{r.ReversalDLeadChanges}");
+             // 2026-12-23 추가 키(맨 뒤): 실제로 준 시작 골드. 앞쪽 initialGold 는 맵의 원래 값이다.
+             sb.Append($",\"startingGoldUsed\":{r.StartingGoldUsed}");
++            // 수비 규칙을 켠 경기에만 붙는 키(맨 뒤). 껐으면 줄 형식이 종전과 완전히 같다.
++            if (r.AiDefense)
++            {
++                sb.Append(",\"aiDefense\":true");
++                AppendAiDefenseStats(sb, "Blue", r.AiDefenseBlue);
++                AppendAiDefenseStats(sb, "Red", r.AiDefenseRed);
++            }
+             sb.Append("}");
+             return sb.ToString();
+         }
+ 
++        /// <summary>한 팀의 수비 기록을 키 끝에 팀 이름을 붙여 적는다(예: aiDefenseStartsBlue).</summary>
++        private static void AppendAiDefenseStats(StringBuilder sb, string team, AIDefenseStats s)
++        {
++            sb.Append($",\"aiDefenseStarts{team}\":{s.Starts},\"aiDefenseSec{team}\":{F(s.Seconds)}");
++            sb.Append($",\"aiDefenseTowers{team}\":{s.Towers},\"aiDefenseFirstTowerSec{team}\":{F(s.FirstTowerSec)}");
++            sb.Append($",\"aiDefenseUnits{team}\":{s.UnitsProduced},\"aiDefenseNoTile{team}\":{s.NoTile}");
++        }
++
+         /// <summary>1/0/-1 값을 JSON true/false/null 로.</summary>
+         private static string Tri(int v)
+         {
