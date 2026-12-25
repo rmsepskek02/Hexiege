@@ -402,6 +402,24 @@ namespace Hexiege.Bootstrap
         // ────────────────────────────────────────────────────────────────────
         private CompositeDisposable _eagerRepathSubscriptions;
 
+        // ────────────────────────────────────────────────────────────────────
+        // 화면 켜 두기 — Game 씬에 있는 동안 폰 화면이 저절로 꺼지지 않게 한다
+        //
+        //   왜 필요한가:
+        //     폰은 한동안 만지지 않으면 설정에 따라 화면을 끈다. 경기 중에 화면이 꺼지면
+        //     게임이 멈추고, 상대에게는 나간 것으로 보여 그대로 진다.
+        //
+        //   왜 "마지막으로 켠 주인"을 기억하는가:
+        //     재경기는 Game 씬을 다시 불러오므로 이전 GameBootstrapper 가 사라지고 새것이 생긴다.
+        //     새것이 화면을 켜 둔 뒤에 이전 것의 OnDestroy 가 늦게 불리면, 이전 것이
+        //     새 경기의 설정까지 풀어 버릴 수 있다. 그래서 자기가 주인일 때만 되돌린다.
+        //     static 은 인스턴스마다 따로 있지 않고 모두가 함께 쓰는 변수라 이 비교를 할 수 있다.
+        //
+        //   에디터에서 도메인 리로드(플레이할 때 static 을 비우는 기능)를 꺼도 안전하다:
+        //     Awake 가 남아 있던 값을 보지 않고 항상 자기 자신으로 덮어쓰기 때문이다.
+        // ────────────────────────────────────────────────────────────────────
+        private static GameBootstrapper _screenAwakeOwner;
+
         // ====================================================================
         // Getter 메서드 — 외부 NetworkBehaviour 등에서 UseCase / 상태 접근용
         // ====================================================================
@@ -571,6 +589,9 @@ namespace Hexiege.Bootstrap
             //   그래서 기존 동작(전투 씬 단독 실행 시 로그 기록)이 그대로 유지된다.
             LogSessionOwner.EnsureInitialized();
 
+            // [화면 켜 두기] 로그 다음으로 가장 먼저 켠다. 아래 초기화에서 오류가 나도 이미 켜진 상태로 남는다.
+            KeepScreenAwake();
+
             GameServicesLocator.Register(this);
             // [2026-12-23 경기 시작 전 상대 이탈] 멀티 경기가 시작되기 전의 로비 복귀는 여기서 씬을 바꾼다.
             //   이 신호는 원래 GameEndUI 가 받지만, GameEndUI 의 구독은 맵을 불러올 때(경기 시작) 걸린다.
@@ -626,6 +647,9 @@ namespace Hexiege.Bootstrap
         /// </summary>
         private void OnDestroy()
         {
+            // [화면 켜 두기] 맨 앞에서 되돌린다. 아래 정리에서 오류가 나도 로비 화면이 계속 켜져 있지 않게 하기 위함이다.
+            ReleaseScreenAwake();
+
             // 씬을 바로 떠나는 경우에도 정적 건물 이벤트가 이전 Bootstrap을 붙잡지 않도록 정리한다.
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             bool hadRepathSubscriptions = _eagerRepathSubscriptions != null;
@@ -647,6 +671,31 @@ namespace Hexiege.Bootstrap
             _blueAiController?.Dispose();
             _blueAiController = null;
             GameServicesLocator.Unregister();
+        }
+
+        /// <summary>
+        /// 폰 화면이 저절로 꺼지지 않게 하고, 자신을 "마지막으로 켠 주인"으로 기록한다.
+        /// 전원 버튼으로 직접 끄는 것은 막지 않는다. 에디터에서는 눈에 보이는 효과가 없다.
+        /// </summary>
+        private void KeepScreenAwake()
+        {
+            _screenAwakeOwner = this;
+            UnityEngine.Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        }
+
+        /// <summary>
+        /// 화면 자동 꺼짐을 폰 설정대로 되돌린다. 단, 자신이 마지막으로 켠 주인일 때만 한다.
+        /// 재경기로 새 GameBootstrapper 가 이미 켜 두었다면 아무것도 하지 않는다.
+        /// </summary>
+        private void ReleaseScreenAwake()
+        {
+            // ReferenceEquals 는 "정말 같은 객체인가"만 본다. Unity 의 == 는 파괴된 오브젝트를
+            // null 처럼 다루므로, 파괴되는 중인 OnDestroy 안에서는 이 비교가 더 분명하다.
+            if (!ReferenceEquals(_screenAwakeOwner, this)) return;
+
+            // 파괴된 오브젝트를 static 변수가 계속 붙잡지 않도록 비운다.
+            _screenAwakeOwner = null;
+            UnityEngine.Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }
 
         /// <summary>
