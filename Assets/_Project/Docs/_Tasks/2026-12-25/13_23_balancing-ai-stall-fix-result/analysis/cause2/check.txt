@@ -1,0 +1,26 @@
+old 초월승 11 / 80 RegenHold n 40 생산0 11 끝날 때 상태(생산0) {'Delay': 5, 'Gold': 5, 'NoBuilding': 1} (생산있음) {'NoBuilding': 22, 'Done': 6, 'NoLab': 1} | 180초 뒤 첫 유닛 시각 중앙 296.779 | 직전 건물 지출 뒤 초 중앙 87.5 | 생산0판: 마지막 유닛 뒤 공백 중앙 233
+   골드 중앙 [(180, 57.0), (240, 108.5), (300, 102.0), (360, 58)]
+F 초월승 16 / 80 RegenHold n 40 생산0 22 끝날 때 상태(생산0) {'Gold': 16, 'Delay': 4, 'Done': 1, 'NoTile': 1} (생산있음) {'Done': 16, 'Gold': 2} | 180초 뒤 첫 유닛 시각 중앙 258.42949999999996 | 직전 건물 지출 뒤 초 중앙 53.0 | 생산0판: 마지막 유닛 뒤 공백 중앙 249
+   골드 중앙 [(180, 66.0), (240, 97.0), (300, 96.0), (360, 71)]
+FA 초월승 23 / 80 RegenHold n 40 생산0 7 끝날 때 상태(생산0) {'Delay': 3, 'Gold': 4} (생산있음) {'Done': 16, 'Delay': 10, 'Gold': 5, 'none': 2} | 180초 뒤 첫 유닛 시각 중앙 211.994 | 직전 건물 지출 뒤 초 중앙 42.1 | 생산0판: 마지막 유닛 뒤 공백 중앙 328
+   골드 중앙 [(180, 102.0), (240, 121.0), (300, 101), (360, 116)]
+FL 초월승 5 / 80 RegenHold n 40 생산0 27 끝날 때 상태(생산0) {'Gold': 22, 'Delay': 4, 'Done': 1} (생산있음) {'Done': 13} | 180초 뒤 첫 유닛 시각 중앙 397.15 | 직전 건물 지출 뒤 초 중앙 90.8 | 생산0판: 마지막 유닛 뒤 공백 중앙 325
+   골드 중앙 [(180, 139.5), (240, 119.5), (300, 166), (360, 152.0)]
+old 정령승 13 / 40
+F 정령승 11 / 40
+FE 정령승 13 / 40
+FL 정령승 0 / 40
+Transcendence-Human-s10280-b1-r0#1 311.653 Red Blue [('RabbitTrickster', 17.187), ('RabbitTrickster', 24.695), ('RabbitTrickster', 32.2), ('RabbitTrickster', 133.675)]
+   PAY OK T=4.7 Team=Blue Type=PrimalAltar Cost=125 Gold=417->292
+   PAY OK T=49.7 Team=Blue Type=MiningPost Cost=100 Gold=105->5
+   PAY OK T=74.8 Team=Blue Type=SporePatch Cost=125 Gold=180->55
+   PAY OK T=89.8 Team=Blue Type=HealShrine Cost=100 Gold=161->61
+   PAY OK T=149.9 Team=Blue Type=Research Cost=200 Gold=216->16
+   LOST Match=Transcendence-Human-s10280-b1-r0#1 T=170.0 Team=Blue Kind=Barracks Line=0 Type=PrimalAltar
+   PAY OK T=170.0 Team=Blue Type=PrimalAltar Cost=125 Gold=157->32
+   REBUILD Match=Transcendence-Human-s10280-b1-r0#1 T=170.0 Team=Blue Kind=Place Line=0 Type=PrimalAltar Cost=125
+   PAY OK T=235.1 Team=Blue Type=MagicBuilding Cost=200 Gold=200->0
+   PAY OK T=310.2 Team=Blue Type=MiningPost Cost=100 Gold=113->13
+   STEPSTALL Match=Transcendence-Human-s10280-b1-r0#1 T=311.7 Team=Blue NoTileSec=0.0 NoTileAt=- GoldSec=0.0 GoldAt=- OtherSec=0.0 OtherAt=- ResearchLeft
+   STEPEND Match=Transcendence-Human-s10280-b1-r0#1 Team=Blue Phase=3 Step=0 Action=StartResearch Blocked=Gold Gold=24
+[(0, 401, 24000), (60, 77, 22822), (120, 122, 19292), (180, 102, 15850), (240, 18, 10002), (300, 78, 1747)]

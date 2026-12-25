@@ -1,0 +1,42 @@
+## 자료 조건: 맞음(목록 · 순서 · 맵 · 광산 · 시작 골드 400 · 8배속 · RULES · STEPEND · 순서 파일 지문)
+미리 정한 풀이: F_STALL_GRACE_SEC=60, STREAM_MIN_GAMES=32, CART_WHICH=first, CART_BASE=F, E_PARTIAL=wrong, L_MIN_ALIVE_SEC=60
+갱신 간격 HT F/old: +6.0% | ht-1 0.01017/0.01022 -0.5% · ht-2 0.01026/0.01027 -0.1% · ht-3 0.01068/0.00977 +9.3% · ht-4 0.01061/0.00909 +16.7%(!)
+갱신 간격 HT FA/F: +2.9% | ht-1 0.01057/0.01017 +4.0% · ht-2 0.01035/0.01026 +0.8% · ht-3 0.01079/0.01068 +1.1% · ht-4 0.01120/0.01061 +5.6%
+갱신 간격 HT FL/F: -5.5% | ht-1 0.01045/0.01017 +2.8% · ht-2 0.01028/0.01026 +0.1% · ht-3 0.00945/0.01068 -11.5% · ht-4 0.00925/0.01061 -12.8%
+갱신 간격 HS F/old: +8.5% | hs-1 0.01030/0.01050 -1.8% · hs-2 0.00997/0.00820 +21.6%(!)
+갱신 간격 HS FE/F: +1.4% | hs-1 0.01097/0.01030 +6.4% · hs-2 0.00960/0.00997 -3.7%
+갱신 간격 HS FL/F: -5.5% | hs-1 0.01108/0.01030 +7.5% · hs-2 0.00807/0.00997 -19.1%(!)
+
+## 중단 조건: 없음
+
+## F 동작
+F(120판): 60초 넘게 재건 안 됨 0건 · 건물이 없어 업그레이드 · 연구 단계에서 끝난 팀 11(그중 파괴 뒤 60초 초과 9) · 참고: 파괴 뒤 60초 안에 재건 줄이 없던 라인 8(골드 · 칸 부족 포함) — 어김
+    - F-ht-1 Transcendence-Human-s10189-b1-r0#1 Blue P3-0 StartResearch NoLab 골드 82, 마지막 파괴 뒤 147초 만에 종료
+    - F-ht-2 Transcendence-Human-s10507-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 98, 마지막 파괴 뒤 163초 만에 종료
+    - F-ht-2 Human-Transcendence-s10507-b2-r3#1 Red P2-1 StartResearch NoLab 골드 99, 마지막 파괴 뒤 151초 만에 종료
+    - F-ht-3 Transcendence-Human-s10290-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 53, 마지막 파괴 뒤 1초 만에 종료
+    - F-ht-3 Human-Transcendence-s10290-b2-r3#1 Red P2-1 StartResearch NoLab 골드 52, 마지막 파괴 뒤 1초 만에 종료
+    - F-ht-3 Transcendence-Human-s10426-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 204, 마지막 파괴 뒤 100초 만에 종료
+    - F-ht-3 Human-Transcendence-s10426-b2-r3#1 Red P2-1 StartResearch NoLab 골드 204, 마지막 파괴 뒤 100초 만에 종료
+    - F-ht-4 Transcendence-Human-s10527-b3-r2#1 Blue P3-2 UpgradeBuilding NoBuilding 골드 242, 마지막 파괴 뒤 258초 만에 종료
+    - F-ht-4 Human-Transcendence-s10527-b2-r3#1 Red P3-2 UpgradeBuilding NoBuilding 골드 244, 마지막 파괴 뒤 258초 만에 종료
+    - F-ht-4 Transcendence-Human-s10612-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 93, 마지막 파괴 뒤 101초 만에 종료
+    - F-ht-4 Human-Transcendence-s10612-b2-r3#1 Red P2-1 StartResearch NoLab 골드 94, 마지막 파괴 뒤 102초 만에 종료
+FA(80판): 60초 넘게 재건 안 됨 0건 · 건물이 없어 업그레이드 · 연구 단계에서 끝난 팀 5(그중 파괴 뒤 60초 초과 3) · 참고: 파괴 뒤 60초 안에 재건 줄이 없던 라인 3(골드 · 칸 부족 포함) — 어김
+    - FA-ht-2 Human-Transcendence-s10271-b2-r3#1 Red P3-0 UpgradeBuilding NoBuilding 골드 233, 마지막 파괴 뒤 71초 만에 종료
+    - FA-ht-4 Transcendence-Human-s10527-b3-r2#1 Blue P3-0 UpgradeBuilding NoBuilding 골드 210, 마지막 파괴 뒤 40초 만에 종료
+    - FA-ht-4 Human-Transcendence-s10527-b2-r3#1 Red P3-0 UpgradeBuilding NoBuilding 골드 210, 마지막 파괴 뒤 40초 만에 종료
+    - FA-ht-4 Human-Transcendence-s10194-b0-r1#1 Red P3-2 StartResearch NoLab 골드 237, 마지막 파괴 뒤 94초 만에 종료
+    - FA-ht-4 Transcendence-Human-s10194-b1-r0#1 Blue P3-2 StartResearch NoLab 골드 198, 마지막 파괴 뒤 115초 만에 종료
+FE(40판): 60초 넘게 재건 안 됨 0건 · 건물이 없어 업그레이드 · 연구 단계에서 끝난 팀 0(그중 파괴 뒤 60초 초과 0) · 참고: 파괴 뒤 60초 안에 재건 줄이 없던 라인 2(골드 · 칸 부족 포함) — 통과
+FL(120판): 60초 넘게 재건 안 됨 0건 · 건물이 없어 업그레이드 · 연구 단계에서 끝난 팀 8(그중 파괴 뒤 60초 초과 7) · 참고: 파괴 뒤 60초 안에 재건 줄이 없던 라인 9(골드 · 칸 부족 포함) — 어김
+    - FL-ht-3 Transcendence-Human-s10447-b3-r2#1 Blue P3-4 StartResearch NoLab 골드 214, 마지막 파괴 뒤 196초 만에 종료
+    - FL-ht-3 Transcendence-Human-s10426-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 74, 마지막 파괴 뒤 160초 만에 종료
+    - FL-ht-3 Human-Transcendence-s10426-b2-r3#1 Red P2-1 StartResearch NoLab 골드 74, 마지막 파괴 뒤 160초 만에 종료
+    - FL-ht-4 Transcendence-Human-s10527-b3-r2#1 Blue P3-2 UpgradeBuilding NoBuilding 골드 71, 마지막 파괴 뒤 266초 만에 종료
+    - FL-ht-4 Human-Transcendence-s10527-b2-r3#1 Red P3-2 UpgradeBuilding NoBuilding 골드 72, 마지막 파괴 뒤 266초 만에 종료
+    - FL-ht-4 Human-Transcendence-s10194-b0-r1#1 Red P3-0 StartResearch NoLab 골드 69, 마지막 파괴 뒤 17초 만에 종료
+    - FL-ht-4 Transcendence-Human-s10612-b3-r2#1 Blue P2-1 StartResearch NoLab 골드 98, 마지막 파괴 뒤 124초 만에 종료
+    - FL-ht-4 Human-Transcendence-s10612-b2-r3#1 Red P2-1 StartResearch NoLab 골드 97, 마지막 파괴 뒤 124초 만에 종료
+
+## 결론: F 동작 어김 — 구현 결함이므로 고치고 다시 잰다. 승패는 출력하지 않는다

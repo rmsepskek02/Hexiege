@@ -1,0 +1,84 @@
+[m1 old-ht-1] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=15301296K 2026-12-25T00:51:16Z
+[m2 F-ht-1] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=15301288K 2026-12-25T00:51:16Z
+[m2 F-ht-1] 진단 줄: RULES 20/20 LOST 37 REBUILD 35 SKIPLAB 0 REBUILDWAIT 17 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T01:10:18Z
+[m2 F-ht-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=324 PAY이상=0 오류줄=0 디스크=15074812K 2026-12-25T01:10:18Z
+[m2 FL-ht-1] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=15074800K 2026-12-25T01:10:19Z
+[m1 old-ht-1] 진단 줄: RULES 20/20 LOST 37 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T01:11:33Z
+[m1 old-ht-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=298 PAY이상=0 오류줄=0 디스크=15113048K 2026-12-25T01:11:33Z
+[m1 FA-ht-1] 시작 규칙=F cmp=일치 9e00df75 0b73a36e ba4214cd 판=20 디스크=15112852K 2026-12-25T01:11:34Z
+[m2 FL-ht-1] 진단 줄: RULES 20/20 LOST 45 REBUILD 35 SKIPLAB 2 REBUILDWAIT 22 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T01:29:35Z
+[m2 FL-ht-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=341 PAY이상=0 오류줄=0 디스크=14949684K 2026-12-25T01:29:35Z
+[m2 FA-ht-2] 시작 규칙=F cmp=일치 9e00df75 0b73a36e ba4214cd 판=20 디스크=14949636K 2026-12-25T01:29:36Z
+[m1 FA-ht-1] 진단 줄: RULES 20/20 LOST 24 REBUILD 26 SKIPLAB 0 REBUILDWAIT 11 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T01:31:51Z
+[m1 FA-ht-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=326 PAY이상=0 오류줄=0 디스크=14996616K 2026-12-25T01:31:51Z
+[m1 old-ht-2] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14996532K 2026-12-25T01:31:52Z
+[m2 FA-ht-2] 진단 줄: RULES 20/20 LOST 41 REBUILD 56 SKIPLAB 0 REBUILDWAIT 14 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T01:51:09Z
+[m2 FA-ht-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=334 PAY이상=0 오류줄=0 디스크=14841684K 2026-12-25T01:51:09Z
+[m2 FL-ht-2] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14841336K 2026-12-25T01:51:10Z
+[m1 old-ht-2] 진단 줄: RULES 20/20 LOST 38 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T01:51:24Z
+[m1 old-ht-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=261 PAY이상=0 오류줄=0 디스크=14979864K 2026-12-25T01:51:24Z
+[m1 F-ht-2] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14979856K 2026-12-25T01:51:25Z
+[m2 FL-ht-2] 진단 줄: RULES 20/20 LOST 42 REBUILD 37 SKIPLAB 0 REBUILDWAIT 12 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T02:09:56Z
+[m2 FL-ht-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=334 PAY이상=0 오류줄=1 디스크=14748476K 2026-12-25T02:09:56Z
+[m2 FL-ht-2] 멈춤: 완주 조건 미달 2026-12-25T02:09:56Z
+[m1 F-ht-2] 진단 줄: RULES 20/20 LOST 42 REBUILD 40 SKIPLAB 1 REBUILDWAIT 10 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T02:10:26Z
+[m1 F-ht-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=319 PAY이상=0 오류줄=0 디스크=14883360K 2026-12-25T02:10:26Z
+[m1 old-hs-1] STOP 이 있어 시작하지 않음 2026-12-25T02:10:26Z
+[m2 FL-ht-2] 오탐 해제: 환경변수 이름 CLAUDE_ENABLE_STREAM_WATCHDOG 가 WATCHDOG 검사식에 걸림(adb 조회 실패 덤프, 경기 전). 검사식을 WATCHDOG TIMEOUT 으로 고치고 재검사 통과 2026-12-25T02:11:01Z
+[m1 old-hs-1] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14883292K 2026-12-25T02:11:02Z
+[m2 F-hs-1] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14883288K 2026-12-25T02:11:02Z
+[m2 F-hs-1] 진단 줄: RULES 20/20 LOST 51 REBUILD 55 SKIPLAB 0 REBUILDWAIT 17 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T02:29:49Z
+[m2 F-hs-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=400 PAY이상=0 오류줄=0 디스크=14791584K 2026-12-25T02:29:49Z
+[m1 old-hs-1] 진단 줄: RULES 20/20 LOST 39 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T02:29:49Z
+[m1 old-hs-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=328 PAY이상=0 오류줄=0 디스크=14791584K 2026-12-25T02:29:49Z
+[m2 FL-hs-1] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14791576K 2026-12-25T02:29:50Z
+[m1 FE-hs-1] 시작 규칙=F cmp=일치 6964e347 23a14219 ba4214cd 판=20 디스크=14791556K 2026-12-25T02:29:50Z
+[m2 FL-hs-1] 진단 줄: RULES 20/20 LOST 53 REBUILD 55 SKIPLAB 0 REBUILDWAIT 18 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T02:49:21Z
+[m2 FL-hs-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=405 PAY이상=0 오류줄=0 디스크=14618832K 2026-12-25T02:49:21Z
+[m2 FA-ht-3] 시작 규칙=F cmp=일치 9e00df75 0b73a36e ba4214cd 판=20 디스크=14618624K 2026-12-25T02:49:22Z
+[m1 FE-hs-1] 진단 줄: RULES 20/20 LOST 43 REBUILD 55 SKIPLAB 0 REBUILDWAIT 13 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Spirit.asset 2026-12-25T02:52:37Z
+[m1 FE-hs-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=445 PAY이상=0 오류줄=0 디스크=14625196K 2026-12-25T02:52:37Z
+[m1 F-ht-3] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14625144K 2026-12-25T02:52:38Z
+[m2 FA-ht-3] 진단 줄: RULES 20/20 LOST 37 REBUILD 45 SKIPLAB 0 REBUILDWAIT 7 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T03:08:24Z
+[m2 FA-ht-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=328 PAY이상=0 오류줄=0 디스크=14531404K 2026-12-25T03:08:24Z
+[m2 old-ht-3] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14531332K 2026-12-25T03:08:25Z
+[m1 F-ht-3] 진단 줄: RULES 20/20 LOST 50 REBUILD 42 SKIPLAB 0 REBUILDWAIT 22 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Spirit.asset 2026-12-25T03:12:24Z
+[m1 F-ht-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=342 PAY이상=0 오류줄=0 디스크=14526236K 2026-12-25T03:12:24Z
+[m1 FL-ht-3] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14526184K 2026-12-25T03:12:25Z
+[m1 FL-ht-3] 진단 줄: RULES 20/20 LOST 47 REBUILD 35 SKIPLAB 2 REBUILDWAIT 20 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T03:29:26Z
+[m1 FL-ht-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=337 PAY이상=0 오류줄=0 디스크=14368008K 2026-12-25T03:29:26Z
+[m1 FL-ht-4] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14367944K 2026-12-25T03:29:27Z
+[m2 old-ht-3] 진단 줄: RULES 20/20 LOST 43 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T03:30:12Z
+[m2 old-ht-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=308 PAY이상=0 오류줄=0 디스크=14449232K 2026-12-25T03:30:12Z
+[m2 old-ht-4] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14449184K 2026-12-25T03:30:13Z
+[m1 FL-ht-4] 진단 줄: RULES 20/20 LOST 48 REBUILD 38 SKIPLAB 2 REBUILDWAIT 24 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T03:48:28Z
+[m1 FL-ht-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=336 PAY이상=0 오류줄=0 디스크=14298688K 2026-12-25T03:48:28Z
+[m1 FA-ht-4] 시작 규칙=F cmp=일치 9e00df75 0b73a36e ba4214cd 판=20 디스크=14298604K 2026-12-25T03:48:29Z
+[m2 old-ht-4] 진단 줄: RULES 20/20 LOST 49 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T03:53:30Z
+[m2 old-ht-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=309 PAY이상=0 오류줄=0 디스크=14329684K 2026-12-25T03:53:30Z
+[m2 F-ht-4] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14329640K 2026-12-25T03:53:31Z
+[m1 FA-ht-4] 컨테이너 재시작(03:55Z)으로 끊김 → 조각은 보지 않고 aborted-0355Z 로 옮기고 처음부터 다시 2026-12-25T03:55:56Z
+[m2 F-ht-4] 컨테이너 재시작(03:55Z)으로 끊김 → 조각은 보지 않고 aborted-0355Z 로 옮기고 처음부터 다시 2026-12-25T03:55:57Z
+[m2 F-ht-4] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14262368K 2026-12-25T03:56:02Z
+[m1 FA-ht-4] 시작 규칙=F cmp=일치 9e00df75 0b73a36e ba4214cd 판=20 디스크=14262368K 2026-12-25T03:56:02Z
+[m2 F-ht-4] 진단 줄: RULES 20/20 LOST 46 REBUILD 44 SKIPLAB 0 REBUILDWAIT 25 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T04:16:04Z
+[m2 F-ht-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=328 PAY이상=0 오류줄=0 디스크=14072812K 2026-12-25T04:16:04Z
+[m2 FE-hs-2] 시작 규칙=F cmp=일치 6964e347 23a14219 ba4214cd 판=20 디스크=14072736K 2026-12-25T04:16:05Z
+[m1 FA-ht-4] 진단 줄: RULES 20/20 LOST 59 REBUILD 54 SKIPLAB 0 REBUILDWAIT 13 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T04:19:04Z
+[m1 FA-ht-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=371 PAY이상=0 오류줄=0 디스크=14125012K 2026-12-25T04:19:04Z
+[m1 F-hs-2] 시작 규칙=F cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14124944K 2026-12-25T04:19:05Z
+[m1 F-hs-2] 진단 줄: RULES 20/20 LOST 61 REBUILD 62 SKIPLAB 0 REBUILDWAIT 27 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Transcendence.asset 2026-12-25T04:38:37Z
+[m1 F-hs-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=429 PAY이상=0 오류줄=0 디스크=14001280K 2026-12-25T04:38:37Z
+[m1 FL-hs-2] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14001228K 2026-12-25T04:38:38Z
+[m2 FE-hs-2] 진단 줄: RULES 20/20 LOST 74 REBUILD 94 SKIPLAB 0 REBUILDWAIT 16 STEPEND 40 · 다시 임포트한 변형 에셋 AIScenarioConfig_Spirit.asset 2026-12-25T04:42:52Z
+[m2 FE-hs-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=538 PAY이상=0 오류줄=0 디스크=14026628K 2026-12-25T04:42:52Z
+[m2 old-hs-2] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=14026620K 2026-12-25T04:42:53Z
+[재개] 컨테이너 재시작 → 끊긴 조각은 보지 않고 aborted-1225T0446Z 로 옮기고 이어서 돌림 2026-12-25T04:46:05Z
+[m2 old-hs-2] 시작 규칙=none cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=13974884K 2026-12-25T04:46:07Z
+[m1 FL-hs-2] 시작 규칙=FL cmp=일치 6964e347 0b73a36e ba4214cd 판=20 디스크=13974884K 2026-12-25T04:46:07Z
+[m1 FL-hs-2] 진단 줄: RULES 20/20 LOST 51 REBUILD 51 SKIPLAB 0 REBUILDWAIT 17 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T05:05:07Z
+[m1 FL-hs-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=412 PAY이상=0 오류줄=0 디스크=13824552K 2026-12-25T05:05:07Z
+[사본 1] 일정 s1 끝까지 2026-12-25T05:05:07Z
+[m2 old-hs-2] 진단 줄: RULES 20/20 LOST 54 REBUILD 0 SKIPLAB 0 REBUILDWAIT 0 STEPEND 40 · 다시 임포트한 변형 에셋  2026-12-25T05:06:23Z
+[m2 old-hs-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=343 PAY이상=0 오류줄=0 디스크=13922204K 2026-12-25T05:06:23Z
+[사본 2] 일정 s1 끝까지 2026-12-25T05:06:23Z

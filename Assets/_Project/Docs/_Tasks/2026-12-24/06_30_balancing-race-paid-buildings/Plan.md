@@ -1,6 +1,6 @@
 # Plan — 건물 값을 내는 상태의 종족 균형 조정 시험
 
-> **상태(2026-12-24): 1 · 2차 측정 끝. 결론은 「재조정」(통과 아님).** 1차에서 A를 골랐고, 2차에서 인간 64.4% · 정령 37.5%가 재조정 칸이다. 초월은 48.1%로 통과했다. 재조정은 0/2회 썼다. A · B 모두 게임에 넣지 않았다. 이어서 [원인 조사](../18_20_balancing-ai-stall-cause/Research.md)를 마쳤고 [다음 시험 계획](../18_20_balancing-ai-stall-cause/Plan.md)이 사용자 승인 대기다. 7절 · [결과 보고](../11_10_balancing-race-paid-buildings-result/Testcase.md). 1 ~ 6절은 재기 전에 쓴 그대로다.
+> **상태(2026-12-24): 1 · 2차 측정 끝. 결론은 「재조정」(통과 아님).** 1차에서 A를 골랐고, 2차에서 인간 64.4% · 정령 37.5%가 재조정 칸이다. 초월은 48.1%로 통과했다. 재조정은 이때까지 0/2회 썼다. A · B 모두 게임에 넣지 않았다. 이어서 [원인 조사](../18_20_balancing-ai-stall-cause/Research.md)를 마쳤고 [다음 시험](../18_20_balancing-ai-stall-cause/Plan.md)의 1차도 쟀다 — A는 버림, 재조정 1/2회 사용([결과](../../2026-12-25/13_23_balancing-ai-stall-fix-result/Testcase.md)). *(2026-12-25 갱신 — 종전 「사용자 승인 대기」)* 7절 · [결과 보고](../11_10_balancing-race-paid-buildings-result/Testcase.md). 1 ~ 6절은 재기 전에 쓴 그대로다.
 
 ## 이 문서는 무엇인가 (먼저 읽기)
 
