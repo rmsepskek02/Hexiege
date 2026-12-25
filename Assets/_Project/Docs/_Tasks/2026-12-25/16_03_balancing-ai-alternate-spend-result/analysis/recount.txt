@@ -1,0 +1,14 @@
+== old 120 {} 재건 0 차례 0 0 건설0 1 / 40 {'Place': 1116, 'Mine': 691, 'Upgrade': 413, 'Research': 306}
+ht 승 10 / 80 Counter({'Blue': 42, 'Red': 38})
+hs 승 6 / 40 Counter({'Blue': 20, 'Red': 20})
+   ('Spirit-Expansion', 'Human-SiegeTech') 승 6 생산0 2 / 40 중앙 420 <300 0
+   ('Trans-ForestExpansion', 'Human-SiegeTech') 승 3 생산0 6 / 40 중앙 431 <300 1
+   ('Trans-RegenHold', 'Human-MassRush') 승 7 생산0 18 / 40 중앙 388 <300 0
+길이 <300 1 mid 108 >=600 11 median 420.297 Counter({'CastleDestroyed': 111, 'ForcedTiles': 8, 'ForcedCastleHp': 1})
+== U 120 {'NoTileSec': 56.5, 'OtherSec': 16.1, 'GoldSec': 141.5} 재건 10.3 차례 124.7 152.0 건설0 0 / 31 {'Place': 1000, 'Mine': 568, 'Upgrade': 360, 'Research': 263, 'Rebuild': 177, 'Restore': 22, 'Lab': 21}
+ht 승 13 / 80 Counter({'Blue': 41, 'Red': 39})
+hs 승 6 / 40 Counter({'Blue': 20, 'Red': 20})
+   ('Spirit-Expansion', 'Human-SiegeTech') 승 6 생산0 2 / 40 중앙 338 <300 2
+   ('Trans-ForestExpansion', 'Human-SiegeTech') 승 1 생산0 6 / 40 중앙 297 <300 21
+   ('Trans-RegenHold', 'Human-MassRush') 승 12 생산0 0 / 40 중앙 387 <300 9
+길이 <300 32 mid 79 >=600 9 median 328.1615 Counter({'CastleDestroyed': 116, 'ForcedTiles': 4})
