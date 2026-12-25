@@ -167,7 +167,13 @@ namespace Hexiege.Infrastructure
         // private string _currentTicketId;
         // private CancellationTokenSource _matchmakingCts;
         private MatchmakingAttempt _matchmakingAttempt;
+        // [접속 구간] Found 부터 Host 는 씬 전환 시작까지, Client 는 맵 확인 성공 응답까지의 제한(초).
         private const double RandomPreparationTimeoutSeconds = 30d;
+        // [로딩 구간 — Client 전용] 맵 확인 성공 응답부터 자기 Game 씬 로드 시작까지의 제한(초).
+        //   Netcode 는 Host 의 씬 로딩이 끝난 뒤에야 Client 에게 로드 신호를 보낸다. 그래서 Host 의 로딩 시간을
+        //   접속 30초에 넣지 않고 따로 잰다(2026-12-25 사용자 결정 — 60초).
+        //   전송 계층의 끊김 제한(Lobby.unity 의 m_DisconnectTimeoutMS)도 60초라 더 길게 잡아도 얻는 것이 없다.
+        private const double RandomLoadingTimeoutSeconds = 60d;
         private RandomMatchPreparation _randomPreparation;
         // 매니저가 씬 이탈로 교체돼도 이전 SDK 응답/정리를 먼저 기다린다.
         private static Task _preparationCleanup = Task.CompletedTask;
@@ -176,7 +182,10 @@ namespace Hexiege.Infrastructure
         private sealed class RandomMatchPreparation
         {
             public NetworkManager NetworkOwner;
+            // 지금 구간의 마감 시각. 처음에는 접속 구간, IsLoadingPhase 가 켜진 뒤에는 로딩 구간의 마감이다.
             public double Deadline;
+            // [Client] 로딩 구간으로 넘어갔는가. 한 번 켜지면 끄지 않으므로 마감은 한 회차에 한 번만 다시 잡힌다.
+            public bool IsLoadingPhase;
             public bool Settled;
             public bool SceneStarted;
             public readonly TaskCompletionSource<bool> SetupFinished = new TaskCompletionSource<bool>();
@@ -961,6 +970,34 @@ namespace Hexiege.Infrastructure
             return preparation;
         }
 
+        /// <summary>
+        /// [Client] 맵 확인 성공 응답을 보냈다 → 접속 구간(30초)을 끝내고 로딩 구간(60초)을 새로 잰다.
+        /// <c>NetworkMapTransfer</c> 가 최초 경기의 성공 응답을 보낸 직후 부른다.
+        ///
+        /// 랜덤 매칭의 준비 회차가 없으면(커스텀 게임) 아무 일도 하지 않는다.
+        /// 맵이 재전송돼 성공 응답을 두 번 보내도 마감은 처음 한 번만 다시 잡는다.
+        /// </summary>
+        public void BeginRandomMatchLoadingWait()
+        {
+            var preparation = _randomPreparation;
+            if (preparation == null) return;
+            if (NetworkManager.Singleton == null || NetworkManager.Singleton.IsServer) return;
+            if (preparation.IsLoadingPhase || preparation.Settled || preparation.SceneStarted) return;
+            // 🔴 만료 검사가 먼저다. 이미 30초를 넘긴 준비를 여기서 되살리지 않는다(만료면 이 호출이 실패 처리까지 한다).
+            if (!IsPreparationActive(preparation)) return;
+
+            double now = Time.realtimeSinceStartupAsDouble;
+            // 접속 구간의 마감에서 제한 시간을 빼면 그 구간을 시작한 시각이다(로그용).
+            double connectElapsed = now - (preparation.Deadline - RandomPreparationTimeoutSeconds);
+            preparation.IsLoadingPhase = true;
+            preparation.Deadline = now + RandomLoadingTimeoutSeconds;
+
+            string connectElapsedText = connectElapsed.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+            GameLog.Dev.Info("Network", nameof(NetworkGameManager), "랜덤 최초 경기 로딩 대기 시작",
+                             $"Event=LoadingWaitBegin, LimitSec={RandomLoadingTimeoutSeconds}, " +
+                             $"ConnectElapsedSec={connectElapsedText}");
+        }
+
         private void Update()
         {
             UpdateFirstMatchStart(); // [2026-12-23] 경기 시작 전 상대 이탈 감시(랜덤·커스텀, Host·Client 공통)
@@ -979,7 +1016,9 @@ namespace Hexiege.Infrastructure
                 return false;
             }
             if (Time.realtimeSinceStartupAsDouble < preparation.Deadline) return true;
-            FailRandomMatchPreparation(preparation, "PreparationDeadline");
+            // 어느 구간에서 만료됐는지 로그로 가른다. 화면 처리는 두 사유가 같다.
+            FailRandomMatchPreparation(preparation,
+                                       preparation.IsLoadingPhase ? "LoadingDeadline" : "PreparationDeadline");
             return false;
         }
 

@@ -1,5 +1,7 @@
 # 에이전트 공용 컨텍스트
 
+- **Random match: connect 30 s and loading 60 s are timed separately (2026-12-25, `_Tasks/2026-12-25/21_33_random-match-loading-timeout/`):** a slow Host load (32~33 s) no longer cancels the match. Client log reasons: `PreparationDeadline` = connect, `LoadingDeadline` = loading. PASS with one phone + Editor; two phones and iOS untested.
+
 - **Match screen stays awake (2026-12-25, in main since `5992bc68`; `_Tasks/2026-12-25/18_52_match-screen-awake/`):** the Game scene keeps the phone screen on; Lobby and Login still sleep normally. Phone PASS on a dev build; release build, other models and phone-as-Host unverified. Without this change an idle phone sleeps and loses as `OpponentLeft`. Phone test setup and traps: `.claude/agent-memory/qa-tester/patterns.md` 「Phone match test setup」.
 
 - **Blocked tiles are never claimed — not even by buildings; Red side bias judged resolved (2026-12-22, `_Tasks/2026-12-22/10_24_balancing-red-bias-diag/` Plan §11, commit `0014085f`):** `BuildingPlacementUseCase.ClaimAdjacentTiles` skips `AcceptsCapture == false`. Cause of the bias: the 6 blocked tiles without a 180° partner sit only behind the Red castle, so only Red gained permanent tiles (= population cap). Mirror re-measure (72 matches, 8x): early tile lead gone, Red 25/53 = 47.2 % (CI95 34.4~60.3 %). The judgment used the recommended D-8 criterion; the user has not explicitly confirmed that criterion. Real device and multiplayer unverified. Next balancing step = stage 3 goal decisions (D-2, D-9).
