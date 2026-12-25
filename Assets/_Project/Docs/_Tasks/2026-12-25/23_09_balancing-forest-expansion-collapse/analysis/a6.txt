@@ -1,0 +1,14 @@
+300초 미만 21 {'mines': 2.0, 'lost1': 368.9, 'lostn': 1.1, 'units': 1.6, 'op': 2.9, 'c180': 16120.1} 광산 Counter({2: 11, 4: 10}) 진영 Counter({'Red': 11, 'Blue': 10})
+300초 이상 짐 18 {'mines': 2, 'lost1': 221.1, 'lostn': 1.6, 'units': 2.2, 'op': 2.9, 'c180': 16721.9} 광산 Counter({2: 9, 4: 9}) 진영 Counter({'Blue': 9, 'Red': 9})
+이김 1 {'mines': 1, 'lost1': 89.7, 'lostn': 1, 'units': 3, 'op': 3, 'c180': 14700} 광산 Counter({4: 1}) 진영 Counter({'Blue': 1})
+짝 길이차(U-old) 중앙 -144.22349999999997 U가 짧은 판 39
+4번째 유닛 등록 시각 중앙 100.0 그 뒤 등록 간격 중앙 52.2
+U 35~180초 판당 지출 {'Mine:MiningPost': 200, 'unit:RabbitTrickster': 193, 'Place:SporePatch': 125, 'Rebuild:PrimalAltar': 81, 'Place:FeralAltar': 72, 'unit:MushroomBomber': 67}
+old 35~180초 판당 지출 {'Mine:MiningPost': 200, 'Place:Research': 200, 'Place:SporePatch': 125, 'Place:FeralAltar': 125, 'Research:TransAnimal_Defense': 24}
+60초 상대 성 피해 중앙 487.5
+RegenHold(MassRush 상대) 60/120초 상대 성 피해 [877.5, 6727.5, 12577.5]
+랠리/도착: ForestExpansion 첫 토끼가 상대 성 2칸 안 도착한 판 
+  토끼 수레 포탄 몇 발에 죽나 2 한 기 잡는 데 8 초 / 수레를 잡는 데 필요한 타격 10
+  여우(사거리3) 수레 포탄 몇 발에 죽나 2 한 기 잡는 데 8 초 / 수레를 잡는 데 필요한 타격 6
+  버섯(사거리2) 수레 포탄 몇 발에 죽나 3 한 기 잡는 데 12 초 / 수레를 잡는 데 필요한 타격 9
+  잔물결 수레 포탄 몇 발에 죽나 3 한 기 잡는 데 12 초 / 수레를 잡는 데 필요한 타격 9

@@ -1,0 +1,15 @@
+지금 수입 0.8 60:Rabbit3 90:Rabbit3 120:Rabbit4 180:Rabbit4 240:Rabbit5 건설 [(5, 'PrimalAltar'), (82, 'SporePatch'), (162, 'FeralAltar')]
+지금 수입 1.0 60:Rabbit3 90:Rabbit3 120:Rabbit4 180:Rabbit4 240:Rabbit6 건설 [(5, 'PrimalAltar'), (48, 'SporePatch'), (129, 'FeralAltar'), (196, 'Research')]
+지금 수입 1.2 60:Rabbit3 90:Rabbit3 120:Rabbit4 180:Rabbit5 240:Rabbit6 건설 [(5, 'PrimalAltar'), (40, 'SporePatch'), (94, 'FeralAltar'), (162, 'Research')]
+X2 여우→토끼 25초 수입 0.8 60:Fox2 90:Fox2 120:Fox2+Rabbit1 180:Fox2+Rabbit1 240:Fox2+Rabbit2 건설 [(5, 'FeralAltar'), (46, 'PrimalAltar'), (170, 'Research')]
+X2 여우→토끼 25초 수입 1.0 60:Fox2 90:Fox2+Rabbit1 120:Fox2+Rabbit1 180:Fox2+Rabbit2 240:Fox2+Rabbit3 건설 [(5, 'FeralAltar'), (37, 'PrimalAltar'), (136, 'Research'), (194, '연구')]
+X2 여우→토끼 25초 수입 1.2 60:Fox2 90:Fox2+Rabbit1 120:Fox2+Rabbit1 180:Fox2+Rabbit2 240:Fox2+Rabbit3 건설 [(5, 'FeralAltar'), (35, 'PrimalAltar'), (99, 'Research'), (160, '연구')]
+X4 여우→토끼 60초 수입 0.8 60:Fox2 90:Fox2 120:Fox2+Rabbit1 180:Fox2+Rabbit1 240:Fox2+Rabbit2 건설 [(5, 'FeralAltar'), (72, 'PrimalAltar'), (170, 'Research')]
+X4 여우→토끼 60초 수입 1.0 60:Fox3 90:Fox3 120:Fox3+Rabbit1 180:Fox3+Rabbit1 240:Fox3+Rabbit2 건설 [(5, 'FeralAltar'), (86, 'PrimalAltar'), (167, 'Research'), (226, '연구')]
+X4 여우→토끼 60초 수입 1.2 60:Fox3 90:Fox3 120:Fox3+Rabbit1 180:Fox3+Rabbit2 240:Fox3+Rabbit3 건설 [(5, 'FeralAltar'), (75, 'PrimalAltar'), (138, 'Research'), (187, '연구')]
+X3 여우→연구→토끼 수입 0.8 60:Fox2 90:Fox2 120:Fox2 180:Fox3 240:Fox3+Rabbit1 건설 [(5, 'FeralAltar'), (88, 'Research'), (180, 'PrimalAltar')]
+X3 여우→연구→토끼 수입 1.0 60:Fox3 90:Fox3 120:Fox3 180:Fox4 240:Fox4+Rabbit1 건설 [(5, 'FeralAltar'), (100, 'Research'), (174, 'PrimalAltar'), (234, '연구')]
+X3 여우→연구→토끼 수입 1.2 60:Fox3 90:Fox3 120:Fox4 180:Fox4+Rabbit1 240:Fox4+Rabbit2 건설 [(5, 'FeralAltar'), (86, 'Research'), (144, 'PrimalAltar'), (194, '연구')]
+수레가 0 초 먼저: {1: ('짐', 8.0, 0), 2: ('이김', 14.8, 1), 3: ('이김', 6.8, 3), 4: ('이김', 6.8, 4)}
+수레가 2 초 먼저: {1: ('짐', 8.0, 0), 2: ('짐', 16.0, 0), 3: ('이김', 12.8, 2), 4: ('이김', 8.8, 3)}
+수레가 4 초 먼저: {1: ('짐', 8.0, 0), 2: ('짐', 16.0, 0), 3: ('이김', 14.8, 2), 4: ('이김', 10.8, 3)}

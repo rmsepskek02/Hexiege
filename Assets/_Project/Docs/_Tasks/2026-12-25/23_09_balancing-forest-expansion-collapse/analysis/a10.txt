@@ -1,0 +1,5 @@
+RangedHarass 60초까지 나온 여우 수별 판 {2: 50} 상대 {'Spirit-AreaAttrition': 50}
+Trans-ForestExpansion 판 120 첫 채굴소 q1/중앙/q3 (49.6, 49.7, 49.8) 둘째 (114.0, 126.7, 9999)
+Trans-MobilityAssassin 판 50 첫 채굴소 q1/중앙/q3 (49.6, 49.7, 49.7) 둘째 (254.8, 404.55, 9999)
+Trans-RangedHarass 판 50 첫 채굴소 q1/중앙/q3 (49.6, 49.7, 49.7) 둘째 (295.0, 9999.0, 9999)
+Trans-RegenHold 판 120 첫 채굴소 q1/중앙/q3 (49.6, 49.7, 49.8) 둘째 (260.3, 357.65, 9999)

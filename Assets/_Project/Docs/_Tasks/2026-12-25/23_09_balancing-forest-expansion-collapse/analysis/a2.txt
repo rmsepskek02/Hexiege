@@ -1,0 +1,36 @@
+===== Trans-ForestExpansion old
+ cart spawn n=40 min 34 q1 35 med 35 q3 35 max 35 cart end n=40 min 260 q1 326 med 401 q3 431 max 488 {'cart survives': 29, 'cart dead': 11}
+ 첫 3기 죽은 시각 n=117 min 39 q1 39 med 47 q3 55 max 57 모두 죽은 판 39 그중 상대가 수레 1대뿐 39
+ 내 유닛 수명 n=252 min 3 q1 16 med 30 q3 47 max 367 내 손실/상대 손실 중앙 0.7211538461538461
+ 생산 {'RabbitTrickster': 132, 'MushroomBomber': 120} 등록 {'RabbitTrickster': 136, 'MushroomBomber': 136}
+ 0~180초 지출 평균 {'me unit': 345, 'op unit': 316, 'me mine': 200, 'op mine': 50, 'me build': 599, 'op build': 964}
+  me {'PrimalAltar': (40, 5), 'MiningPost': (40, 50), 'SporePatch': (40, 75), 'FeralAltar': (40, 95), 'Research': (40, 155), 'TransAnimal_Defense': (6, 175), 'MagicBuilding': (6, 190), 'HealShrine': (6, 210)}
+  op {'Garage': (40, 5), 'TrainingCamp': (40, 25), 'VehicleBay': (40, 65), 'MiningPost': (40, 90), 'Research': (40, 115), 'HumanVehicle_Defense': (40, 125), 'FlightFacility': (40, 150), 'WarAcademy': (40, 175), 'Gunsmith': (39, 215), 'HumanBarracks': (39, 260)}
+  lost {'FeralAltar': (40, 115), 'PrimalAltar': (36, 141), 'Research': (38, 174)}
+===== Trans-ForestExpansion U
+ cart spawn n=40 min 34 q1 35 med 35 q3 35 max 35 cart end n=40 min 187 q1 277 med 294 q3 307 max 342 {'cart survives': 37, 'cart dead': 3}
+ 첫 3기 죽은 시각 n=114 min 38 q1 39 med 47 q3 55 max 56 모두 죽은 판 38 그중 상대가 수레 1대뿐 38
+ 내 유닛 수명 n=250 min 1 q1 11 med 22 q3 32 max 464 내 손실/상대 손실 중앙 5.0
+ 생산 {'RabbitTrickster': 234, 'MushroomBomber': 10, 'FoxMagician': 4, 'BloomFairy': 1, 'EagleArcher': 1} 등록 {'RabbitTrickster': 254, 'MushroomBomber': 10, 'FoxMagician': 4, 'BloomFairy': 1, 'EagleArcher': 1}
+ 0~180초 지출 평균 {'me unit': 605, 'op unit': 604, 'me mine': 200, 'op mine': 50, 'me build': 403, 'op build': 610}
+  me {'PrimalAltar': (40, 5), 'MiningPost': (40, 50), 'SporePatch': (40, 75), 'FeralAltar': (40, 172), 'Research': (20, 241), 'MagicBuilding': (4, 279), 'HealShrine': (4, 314), 'TransAnimal_Defense': (5, 333), 'PrimalDen': (2, 373), 'FloralNursery': (2, 413), 'FeralDen': (1, 477), 'TransPlant_Attack': (1, 566)}
+  op {'Garage': (40, 5), 'TrainingCamp': (40, 25), 'MiningPost': (40, 70), 'VehicleBay': (40, 96), 'Research': (40, 136), 'HumanVehicle_Defense': (40, 166), 'FlightFacility': (38, 211), 'WarAcademy': (38, 246), 'Gunsmith': (7, 323), 'HumanBarracks': (3, 406)}
+  lost {'PrimalAltar': (30, 104), 'FeralAltar': (27, 214), 'Research': (9, 267)}
+===== Spirit-Expansion old
+ cart spawn n=40 min 34 q1 35 med 35 q3 35 max 35 cart end n=40 min 69 q1 361 med 405 q3 432 max 477 {'cart survives': 35, 'cart dead': 5}
+ 첫 3기 죽은 시각 n=108 min 43 q1 45 med 56 q3 67 max 71 모두 죽은 판 35 그중 상대가 수레 1대뿐 35
+ 내 유닛 수명 n=563 min 0 q1 9 med 17 q3 34 max 573 내 손실/상대 손실 중앙 9.5
+ 생산 {'TideSpirit': 224, 'EmberSpirit': 334, 'FlameSpirit': 2, 'StreamSpirit': 3} 등록 {'TideSpirit': 229, 'EmberSpirit': 342, 'FlameSpirit': 2, 'StreamSpirit': 4}
+ 0~180초 지출 평균 {'me unit': 638, 'op unit': 322, 'me mine': 94, 'op mine': 49, 'me build': 567, 'op build': 896}
+  me {'AquaSpring': (40, 5), 'FireSpire': (40, 10), 'MiningPost': (40, 49), 'StoneMound': (40, 65), 'Research': (40, 114), 'SpiritWater_Attack': (36, 130), 'MagicBuilding': (35, 190), 'TidalNexus': (2, 220), 'TerraForge': (1, 244), 'BlazeConduit': (2, 245), 'SpiritEarth_Defense': (1, 259)}
+  op {'Garage': (40, 5), 'TrainingCamp': (40, 25), 'VehicleBay': (40, 65), 'MiningPost': (39, 90), 'Research': (40, 115), 'HumanVehicle_Defense': (40, 125), 'FlightFacility': (40, 150), 'WarAcademy': (40, 175), 'Gunsmith': (37, 215), 'HumanBarracks': (35, 260)}
+  lost {'Research': (5, 134), 'AquaSpring': (35, 160), 'StoneMound': (37, 162), 'TidalNexus': (1, 294)}
+===== Spirit-Expansion U
+ cart spawn n=40 min 34 q1 35 med 35 q3 35 max 35 cart end n=40 min 69 q1 308 med 328 q3 347 max 484 {'cart survives': 34, 'cart dead': 6}
+ 첫 3기 죽은 시각 n=108 min 43 q1 44 med 58 q3 67 max 70 모두 죽은 판 36 그중 상대가 수레 1대뿐 0
+ 내 유닛 수명 n=428 min 0 q1 13 med 26 q3 43 max 399 내 손실/상대 손실 중앙 5.0
+ 생산 {'TideSpirit': 280, 'EmberSpirit': 48, 'DustSpirit': 64, 'BoulderSpirit': 25, 'StreamSpirit': 11} 등록 {'TideSpirit': 287, 'EmberSpirit': 48, 'DustSpirit': 67, 'BoulderSpirit': 26, 'StreamSpirit': 13, 'FlameSpirit': 2}
+ 0~180초 지출 평균 {'me unit': 699, 'op unit': 550, 'me mine': 90, 'op mine': 51, 'me build': 506, 'op build': 570}
+  me {'AquaSpring': (40, 5), 'FireSpire': (40, 10), 'MiningPost': (40, 50), 'StoneMound': (40, 65), 'Research': (40, 115), 'SpiritWater_Attack': (32, 210), 'MagicBuilding': (17, 278), 'TidalNexus': (9, 292), 'BlazeConduit': (9, 337), 'TerraForge': (9, 372), 'SpiritEarth_Defense': (7, 435)}
+  op {'Garage': (40, 5), 'TrainingCamp': (40, 25), 'MiningPost': (40, 70), 'VehicleBay': (40, 97), 'Research': (40, 150), 'HumanVehicle_Defense': (40, 180), 'FlightFacility': (38, 226), 'WarAcademy': (38, 256), 'Gunsmith': (22, 323), 'HumanBarracks': (9, 394)}
+  lost {'StoneMound': (43, 144), 'AquaSpring': (44, 152), 'Research': (8, 158)}

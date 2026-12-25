@@ -1,0 +1,8 @@
+확장형 지금 순서        | 번갈아(지금 기준)   | 120초 Rabbit4 / 180초 Rabbit4 / 240초 Rabbit6 / 300초 Rabbit6 | 300초까지 건설 5 [(5, 'PrimalAltar'), (48, 'SporePatch'), (129, 'FeralAltar'), (196, 'Research'), (254, '연구')]
+확장형 지금 순서        | 번갈아+라인 차례    | 120초 Rabbit3 / 180초 Rabbit3 Mush1 / 240초 Rabbit3 Mush1 Fox1 / 300초 Rabbit4 Mush1 Fox1 | 300초까지 건설 5 [(5, 'PrimalAltar'), (48, 'SporePatch'), (170, 'FeralAltar'), (246, 'Research'), (298, '연구')]
+확장형 버섯 뒤로        | 번갈아(지금 기준)   | 120초 Rabbit4 / 180초 Rabbit5 / 240초 Rabbit6 / 300초 Rabbit7 | 300초까지 건설 5 [(5, 'PrimalAltar'), (48, 'FeralAltar'), (145, 'Research'), (204, '연구'), (268, 'Magic')]
+확장형 버섯 뒤로        | 번갈아+라인 차례    | 120초 Rabbit3 Fox1 / 180초 Rabbit3 Fox1 / 240초 Rabbit4 Fox1 / 300초 Rabbit4 Fox2 | 300초까지 건설 5 [(5, 'PrimalAltar'), (48, 'FeralAltar'), (152, 'Research'), (212, '연구'), (282, 'Magic')]
+확장형 여우 먼저+버섯 뒤로  | 번갈아(지금 기준)   | 120초 Fox2 Rabbit1 / 180초 Fox2 Rabbit2 / 240초 Fox2 Rabbit3 / 300초 Fox2 Rabbit4 | 300초까지 건설 5 [(5, 'FeralAltar'), (37, 'PrimalAltar'), (136, 'Research'), (194, '연구'), (260, 'Magic')]
+확장형 여우 먼저+버섯 뒤로  | 번갈아+라인 차례    | 120초 Fox2 Rabbit1 / 180초 Fox3 Rabbit1 / 240초 Fox3 Rabbit2 / 300초 Fox3 Rabbit2 | 300초까지 건설 5 [(5, 'FeralAltar'), (37, 'PrimalAltar'), (136, 'Research'), (202, '연구'), (266, 'Magic')]
+공성형              | 번갈아(지금 기준)   | 120초 Cart1 Knight1 / 180초 Cart1 Knight3 / 240초 Cart1 Knight5 / 300초 Cart1 Knight5 Spear1 | 300초까지 건설 8 [(5, 'Garage'), (25, 'TrainingCamp'), (88, 'VehicleBay'), (139, 'Research'), (168, '연구')]
+공성형              | 번갈아+라인 차례    | 120초 Cart1 Knight1 / 180초 Cart1 Knight1 Tank1 / 240초 Cart1 Knight2 Tank1 / 300초 Cart2 Knight3 Tank1 | 300초까지 건설 7 [(5, 'Garage'), (25, 'TrainingCamp'), (88, 'VehicleBay'), (177, 'Research'), (206, '연구')]
