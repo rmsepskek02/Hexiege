@@ -258,7 +258,7 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-26/10_31_ingame-leave-judgment/Test
 
 Source: `Assets/_Project/Docs/_Tasks/2026-12-25/18_52_match-screen-awake/Plan.md` 7-1 and `Assets/_Project/Docs/_Tasks/2026-12-24/13_30_timer-wrap-lobby-404/Plan.md` 7-5.
 
-- **Phone screen auto-off can end a match.** In builds without the screen-awake change (main as of 2026-12-25), an untouched phone sleeps at its own timeout, the app pauses, and the peer wins as `OpponentLeft` about 15 s later. Check the timeout before a long match, and check for `AppPause Paused=True` before calling such an end a network defect.
+- **Phone screen auto-off can end a match.** In builds without the screen-awake change (main before `5992bc68`, 2026-12-25), an untouched phone sleeps at its own timeout, the app pauses, and the peer wins as `OpponentLeft` about 15 s later. Check the timeout before a long match, and check for `AppPause Paused=True` before calling such an end a network defect.
 - **The Lobby sleeps normally even with the change.** The screen is kept on only in the Game scene, so a sleeping phone in the Lobby is not a failure.
 - **How to verify:** shorten the timeout (30 s was used), do not touch the phone, poll `mWakefulness` from `dumpsys power` (`Awake` / `Dozing`), and use the Lobby as the control. Restore the original timeout afterwards and confirm it.
 - **Rematch needs 「수락」 on the other device.** If it is not pressed, the rematch does not start and the phone goes back to the Lobby. That round is an operation mistake, not a rematch result.
