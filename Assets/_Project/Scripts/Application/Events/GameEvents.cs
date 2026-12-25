@@ -1562,7 +1562,7 @@ namespace Hexiege.Application
         /// <summary>
         /// 네트워크 게임 종료 후 로비로 복귀할 때 발행하는 이벤트.
         /// 발행: NetworkGameManager.BackToLobby (NGO Shutdown 완료 직후)
-        /// 구독: GameEndUI (SceneLoader.Load 호출)
+        /// 구독: GameEndUI (SceneLoader.Load 호출), 경기가 시작되기 전에는 GameBootstrapper 가 대신 호출
         ///
         /// 왜 이벤트로 보내는가:
         ///   BackToLobby는 Infrastructure 레이어지만, 씬 전환(SceneLoader)은 Presentation 소속이다.

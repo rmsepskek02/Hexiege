@@ -208,7 +208,12 @@ namespace Hexiege.Presentation
             HostNotice,
 
             /// <summary>접속한 쪽: 맵 준비를 기다리는 중에 연결이 끊겼다.</summary>
-            ConnectionLost
+            ConnectionLost,
+
+            /// <summary>
+            /// [2026-12-23] 양쪽 공통: Game 씬으로 넘어간 뒤 경기 시작 전에 상대가 나가, 방을 정리하고 로비로 돌아왔다.
+            /// </summary>
+            ReturnedBeforeStart
         }
 
         // ====================================================================
@@ -648,6 +653,18 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
+        /// [2026-12-23] Game 씬으로 넘어간 뒤 경기 시작 전에 상대가 나가 로비로 돌아왔다 — 같은 안내 모달을 띄운다.
+        ///
+        /// [초급자용 설명] 이 ViewModel 은 로비 씬과 함께 새로 만들어졌으므로 「기다리는 중」 깃발이 꺼져 있다.
+        /// 아래 진입점은 그 깃발이 켜져 있을 때만 동작하므로 여기서 켜고 부른다.
+        /// </summary>
+        public void ShowMatchAbortedBeforeStart()
+        {
+            _awaitingMapPreparation = true;
+            EnterMapPreparationFailed(MapFailureOrigin.ReturnedBeforeStart, null);
+        }
+
+        /// <summary>
         /// 🔴 <b>맵 준비 실패 처리의 공통 진입점</b> — 호스트의 실패 · 호스트의 통보 · 기다리다 끊김이
         /// 모두 여기로 온다. 길마다 따로 쓰지 않는 이유는 하는 일이 완전히 같기 때문이다
         /// (사유로 안내를 가르지 않는다 — 규칙 M-1 · RandomMap 규칙 16).
@@ -684,7 +701,7 @@ namespace Hexiege.Presentation
             //    길을 가르는 값은 Origin= 필드 하나다(결과 화면의 재경기 실패 로그가 같은 이름의 필드를 쓴다).
             GameLog.Dev.Warn("UI", nameof(BattleViewModel),
                              "맵 준비 실패 안내 진입 — 로딩을 끄고 방을 나간 뒤 알림 모달을 띄운다",
-                             $"Origin={origin}, Role={(origin == MapFailureOrigin.HostOwnFailure ? "Host" : "Client")}, " +
+                             $"Origin={origin}, Role={(origin == MapFailureOrigin.HostOwnFailure ? "Host" : origin == MapFailureOrigin.ReturnedBeforeStart ? "-" : "Client")}, " +
                              $"Reason={(string.IsNullOrEmpty(reason) ? "-" : reason)}");
 
             // ③ 로딩을 끈다 + 접속 중 표시를 내린다.
@@ -736,7 +753,9 @@ namespace Hexiege.Presentation
 
             // ⑤ 방을 나간다. 🔴 모달보다 먼저다 — 모달이 떴을 때 이미 방 밖이어야 한다.
             //    CancelHosting 의 본문은 호스트 · 접속한 쪽 모두에게 맞다(그 메서드 주석 참조).
-            CancelHosting();
+            // [2026-12-23] 로비로 돌아온 경우는 NetworkGameManager.BackToLobby 가 이미 방을 나왔다. 두 번 나가지 않는다.
+            if (origin == MapFailureOrigin.ReturnedBeforeStart) ErrorMessage.Value = "";
+            else CancelHosting();
 
             // ⑥ 알림 모달. 공통 UI 규칙 D-5(알림 팝업) · 8 · 9(모달 — 배경을 눌러도 닫히지 않는다).
             //   · 제목은 한 낱말로 무엇에 대한 알림인지 가리킨다(결과 화면의 상대 이탈 알림과 같은 제목).

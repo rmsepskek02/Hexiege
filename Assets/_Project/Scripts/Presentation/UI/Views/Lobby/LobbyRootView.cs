@@ -77,6 +77,7 @@ namespace Hexiege.Presentation
 
         private LobbyViewModel _lobbyViewModel;
         private BattleViewModel _battleViewModel;
+        private LobbyLoginGate _loginGate; // 로그인하지 못한 로비의 메뉴 잠금 담당(실행 중에 붙인다)
 
         // 각 탭 패널 GameObject에 부착된 CanvasGroup 캐시.
         // 공통 UI 규칙 Rule 5: SetActive(false) 대신 CanvasGroup으로 표시/숨김을 처리해
@@ -158,7 +159,10 @@ namespace Hexiege.Presentation
             }
 
             // UGS 초기화 (Lobby 씬 진입 시 자동)
-            _ = _networkGameManager.InitializeAsync();
+            // [2026-12-23 Play 게임즈 전용 로그인] 로그인하지 못한 채 들어온 로비에서는 초기화하지 않는다.
+            //   로그인 상태 확인 · 메뉴 잠금 · 자동 복구 · 초기화 시점은 LobbyLoginGate 가 맡는다.
+            _loginGate = gameObject.AddComponent<LobbyLoginGate>();
+            _loginGate.Initialize(_networkGameManager);
 
             // ViewModel 생성
             _lobbyViewModel = new LobbyViewModel();
@@ -170,6 +174,10 @@ namespace Hexiege.Presentation
 
             if (_battleRootView != null)
                 _battleRootView.Bind(_battleViewModel);
+
+            // 잠금 상태 연결 — Bind() 가 이전 구독을 모두 지우므로 반드시 Bind 뒤에 부른다.
+            if (_tabBarView != null) _tabBarView.SetLoginGate(_loginGate);
+            if (_battleRootView != null) _battleRootView.SetLoginGate(_loginGate);
 
             // 탭 전환 구독 — 탭에 따라 패널 표시/숨김 (CanvasGroup 기반)
             if (_profileView == null && _profilePanel != null)
@@ -207,7 +215,13 @@ namespace Hexiege.Presentation
             // 전역 로딩 인디케이터를 여기서 끈다(UI 규칙 L-3).
             // 어디서 켰든 목적지 씬(Lobby)이 준비되면 자동으로 꺼지도록 책임을 일원화한다.
             Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.LobbyReady();
-            UIManager.Instance?.ShowLoading(false);
+            // 닉네임 때문에 로그인 씬으로 돌아가는 중이면 끄지 않는다(도착한 로그인 씬이 끈다).
+            if (!_loginGate.IsLeavingToLogin) UIManager.Instance?.ShowLoading(false);
+
+            // [2026-12-23] 경기 시작 전에 상대가 나가 돌아온 경우의 안내. 예약은 한 번 읽으면 비워진다.
+            //   로딩을 끈 뒤에 띄운다(로딩에 가려지지 않게).
+            if (Hexiege.Application.NetworkLinkState.TakeFirstMatchAbortNotice() && !_loginGate.IsLeavingToLogin)
+                _battleViewModel.ShowMatchAbortedBeforeStart();
             Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.Stamp(
                 Hexiege.Infrastructure.LobbyReturnPerformanceDiagnostics.Checkpoint.LobbyStartCompleted, measurementTicket);
         }

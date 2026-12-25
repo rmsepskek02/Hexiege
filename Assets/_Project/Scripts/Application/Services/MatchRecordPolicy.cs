@@ -267,13 +267,14 @@ namespace Hexiege.Application
         /// <summary>
         /// 이 대기 기록을 지금 로그인한 계정의 전적에 넣어도 되는가.
         /// 경기 당시 계정과 지금 계정이 다르면 넣지 않는다(남의 전적 오염 방지).
-        /// 경기 당시 계정을 확인하지 못했으면(빈 값) 지금 계정에 넣는다 —
-        /// 멀티플레이는 로그인 상태에서만 시작되므로 빈 값은 예외 상황이다.
+        /// [2026-12-23 Play 게임즈 전용 로그인] 경기 당시 계정을 모르면(빈 값) 어느 계정에도 넣지 않는다 —
+        /// 누구의 기록인지 모르는 전적이 지금 계정에 섞이는 것을 막는다.
+        /// (종전에는 빈 값이면 지금 계정에 넣었다.)
         /// </summary>
         public static bool CanRecordForOwner(PendingMatchRecord record, string currentOwnerId)
         {
             if (string.IsNullOrEmpty(currentOwnerId)) return false;
-            if (string.IsNullOrEmpty(record.OwnerId)) return true;
+            if (string.IsNullOrEmpty(record.OwnerId)) return false;
             return string.Equals(record.OwnerId, currentOwnerId, StringComparison.Ordinal);
         }
     }

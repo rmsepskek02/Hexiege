@@ -484,6 +484,7 @@ namespace Hexiege.Infrastructure
         /// <summary>
         /// 현재 참가 중인 Lobby 에서 나가기.
         /// Host 이면 Lobby 를 삭제, Guest 이면 자신만 나감.
+        /// 서버에 그 Lobby 가 이미 없으면(상대 Host 가 먼저 지운 경우 등) 나간 것과 같으므로 정상으로 본다.
         /// </summary>
         public async Task LeaveLobbyAsync()
         {
@@ -492,9 +493,14 @@ namespace Hexiege.Infrastructure
             string lobbyId = CurrentLobby.Id;
             string playerId = AuthenticationService.Instance.PlayerId;
 
+            // 내가 방장인지는 서버에 요청하기 "전에" 담아 둔다.
+            //   IsHost 는 부를 때마다 CurrentLobby 를 보고 새로 계산한다. await 로 응답을 기다리는 동안
+            //   다른 코드가 CurrentLobby 를 비우면 방장이었는데도 false 가 되어 로그의 역할이 틀리게 찍힌다.
+            bool isHost = IsHost;
+
             try
             {
-                if (IsHost)
+                if (isHost)
                 {
                     // Host 가 나가면 Lobby 자체를 삭제
                     await LobbyService.Instance.DeleteLobbyAsync(lobbyId);
@@ -508,6 +514,22 @@ namespace Hexiege.Infrastructure
                     GameLog.Dev.Info("Network", nameof(LobbyManager), "Lobby 나가기 완료 (Guest 퇴장)",
                                  $"LobbyId={lobbyId}");
                 }
+            }
+            // [2026-12-24 timer-wrap-lobby-404] 서버에 그 방이 이미 없는 경우.
+            //   경기가 끝나면 방장은 방을 통째로 지우고, 참가자는 자기만 나간다. 방장이 먼저 지우면
+            //   참가자의 요청은 "이미 없는 방"으로 가서 HTTP 404 가 돌아온다.
+            //   방이 없어졌으니 나가려던 목적은 이미 이뤄졌다. 실패가 아니므로 경고 대신 안내 기록만 남긴다.
+            //
+            //   catch 뒤의 when 은 "이 조건이 맞을 때만 여기서 잡는다"는 뜻이다. 조건이 맞지 않는 오류
+            //   (네트워크 끊김 · 권한 · 요청 과다 등)는 바로 아래 catch 로 넘어가 지금까지처럼 경고가 남는다.
+            //     LobbyNotFound  : 서버가 "그런 방이 없거나 이미 끝났다"고 알려 준 경우
+            //     EntityNotFound : 자세한 설명 없이 "없음(404)"만 온 경우
+            catch (LobbyServiceException e) when (e.Reason == LobbyExceptionReason.LobbyNotFound
+                                                  || e.Reason == LobbyExceptionReason.EntityNotFound)
+            {
+                GameLog.Dev.Info("Network", nameof(LobbyManager), "Lobby 나가기 — 서버에 이미 없는 방이라 정상 종료로 본다",
+                                 $"Diag=LobbyLeave, DiagRev=1, Event=LobbyAlreadyGone, " +
+                                 $"Role={(isHost ? "Host" : "Guest")}, Reason={e.Reason}, LobbyId={lobbyId}");
             }
             catch (LobbyServiceException e)
             {

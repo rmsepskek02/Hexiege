@@ -4,23 +4,14 @@
 //
 // 역할:
 //   - "UGS 세션이 있는 첫 로그인 성공 직후" 닉네임을 1회 설정한다.
-//     (Google 최초 로그인 후 = LoginSelectView, 이메일 최초 로그인 후 = EmailLoginView)
 //   - 확인 버튼: 입력 검증 → 저장 → 로비 이동.
 //   - 스킵 버튼: 자동 생성 닉네임으로 저장 → 로비 이동.
-//   - 완료 후 흐름은 경로와 무관하게 항상 로비(GoToNextScene)로 통일되었다.
-//     (과거에는 이메일 경로만 이메일 인증 화면으로 분기했으나, 닉네임 설정 시점을
-//      "첫 로그인 성공 직후"로 통일하면서 이 분기가 사라졌다.)
-//
-// isGooglePath 파라미터의 의미(축소됨):
-//   더 이상 "완료 후 이동 경로(라우팅)"를 뜻하지 않는다.
-//   이제는 스킵 시 자동 생성 닉네임의 접두사 구분("구글" vs "사용자")에만 사용한다.
-//   화면을 여는 쪽(LoginSelectView / EmailLoginView)이
-//   LoginRootView.ShowNicknameSetup(isGooglePath) 로 지정하고,
-//   LoginRootView 가 본 View 의 PrepareForShow(isGooglePath) 를 호출해 전달한다.
+//   - 완료 후에는 항상 로비(GoToNextScene)로 이동한다.
+//   - LoginRootView.ShowNicknameSetup() 이 화면을 열기 직전에 PrepareForShow() 를 부른다.
 //
 // ⚠️ 닉네임 화면 전용 규칙 절은 아직 어느 규칙 문서에도 없다.
 //   AuthSystemRules.md 는 「인증된 계정인데 저장된 닉네임이 없으면 로비 진입 전에 이 화면으로
-//   보낸다」는 한 문장만 담고 있고(이메일 인증 취소 규칙 절), 길이·허용 문자·자동 생성 규칙의
+//   보낸다」는 한 문장만 담고 있고, 길이·허용 문자·자동 생성 규칙의
 //   실제 단일 소스는 Application 의 프로필 UseCase 다. 수치를 고칠 때는 그쪽을 본다.
 //
 // Presentation 레이어 — MonoBehaviour.
@@ -66,13 +57,6 @@ namespace Hexiege.Presentation
         private PlayerProfileUseCase _profileUseCase;
         private LoginBootstrapper _bootstrapper;
         private InputFormController _inputForm;
-
-        // 자동 생성 닉네임 접두사 구분 플래그.
-        //   true = Google 경로(스킵 시 "구글_"), false = 이메일 경로(스킵 시 "사용자_").
-        //   [의미 축소] 과거에는 완료 후 이동 경로(라우팅)로도 쓰였으나,
-        //   이제 완료 후 흐름은 경로 무관하게 항상 로비이므로 접두사 구분 용도만 남았다.
-        //   PrepareForShow() 로 화면을 열 때마다 갱신된다.
-        private bool _isGooglePath;
 
         // ====================================================================
         // 초기화
@@ -137,15 +121,10 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 화면을 표시하기 직전에 호출된다(LoginRootView.ShowNicknameSetup 이 호출).
-        /// 자동닉네임 접두사 구분값을 설정하고 입력/상태를 초기화한다.
+        /// 입력/상태를 초기화한다.
         /// </summary>
-        /// <param name="isGooglePath">
-        /// 스킵 시 자동 생성 닉네임 접두사 구분. true=Google("구글_"), false=이메일("사용자_").
-        /// (완료 후 이동 경로는 경로 무관하게 항상 로비이므로 이 값은 접두사 구분에만 쓰인다.)
-        /// </param>
-        public void PrepareForShow(bool isGooglePath)
+        public void PrepareForShow()
         {
-            _isGooglePath = isGooglePath;
             if (_nicknameInput != null) _nicknameInput.text = string.Empty;
 
             // 입력을 비웠으므로 확인 버튼도 비활성으로 초기화한다(빈 값 = 클릭 불가).
@@ -250,7 +229,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 스킵 버튼 클릭 → 자동 생성 닉네임으로 저장 → 다음 화면.
-        /// 자동 생성 접두사는 Google 경로와 이메일 경로를 구분한다(아래 prefix 지역 변수).
+        /// 접두사는 항상 「사용자」다(아래 prefix 상수).
         /// 접두사 뒤에 밑줄과 임의 영숫자 6자를 붙이는 조립은 프로필 UseCase 쪽이 담당한다.
         /// ⚠️ 이 접두사 규약을 정해 둔 규칙 문서 조항은 없다 — 근거는 코드가 유일하다.
         /// </summary>
@@ -264,7 +243,8 @@ namespace Hexiege.Presentation
 
             try
             {
-                string prefix = _isGooglePath ? "구글" : "사용자";
+                // [2026-12-23 Play 게임즈 전용 로그인] 로그인 방식이 하나뿐이라 앞글자를 「사용자」로 통일한다.
+                const string prefix = "사용자";
                 await _profileUseCase.SaveAutoNicknameAsync(prefix);
                 if (this == null || !_inputForm.IsCurrent(session)) return;
                 GoToNextStep();
@@ -299,26 +279,15 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 닉네임 저장 완료 후 다음 화면으로 이동한다.
-        ///   [흐름 통일] 이제 닉네임 설정은 Google/이메일 모두 "세션 있는 첫 로그인 성공 직후"에만
-        ///   일어나므로, 완료 후에는 경로와 무관하게 항상 로비(Lobby 씬)로 이동한다.
+        ///   닉네임 설정은 첫 로그인 성공 직후에만 일어나므로, 완료 후에는 항상 로비(Lobby 씬)로 이동한다.
         /// </summary>
         private void GoToNextStep()
         {
-            // 항상 로비로 이동 (경로 분기 없음).
-            _bootstrapper.GoToNextScene();
+            // 닉네임이 저장됐으므로 「닉네임 화면을 거쳐야 함」 표시를 지운다(저장 · 건너뛰기 공통).
+            //   지우지 않으면 로비가 다시 로그인 씬으로 돌려보낸다(2026-12-23 Play 게임즈 전용 로그인).
+            LoginSessionState.NicknamePending = false;
 
-            // === [구 로직 — 비활성화] 경로별 분기 (이메일 경로 → 이메일 인증 화면) ===
-            //   과거에는 이메일 가입 직후 닉네임을 설정했기에 완료 후 인증 화면으로 보냈다.
-            //   이제 닉네임은 "인증 후 첫 로그인 성공 직후"에 설정되므로 인증 분기가 불필요하다.
-            //   실기 통과 후 아래 블록은 최종 삭제 예정(WORKFLOW 기존 로직 제거 규칙).
-            // if (_isGooglePath)
-            // {
-            //     _bootstrapper.GoToNextScene();
-            // }
-            // else
-            // {
-            //     if (_rootView != null) _rootView.ShowEmailVerify();
-            // }
+            _bootstrapper.GoToNextScene();
         }
 
         // ====================================================================

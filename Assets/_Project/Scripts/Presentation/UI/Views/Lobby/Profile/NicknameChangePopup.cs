@@ -9,7 +9,7 @@
 //
 // 오버레이 소유권(아키텍처 제약):
 //   자체 반투명 오버레이를 만들지 않고 UIManager 단일 소유 BlockingOverlay 를
-//   Modal 모드(콜백 없음)로 재사용한다 — AnonymousWarningPopup 과 동일 패턴.
+//   Modal 모드(콜백 없음)로 재사용한다 — ConfirmPopup 과 동일 패턴.
 //
 // 의존성:
 //   ProfileView 가 이미 보유한 PlayerProfileUseCase 인스턴스를 Initialize() 로 주입받아 쓴다.

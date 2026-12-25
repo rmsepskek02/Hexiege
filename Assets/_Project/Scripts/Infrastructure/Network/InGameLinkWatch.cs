@@ -454,7 +454,7 @@ namespace Hexiege.Infrastructure
         }
 
         /// <summary>구독을 풀고 상태를 정리한다. LinkWatchStop 을 남긴다.</summary>
-        /// <param name="reason">정리 계기(SceneUnload / NextMatchStarted).</param>
+        /// <param name="reason">정리 계기(SceneUnload / NextMatchStarted / AbortedBeforeStart).</param>
         private void StopWatching(string reason)
         {
             try
@@ -479,6 +479,22 @@ namespace Hexiege.Infrastructure
             Unsubscribe();
             _monitor = null;
             _probeTask = null;
+        }
+
+        /// <summary>
+        /// [2026-12-23] 최초 경기가 시작되기 전에 상대가 나가 로비로 돌아간다 — 판정하지 않고 감시만 끝낸다.
+        ///
+        /// [초급자용 설명] 이 감시기는 경기 시작보다 조금 이른 「Game 씬 스폰」 때부터 돈다. 그대로 두면 로비로 돌아가려고
+        /// 연결을 내리는 것을 「경기 중 끊김」으로 보고 결과(무효 등)를 내려 할 수 있다. 시작하지 않은 경기에는 낼 결과가 없다.
+        /// 🔴 경기가 시작된 뒤에는 부르지 말 것 — 이탈 판정이 사라진다(부르는 곳은 NetworkGameManager 한 곳).
+        /// </summary>
+        public static void StopBeforeMatchStart()
+        {
+            InGameLinkWatch watch = s_current;
+            if (watch == null || watch._monitor == null) return;
+            watch.StopWatching("AbortedBeforeStart");
+            // 「판정 중」 덮개가 떠 있었다면 함께 내린다.
+            NetworkLinkState.SetLinkState(InGameLinkPhase.Ended, false, InGameLinkBlockMode.None, InGameLinkBlockReason.None);
         }
 
         /// <summary>NGO 콜백 구독 해제. 예외를 밖으로 던지지 않는다.</summary>

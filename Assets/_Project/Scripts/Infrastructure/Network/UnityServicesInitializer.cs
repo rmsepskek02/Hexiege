@@ -8,16 +8,12 @@
 //
 // [2026-05-24 변경 — 로그인 시스템 도입]
 //   기존: 익명 로그인(SignInAnonymouslyAsync) 까지 자동 수행.
-//   변경: 인증은 LoginUseCase.BridgeToUGSAsync(firebaseUID) 로 위임.
-//         본 클래스는 UGS 초기화만 담당한다.
+//   변경: 본 클래스는 UGS 초기화만 담당한다. 로그인은 PlayGamesLoginUseCase 가 맡는다.
 //
-// [2026-06-10 변경 — OIDC Bridge 도입]
-//   실계정(Google/이메일) 인증은 Firebase ID Token 을 UGS OIDC Provider 에 전달하는
-//   SignInWithOpenIdConnectAsync 흐름으로 LoginUseCase 내부에서 처리한다.
-//   (익명 계정은 기존대로 UGS 익명 로그인 사용 — AuthSystemRules.md UGS 연결 규칙 2~3)
-//
-//   변경 이유: Firebase 와 UGS 의 사용자 ID 일관성을 위해 Firebase 계정을
-//             UGS PlayerId 와 1:1 로 연결하는 OIDC Bridge 구조로 전환 (AuthSystemRules.md).
+// [2026-12-23 변경 — Play 게임즈 전용 로그인]
+//   세션이 없을 때의 익명 로그인 폴백은 에디터에서만 한다(#if UNITY_EDITOR).
+//   폰에서는 초기화만 끝내고 로그인하지 않는다 — 익명 계정이 생기면 플레이어의 전적이 다른 계정으로 갈라진다.
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-23/00_29_play-games-login/Plan.md
 //
 // 위치: Infrastructure 레이어 — 외부 서비스 연동 담당.
 // ============================================================================
@@ -36,7 +32,7 @@ namespace Hexiege.Infrastructure
     /// <summary>
     /// Unity Gaming Services 초기화 클래스.
     /// 네트워크 기능 사용 전 InitializeAsync() 호출 필요.
-    /// 인증은 외부(LoginUseCase.BridgeToUGSAsync)에서 OIDC Bridge / 익명 로그인으로 별도 수행.
+    /// 인증은 외부(PlayGamesLoginUseCase)에서 별도 수행. 에디터에서만 세션이 없을 때 익명 로그인을 한다.
     /// </summary>
     public class UnityServicesInitializer
     {
@@ -49,8 +45,8 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// 현재 로그인 상태.
-        /// LoginUseCase.BridgeToUGSAsync 의 OIDC Bridge(또는 익명 로그인)가 수행된 후 true.
-        /// 본 클래스는 직접 로그인을 수행하지 않으므로, 호출 시점의 상태만 반환.
+        /// PlayGamesLoginUseCase 의 로그인(에디터는 익명 로그인)이 끝난 뒤 true.
+        /// 호출 시점의 상태만 반환한다.
         /// </summary>
         public bool IsSignedIn => AuthenticationService.Instance.IsSignedIn;
 
@@ -63,7 +59,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// Unity Gaming Services 초기화만 수행한다.
-        /// 인증(로그인)은 본 메서드에서 수행하지 않는다 — LoginUseCase.BridgeToUGSAsync() 위임.
+        /// 인증(로그인)은 폰에서 수행하지 않는다 — PlayGamesLoginUseCase 가 맡는다(에디터만 익명 폴백).
         ///
         /// 멱등성: 이미 초기화된 상태에서 재호출해도 안전.
         /// </summary>
@@ -155,6 +151,7 @@ namespace Hexiege.Infrastructure
                 }
                 else
                 {
+#if UNITY_EDITOR
                     // 세션이 전혀 없는 경우(예: Login 씬을 거치지 않은 단독 테스트 진입).
                     // 멀티플레이가 최소한 동작하도록 익명 세션으로 폴백한다.
                     //
@@ -177,6 +174,12 @@ namespace Hexiege.Infrastructure
                         "UGS 세션 없음 — 익명 로그인으로 폴백 수행");
 
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
+#else
+                    // [2026-12-23] 폰에서는 로그인하지 않고 초기화만 끝낸다. 로그인은 PlayGamesLoginUseCase 만 한다.
+                    //   로그인하지 못한 채 로비에 있는 것은 정상 상황이라 운영 로그로 남기지 않는다.
+                    GameLog.Dev.Info("Network", nameof(UnityServicesInitializer),
+                        "UGS 세션 없음 — 폰에서는 로그인하지 않고 초기화만 끝낸다");
+#endif
                 }
 
                 onSuccess?.Invoke(PlayerId);

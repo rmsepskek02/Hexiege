@@ -50,6 +50,9 @@ namespace Hexiege.Presentation
         // 공통 UI 규칙 Rule 5에 따라 SetActive 대신 CanvasGroup으로 표시/숨김을 처리한다.
         private CanvasGroup _canvasGroup;
 
+        // 로그인하지 못한 로비에서 커스텀 · 랜덤을 막는 문지기(2026-12-23). 연결 전에는 null 이고 막지 않는다.
+        private LobbyLoginGate _loginGate;
+
         // ====================================================================
         // Unity 생명주기
         // ====================================================================
@@ -87,12 +90,36 @@ namespace Hexiege.Presentation
                     () => vm.CmdStartSingleplay.OnNext(Unit.Default));
 
             if (_customGameButton != null)
-                _customGameButton.onClick.AddListener(
-                    () => vm.CurrentScreen.Value = BattleViewModel.BattleScreen.CustomGame);
+                _customGameButton.onClick.AddListener(() =>
+                {
+                    if (_loginGate != null && _loginGate.BlockIfRestricted()) return;
+                    vm.CurrentScreen.Value = BattleViewModel.BattleScreen.CustomGame;
+                });
 
             if (_randomMatchButton != null)
-                _randomMatchButton.onClick.AddListener(
-                    () => vm.CmdStartMatchmaking.OnNext(Unit.Default));
+                _randomMatchButton.onClick.AddListener(() =>
+                {
+                    if (_loginGate != null && _loginGate.BlockIfRestricted()) return;
+                    vm.CmdStartMatchmaking.OnNext(Unit.Default);
+                });
+        }
+
+        /// <summary>
+        /// 로그인 잠금 상태를 연결한다. 잠겨 있으면 커스텀 · 랜덤 버튼을 흐리게 보이고, 누르면 이유를 안내한다.
+        /// AI 대전(싱글플레이) 버튼은 잠그지 않는다. Bind() 뒤에 부른다.
+        /// </summary>
+        /// <param name="gate">로비의 로그인 문지기.</param>
+        public void SetLoginGate(LobbyLoginGate gate)
+        {
+            _loginGate = gate;
+            if (gate == null) return;
+            gate.Restricted
+                .Subscribe(locked =>
+                {
+                    LobbyLoginGate.SetLockedVisual(_customGameButton, locked);
+                    LobbyLoginGate.SetLockedVisual(_randomMatchButton, locked);
+                })
+                .AddTo(_disposables);
         }
 
         /// <summary>
@@ -114,6 +141,7 @@ namespace Hexiege.Presentation
         public void Unbind()
         {
             _disposables.Clear();
+            _loginGate = null;
 
             if (_singleplayButton != null) _singleplayButton.onClick.RemoveAllListeners();
             if (_customGameButton != null) _customGameButton.onClick.RemoveAllListeners();

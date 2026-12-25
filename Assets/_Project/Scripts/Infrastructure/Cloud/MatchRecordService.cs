@@ -12,6 +12,7 @@
 //      결과가 사라지지 않게 하기 위함이다.
 //   3. 저장이 성공하면 대기열에서 지운다. 실패하면 남겨 두고, 다음 접속
 //      (로그인 후 로비 진입 — LoginBootstrapper.GoToNextScene) 때 다시 시도한다.
+//      [2026-12-23] 제한된 로비에서 다시 로그인됐을 때(LobbyLoginGate)도 다시 시도한다.
 //   4. 같은 경기 식별자는 대기열·Cloud Save 양쪽에서 한 번만 센다(멱등).
 //      이미 기록된 결과는 바꾸지 않는다.
 //
@@ -95,7 +96,7 @@ namespace Hexiege.Infrastructure
 
                 List<PendingMatchRecord> queue = LoadQueue();
                 bool added = MatchRecordPolicy.TryEnqueue(queue,
-                    new PendingMatchRecord(matchId, outcome, CurrentOwnerId()));
+                    new PendingMatchRecord(matchId, outcome, OwnerIdForNewRecord()));
                 if (added)
                 {
                     SaveQueue(queue);
@@ -136,7 +137,7 @@ namespace Hexiege.Infrastructure
                 RecoverStaleInProgress();
                 _activeMatchId = matchId;
                 PlayerPrefs.SetString(InProgressPrefsKey,
-                    MatchRecordPolicy.EncodeInProgress(new InProgressMatch(matchId, CurrentOwnerId())));
+                    MatchRecordPolicy.EncodeInProgress(new InProgressMatch(matchId, OwnerIdForNewRecord())));
                 // 강제 종료에도 표시가 남아야 하므로 즉시 저장한다.
                 PlayerPrefs.Save();
                 GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
@@ -227,6 +228,9 @@ namespace Hexiege.Infrastructure
                         index++;
                         continue;
                     }
+                    // [2026-12-23 계정 섞임 방지] 앞 기록을 올리는 동안 로그인 계정이 바뀌었으면 멈춘다.
+                    //   남은 기록은 대기열에 그대로 있어 그 계정으로 다시 로그인했을 때 올라간다.
+                    if (!string.Equals(CurrentOwnerId(), ownerId, StringComparison.Ordinal)) break;
                     try
                     {
                         bool applied = await ProfileService.RecordMatchResultAsync(
@@ -281,6 +285,19 @@ namespace Hexiege.Infrastructure
             {
                 return string.Empty;
             }
+        }
+
+        /// <summary>
+        /// 새로 적는 기록의 주인. 지금 로그인한 계정을 쓰고, 경기 중 세션이 끊겨 알 수 없으면
+        /// 이번 실행에서 로그인했던 계정(LoginSessionState.LoginPlayerId)을 쓴다.
+        /// 둘 다 없으면 빈 문자열 — 그런 기록은 어느 계정에도 올라가지 않는다(MatchRecordPolicy.CanRecordForOwner).
+        /// 🔴 올릴 때(FlushPendingAsync)는 이 값을 쓰지 않는다. 올리기는 실제로 로그인한 계정에만 한다.
+        /// [2026-12-23 Play 게임즈 전용 로그인]
+        /// </summary>
+        private static string OwnerIdForNewRecord()
+        {
+            string current = CurrentOwnerId();
+            return string.IsNullOrEmpty(current) ? LoginSessionState.LoginPlayerId : current;
         }
 
         private static List<PendingMatchRecord> LoadQueue()

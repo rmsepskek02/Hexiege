@@ -53,9 +53,8 @@ using Hexiege.Application;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Unity.Services.Authentication;
-// 별칭이 필요한 이유: 우리 프로젝트(Hexiege.Application)에도 같은 이름의 IAuthenticationService 가 있어
-// 두 using 을 함께 쓰면 컴파일러가 어느 쪽인지 몰라 CS0104(모호한 참조) 오류를 낸다.
-// 이 파일에서 쓰는 것은 전부 UGS SDK 쪽이므로, 그쪽을 UgsAuthService 라는 별명으로 분명히 가리킨다.
+// 별칭을 쓰는 이유: 이 인터페이스가 우리 코드가 아니라 UGS SDK 의 것임을 이름에서 바로 알 수 있게 한다.
+//   (예전에는 우리 프로젝트에도 같은 이름의 인터페이스가 있어 CS0104(모호한 참조) 오류를 피하려고 붙였다.)
 using UgsAuthService = Unity.Services.Authentication.IAuthenticationService;
 #endif
 
@@ -399,7 +398,7 @@ namespace Hexiege.Infrastructure
 
             // 2순위 — SetProfile 을 찾지 못하면 기본 초기화 후, 로그인 전에 SwitchProfile 로 바꾼다.
             //   SwitchProfile 은 로그아웃 상태에서만 호출할 수 있다(Research §2-2).
-            //   초기화 직후에는 아직 아무도 로그인하지 않았으므로(로그인은 LoginUseCase.BridgeToUGSAsync
+            //   초기화 직후에는 아직 아무도 로그인하지 않았으므로(로그인은 PlayGamesLoginUseCase
             //   또는 UnityServicesInitializer 폴백이 초기화 "뒤에" 수행) 이 자리에서 바꾼다.
             await UnityServices.InitializeAsync();
             if (AuthenticationService.Instance.IsSignedIn)
