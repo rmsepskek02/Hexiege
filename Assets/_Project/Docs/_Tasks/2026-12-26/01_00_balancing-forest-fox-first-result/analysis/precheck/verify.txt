@@ -1,0 +1,96 @@
+
+## UX-x3v-fe: 10판, 읽기 이상 없음, 종료 0, 지불 [159, 0], 예외 1 · 새 예외/[ERROR] [0, 1], 지문 X True, 갱신 간격 0.00800
+칸이 없어 한 단계에 70초 넘게 선 팀 0 · 그 밖의 이유로 60초 넘게 선 팀 0 · 골드와 칸이 있는데 60초 넘게 재건이 안 된 라인 0 — 통과
+    건물 없이 한 단계에 선 시간의 최댓값: 칸 없음 0초 · 그 밖 0초 · 골드 모으는 중 0초(참고, 60초 초과 0팀) / 미룬 단계 0 · 나중에 한 연구 0
+수입이 0이던 시간을 뺀 유닛 차례가 180초를 넘은 팀 0 — 통과(최댓값 64.1초). 빼서 180초 아래가 된 팀 0
+PAY OK 159 = 짝이 되는 STEPDONE 159 True
+- Human-Transcendence-s10391-b2-r3#1 Red Trans-ForestExpansion (353초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)100 → FeralAltar(R)122 → PrimalAltar(P)197 → MiningPost(M)258 → TransAnimal_Defense(R)287
+    등록: FoxMagician10 FoxMagician12 FoxMagician157 RabbitTrickster227 RabbitTrickster313
+- Transcendence-Human-s10391-b3-r2#1 Blue Trans-ForestExpansion (371초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)100 → FeralAltar(R)122 → MiningPost(M)158 → MiningPost(M)198 → PrimalAltar(P)222 → MiningPost(M)238 → MiningPost(M)298 → TransAnimal_Defense(R)315 → MiningPost(M)338
+    등록: FoxMagician10 FoxMagician12 FoxMagician172 RabbitTrickster254
+- Transcendence-Human-s10820-b3-r2#1 Blue Trans-ForestExpansion (277초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)101 → FeralAltar(R)154 → MiningPost(M)200 → MiningPost(M)252 → PrimalAltar(P)276
+    등록: FoxMagician10 FoxMagician12 FoxMagician120 FoxMagician216
+- Human-Transcendence-s10820-b2-r3#1 Red Trans-ForestExpansion (277초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)101 → FeralAltar(R)154 → MiningPost(M)200 → MiningPost(M)252 → PrimalAltar(P)276
+    등록: FoxMagician10 FoxMagician12 FoxMagician120 FoxMagician216
+- Human-Transcendence-s10619-b2-r3#1 Red Trans-ForestExpansion (720초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → FeralAltar(R)113 → MiningPost(M)136 → PrimalAltar(P)178 → TransAnimal_Defense(R)229 → MagicBuilding(P)274 → PrimalAltar(R)315 → HealShrine(P)349 → PrimalDen(U)384 → SporePatch(P)424 → FloralNursery(U)469 → FeralDen(U)509 → TransPlant_Attack(R)565 → SporePatch(R)623 → FloralNursery(R)666
+    등록: FoxMagician10 FoxMagician12 FoxMagician158 FoxMagician198 FoxMagician243 FoxMagician295 RabbitTrickster329 RabbitTrickster359 FoxMagician409 FoxMagician459 FoxMagician485 BloomFairy545
+- Transcendence-Human-s10619-b3-r2#1 Blue Trans-ForestExpansion (610초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → FeralAltar(R)114 → MiningPost(M)135 → PrimalAltar(P)178 → TransAnimal_Defense(R)228 → PrimalAltar(R)263 → MagicBuilding(P)307 → HealShrine(P)342 → PrimalDen(U)377 → SporePatch(P)417 → FloralNursery(U)463 → MiningPost(M)497 → FeralDen(U)537 → TransPlant_Attack(R)593
+    등록: FoxMagician10 FoxMagician12 FoxMagician158 FoxMagician198 FoxMagician242 RabbitTrickster277 RabbitTrickster323 RabbitTrickster353 FoxMagician403 FoxMagician453 FoxMagician527 BloomFairy573
+- Transcendence-Human-s10296-b3-r2#1 Blue Trans-ForestExpansion (348초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)105 → PrimalAltar(P)160 → MiningPost(M)182 → MiningPost(M)242 → TransAnimal_Defense(R)258 → MiningPost(M)282 → MiningPost(M)338
+    등록: FoxMagician10 FoxMagician12 FoxMagician120 RabbitTrickster198 FoxMagician306
+- Human-Transcendence-s10296-b2-r3#1 Red Trans-ForestExpansion (346초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)105 → PrimalAltar(P)160 → MiningPost(M)182 → MiningPost(M)242 → TransAnimal_Defense(R)258 → MiningPost(M)282 → MiningPost(M)338
+    등록: FoxMagician10 FoxMagician12 FoxMagician120 RabbitTrickster198 FoxMagician307
+- Human-Transcendence-s10485-b2-r3#1 Red Trans-ForestExpansion (407초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)99 → FeralAltar(R)124 → PrimalAltar(P)158 → TransAnimal_Defense(R)203 → MagicBuilding(P)248 → HealShrine(P)293 → PrimalDen(U)328 → SporePatch(P)368 → SporePatch(R)405
+    등록: FoxMagician10 FoxMagician12 FoxMagician138 RabbitTrickster172 RabbitTrickster212 RabbitTrickster257 RabbitTrickster273 RabbitTrickster305 FoxMagician355 FoxMagician405
+- Transcendence-Human-s10485-b3-r2#1 Blue Trans-ForestExpansion (407초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → MiningPost(M)99 → FeralAltar(R)123 → PrimalAltar(P)158 → TransAnimal_Defense(R)203 → MagicBuilding(P)248 → HealShrine(P)293 → PrimalDen(U)328 → SporePatch(P)368 → SporePatch(R)405
+    등록: FoxMagician10 FoxMagician12 FoxMagician138 RabbitTrickster172 RabbitTrickster212 RabbitTrickster256 RabbitTrickster272 RabbitTrickster305 FoxMagician355 FoxMagician405
+  Human-Transcendence-s10391-b2-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.3, 43), (24.9, 51), (164.1, 254)], 첫 수레 34.8→삶, 만남 {'t': 40, 'alive': 2, 'near': 1}
+  Transcendence-Human-s10391-b3-r2#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 44), (25.0, 52), (179.8, 278)], 첫 수레 35.0→삶, 만남 {'t': 40, 'alive': 2, 'near': 1}
+  Transcendence-Human-s10820-b3-r2#1: 60초 여우 2, 여우 나옴→죽음 [(17.3, 45), (24.9, 53), (223.8, '삶')], 첫 수레 34.8→삶, 만남 {'t': 40, 'alive': 2, 'near': 1}
+  Human-Transcendence-s10820-b2-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 45), (25.0, 53), (223.9, '삶')], 첫 수레 35.0→삶, 만남 {'t': 40, 'alive': 2, 'near': 1}
+  Human-Transcendence-s10619-b2-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 46), (25.0, 54), (165.9, 228), (206.0, 236), (250.1, 335)], 첫 수레 35.0→277, 만남 {'t': 42, 'alive': 2, 'near': 1}
+  Transcendence-Human-s10619-b3-r2#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 46), (25.0, 54), (165.8, 236), (205.9, 228), (250.0, 382)], 첫 수레 35.0→236, 만남 {'t': 42, 'alive': 2, 'near': 1}
+  Transcendence-Human-s10296-b3-r2#1: 60초 여우 2, 여우 나옴→죽음 [(17.2, 49), (24.7, 57), (127.3, 174), (313.9, '삶')], 첫 수레 34.7→삶, 만남 {'t': 44, 'alive': 2, 'near': 1}
+  Human-Transcendence-s10296-b2-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 49), (25.0, 57), (127.6, 174), (314.2, '삶')], 첫 수레 35.0→삶, 만남 {'t': 44, 'alive': 2, 'near': 1}
+  Human-Transcendence-s10485-b2-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 45), (25.0, 53), (145.8, 208), (362.3, '삶')], 첫 수레 35.0→270, 만남 {'t': 40, 'alive': 2, 'near': 1}
+  Transcendence-Human-s10485-b3-r2#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 45), (25.0, 53), (145.7, 208), (362.2, '삶')], 첫 수레 35.0→270, 만남 {'t': 40, 'alive': 2, 'near': 1}
+    초월의 첫 채굴소 50.0(최소 49.7 · 최대 50.0, n=10)초, 못 지은 판 0
+    상대의 첫 수레: 나온 시각 35.0(최소 34.7 · 최대 35.0, n=10)초 · 죽은 시각 270(최소 236 · 최대 277, n=4)초 · 끝까지 산 판 6
+    초월 유닛 종류별 수(판당, 괄호는 180초까지): FoxMagician 4.60(2.80) · RabbitTrickster 2.00(0.20) · BloomFairy 0.20(0.00) · EagleArcher 0.20(0.00)
+    인간 유닛 종류별 수(판당, 괄호는 180초까지): LittleKnight 5.80(2.80) · Pistoleer 2.90(0.00) · CannonCart 1.10(1.00) · SpearMan 1.00(0.00)
+    셋째 여우가 나온 시각 165.0(최소 127.3 · 최대 223.9, n=10)초, 셋째가 안 나온 판 0. 60초까지 여우 수 {2: 10}
+    셋째가 나올 때 살아 있던 앞의 여우 수 → 판 수 {0: 10}, 그중 셋째와 3칸 안 {0: 10}
+    첫 수레와 처음 4칸 안에 든 시각 40(최소 40 · 최대 44, n=10)초, 만난 판 10. 그때 산 여우 수 {2: 10} · 수레 4칸 안의 여우 수 {1: 10}
+    1번째 여우: 죽은 시각 45(최소 43 · 최대 49, n=10)초 · 내 성까지 11(최소 10 · 최대 12, n=10)칸 · 상대 성까지 8(최소 7 · 최대 9, n=10)칸 · 3칸 안에 있던 다른 여우 {1: 10} / 끝까지 산 판 0
+    2번째 여우: 죽은 시각 53(최소 51 · 최대 57, n=10)초 · 내 성까지 11(최소 10 · 최대 12, n=10)칸 · 상대 성까지 8(최소 7 · 최대 9, n=10)칸 · 3칸 안에 있던 다른 여우 {0: 10} / 끝까지 산 판 0
+    3번째 여우: 죽은 시각 218(최소 174 · 최대 278, n=8)초 · 내 성까지 2(최소 1 · 최대 3, n=8)칸 · 상대 성까지 18(최소 17 · 최대 18, n=8)칸 · 3칸 안에 있던 다른 여우 {0: 7, 1: 1} / 끝까지 산 판 2
+
+## UX-x3v-mix: 8판, 읽기 이상 없음, 종료 0, 지불 [159, 0], 예외 1 · 새 예외/[ERROR] [0, 1], 지문 X True, 갱신 간격 0.00841
+칸이 없어 한 단계에 70초 넘게 선 팀 0 · 그 밖의 이유로 60초 넘게 선 팀 0 · 골드와 칸이 있는데 60초 넘게 재건이 안 된 라인 0 — 통과
+    건물 없이 한 단계에 선 시간의 최댓값: 칸 없음 0초 · 그 밖 6초 · 골드 모으는 중 54.2초(참고, 60초 초과 0팀) / 미룬 단계 0 · 나중에 한 연구 0
+수입이 0이던 시간을 뺀 유닛 차례가 180초를 넘은 팀 0 — 통과(최댓값 73.1초). 빼서 180초 아래가 된 팀 0
+PAY OK 159 = 짝이 되는 STEPDONE 159 True
+- Transcendence-Human-s10391-b3-r0#1 Blue Trans-ForestExpansion (473초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → PrimalAltar(P)120 → TransAnimal_Defense(R)155 → MagicBuilding(P)200 → HealShrine(P)235 → PrimalDen(U)270 → SporePatch(P)310 → FloralNursery(U)357 → FeralDen(U)397 → TransPlant_Attack(R)451
+    등록: FoxMagician10 FoxMagician12 FoxMagician96 RabbitTrickster130 RabbitTrickster168 RabbitTrickster215 RabbitTrickster245 FoxMagician297 FoxMagician347 FoxMagician373 BloomFairy431
+- Human-Transcendence-s10820-b1-r3#1 Red Trans-ForestExpansion (689초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → FeralAltar(R)115 → PrimalAltar(P)156 → TransAnimal_Defense(R)201 → MagicBuilding(P)246 → HealShrine(P)291 → PrimalDen(U)326 → SporePatch(P)366 → MiningPost(M)392 → FloralNursery(U)413 → FeralDen(U)443 → TransPlant_Attack(R)475
+    등록: FoxMagician10 FoxMagician12 FoxMagician96 FoxMagician136 RabbitTrickster170 RabbitTrickster210 RabbitTrickster255 RabbitTrickster271 RabbitTrickster303 FoxMagician353 FoxMagician403 FoxMagician427
+- Transcendence-Human-s10619-b3-r3#1 Blue Trans-ForestExpansion (688초)
+    단계: FeralAltar(P)5 → Research(P)75 → FeralAltar(R)105 → PrimalAltar(P)188 → MiningPost(M)250 → TransAnimal_Defense(R)277 → MagicBuilding(P)322 → HealShrine(P)347 → PrimalDen(U)393 → SporePatch(P)433 → FloralNursery(U)473 → FeralDen(U)513 → SporePatch(R)570 → FloralNursery(R)627 → TransPlant_Attack(R)688
+    등록: FoxMagician10 FoxMagician12 FoxMagician148 RabbitTrickster216 RabbitTrickster287 RabbitTrickster333 RabbitTrickster363 FoxMagician419 FoxMagician447 FoxMagician493 BloomFairy549 EagleArcher607
+- Human-Transcendence-s10296-b0-r1#1 Red Trans-RegenHold (464초)
+    단계: PrimalAltar(P)5 → MiningPost(M)50 → SporePatch(P)75 → HealShrine(P)100 → PrimalAltar(R)166 → FloralNursery(U)202 → MiningPost(M)257 → Research(P)282 → Research(L)377
+    등록: RabbitTrickster10 RabbitTrickster12 RabbitTrickster20 RabbitTrickster100 MushroomBomber146 RabbitTrickster192 RabbitTrickster218 RabbitTrickster317 RabbitTrickster417
+- Transcendence-Human-s10485-b2-r1#1 Blue Trans-RangedHarass (359초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → PrimalAltar(P)65 → FeralDen(U)135 → Research(P)180 → TransAnimal_Attack(R)220 → MagicBuilding(P)266 → FeralAltar(R)299 → FeralDen(R)335
+    등록: FoxMagician10 FoxMagician12 RabbitTrickster80 RabbitTrickster96 RabbitTrickster112 RabbitTrickster160 RabbitTrickster210 RabbitTrickster237 RabbitTrickster279 RabbitTrickster315 RabbitTrickster355
+- Spirit-Transcendence-s10296-b3-r3#1 Red Trans-ForestExpansion (720초)
+    단계: FeralAltar(P)5 → MiningPost(M)50 → Research(P)75 → PrimalAltar(P)120 → TransAnimal_Defense(R)155 → MagicBuilding(P)200 → HealShrine(P)235 → PrimalDen(U)270 → SporePatch(P)310 → MiningPost(M)335 → FloralNursery(U)357 → FeralDen(U)387 → TransPlant_Attack(R)422 → MiningPost(M)589 → SporePatch(R)652 → FloralNursery(R)694
+    등록: FoxMagician10 FoxMagician12 FoxMagician96 RabbitTrickster130 RabbitTrickster170 RabbitTrickster214 RabbitTrickster244 FoxMagician297 FoxMagician347 FoxMagician371 BloomFairy409 EagleArcher443
+- Transcendence-Spirit-s10391-b0-r0#1 Blue Trans-MobilityAssassin (256초)
+    단계: PrimalAltar(P)5 → MiningPost(M)50 → FeralAltar(P)75 → PrimalDen(U)130 → MiningPost(M)174
+    등록: RabbitTrickster10 RabbitTrickster12 RabbitTrickster20 RabbitTrickster84 RabbitTrickster100 FoxMagician188
+  Transcendence-Human-s10391-b3-r0#1: 60초 여우 2, 여우 나옴→죽음 [(17.3, '삶'), (24.8, '삶'), (103.7, '삶'), (304.3, '삶'), (354.4, '삶')], 첫 수레 -→-, 만남 None
+  Human-Transcendence-s10820-b1-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 49), (25.0, 61), (103.7, 227), (143.8, 291), (360.3, 422)], 첫 수레 -→-, 만남 None
+  Transcendence-Human-s10619-b3-r3#1: 60초 여우 2, 여우 나옴→죽음 [(17.5, 43), (25.0, 54), (155.8, 424), (426.4, 687), (454.5, 567)], 첫 수레 -→-, 만남 None
+    초월의 첫 채굴소 50.0(최소 49.8 · 최대 250.1, n=3)초, 못 지은 판 0
+    상대의 첫 수레: 나온 시각 없음초 · 죽은 시각 없음초 · 끝까지 산 판 0
+    초월 유닛 종류별 수(판당, 괄호는 180초까지): FoxMagician 6.67(3.33) · RabbitTrickster 4.33(1.00) · EagleArcher 2.67(0.00) · BloomFairy 0.67(0.00)
+    인간 유닛 종류별 수(판당, 괄호는 180초까지): LittleKnight 6.33(3.33) · Pistoleer 5.67(2.00) · Assault 1.33(0.00) · SpearMan 0.67(0.00)
+    셋째 여우가 나온 시각 103.7(최소 103.7 · 최대 155.8, n=3)초, 셋째가 안 나온 판 0. 60초까지 여우 수 {2: 3}
+    셋째가 나올 때 살아 있던 앞의 여우 수 → 판 수 {0: 2, 2: 1}, 그중 셋째와 3칸 안 {0: 3}
+    첫 수레와 처음 4칸 안에 든 시각 없음초, 만난 판 0. 그때 산 여우 수 {} · 수레 4칸 안의 여우 수 {}
+    1번째 여우: 죽은 시각 46(최소 43 · 최대 49, n=2)초 · 내 성까지 6(최소 6 · 최대 7, n=2)칸 · 상대 성까지 12(최소 11 · 최대 12, n=2)칸 · 3칸 안에 있던 다른 여우 {1: 2} / 끝까지 산 판 1
+    2번째 여우: 죽은 시각 57(최소 54 · 최대 61, n=2)초 · 내 성까지 4(최소 3 · 최대 6, n=2)칸 · 상대 성까지 14(최소 12 · 최대 15, n=2)칸 · 3칸 안에 있던 다른 여우 {0: 2} / 끝까지 산 판 1
+    3번째 여우: 죽은 시각 326(최소 227 · 최대 424, n=2)초 · 내 성까지 13(최소 12 · 최대 14, n=2)칸 · 상대 성까지 5(최소 4 · 최대 6, n=2)칸 · 3칸 안에 있던 다른 여우 {0: 1, 1: 1} / 끝까지 산 판 1

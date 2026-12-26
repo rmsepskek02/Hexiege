@@ -1,0 +1,6 @@
+채굴소 70 지금 {'Cart': [35], 'Knight': [64, 114, 164, 190, 238], 'Spear': [287]} [(5, 'Garage'), (25, 'TrainingCamp'), (86, 'VehicleBay'), (136, 'Research'), (164, '연구'), (208, 'Flight')]
+채굴소 70 C1 기사→차고→수레 {'Knight': [18, 25, 32, 104, 132, 178, 204, 254]} [(5, 'TrainingCamp'), (44, 'Garage'), (104, 'VehicleBay'), (152, 'Research'), (180, '연구'), (224, 'Flight')]
+채굴소 70 C2 기사→연구소→차고→수레 {'Knight': [18, 25, 32, 104, 146, 196, 222, 248]} [(5, 'TrainingCamp'), (68, 'Research'), (112, 'Garage'), (152, 'VehicleBay'), (188, '연구'), (224, 'Flight')]
+채굴소 70 지금 {'Cart': [35], 'Knight': [64, 114, 164, 190, 238], 'Spear': [287]} [(5, 'Garage'), (25, 'TrainingCamp'), (86, 'VehicleBay'), (136, 'Research'), (164, '연구'), (208, 'Flight')]
+채굴소 50 C1 기사→차고→수레 {'Knight': [18, 25, 32, 104, 132, 178, 204, 254]} [(5, 'TrainingCamp'), (44, 'Garage'), (104, 'VehicleBay'), (152, 'Research'), (180, '연구'), (224, 'Flight')]
+채굴소 50 C2 기사→연구소→차고→수레 {'Knight': [18, 25, 32, 104, 146, 196, 222, 248]} [(5, 'TrainingCamp'), (76, 'Research'), (112, 'Garage'), (152, 'VehicleBay'), (188, '연구'), (224, 'Flight')]

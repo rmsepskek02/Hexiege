@@ -1,0 +1,103 @@
+--- /home/user/Hexiege/Assets/_Project/Resources/Config/AIScenarioConfig_Transcendence.asset	2026-12-19 02:32:40.214270421 +0000
++++ variants/X/AIScenarioConfig_Transcendence.asset	2026-12-25 23:37:43.200773348 +0000
+@@ -474,61 +474,45 @@
+   - scenarioName: Trans-ForestExpansion
+     steps:
+     - actionType: 0
+-      buildingType: 24
++      buildingType: 27
+       unitType: 0
+-      targetBuildingLine: 0
++      targetBuildingLine: 1
+       phaseIndex: 0
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+     - actionType: 2
+       buildingType: 0
+-      unitType: 25
+-      targetBuildingLine: 0
++      unitType: 21
++      targetBuildingLine: 1
+       phaseIndex: 0
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+     - actionType: 0
+-      buildingType: 30
++      buildingType: 4
+       unitType: 0
+-      targetBuildingLine: 2
+-      phaseIndex: 1
+-      delaySecondsEasy: 37.5
+-      delaySecondsNormal: 25
+-      delaySecondsHard: 18
+-    - actionType: 2
+-      buildingType: 0
+-      unitType: 26
+-      targetBuildingLine: 2
++      targetBuildingLine: 0
+       phaseIndex: 1
+-      delaySecondsEasy: 7.5
+-      delaySecondsNormal: 5
+-      delaySecondsHard: 4
++      delaySecondsEasy: 67.5
++      delaySecondsNormal: 45
++      delaySecondsHard: 32
+     - actionType: 0
+-      buildingType: 27
++      buildingType: 24
+       unitType: 0
+-      targetBuildingLine: 1
++      targetBuildingLine: 0
+       phaseIndex: 1
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
++      delaySecondsEasy: 37.5
++      delaySecondsNormal: 25
++      delaySecondsHard: 18
+     - actionType: 2
+       buildingType: 0
+-      unitType: 21
+-      targetBuildingLine: 1
++      unitType: 25
++      targetBuildingLine: 0
+       phaseIndex: 1
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5
+       delaySecondsHard: 4
+-    - actionType: 0
+-      buildingType: 4
+-      unitType: 0
+-      targetBuildingLine: 0
+-      phaseIndex: 2
+-      delaySecondsEasy: 22.5
+-      delaySecondsNormal: 15
+-      delaySecondsHard: 10
+     - actionType: 3
+       buildingType: 0
+       unitType: 0
+@@ -573,6 +557,22 @@
+       phaseIndex: 2
+       delaySecondsEasy: 7.5
+       delaySecondsNormal: 5
++      delaySecondsHard: 4
++    - actionType: 0
++      buildingType: 30
++      unitType: 0
++      targetBuildingLine: 2
++      phaseIndex: 2
++      delaySecondsEasy: 37.5
++      delaySecondsNormal: 25
++      delaySecondsHard: 18
++    - actionType: 2
++      buildingType: 0
++      unitType: 26
++      targetBuildingLine: 2
++      phaseIndex: 2
++      delaySecondsEasy: 7.5
++      delaySecondsNormal: 5
+       delaySecondsHard: 4
+     - actionType: 1
+       buildingType: 31

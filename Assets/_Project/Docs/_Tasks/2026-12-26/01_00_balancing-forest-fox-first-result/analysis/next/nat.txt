@@ -1,0 +1,6 @@
+old Trans-ForestExpansion 상대 Human-SiegeTech 첫 3기 75초 안 전멸 39 /40 · 180초까지 상대 성 피해 455 · 승 3 · 중앙 길이 431 · <300 1
+old Trans-RegenHold 상대 Human-MassRush 첫 3기 75초 안 전멸 2 /40 · 180초까지 상대 성 피해 11992 · 승 7 · 중앙 길이 388 · <300 0
+old Spirit-Expansion 상대 Human-SiegeTech 첫 3기 75초 안 전멸 35 /40 · 180초까지 상대 성 피해 1000 · 승 6 · 중앙 길이 420 · <300 0
+U Trans-ForestExpansion 상대 Human-SiegeTech 첫 3기 75초 안 전멸 38 /40 · 180초까지 상대 성 피해 715 · 승 1 · 중앙 길이 297 · <300 21
+U Trans-RegenHold 상대 Human-MassRush 첫 3기 75초 안 전멸 3 /40 · 180초까지 상대 성 피해 12578 · 승 12 · 중앙 길이 387 · <300 9
+U Spirit-Expansion 상대 Human-SiegeTech 첫 3기 75초 안 전멸 36 /40 · 180초까지 상대 성 피해 828 · 승 6 · 중앙 길이 338 · <300 2

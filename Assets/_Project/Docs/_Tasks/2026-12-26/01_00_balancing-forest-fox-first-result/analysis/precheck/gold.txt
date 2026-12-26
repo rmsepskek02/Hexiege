@@ -1,0 +1,17 @@
+3v-fe 10391 Trans-ForestExpansion Red | 4.8 FeralAltar 417->292 · 9.8 FoxMagician · 11.8 FoxMagician · 49.8 MiningPost 140->40 · 74.9 Research 215->15 · 99.9 MiningPost 120->20 · 121.9 FeralAltar 159->34
+3v-fe 10391 Trans-ForestExpansion Blue | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 140->40 · 75 Research 215->15 · 100 MiningPost 120->20 · 122.1 FeralAltar 159->34
+3v-fe 10820 Trans-ForestExpansion Blue | 4.8 FeralAltar 417->292 · 9.8 FoxMagician · 11.8 FoxMagician · 49.8 MiningPost 139->39 · 74.8 Research 215->15 · 101.1 MiningPost 129->29 · 119.8 FoxMagician
+3v-fe 10820 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 75 Research 215->15 · 101.4 MiningPost 129->29 · 120 FoxMagician
+3v-fe 10619 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 75 Research 215->15 · 113.2 FeralAltar 151->26
+3v-fe 10619 Trans-ForestExpansion Blue | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 75 Research 215->15 · 113.6 FeralAltar 150->25
+3v-fe 10296 Trans-ForestExpansion Blue | 4.7 FeralAltar 417->292 · 9.7 FoxMagician · 11.7 FoxMagician · 49.7 MiningPost 140->40 · 74.8 Research 215->15 · 104.8 MiningPost 155->55 · 119.8 FoxMagician
+3v-fe 10296 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 140->40 · 75 Research 215->15 · 105.1 MiningPost 155->55 · 120.1 FoxMagician
+3v-fe 10485 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 75 Research 215->15 · 99.3 MiningPost 115->15 · 123.5 FeralAltar 184->59
+3v-fe 10485 Trans-ForestExpansion Blue | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 140->40 · 75 Research 215->15 · 99.3 MiningPost 114->14 · 123.4 FeralAltar 183->58
+3v-mix 10391 Trans-ForestExpansion Blue | 4.8 FeralAltar 417->292 · 9.8 FoxMagician · 11.8 FoxMagician · 49.8 MiningPost 139->39 · 74.9 Research 215->15 · 96.2 FoxMagician · 119.9 PrimalAltar 175->50
+3v-mix 10820 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 140->40 · 75 Research 215->15 · 96.2 FoxMagician · 115 FeralAltar 140->15
+3v-mix 10619 Trans-ForestExpansion Blue | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 75.1 Research 227->27 · 105.1 FeralAltar 132->7
+3v-mix 10296 Trans-RegenHold Red | 4.7 PrimalAltar 417->292 · 9.7 RabbitTrickster · 11.7 RabbitTrickster · 19.7 RabbitTrickster · 49.7 MiningPost 104->4 · 74.8 SporePatch 180->55 · 99.9 RabbitTrickster · 99.9 HealShrine 116->16
+3v-mix 10485 Trans-RangedHarass Blue | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 65.1 PrimalAltar 145->20 · 80.2 RabbitTrickster · 96.2 RabbitTrickster · 112.2 RabbitTrickster
+3v-mix 10296 Trans-ForestExpansion Red | 5 FeralAltar 417->292 · 10 FoxMagician · 12 FoxMagician · 50 MiningPost 139->39 · 75 Research 215->15 · 96.2 FoxMagician · 120.1 PrimalAltar 175->50
+3v-mix 10391 Trans-MobilityAssassin Blue | 4.8 PrimalAltar 417->292 · 9.8 RabbitTrickster · 11.8 RabbitTrickster · 19.8 RabbitTrickster · 49.8 MiningPost 104->4 · 74.8 FeralAltar 180->55 · 83.9 RabbitTrickster · 100 RabbitTrickster
