@@ -69,7 +69,7 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-02/14_25_race-support-skills-design
 
 ## 게임 컨셉
 - 장르: 헥스 그리드 기반 1v1 실시간 전략 (RTS)
-- 플랫폼: 모바일 세로 화면 (9:16, Android/iOS)
+- 플랫폼: 모바일 세로 화면 (9:16, Android)
 - 테마: Clash of Clans 스타일 Orthographic 이소메트릭 (55도 틸트), 3D 메시
 - 매칭: P2P Host-Client (Unity Relay NAT 관통)
 

@@ -1128,7 +1128,7 @@ Addressables.LoadAssetAsync<GameObject>("Units/Soldier");
 ```
 Unity Version: 6000.3.5f2
 Template: 3D (URP)
-Platform: Android / iOS
+Platform: Android 전용 (iOS 제작 예정 없음 — 사용자 결정 2026-12-26)
 Scripting Backend: IL2CPP
 API Level: Android 7.0+ (API 24)
 Target Architectures: ARM64
