@@ -1,0 +1,30 @@
+== 핵심 초월: 판 60, 수레 60기 (판당 1.00), 인간 승 59/60
+  생산 시각 중앙 35초, 잡힘 9, 산 시간 중앙(잡히거나 경기 끝) 253초, 잡힌 것의 수명 중앙 254초
+  수레 1기 처치: 평균 3.97 중앙 3.0 최대 8, 죽인 값 평균 515골드(수레 250), 종류 {'RabbitTrickster': 222, 'MushroomBomber': 16}
+  죽인 때 상대 대상: 건물(반응 없음) 178 유닛 56 기타 4
+  수레를 잡은 것 {'RabbitTrickster': 7, 'MushroomBomber': 2}
+  적 성 3칸 안에 선 시간: 평균 36초/기, 그 시간×93(=372/4초) 평균 3302; 판당 3302 / 진 쪽 성 24000 (상한치)
+  약한 쪽 사망 350 중 죽인 것 {'CannonCart': '238 (68%)', 'LittleKnight': '65 (19%)', 'SpearMan': '46 (13%)', 'Pistoleer': '1 (0%)'}
+  인간 사망(종류, 죽인 것) [(('LittleKnight', 'MushroomBomber'), 50), (('LittleKnight', 'RabbitTrickster'), 39), (('Pistoleer', 'EagleArcher'), 11), (('CannonCart', 'RabbitTrickster'), 7), (('Pistoleer', 'FoxMagician'), 7), (('Pistoleer', 'RabbitTrickster'), 5), (('CannonCart', 'MushroomBomber'), 2), (('SpearMan', 'FoxMagician'), 1)]
+  약한 생산 910골드/판 · 잃음 741
+  인간 생산 1108골드/판 · 잃음 270
+== 핵심 정령: 판 60, 수레 61기 (판당 1.02), 인간 승 49/60
+  생산 시각 중앙 35초, 잡힘 11, 산 시간 중앙(잡히거나 경기 끝) 293초, 잡힌 것의 수명 중앙 242초
+  수레 1기 처치: 평균 5.77 중앙 6 최대 10, 죽인 값 평균 664골드(수레 250), 종류 {'TideSpirit': 294, 'EmberSpirit': 45, 'DustSpirit': 13}
+  죽인 때 상대 대상: 건물(반응 없음) 183 유닛 159 기타 10
+  수레를 잡은 것 {'StreamSpirit': 3, 'TideSpirit': 4, '-': 4}
+  적 성 3칸 안에 선 시간: 평균 45초/기, 그 시간×93(=372/4초) 평균 4162; 판당 4232 / 진 쪽 성 24000 (상한치)
+  약한 쪽 사망 499 중 죽인 것 {'CannonCart': '352 (71%)', 'LittleKnight': '75 (15%)', 'SpearMan': '53 (11%)', 'Pistoleer': '19 (4%)'}
+  인간 사망(종류, 죽인 것) [(('LittleKnight', 'TideSpirit'), 58), (('Pistoleer', 'StreamSpirit'), 49), (('LittleKnight', '-'), 39), (('LittleKnight', 'StreamSpirit'), 19), (('SpearMan', 'StreamSpirit'), 12), (('Pistoleer', 'BoulderSpirit'), 11), (('LittleKnight', 'EmberSpirit'), 9), (('Pistoleer', 'DustSpirit'), 6)]
+  약한 생산 1372골드/판 · 잃음 976
+  인간 생산 1316골드/판 · 잃음 504
+== 지킴 SiegeTech: 판 16, 수레 16기 (판당 1.00), 인간 승 16/16
+  생산 시각 중앙 35초, 잡힘 1, 산 시간 중앙(잡히거나 경기 끝) 279초, 잡힌 것의 수명 중앙 290초
+  수레 1기 처치: 평균 4.00 중앙 4.0 최대 9, 죽인 값 평균 514골드(수레 250), 종류 {'RabbitTrickster': 22, 'DustSpirit': 8, 'FoxMagician': 5, 'TideSpirit': 17, 'EmberSpirit': 8, 'BoulderSpirit': 2, 'MushroomBomber': 2}
+  죽인 때 상대 대상: 건물(반응 없음) 30 유닛 24 기타 10
+  수레를 잡은 것 {'RabbitTrickster': 1}
+  적 성 3칸 안에 선 시간: 평균 50초/기, 그 시간×93(=372/4초) 평균 4696; 판당 4696 / 진 쪽 성 24000 (상한치)
+  약한 쪽 사망 107 중 죽인 것 {'CannonCart': '64 (60%)', 'LittleKnight': '25 (23%)', 'SpearMan': '12 (11%)', 'Pistoleer': '6 (6%)'}
+  인간 사망(종류, 죽인 것) [(('LittleKnight', '-'), 14), (('LittleKnight', 'RabbitTrickster'), 12), (('Pistoleer', '-'), 6), (('SpearMan', '-'), 4), (('LittleKnight', 'MushroomBomber'), 4), (('LittleKnight', 'FoxMagician'), 2), (('LittleKnight', 'BoulderSpirit'), 2), (('LittleKnight', 'EmberSpirit'), 1)]
+  약한 생산 1025골드/판 · 잃음 859
+  인간 생산 1232골드/판 · 잃음 391

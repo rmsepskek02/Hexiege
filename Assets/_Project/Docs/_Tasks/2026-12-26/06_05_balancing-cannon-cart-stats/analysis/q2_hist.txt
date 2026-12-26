@@ -1,0 +1,5 @@
+이전 교차 측정 묶음 합(cause/matchups.txt: base-cross96, r10~r12, m3, rf; 다른 시점의 코드·수치 섞임)
+  Human-MassRush 77/199 (39%)
+  Human-RangedFire 16/40 (40%)
+  Human-SiegeTech 141/200 (70%)
+  Human-TowerEconomy 32/40 (80%)
