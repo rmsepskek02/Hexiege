@@ -1,0 +1,23 @@
+1) 남은 맵 {'Canyon-2': 19, 'Canyon-4': 21, 'FullyOpen-2': 6, 'FullyOpen-4': 8, 'ObstacleOpen-2': 3, 'ObstacleOpen-4': 12, 'Outer-2': 32, 'Outer-4': 46, 'ThreeLane-2': 15, 'ThreeLane-4': 2} 합 164
+안 쓴 맵 {'Canyon-2': 19, 'Canyon-4': 21, 'FullyOpen-2': 6, 'FullyOpen-4': 8, 'ObstacleOpen-2': 3, 'ObstacleOpen-4': 12, 'Outer-2': 32, 'Outer-4': 46, 'ThreeLane-2': 15, 'ThreeLane-4': 2} 합 164
+Canyon: 광산 2개 6 · 4개 6
+FullyOpen: 광산 2개 6 · 4개 6
+ObstacleOpen: 광산 2개 3 · 4개 9
+Outer: 광산 2개 6 · 4개 6
+ThreeLane: 광산 2개 10 · 4개 2
+모자람 QuakeSpirit
+모자람 QuakeSpirit
+모자람 QuakeSpirit
+모자람 BoulderSpirit
+전략 번호 {'Human-SiegeTech': ('Human', 2), 'Spirit-Expansion': ('Spirit', 3), 'Human-MassRush': ('Human', 0), 'Trans-RegenHold': ('Transcendence', 1), 'Trans-ForestExpansion': ('Transcendence', 3), 'Spirit-ElementalRush': ('Spirit', 0), 'Trans-MobilityAssassin': ('Transcendence', 0), 'Trans-RangedHarass': ('Transcendence', 2), 'Spirit-AreaAttrition': ('Spirit', 2), 'Human-RangedFire': ('Human', 1), 'Spirit-TowerElite': ('Spirit', 1), 'Human-TowerEconomy': ('Human', 3)}
+핵심 120 판 맵 60 · 교차 96 판 맵 60 · 1단계 24 판
+중복 판 0 · 금지 시드 0 · s2 예약 0 · 이미 쓴 시드 0
+핵심 대진 · 진영 {('Human', 'Transcendence', '2', '3'): 30, ('Spirit', 'Human', '3', '2'): 30, ('Transcendence', 'Human', '3', '2'): 30, ('Human', 'Spirit', '2', '3'): 30}
+Transcendence 맵 종류 × 인간 진영 {('Canyon', 'Blue'): 6, ('Canyon', 'Red'): 6, ('FullyOpen', 'Blue'): 6, ('FullyOpen', 'Red'): 6, ('ObstacleOpen', 'Blue'): 6, ('ObstacleOpen', 'Red'): 6, ('Outer', 'Blue'): 6, ('Outer', 'Red'): 6, ('ThreeLane', 'Blue'): 6, ('ThreeLane', 'Red'): 6}
+Spirit 맵 종류 × 인간 진영 {('Canyon', 'Blue'): 6, ('Canyon', 'Red'): 6, ('FullyOpen', 'Blue'): 6, ('FullyOpen', 'Red'): 6, ('ObstacleOpen', 'Blue'): 6, ('ObstacleOpen', 'Red'): 6, ('Outer', 'Blue'): 6, ('Outer', 'Red'): 6, ('ThreeLane', 'Blue'): 6, ('ThreeLane', 'Red'): 6}
+칸별 맵 수 {('Canyon', '2'): 6, ('Canyon', '4'): 6, ('FullyOpen', '2'): 6, ('FullyOpen', '4'): 6, ('ObstacleOpen', '2'): 3, ('ObstacleOpen', '4'): 9, ('Outer', '2'): 6, ('Outer', '4'): 6, ('ThreeLane', '2'): 10, ('ThreeLane', '4'): 2}
+교차 맵 종류 {'Canyon': 19, 'Outer': 19, 'FullyOpen': 20, 'ThreeLane': 19, 'ObstacleOpen': 19} · 맵마다 쓴 횟수 {2: 36, 1: 24}
+교차 ('Human', 'Transcendence') {'Canyon': 6, 'FullyOpen': 7, 'ObstacleOpen': 6, 'Outer': 7, 'ThreeLane': 6}
+교차 ('Human', 'Spirit') {'Canyon': 7, 'FullyOpen': 6, 'ObstacleOpen': 7, 'Outer': 6, 'ThreeLane': 6}
+교차 ('Transcendence', 'Spirit') {'Canyon': 6, 'FullyOpen': 7, 'ObstacleOpen': 6, 'Outer': 6, 'ThreeLane': 7}
+1단계 맵이 모두 이미 쓴 맵인가 True · 금지 · s2 겹침 0 · 대진 {('Human', 'Transcendence', '2', '3'): 8, ('Spirit', 'Human', '3', '2'): 3, ('Human', 'Spirit', '1', '2'): 5, ('Transcendence', 'Spirit', '1', '1'): 1, ('Human', 'Spirit', '2', '1'): 1, ('Transcendence', 'Human', '3', '2'): 1, ('Human', 'Spirit', '2', '3'): 3, ('Spirit', 'Transcendence', '1', '1'): 1, ('Spirit', 'Human', '1', '2'): 1}

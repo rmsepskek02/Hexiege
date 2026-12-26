@@ -1,0 +1,31 @@
+## 자료 조건: 맞음(432판, 목록 · 차례 · 맵 · 골드 · 배속 · 설정 지문)
+
+## 동작(B)
+B1 맞고도 그 적을 대상으로 삼지 않고 죽음: UR 1/812 = 0.1% (5% 이하) — 통과. 참고: 한 주기 안에 그 적이 먼저 죽은 것을 빼면 0/812 = 0.0%, U 는 757/959 = 78.9%
+B3 반격 중 그 적에게 피해를 준 것 986/1146 = 86.0% (60% 이상) · 반격이 있던 핵심 UR 판 119/120 = 99.2% (70% 이상) — 통과
+B4 왕복 0 · 멈춤 0 · 5.5칸 초과 0 (모두 0) — 통과. 5.0 ~ 5.5칸 1건, 가장 멀어진 거리 5.003칸, 끝난 뒤 {'Move': 115, 'Attack': 248}
+B5 스킬 · 타워 · 틱으로 시작한 반격 0 · 새 게임 오류 0 · 오류 판 0 · 지불 이상 0 (모두 0) · 갱신 간격 차 +0.2% (15% 이내) — 통과
+   맞은 종류 {'Direct': 1091, 'DotNew': 55} · 끝난 이유 {'SelfDead': 762, 'OtherKill': 148, 'Kill': 197, 'MatchEnd': 14, 'Timeout': 13, 'NoPath': 11, 'TooFar': 1}
+   반격한 유닛 {'TideSpirit': 319, 'RabbitTrickster': 308, 'LittleKnight': 250, 'EmberSpirit': 72, 'DustSpirit': 48, 'Pistoleer': 44, 'BoulderSpirit': 29, 'SpearMan': 24, 'CannonCart': 22, 'Assault': 11, 'FlameSpirit': 8, 'InfernoSpirit': 4, 'StreamSpirit': 3, 'FoxMagician': 2, 'BattleAxe': 1, 'EagleArcher': 1}
+   반격당한 적 {'CannonCart': 385, 'RabbitTrickster': 134, 'LittleKnight': 132, 'FoxMagician': 106, 'MushroomBomber': 92, 'StreamSpirit': 65, 'SpearMan': 54, 'Pistoleer': 51, 'TideSpirit': 41, 'EmberSpirit': 24, 'Assault': 17, 'EagleArcher': 16, 'DustSpirit': 13, 'Sniper': 6, 'InfernoSpirit': 5, 'Tank': 3, 'BoulderSpirit': 1, 'LionKnight': 1}
+   (참고) B1 핵심만 0/546
+   B2 U: 반응 못 한 죽음 431/1197 = 36.0% · 종족별(기록만) Human 73/348, Spirit 177/499, Transcendence 181/350
+   B2 UR: 반응 못 한 죽음 56/1171 = 4.8% · 종족별(기록만) Human 27/313, Spirit 22/500, Transcendence 7/358
+B2 옛 방식 비율이 U 의 3분의 1 이하 — 통과
+
+## 지킴(G)
+G1 300초 미만 U 22 · UR 24 /96 (+2.1%p, +8%p 이하) — 통과
+G2 12분 강제 판정 U 15 · UR 11 /96 (-4.2%p, +8%p 이하) — 통과
+   Human 승률 U 62.5 · UR 59.4%, 50%에서 -3.1%p 더 멀어짐
+   Spirit 승률 U 42.2 · UR 50.0%, 50%에서 -7.8%p 더 멀어짐
+   Transcendence 승률 U 45.3 · UR 40.6%, 50%에서 +4.7%p 더 멀어짐
+G3 종족 승률(15%p 이하) — 통과
+
+## 효과(E)
+   Trans-ForestExpansion: 승 U 1 · UR 0 /60, UR 만 0 · U 만 1 → 순증 -1. 중앙 길이 U 294 · UR 295초, 짝 차이 중앙값 -0.1초
+   Spirit-Expansion: 승 U 11 · UR 10 /60, UR 만 4 · U 만 5 → 순증 -1. 중앙 길이 U 335 · UR 336초, 짝 차이 중앙값 +0.5초
+E1 승 순증 합 -2 — 어김
+E2 300초 미만 U 33 · UR 33, 순감 0 — 어김
+E3 중앙 길이 — 통과
+
+## 최종: 어김 (B1 통과 · B2 통과 · B3 통과 · B4 통과 · B5 통과 · E1 어김 · E2 어김 · E3 통과 · G1 통과 · G2 통과 · G3 통과)

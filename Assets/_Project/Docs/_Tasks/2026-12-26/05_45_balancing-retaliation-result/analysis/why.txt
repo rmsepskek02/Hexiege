@@ -1,0 +1,30 @@
+['initialGold', 'producedBlue', 'producedRed', 'producedByTypeBlue', 'producedByTypeRed', 'finalGoldBlue', 'finalGoldRed', 'startingGoldUsed']
+== Transcendence 약한 반격 225 {'SelfDead': 211, 'Kill': 10, 'OtherKill': 3, 'MatchEnd': 1} 평균 준피해 90 초 3.3 그때 살아 있던 자기편 [(1, 78), (3, 70), (2, 67), (4, 6), (5, 4)]
+   ('RabbitTrickster', 'CannonCart') 176 {'SelfDead': 176} 준피해 68
+   ('RabbitTrickster', 'LittleKnight') 38 {'SelfDead': 25, 'Kill': 10, 'OtherKill': 3} 준피해 176
+   ('RabbitTrickster', 'SpearMan') 11 {'SelfDead': 10, 'MatchEnd': 1} 준피해 142
+== Transcendence 인간 반격 132 {'OtherKill': 34, 'Kill': 52, 'SelfDead': 44, 'MatchEnd': 2} 평균 준피해 162 초 7.1 그때 살아 있던 자기편 [(3, 41), (4, 24), (6, 22), (2, 21), (7, 10)]
+   ('LittleKnight', 'MushroomBomber') 63 {'OtherKill': 23, 'Kill': 13, 'SelfDead': 25, 'MatchEnd': 2} 준피해 183
+   ('LittleKnight', 'RabbitTrickster') 39 {'SelfDead': 12, 'Kill': 18, 'OtherKill': 9} 준피해 120
+   ('CannonCart', 'RabbitTrickster') 14 {'Kill': 9, 'SelfDead': 5} 준피해 209
+   ('CannonCart', 'MushroomBomber') 6 {'Kill': 6} 준피해 66
+   ('SpearMan', 'RabbitTrickster') 5 {'Kill': 3, 'SelfDead': 1, 'OtherKill': 1} 준피해 228
+   ('SpearMan', 'FoxMagician') 4 {'OtherKill': 1, 'Kill': 3} 준피해 104
+  생산 U 약한 [('RabbitTrickster', 377), ('MushroomBomber', 25), ('FoxMagician', 7), ('EagleArcher', 5), ('BloomFairy', 1)] 인간 [('LittleKnight', 315), ('CannonCart', 60), ('Pistoleer', 46), ('SpearMan', 34)]
+  생산 UR 약한 [('RabbitTrickster', 377), ('MushroomBomber', 24), ('FoxMagician', 4), ('BloomFairy', 1)] 인간 [('LittleKnight', 311), ('CannonCart', 61), ('SpearMan', 37), ('Pistoleer', 17), ('Tank', 1)]
+== Spirit 약한 반격 262 {'OtherKill': 17, 'SelfDead': 230, 'Kill': 13, 'MatchEnd': 2} 평균 준피해 105 초 6.0 그때 살아 있던 자기편 [(2, 92), (3, 77), (1, 44), (4, 14), (5, 11)]
+   ('TideSpirit', 'CannonCart') 180 {'SelfDead': 179, 'Kill': 1} 준피해 80
+   ('TideSpirit', 'LittleKnight') 42 {'OtherKill': 15, 'SelfDead': 18, 'Kill': 9} 준피해 207
+   ('TideSpirit', 'SpearMan') 26 {'SelfDead': 21, 'Kill': 2, 'OtherKill': 1, 'MatchEnd': 2} 준피해 72
+   ('TideSpirit', 'Pistoleer') 5 {'SelfDead': 4, 'Kill': 1} 준피해 166
+   ('TideSpirit', 'Tank') 3 {'SelfDead': 3} 준피해 0
+   ('DustSpirit', 'SpearMan') 2 {'SelfDead': 2} 준피해 148
+== Spirit 인간 반격 82 {'OtherKill': 29, 'SelfDead': 39, 'Kill': 12, 'MatchEnd': 2} 평균 준피해 122 초 5.5 그때 살아 있던 자기편 [(3, 24), (4, 16), (2, 11), (5, 11), (6, 7)]
+   ('LittleKnight', 'EmberSpirit') 21 {'OtherKill': 15, 'Kill': 3, 'SelfDead': 3} 준피해 129
+   ('LittleKnight', 'TideSpirit') 20 {'OtherKill': 12, 'Kill': 2, 'SelfDead': 6} 준피해 121
+   ('Pistoleer', 'StreamSpirit') 14 {'SelfDead': 14} 준피해 14
+   ('LittleKnight', 'StreamSpirit') 12 {'SelfDead': 12} 준피해 49
+   ('SpearMan', 'StreamSpirit') 8 {'SelfDead': 3, 'Kill': 4, 'MatchEnd': 1} 준피해 261
+   ('LittleKnight', 'DustSpirit') 6 {'SelfDead': 1, 'MatchEnd': 1, 'Kill': 3, 'OtherKill': 1} 준피해 293
+  생산 U 약한 [('TideSpirit', 492), ('EmberSpirit', 61), ('StreamSpirit', 51), ('DustSpirit', 45), ('BoulderSpirit', 8)] 인간 [('LittleKnight', 333), ('Pistoleer', 78), ('CannonCart', 61), ('SpearMan', 60)]
+  생산 UR 약한 [('TideSpirit', 496), ('EmberSpirit', 58), ('StreamSpirit', 56), ('DustSpirit', 48), ('BoulderSpirit', 4)] 인간 [('LittleKnight', 332), ('Pistoleer', 79), ('SpearMan', 64), ('CannonCart', 62), ('Tank', 3)]

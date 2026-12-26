@@ -1,0 +1,24 @@
+판 24 24
+B1 맞고도 그 적을 대상으로 삼지 않고 죽음: UR 0/122 = 0.0% (5% 이하) — 통과. 참고: 한 주기 안에 그 적이 먼저 죽은 것을 빼면 0/122 = 0.0%, U 는 108/132 = 81.8%
+B3 반격 중 그 적에게 피해를 준 것 119/144 = 82.6% (60% 이상) · 반격이 있던 핵심 UR 판 15/15 = 100.0% (70% 이상) — 통과
+B4 왕복 0 · 멈춤 0 · 5.5칸 초과 0 (모두 0) — 통과. 5.0 ~ 5.5칸 0건, 가장 멀어진 거리 2.685칸, 끝난 뒤 {'Attack': 24, 'Move': 7}
+B5 스킬 · 타워 · 틱으로 시작한 반격 0 · 새 게임 오류 0 · 오류 판 0 · 지불 이상 0 (모두 0) · 갱신 간격 차 -0.3% (15% 이내) — 통과
+   맞은 종류 {'Direct': 133, 'DotNew': 11} · 끝난 이유 {'SelfDead': 110, 'Kill': 18, 'OtherKill': 14, 'MatchEnd': 1, 'Timeout': 1}
+   반격한 유닛 {'RabbitTrickster': 36, 'TideSpirit': 30, 'LittleKnight': 24, 'EmberSpirit': 15, 'DustSpirit': 15, 'BoulderSpirit': 11, 'Pistoleer': 8, 'FlameSpirit': 2, 'Assault': 2, 'CannonCart': 1}
+   반격당한 적 {'CannonCart': 51, 'LittleKnight': 20, 'MushroomBomber': 18, 'StreamSpirit': 15, 'RabbitTrickster': 14, 'SpearMan': 13, 'EmberSpirit': 2, 'TideSpirit': 2, 'Pistoleer': 2, 'Assault': 2, 'DustSpirit': 1, 'FlameSpirit': 1, 'InfernoSpirit': 1, 'RhinoBreaker': 1, 'BoulderSpirit': 1}
+안 나온 유닛: ['Sniper', 'BattleAxe', 'Tank', 'TorrentSpirit', 'BearGuard', 'FoxMagician', 'LionKnight', 'EagleArcher', 'QuakeSpirit']
+나왔지만 반격한 적은 없는 유닛: ['SpearMan', 'InfernoSpirit', 'StreamSpirit', 'RhinoBreaker', 'BloomFairy', 'MushroomBomber']
+  Pistoleer: 만든 수 51, 반격 8, 피해 준 것 2, 이유 {'SelfDead': 6, 'Kill': 1, 'Timeout': 1}
+  Assault: 만든 수 5, 반격 2, 피해 준 것 2, 이유 {'SelfDead': 2}
+  LittleKnight: 만든 수 113, 반격 24, 피해 준 것 21, 이유 {'SelfDead': 13, 'Kill': 5, 'OtherKill': 6}
+  CannonCart: 만든 수 18, 반격 1, 피해 준 것 1, 이유 {'Kill': 1}
+  FlameSpirit: 만든 수 7, 반격 2, 피해 준 것 2, 이유 {'Kill': 1, 'SelfDead': 1}
+  EmberSpirit: 만든 수 56, 반격 15, 피해 준 것 12, 이유 {'SelfDead': 9, 'OtherKill': 4, 'Kill': 2}
+  DustSpirit: 만든 수 34, 반격 15, 피해 준 것 11, 이유 {'SelfDead': 10, 'Kill': 3, 'MatchEnd': 1, 'OtherKill': 1}
+  BoulderSpirit: 만든 수 16, 반격 11, 피해 준 것 8, 이유 {'SelfDead': 7, 'Kill': 3, 'OtherKill': 1}
+  TideSpirit: 만든 수 65, 반격 30, 피해 준 것 24, 이유 {'SelfDead': 27, 'Kill': 2, 'OtherKill': 1}
+  RabbitTrickster: 만든 수 81, 반격 36, 피해 준 것 36, 이유 {'SelfDead': 35, 'OtherKill': 1}
+맞은 뒤 반격까지 1.23초(최대 3.61) · 시작할 때 사거리 안 42/144
+U 에서 반격 시작 0 · 결론 {'B1': '통과', 'B3': '통과', 'B4': '통과', 'B5': '통과'}
+(기록만) B2 옛 방식 반응 못 한 죽음 U: 92/342 = 27%
+(기록만) B2 옛 방식 반응 못 한 죽음 UR: 20/324 = 6%

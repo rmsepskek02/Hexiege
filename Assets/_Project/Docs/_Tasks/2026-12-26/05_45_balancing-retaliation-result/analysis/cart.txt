@@ -1,0 +1,4 @@
+Transcendence U 수레 나옴 60 잡힘 9 300초 안 5 | 약한 쪽 죽음 기록(RETDEATH) 350 [('CannonCart', 238), ('LittleKnight', 65), ('SpearMan', 46), ('Pistoleer', 1)]
+Transcendence UR 수레 나옴 61 잡힘 9 300초 안 7 | 약한 쪽 죽음 기록(RETDEATH) 358 [('CannonCart', 229), ('LittleKnight', 91), ('SpearMan', 35), ('Pistoleer', 2)]
+Spirit U 수레 나옴 61 잡힘 11 300초 안 8 | 약한 쪽 죽음 기록(RETDEATH) 499 [('CannonCart', 352), ('LittleKnight', 75), ('SpearMan', 53), ('Pistoleer', 19)]
+Spirit UR 수레 나옴 62 잡힘 17 300초 안 12 | 약한 쪽 죽음 기록(RETDEATH) 500 [('CannonCart', 313), ('LittleKnight', 107), ('SpearMan', 54), ('Pistoleer', 17)]

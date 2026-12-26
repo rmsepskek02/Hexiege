@@ -167,7 +167,7 @@ U의 300초 미만 32판을 나누면 이렇다.
 
 **이어진 조사(2026-12-25):** 사용자가 U를 밸런싱 측정의 기준 AI로 쓰고 ForestExpansion의 원인을 조사하도록 승인했다. 원인 조사는 끝났고 시험안은 승인 대기다([원인](../23_09_balancing-forest-expansion-collapse/Research.md) · [시험안](../23_09_balancing-forest-expansion-collapse/Plan.md)). 게임 반영은 여전히 승인되지 않았다.
 
-**이어진 시험(2026-12-26):** 위 시험안은 승인받아 쟀고 **기준을 어겼다**([결과](../../2026-12-26/01_00_balancing-forest-fox-first-result/Testcase.md)). 다음 후보인 반격 규칙은 사용자 승인 대기다.
+**이어진 시험(2026-12-26):** 위 시험안은 승인받아 쟀고 **기준을 어겼다**([결과](../../2026-12-26/01_00_balancing-forest-fox-first-result/Testcase.md)). 그다음 반격 규칙도 승인받아 쟀고 **기준을 어겼다**([결과](../../2026-12-26/05_45_balancing-retaliation-result/Testcase.md)). *(종전 「반격 규칙은 사용자 승인 대기다」)*
 
 ---
 

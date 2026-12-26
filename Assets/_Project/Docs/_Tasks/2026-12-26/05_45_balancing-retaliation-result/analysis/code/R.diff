@@ -1,0 +1,1043 @@
+--- /dev/null
++++ b/Assets/_Project/Scripts/Application/Services/RetaliationSwitch.cs
+@@ -0,0 +1,69 @@
++// ============================================================================
++// RetaliationSwitch.cs
++// [측정용] 「반격 규칙」을 켜고 끄는 스위치와, 하네스가 기록을 받아 가는 통로.
++//
++// 반격 규칙이 뭔가?
++//   건물(성 포함)을 치거나 그 건물로 다가가던 유닛이 적 유닛에게 맞으면,
++//   하던 공격 한 번을 마친 뒤 때린 적을 상대하는 규칙이다.
++//   실제 동작은 UnitCombatUseCase.Retaliation.cs 에 있다.
++//
++// 왜 스위치가 있나?
++//   「반격 없음(U)」과 「반격 있음(UR)」을 같은 컴파일 결과로 번갈아 재기 위해서다.
++//   명령줄 -balancingRetaliation 뒤에 on 또는 off 를 적는다. 적지 않으면 off 다.
++//
++// 기록만 할 때도 있다:
++//   Log 가 연결돼 있으면 스위치가 꺼져 있어도 「누가 누구에게 맞았고 누구에게 죽었나」를 적는다.
++//   기록은 값을 읽기만 하고 게임 상태 · 난수 · 이벤트를 건드리지 않는다.
++//
++// Application 레이어.
++// ============================================================================
++
++using System;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    /// <summary>반격 규칙을 켤지 말지와, 기록을 보낼 곳을 들고 있는 정적 설정.</summary>
++    public static class RetaliationSwitch
++    {
++        /// <summary>명령줄 인자 이름.</summary>
++        public const string ArgName = "-balancingRetaliation";
++
++        /// <summary>반격 규칙이 켜져 있는가. 인자가 없거나 값이 잘못됐으면 false.</summary>
++        public static bool Enabled { get; set; } =
++            TryRead(Environment.GetCommandLineArgs(), out bool on, out _) && on;
++
++        /// <summary>
++        /// 기록 한 줄을 받을 곳(줄 이름, 유닛의 팀, 나머지 글자). 밸런싱 하네스만 연결한다.
++        /// null 이면 기록을 만들지 않는다.
++        /// </summary>
++        public static Action<string, TeamId, string> Log { get; set; }
++
++        /// <summary>로그에 적는 이름(on · off).</summary>
++        public static string CurrentName => Enabled ? "on" : "off";
++
++        /// <summary>명령줄에서 값을 읽는다. 인자가 없으면 off 로 성공한다.</summary>
++        /// <param name="args">실행 인자 전체.</param>
++        /// <param name="enabled">읽은 값.</param>
++        /// <param name="error">값이 잘못됐을 때의 설명. 정상이면 null.</param>
++        /// <returns>인자가 없거나 올바르면 true.</returns>
++        public static bool TryRead(string[] args, out bool enabled, out string error)
++        {
++            enabled = false;
++            error = null;
++            for (int i = 0; i < args.Length; i++)
++            {
++                if (args[i] != ArgName) continue;
++                string value = i + 1 < args.Length ? args[i + 1] : "";
++                if (value == "on") enabled = true;
++                else if (value == "off") enabled = false;
++                else
++                {
++                    error = ArgName + " 값이 잘못됐다: \"" + value + "\". on · off 중 하나가 필요하다.";
++                    return false;
++                }
++            }
++            return true;
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/_Project/Scripts/Application/Services/RetaliationSwitch.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: eb315f817e4d4f2fa7b75c18c91e4370
+\ No newline at end of file
+--- /dev/null
++++ b/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.Retaliation.cs
+@@ -0,0 +1,636 @@
++// ============================================================================
++// UnitCombatUseCase.Retaliation.cs
++// [측정용] 반격 규칙 — 건물을 치던 유닛이 적 유닛에게 맞으면 그 적을 상대한다.
++//
++// 한눈에 보는 흐름:
++//   1) 유닛이 지금 누구를 노리는지 적어 둔다(NoteCombatTarget).
++//      UnitView 의 추격 루프와 TryAttack 이 알려 준다.
++//   2) 피해가 들어가는 순간에는 「누구에게 맞았다」는 표시만 한다(RetMarkHit).
++//      🔴 여기서 대상을 바꾸지 않는다. 피해를 나눠 주는 도중에 상태를 바꾸면
++//         같은 순간에 맞은 다른 유닛의 처리와 순서가 얽히기 때문이다.
++//   3) UnitView 의 전투 · 추격 루프가 매 프레임 StepRetaliation 을 부른다.
++//      공격 한 주기가 끝났으면 거기서 반격을 시작하고, 끝낼 때가 됐으면 끝낸다.
++//   4) 반격하는 동안에는 「사거리 안에 적이 있나」「감지 안에 적이 있나」 조회가
++//      모두 반격 대상 하나만 본다(TryGetRetaliationState). 그래야 성 옆에 붙어 있어도
++//      성에 붙들리지 않는다. 조회의 공통 통로인 FindFirstEnemyTarget ·
++//      FindFirstEnemyInDetectRange 두 곳에서만 갈라지므로 빠지는 조회가 없다.
++//
++// 끝나는 때:
++//   대상이 죽음 / 시작한 자리에서 5칸 넘게 벗어남 / 8초 동안 한 번도 사거리에 못 넣음 / 갈 길이 없음.
++//   뒤의 셋은 「포기」이고, 포기한 적에게는 10초 동안 다시 반격하지 않는다.
++//
++// 스위치가 꺼져 있으면(RetaliationSwitch.Enabled = false) 1)과 기록만 하고 아무것도 바꾸지 않는다.
++// 멀티플레이에서는 꺼진다(이번 측정은 싱글 경로만 쓴다).
++//
++// Application 레이어.
++// ============================================================================
++
++using System.Collections.Generic;
++using System.Globalization;
++using System.Text;
++using UnityEngine;
++using Hexiege.Application.Services;
++using Hexiege.Domain;
++
++namespace Hexiege.Application
++{
++    public partial class UnitCombatUseCase
++    {
++        // ── 규칙 수치(시험 전에 고정 — 결과를 보고 바꾸지 않는다) ──
++
++        /// <summary>반격을 시작한 자리에서 이만큼(칸) 넘게 벗어나면 포기한다.</summary>
++        private const float RetaliationMaxTiles = 5f;
++        /// <summary>이 시간(초) 동안 대상을 공격 사거리에 한 번도 못 넣으면 포기한다.</summary>
++        private const double RetaliationMaxChaseSec = 8d;
++        /// <summary>포기한 적에게 다시 반격하지 않는 시간(초).</summary>
++        private const double RetaliationBanSec = 10d;
++        /// <summary>[기록용] 반격이 끝난 뒤 멈춰 있는지 지켜보는 시간(초).</summary>
++        private const float RetaliationWatchSec = 10f;
++
++        /// <summary>어떻게 맞았나.</summary>
++        private enum RetaliationHitKind
++        {
++            /// <summary>직격(주 대상으로 맞음).</summary>
++            Direct,
++            /// <summary>즉발 번짐(휩쓸기 · 파도 · 대지의 정령 번짐).</summary>
++            Splash,
++            /// <summary>독 · 화상이 새로 걸림.</summary>
++            DotNew,
++            /// <summary>독 · 화상이 다시 걸림(갱신).</summary>
++            DotRefresh
++        }
++
++        /// <summary>맞은 표시 하나. 반격을 시작할 때 누구를 고를지 정하는 데 쓴다.</summary>
++        private struct RetaliationHit
++        {
++            public UnitData Attacker;
++            public double At;
++            public float Distance;
++            public RetaliationHitKind Kind;
++            public int BuildingId;
++        }
++
++        /// <summary>
++        /// [기록용] 「건물을 노리다 맞았다」 한 건. 처음 때린 적을 대상으로 삼으면 답한 것(Answered)이다.
++        /// 동작 기준 B1(맞고도 반응하지 않고 죽은 비율)을 계산하는 데 쓴다.
++        /// </summary>
++        private sealed class RetaliationEpisode
++        {
++            public int FoeId;
++            public UnitType FoeType;
++            public double At;
++            public bool Answered;
++            public bool NoPath;
++        }
++
++        /// <summary>유닛 하나의 반격 상태. 전투에 들어간 적이 있는 유닛만 가진다.</summary>
++        private sealed class RetaliationState
++        {
++            public UnitData Unit;
++
++            // 지금 노리는 대상
++            public bool HasTarget;
++            public int TargetId;
++            public bool TargetIsUnit;
++
++            // 맞았지만 아직 반격을 시작하지 않은 표시
++            public readonly List<RetaliationHit> Pending = new List<RetaliationHit>(2);
++
++            // 진행 중인 반격
++            public bool Active;
++            public UnitData Foe;
++            public Vector3 StartPos;
++            public double StartAt;
++            public double LastInRangeAt;
++            public float MaxTiles;
++            public int Damage;
++            public int DamageHits;
++
++            // 포기한 적 → 이 시각까지 다시 반격하지 않는다
++            public Dictionary<int, double> BanUntil;
++
++            // 유닛 5번과 건물 5번은 번호가 같아도 다른 대상이다. 반격으로 대상의 종류가 바뀐 직후에만 켜서
++            // TryAttack 이 「대상이 바뀌었다」를 화면에 알리게 한다.
++            public bool ForceTargetEvent;
++
++            // [기록용]
++            public List<RetaliationEpisode> Episodes;
++            public int BanHits;
++            public bool WatchOn;
++            public float WatchSec;
++            public Vector3 WatchPos;
++            public bool WatchAttacked;
++        }
++
++        /// <summary>key = 유닛 Id. UseCase 가 경기마다 새로 만들어지므로 경기 사이에 남지 않는다.</summary>
++        private readonly Dictionary<int, RetaliationState> _retaliation = new Dictionary<int, RetaliationState>();
++        /// <summary>죽은 유닛 → (죽은 시각, 죽인 유닛 Id 또는 -1). 「내가 죽였나 남이 죽였나」를 가른다.</summary>
++        private readonly Dictionary<int, (double at, int killerId)> _retaliationDeaths =
++            new Dictionary<int, (double at, int killerId)>();
++        private readonly List<int> _retaliationRemoveBuffer = new List<int>();
++
++        /// <summary>반격 규칙이 실제로 동작하는가(싱글 전용).</summary>
++        private static bool RetaliationEnabled => RetaliationSwitch.Enabled && !NetworkContext.IsNetworkActive;
++        /// <summary>규칙이든 기록이든 할 일이 있는가. 아니면 이 파일의 모든 함수가 바로 돌아간다.</summary>
++        private static bool RetaliationTracking =>
++            !NetworkContext.IsNetworkActive && (RetaliationSwitch.Enabled || RetaliationSwitch.Log != null);
++
++        // ====================================================================
++        // 1) 지금 노리는 대상 적어 두기
++        // ====================================================================
++
++        /// <summary>유닛이 지금 노리는 대상을 적는다. 추격 루프(매 프레임)와 TryAttack(공격을 시작할 때)이 부른다.</summary>
++        /// <param name="unit">노리는 유닛.</param>
++        /// <param name="targetId">대상 Id.</param>
++        /// <param name="targetIsUnit">대상이 유닛이면 true, 건물이면 false.</param>
++        public void NoteCombatTarget(UnitData unit, int targetId, bool targetIsUnit)
++        {
++            if (!RetaliationTracking || unit == null || !unit.IsAlive || unit.IsHealer) return;
++            if (!_retaliation.TryGetValue(unit.Id, out RetaliationState st) || !ReferenceEquals(st.Unit, unit))
++            {
++                st = new RetaliationState { Unit = unit };
++                _retaliation[unit.Id] = st;
++            }
++            if (st.HasTarget && st.TargetId == targetId && st.TargetIsUnit == targetIsUnit) return;
++            st.HasTarget = true;
++            st.TargetId = targetId;
++            st.TargetIsUnit = targetIsUnit;
++            if (targetIsUnit) MarkEpisodeAnswered(st, targetId);
++        }
++
++        /// <summary>
++        /// 전투 · 추격이 끝나 더는 노리는 대상이 없다. 걷는 유닛은 반격하지 않으므로(규칙 A3) 표시도 지운다.
++        /// 반격 도중에 다른 이동 명령이 끼어들어 추격이 끊긴 경우에도 여기서 반격을 닫는다.
++        /// </summary>
++        /// <param name="unit">추격이 끝난 유닛.</param>
++        public void ClearCombatTargetNote(UnitData unit)
++        {
++            if (!RetaliationTracking || unit == null) return;
++            if (!_retaliation.TryGetValue(unit.Id, out RetaliationState st) || !ReferenceEquals(st.Unit, unit)) return;
++            if (st.Active) EndRetaliation(st, FoeGone(st) ? FoeGoneReason(st) : "Interrupted", Time.timeAsDouble, ban: false);
++            st.HasTarget = false;
++            st.Pending.Clear();
++        }
++
++        /// <summary>TryAttack 이 공격 한 번을 시작했다.</summary>
++        private void RetNoteAttackStarted(UnitData unit, int targetId, bool targetIsUnit)
++        {
++            if (!RetaliationTracking) return;
++            NoteCombatTarget(unit, targetId, targetIsUnit);
++            if (_retaliation.TryGetValue(unit.Id, out RetaliationState st))
++            {
++                st.WatchAttacked = true;
++                st.ForceTargetEvent = false;
++            }
++        }
++
++        /// <summary>
++        /// 번호는 같은데 종류(유닛 · 건물)가 달라진 대상 교체인가. 반격이 시작되거나 끝난 직후에만 true 가 될 수 있어
++        /// 스위치가 꺼져 있으면 언제나 false 다.
++        /// </summary>
++        private bool RetTargetKindChanged(UnitData unit, bool previousIsUnit, bool targetIsUnit)
++            => previousIsUnit != targetIsUnit
++               && _retaliation.TryGetValue(unit.Id, out RetaliationState st) && st.ForceTargetEvent;
++
++        // ====================================================================
++        // 2) 맞은 순간 — 표시만 한다
++        // ====================================================================
++
++        /// <summary>
++        /// 피해가 막 HP 에 들어간 직후(이벤트보다 먼저) 피해 지점 네 곳이 부른다.
++        /// 스킬 · 지속 피해 틱은 죽음과 준 피해만 적고 「맞음」으로는 치지 않는다(규칙 A2).
++        /// </summary>
++        /// <param name="attacker">때린 유닛. 스킬이면 null.</param>
++        /// <param name="target">맞은 대상.</param>
++        /// <param name="hpBefore">맞기 전 HP.</param>
++        /// <param name="writer">어느 피해 지점인가.</param>
++        private void RetNoteDamage(UnitData attacker, IDamageable target, int hpBefore, IncomingDamageWriter writer)
++        {
++            if (!RetaliationTracking || !(target is UnitData victim)) return;
++
++            // 반격하는 유닛이 그 대상에게 준 피해를 더한다.
++            if (attacker != null && _retaliation.TryGetValue(attacker.Id, out RetaliationState mine)
++                && mine.Active && ReferenceEquals(mine.Foe, victim))
++            {
++                int dealt = Mathf.Max(0, hpBefore - victim.Hp);
++                mine.Damage += dealt;
++                if (dealt > 0) mine.DamageHits++;
++            }
++
++            if (!victim.IsAlive)
++            {
++                RetNoteDeath(victim, attacker, writer.ToString());
++                return;
++            }
++
++            switch (writer)
++            {
++                case IncomingDamageWriter.Direct:
++                case IncomingDamageWriter.Projectile:
++                    RetMarkHit(victim, attacker, RetaliationHitKind.Direct, writer.ToString());
++                    break;
++                case IncomingDamageWriter.Sweep:
++                case IncomingDamageWriter.Wave:
++                case IncomingDamageWriter.Splash:
++                    RetMarkHit(victim, attacker, RetaliationHitKind.Splash, writer.ToString());
++                    break;
++                // Skill · DoT(틱) · 타워는 「맞음」이 아니다.
++            }
++        }
++
++        /// <summary>이 유닛에게 지속 피해가 이미 걸려 있나(새로 걸림과 갱신을 가르는 용도, 읽기 전용).</summary>
++        private bool RetHasTimedDamage(UnitData victim)
++        {
++            if (!RetaliationTracking || victim == null) return false;
++            for (int i = 0; i < _activeTimedEffects.Count; i++)
++                if (_activeTimedEffects[i].TargetId == victim.Id && _activeTimedEffects[i].Kind == TimedEffectKind.Damage)
++                    return true;
++            return false;
++        }
++
++        /// <summary>버섯의 독 · 지옥불의 화상을 막 걸었다. 거는 순간은 맞은 것이다(그 뒤 1초마다의 틱은 아니다).</summary>
++        private void RetNoteDotApplied(UnitData source, UnitData victim, bool refreshed)
++        {
++            if (!RetaliationTracking || victim == null || !victim.IsAlive) return;
++            RetMarkHit(victim, source, refreshed ? RetaliationHitKind.DotRefresh : RetaliationHitKind.DotNew, "DotApply");
++        }
++
++        /// <summary>
++        /// 「적 유닛에게 맞았다」를 표시한다. 아래를 모두 만족할 때만이다:
++        /// 힐러가 아님 / 때린 적이 아직 살아 있음 / 맞은 유닛이 지금 적 건물을 노리는 중 / 10초 안에 포기한 적이 아님.
++        /// </summary>
++        private void RetMarkHit(UnitData victim, UnitData attacker, RetaliationHitKind kind, string writer)
++        {
++            if (attacker == null || !attacker.IsAlive || attacker.Team == victim.Team || victim.IsHealer) return;
++            if (!_retaliation.TryGetValue(victim.Id, out RetaliationState st) || !ReferenceEquals(st.Unit, victim)) return;
++            if (st.Active || !TryGetTargetedBuilding(st, out int buildingId)) return;
++
++            double now = Time.timeAsDouble;
++            if (st.BanUntil != null && st.BanUntil.TryGetValue(attacker.Id, out double until) && now < until)
++            {
++                st.BanHits++;
++                return;
++            }
++
++            float tiles = FlatTiles(ResolveWorldPosition(victim), ResolveWorldPosition(attacker));
++            OpenEpisodeIfNeeded(st, attacker, now, kind, buildingId, tiles, writer);
++            if (!RetaliationEnabled) return;
++
++            // 같은 적의 표시는 처음 것 하나면 된다(처음 때린 적을 고르는 규칙이므로).
++            for (int i = 0; i < st.Pending.Count; i++)
++                if (ReferenceEquals(st.Pending[i].Attacker, attacker)) return;
++            st.Pending.Add(new RetaliationHit
++            {
++                Attacker = attacker, At = now, Distance = tiles, Kind = kind, BuildingId = buildingId
++            });
++        }
++
++        /// <summary>
++        /// 지금 적 건물을 노리는 중인가. 적어 둔 대상이 이미 부서지거나 죽었으면(다음 공격까지 기다리는 중)
++        /// 다음에 치게 될 가장 가까운 적을 원래 규칙대로 찾아서 그것이 건물인지 본다.
++        /// </summary>
++        private bool TryGetTargetedBuilding(RetaliationState st, out int buildingId)
++        {
++            buildingId = -1;
++            if (!st.HasTarget) return false;
++            if (st.TargetIsUnit)
++            {
++                UnitData targetUnit = _unitSpawn.GetUnit(st.TargetId);
++                if (targetUnit != null && targetUnit.IsAlive) return false; // 이미 유닛과 싸우는 중(규칙 A4)
++            }
++            else
++            {
++                BuildingData targetBuilding = _buildingPlacement.GetBuilding(st.TargetId);
++                if (targetBuilding != null && targetBuilding.IsAlive)
++                {
++                    buildingId = st.TargetId;
++                    return true;
++                }
++            }
++            IDamageable next = FindFirstEnemyTargetCore(st.Unit, default, false)
++                               ?? FindFirstEnemyInDetectRangeCore(st.Unit, default, false);
++            if (!(next is BuildingData nextBuilding)) return false;
++            buildingId = nextBuilding.Id;
++            return true;
++        }
++
++        // ====================================================================
++        // 3) 유닛 루프에서 — 시작하고, 지켜보고, 끝낸다
++        // ====================================================================
++
++        /// <summary>
++        /// 반격을 한 프레임 진행한다. UnitView 의 추격 루프와 전투 루프가 매 프레임 부른다.
++        /// </summary>
++        /// <param name="unit">행동하는 유닛.</param>
++        /// <param name="now">지금 시각(Time.timeAsDouble).</param>
++        /// <param name="moving">추격 루프에서 부르면 true(걷는 중이라 공격 대기 시간과 상관없이 한계를 본다).</param>
++        /// <returns>이번에 대상이 바뀌었으면(시작했거나 끝났으면) true. 부른 쪽은 대상을 다시 골라야 한다.</returns>
++        public bool StepRetaliation(UnitData unit, double now, bool moving)
++        {
++            if (!RetaliationEnabled || unit == null || !unit.IsAlive) return false;
++            if (!_retaliation.TryGetValue(unit.Id, out RetaliationState st) || !ReferenceEquals(st.Unit, unit)) return false;
++            return st.Active ? StepActiveRetaliation(st, now, moving) : TryBeginRetaliation(st, now);
++        }
++
++        /// <summary>
++        /// 반격 대상까지 갈 길이 없다. 추격 루프가 길을 새로 구했는데 실패했을 때 부른다(규칙 A10 ③).
++        /// </summary>
++        /// <returns>진행 중이던 반격을 포기했으면 true.</returns>
++        public bool AbandonRetaliationNoPath(UnitData unit, double now)
++        {
++            if (!RetaliationEnabled || unit == null) return false;
++            if (!_retaliation.TryGetValue(unit.Id, out RetaliationState st) || !st.Active) return false;
++            EndRetaliation(st, "NoPath", now, ban: true);
++            return true;
++        }
++
++        /// <summary>진행 중인 반격: 대상이 죽었는지, 쫓는 한계를 넘었는지 본다.</summary>
++        private bool StepActiveRetaliation(RetaliationState st, double now, bool moving)
++        {
++            if (FoeGone(st))
++            {
++                EndRetaliation(st, FoeGoneReason(st), now, ban: false);
++                return true;
++            }
++
++            Vector3 pos = ResolveWorldPosition(st.Unit);
++            float tiles = FlatTiles(st.StartPos, pos);
++            if (tiles > st.MaxTiles) st.MaxTiles = tiles;
++            if (IsRetaliationFoeInRange(st, pos)) st.LastInRangeAt = now;
++
++            // 포기는 움직일 수 있을 때만 정한다. 공격 한 주기를 마치기 전이나 얼어 있는 동안에는 기다린다.
++            // 그동안에도 8초 시계는 흐른다(규칙 A13).
++            if (!moving && st.Unit.AttackCooldownRemaining > 0f) return false;
++            if (!CanUnitMoveNow(st.Unit)) return false;
++
++            if (tiles > RetaliationMaxTiles)
++            {
++                EndRetaliation(st, "TooFar", now, ban: true);
++                return true;
++            }
++            if (now - st.LastInRangeAt > RetaliationMaxChaseSec)
++            {
++                EndRetaliation(st, "Timeout", now, ban: true);
++                return true;
++            }
++            return false;
++        }
++
++        /// <summary>
++        /// 맞은 표시가 있고 공격 한 주기가 끝났으면 반격을 시작한다.
++        /// 고르는 차례(규칙 A5): 먼저 때린 적 → 같은 순간이면 가까운 적 → 번호가 작은 적.
++        /// 그 사이 죽었거나 포기한 지 10초가 안 된 적은 건너뛴다.
++        /// </summary>
++        private bool TryBeginRetaliation(RetaliationState st, double now)
++        {
++            if (st.Pending.Count == 0) return false;
++            if (st.HasTarget && st.TargetIsUnit)
++            {
++                UnitData current = _unitSpawn.GetUnit(st.TargetId);
++                if (current != null && current.IsAlive)
++                {
++                    st.Pending.Clear(); // 이미 유닛과 싸우게 됐다. 대상을 바꾸지 않는다(규칙 A4).
++                    return false;
++                }
++            }
++            if (st.Unit.AttackCooldownRemaining > 0f) return false; // 시작한 공격은 끝까지 한다(규칙 A6).
++
++            int best = -1;
++            for (int i = 0; i < st.Pending.Count; i++)
++            {
++                RetaliationHit hit = st.Pending[i];
++                if (!hit.Attacker.IsAlive || !ReferenceEquals(_unitSpawn.GetUnit(hit.Attacker.Id), hit.Attacker)) continue;
++                if (st.BanUntil != null && st.BanUntil.TryGetValue(hit.Attacker.Id, out double until) && now < until) continue;
++                if (best < 0 || IsEarlierHit(hit, st.Pending[best])) best = i;
++            }
++            if (best < 0)
++            {
++                st.Pending.Clear();
++                return false;
++            }
++
++            BeginRetaliation(st, st.Pending[best], now);
++            return true;
++        }
++
++        /// <summary>a 가 b 보다 먼저 골라야 할 표시인가.</summary>
++        private static bool IsEarlierHit(in RetaliationHit a, in RetaliationHit b)
++        {
++            if (a.At != b.At) return a.At < b.At;
++            if (a.Distance != b.Distance) return a.Distance < b.Distance;
++            return a.Attacker.Id < b.Attacker.Id;
++        }
++
++        /// <summary>반격을 시작한다: 대상을 때린 적으로 바꾸고 한계를 재기 시작한다.</summary>
++        private void BeginRetaliation(RetaliationState st, RetaliationHit hit, double now)
++        {
++            st.Pending.Clear();
++            st.Active = true;
++            st.Foe = hit.Attacker;
++            st.StartPos = ResolveWorldPosition(st.Unit);
++            st.StartAt = now;
++            st.LastInRangeAt = now;
++            st.MaxTiles = 0f;
++            st.Damage = 0;
++            st.DamageHits = 0;
++            st.ForceTargetEvent = true;
++            NoteCombatTarget(st.Unit, hit.Attacker.Id, targetIsUnit: true);
++            if (RetaliationSwitch.Log == null) return;
++            float tiles = FlatTiles(st.StartPos, ResolveWorldPosition(st.Foe));
++            RetLog("RETSTART", st.Unit, Inv($" Foe={st.Foe.Id} FoeType={st.Foe.Type} Kind={hit.Kind} Bld={hit.BuildingId}") +
++                Inv($" Wait={now - hit.At:F3} Dist={tiles:F2} InRange={(IsRetaliationFoeInRange(st, st.StartPos) ? 1 : 0)}"));
++        }
++
++        /// <summary>반격을 끝낸다. 그다음 누구를 칠지는 원래 규칙(감지 안 가장 가까운 적, 없으면 성으로)이 정한다.</summary>
++        private void EndRetaliation(RetaliationState st, string reason, double now, bool ban)
++        {
++            UnitData foe = st.Foe;
++            st.Active = false;
++            st.Foe = null;
++            st.HasTarget = false;
++            st.ForceTargetEvent = true;
++            if (ban) (st.BanUntil ??= new Dictionary<int, double>())[foe.Id] = now + RetaliationBanSec;
++            if (reason == "NoPath") MarkEpisodeNoPath(st, foe.Id);
++            if (RetaliationSwitch.Log == null) return;
++            RetLog("RETEND", st.Unit, Inv($" Foe={foe.Id} FoeType={foe.Type} Reason={reason} Sec={now - st.StartAt:F3}") +
++                Inv($" MaxTiles={st.MaxTiles:F3} Damage={st.Damage} Hits={st.DamageHits}"));
++            // 끝난 뒤 멈춰 서 있지 않은지 지켜보기 시작한다(기록만).
++            st.WatchOn = st.Unit.IsAlive && reason != "MatchEnd";
++            st.WatchSec = 0f;
++            st.WatchPos = ResolveWorldPosition(st.Unit);
++            st.WatchAttacked = false;
++        }
++
++        // ====================================================================
++        // 4) 조회 — 반격 중이면 반격 대상만 본다
++        // ====================================================================
++
++        /// <summary>
++        /// 반격 중이면 그 대상을 돌려준다. 적 찾기 공통 통로 두 곳이 맨 먼저 부른다.
++        /// 대상이 이미 죽었으면 false 를 돌려줘 원래 규칙대로 찾게 한다(다음 StepRetaliation 이 정리한다).
++        /// </summary>
++        private bool TryGetRetaliationState(UnitData attacker, out RetaliationState st)
++        {
++            st = null;
++            return RetaliationEnabled && attacker != null
++                && _retaliation.TryGetValue(attacker.Id, out st)
++                && st.Active && ReferenceEquals(st.Unit, attacker) && !FoeGone(st);
++        }
++
++        /// <summary>주어진 자리에서 반격 대상이 공격 사거리 안인가. 거리 재는 법은 원래 적 찾기와 같다.</summary>
++        private bool IsRetaliationFoeInRange(RetaliationState st, Vector3 unitWorldPosition)
++        {
++            var (unitMaxDist, _) = CalculateRangeLimits(st.Unit, isDetect: false);
++            return Vector3.Distance(unitWorldPosition, ResolveWorldPosition(st.Foe)) <= unitMaxDist;
++        }
++
++        private bool FoeGone(RetaliationState st)
++            => st.Foe == null || !st.Foe.IsAlive || !ReferenceEquals(_unitSpawn.GetUnit(st.Foe.Id), st.Foe);
++
++        private string FoeGoneReason(RetaliationState st)
++            => _retaliationDeaths.TryGetValue(st.Foe.Id, out var death) && death.killerId == st.Unit.Id
++                ? "Kill" : "OtherKill";
++
++        /// <summary>빙결 · 기절 · 구역 효과로 발이 묶여 있지 않은가. 진단 표본을 쓰지 않도록 원본 값을 바로 읽는다.</summary>
++        private bool CanUnitMoveNow(UnitData unit)
++        {
++            const float Eps = 0.0001f;
++            if (_statusSystem != null
++                && (_statusSystem.GetMoveSpeedMultiplier(unit.Id) <= Eps || !_statusSystem.CanAttack(unit.Id))) return false;
++            return _zoneSystem == null
++                || (_zoneSystem.GetMoveSpeedMultiplier(unit.Id) > Eps && _zoneSystem.CanAttack(unit.Id));
++        }
++
++        /// <summary>두 자리의 바닥 위 직선 거리(칸). 1칸 = 타일 높이.</summary>
++        private float FlatTiles(Vector3 a, Vector3 b)
++        {
++            float dx = a.x - b.x, dz = a.z - b.z;
++            return Mathf.Sqrt(dx * dx + dz * dz) / _mapper.TileHeight;
++        }
++
++        // ====================================================================
++        // 5) 기록 — 읽기만 한다. 게임 상태 · 난수 · 이벤트를 건드리지 않는다
++        // ====================================================================
++
++        /// <summary>매 프레임 TickCooldowns 가 부른다. 사라진 유닛을 정리하고, 반격이 끝난 유닛이 멈춰 있는지 본다.</summary>
++        private void TickRetaliation(float dt)
++        {
++            if (!RetaliationTracking || _retaliation.Count == 0) return;
++            foreach (var pair in _retaliation)
++            {
++                RetaliationState st = pair.Value;
++                if (!st.Unit.IsAlive || !ReferenceEquals(_unitSpawn.GetUnit(pair.Key), st.Unit))
++                    _retaliationRemoveBuffer.Add(pair.Key);
++                else if (st.WatchOn)
++                    TickRetaliationWatch(st, dt);
++            }
++            foreach (int id in _retaliationRemoveBuffer)
++            {
++                RetNoteDeath(_retaliation[id].Unit, null, "Other"); // 이미 적었으면 아무 일도 하지 않는다
++                _retaliation.Remove(id);
++            }
++            _retaliationRemoveBuffer.Clear();
++        }
++
++        /// <summary>반격이 끝난 뒤 움직이거나 공격했는지. 얼어 있거나 기절한 시간은 세지 않는다.</summary>
++        private void TickRetaliationWatch(RetaliationState st, float dt)
++        {
++            string result = null;
++            if (st.WatchAttacked) result = "Attack";
++            else if (FlatTiles(st.WatchPos, ResolveWorldPosition(st.Unit)) > 0.05f) result = "Move";
++            else
++            {
++                if (CanUnitMoveNow(st.Unit)) st.WatchSec += dt;
++                if (st.WatchSec >= RetaliationWatchSec) result = "Stall";
++            }
++            if (result == null) return;
++            st.WatchOn = false;
++            RetLog("RETAFTER", st.Unit, Inv($" Result={result} Sec={st.WatchSec:F2} Target={DescribeTarget(st)}"));
++        }
++
++        /// <summary>죽음을 한 번만 적는다. 살아 있던 동안의 「맞았는데 답했나」도 함께 적는다.</summary>
++        private void RetNoteDeath(UnitData victim, UnitData killer, string writer)
++        {
++            if (_retaliationDeaths.ContainsKey(victim.Id)) return;
++            double now = Time.timeAsDouble;
++            _retaliationDeaths[victim.Id] = (now, killer != null ? killer.Id : -1);
++            _retaliation.TryGetValue(victim.Id, out RetaliationState st);
++            string target = DescribeTarget(st);
++            bool active = st != null && st.Active;
++            if (active) EndRetaliation(st, FoeGone(st) ? FoeGoneReason(st) : "SelfDead", now, ban: false);
++            if (RetaliationSwitch.Log == null) return;
++            RetLog("RETDEATH", victim,
++                (killer != null ? Inv($" Killer={killer.Id} KillerType={killer.Type}") : " Killer=-1 KillerType=-") +
++                Inv($" Writer={writer} Tick={(writer == nameof(IncomingDamageWriter.DoT) ? 1 : 0)} Target={target}") +
++                Inv($" Active={(active ? 1 : 0)} Cycle={victim.AttackCooldown:F3} BanHits={(st != null ? st.BanHits : 0)}") +
++                " Ep=" + DescribeEpisodes(st, now));
++        }
++
++        /// <summary>하네스가 죽음 이벤트를 받을 때 부른다. 타워처럼 이 파일을 거치지 않은 죽음을 빠뜨리지 않기 위해서다.</summary>
++        public void RecordDeathIfMissing(UnitData unit)
++        {
++            if (RetaliationTracking && unit != null && !unit.IsAlive) RetNoteDeath(unit, null, "Other");
++        }
++
++        /// <summary>경기 끝: 아직 진행 중인 반격을 「경기 끝」으로 닫아 적는다. 경기가 끝난 뒤 하네스만 부른다.</summary>
++        public void CloseRetaliationRecords()
++        {
++            if (!RetaliationTracking) return;
++            foreach (RetaliationState st in _retaliation.Values)
++                if (st.Active) EndRetaliation(st, FoeGone(st) ? FoeGoneReason(st) : "MatchEnd", Time.timeAsDouble, ban: false);
++        }
++
++        /// <summary>처음 맞은 일을 적는다. 앞서 때린 적이 아직 살아 있고 답하지 않은 채면 같은 일로 본다.</summary>
++        private void OpenEpisodeIfNeeded(RetaliationState st, UnitData attacker, double now,
++            RetaliationHitKind kind, int buildingId, float tiles, string writer)
++        {
++            if (RetaliationSwitch.Log == null) return;
++            st.Episodes ??= new List<RetaliationEpisode>(2);
++            if (st.Episodes.Count > 0)
++            {
++                RetaliationEpisode last = st.Episodes[st.Episodes.Count - 1];
++                if (!last.Answered && !_retaliationDeaths.ContainsKey(last.FoeId)) return;
++            }
++            st.Episodes.Add(new RetaliationEpisode { FoeId = attacker.Id, FoeType = attacker.Type, At = now });
++            RetLog("RETHIT", st.Unit, Inv($" Foe={attacker.Id} FoeType={attacker.Type} Kind={kind} Writer={writer}") +
++                Inv($" Bld={buildingId} Dist={tiles:F2} Cd={st.Unit.AttackCooldownRemaining:F3}"));
++        }
++
++        private static void MarkEpisodeAnswered(RetaliationState st, int foeId)
++        {
++            if (st.Episodes == null) return;
++            foreach (RetaliationEpisode ep in st.Episodes) if (ep.FoeId == foeId) ep.Answered = true;
++        }
++
++        private static void MarkEpisodeNoPath(RetaliationState st, int foeId)
++        {
++            if (st.Episodes == null) return;
++            foreach (RetaliationEpisode ep in st.Episodes) if (ep.FoeId == foeId) ep.NoPath = true;
++        }
++
++        /// <summary>
++        /// 맞은 일마다 「적 Id:종류:맞은 뒤 살아 있던 시간:답(1/0):길 없음(1/0):맞은 뒤 적이 죽기까지(살아 있으면 -)」를
++        /// 쉼표로 잇는다. 하나도 없으면 -.
++        /// </summary>
++        private string DescribeEpisodes(RetaliationState st, double now)
++        {
++            if (st == null || st.Episodes == null || st.Episodes.Count == 0) return "-";
++            var text = new StringBuilder();
++            foreach (RetaliationEpisode ep in st.Episodes)
++            {
++                if (text.Length > 0) text.Append(',');
++                string foeDead = _retaliationDeaths.TryGetValue(ep.FoeId, out var death) ? Inv($"{death.at - ep.At:F3}") : "-";
++                text.Append(Inv($"{ep.FoeId}:{ep.FoeType}:{now - ep.At:F3}:{(ep.Answered ? 1 : 0)}:{(ep.NoPath ? 1 : 0)}:{foeDead}"));
++            }
++            return text.ToString();
++        }
++
++        private static string DescribeTarget(RetaliationState st)
++            => st == null || !st.HasTarget ? "-" : (st.TargetIsUnit ? "U" : "B") + st.TargetId.ToString(CultureInfo.InvariantCulture);
++
++        private static string Inv(System.FormattableString text) => System.FormattableString.Invariant(text);
++
++        private static void RetLog(string name, UnitData unit, string rest)
++            => RetaliationSwitch.Log?.Invoke(name, unit.Team, Inv($" Unit={unit.Id} Type={unit.Type}") + rest);
++    }
++}
+--- /dev/null
++++ b/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.Retaliation.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 82df39f02c614d218947c2de9f5573f1
+\ No newline at end of file
+--- a/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs
++++ b/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs
+@@ -941,7 +941,8 @@
+                 if (_combatTargets.TryGetValue(attacker.Id, out var prev))
+                 {
+                     // 이전에 전투 중이었고 타겟이 다르면 → ChangeTarget 이벤트
+-                    if (prev.targetId != targetId)
++                    // [반격] 반격이 막 시작되거나 끝나 「건물 5번 → 유닛 5번」처럼 번호는 같고 종류만 바뀐 때도 알린다.
++                    if (prev.targetId != targetId || RetTargetKindChanged(attacker, prev.isUnit, targetIsUnit))
+                     {
+                         _combatTargets[attacker.Id] = (targetId, targetIsUnit);
+                         GameEvents.OnCombatTargetChanged.OnNext(
+@@ -956,6 +957,8 @@
+                     GameEvents.OnCombatStarted.OnNext(
+                         new CombatStartedEvent(attacker.Id, targetId, targetIsUnit));
+                 }
++                // [반격] 이 유닛이 지금 누구를 치는지 적어 둔다(읽기 전용 메모).
++                RetNoteAttackStarted(attacker, targetId, targetIsUnit);
+             }
+ 
+             // 다중 히트 예약:
+@@ -1416,6 +1419,8 @@
+                 else if (unit.AttackCooldownRemaining > 0f)
+                     unit.AttackCooldownRemaining = Mathf.Max(0f, unit.AttackCooldownRemaining - dt);
+             }
++            // [반격] 사라진 유닛의 메모를 치우고, 반격이 끝난 유닛이 멈춰 있지 않은지 지켜본다(기록만).
++            TickRetaliation(dt);
+         }
+ 
+         /// <summary>
+@@ -1949,6 +1954,9 @@
+ #endif
+             )
+         {
++            // [반격] 반격 중이면 감지 거리와 상관없이 반격 대상 하나만 「감지한 적」이다(규칙 A8 · A9).
++            if (TryGetRetaliationState(attacker, out RetaliationState retaliation)) return retaliation.Foe;
++
+             IDamageable result = FindFirstEnemyInDetectRangeCore(attacker, attackerPositionOverride, usePositionOverride, stopAtFirstMatch
+ #if DETECT_RANGE_COMPARISON
+                 , comparisonSnapshot
+@@ -2112,6 +2120,11 @@
+             bool usePositionOverride,
+             bool stopAtFirstMatch = false)
+         {
++            // [반격] 반격 중이면 반격 대상이 사거리 안일 때만 「칠 수 있는 적」이 있다. 옆의 성이나 다른 적은 무시한다(규칙 A8).
++            if (TryGetRetaliationState(attacker, out RetaliationState retaliation))
++                return IsRetaliationFoeInRange(retaliation,
++                    usePositionOverride ? attackerPositionOverride : ResolveWorldPosition(attacker)) ? retaliation.Foe : null;
++
+             IDamageable result = FindFirstEnemyTargetCore(attacker, attackerPositionOverride, usePositionOverride, stopAtFirstMatch);
+ #if DEVELOPMENT_BUILD || UNITY_EDITOR
+             CompareSpatialQuery(attacker, attackerPositionOverride, usePositionOverride,
+@@ -2429,8 +2442,19 @@
+                     ApplyDamageToVictim, ResolveWorldPosition, SpawnWave,
+                     _sweepReach, _sweepArcHalfAngle,
+                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
+-                    (source, victim) => ApplyDamageOverTime(source, victim, _blastDotPerSecond, _blastDotDuration, BlastDotTickInterval, TimedDamageVisual.Poison, damageOrigin), _blastRadius,
+-                    (source, victim) => ApplyDamageOverTime(source, victim, _infernoDotPerSecond, _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin),
++                    // [반격] 지속 피해를 「거는 순간」은 맞은 것이다. 그래서 거는 자리에서 표시하고, 1초마다의 틱에서는 표시하지 않는다.
++                    (source, victim) =>
++                    {
++                        bool refreshed = RetHasTimedDamage(victim);
++                        ApplyDamageOverTime(source, victim, _blastDotPerSecond, _blastDotDuration, BlastDotTickInterval, TimedDamageVisual.Poison, damageOrigin);
++                        RetNoteDotApplied(source, victim, refreshed);
++                    }, _blastRadius,
++                    (source, victim) =>
++                    {
++                        bool refreshed = RetHasTimedDamage(victim);
++                        ApplyDamageOverTime(source, victim, _infernoDotPerSecond, _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin);
++                        RetNoteDotApplied(source, victim, refreshed);
++                    },
+                     _buildingPlacement.Buildings, _quakeRadius, ApplyQuakeSplash,
+                     // [2026-10-20 서버 권위 투사체 — Q3] 발사된 투사체의 착탄이면 공격자가 이미 죽었어도
+                     //   범위 피해·DoT를 진행하라는 표시. 다른 공격에서는 false라 핸들러 동작이 예전과 같다.
+@@ -2581,6 +2605,7 @@
+             //   헬퍼는 효과가 없으면 finalDamage를 그대로 TakeDamage에 넘긴다(동작 동일). 대지의 갑주가 걸린 유닛이면
+             //   방어 감쇄 뒤 값(finalDamage)에 받는 피해 배율을 곱한다. 아래 진단 줄들의 damage= 는 배율 전 값(종전 의미 그대로)이다.
+             IncomingDamage.Apply(_supportEffects, target, finalDamage, rawDamage, ResolveVictimWriter(presentationWave));
++            RetNoteDamage(attacker, target, hpBefore, ResolveVictimWriter(presentationWave)); // [반격] 맞았다는 표시만 한다
+             PistoleerTimingDiagnostics.Event(attacker, "WriterAfter", AttackPresentationScope.FromResultKey(presentationResultKey), double.NaN,
+                 $"hp={target.Hp} before={hpBefore} damage={finalDamage} victim={target.Id} kind={(target is UnitData ? 1 : 2)} effect={presentationResultKey.EffectKind} ordinal={presentationResultKey.ResultOrdinal} clock=local-only");
+ #if UNITY_EDITOR || DEVELOPMENT_BUILD
+@@ -2951,6 +2976,7 @@
+             // [2026-11-16 비활성화 — 피해 지점 ②를 단일 헬퍼로(Plan S-14)] 옛 줄:
+             // target.TakeDamage(ComputeFinalDamage(attacker, target, amount));
+             IncomingDamage.Apply(_supportEffects, target, ComputeFinalDamage(attacker, target, amount), amount, IncomingDamageWriter.Splash);
++            RetNoteDamage(attacker, target, hpBefore, IncomingDamageWriter.Splash); // [반격] 맞았다는 표시만 한다
+ 
+             Vector3 impactWorld = ResolveWorldPosition(target);
+             bool hasImpactPosition = WorldPointXZ.TryCreate(
+@@ -3163,7 +3189,9 @@
+             int finalDamage = DamageCalculator.ApplyDefense(rawDamage, defense);
+             // [2026-11-16 비활성화 — 피해 지점 ③을 단일 헬퍼로(Plan S-14)] 옛 줄:
+             // target.TakeDamage(finalDamage);
++            int retHpBefore = target.Hp;
+             IncomingDamage.Apply(_supportEffects, target, finalDamage, rawDamage, IncomingDamageWriter.Skill);
++            RetNoteDamage(null, target, retHpBefore, IncomingDamageWriter.Skill); // [반격 기록] 스킬은 「맞음」이 아니다 — 죽음만 적는다
+ 
+             // 피격 이벤트 발행 — NetworkHealthSync가 구독해 모든 클라이언트에 HP를 동기화한다.
+             //   공격자가 건물이므로 attackerIsUnit=false(피격 표현 큐의 타워형 즉시 방출 경로),
+@@ -3644,7 +3672,9 @@
+ 
+             //   지속 피해는 방어 감쇄가 없으므로(유닛 규칙 44) 감쇄 뒤 값 = 원래 틱 값이다. 대지의 갑주가 걸린 유닛이면
+             //   그 틱 값에 0.7배를 곱한다(최소 1 — 예: 틱 2 → 1). DoT 총량 장부(AppliedAmount)는 원래 틱 값으로 센다(종전과 같다).
++            int retHpBefore = target.Hp;
+             IncomingDamage.Apply(_supportEffects, target, amount, amount, IncomingDamageWriter.DoT);
++            RetNoteDamage(attacker, target, retHpBefore, IncomingDamageWriter.DoT); // [반격 기록] 틱은 「맞음」이 아니다 — 준 피해와 죽음만 적는다
+ 
+             int attackerId = attacker != null ? attacker.Id : -1;
+             GameEvents.OnEntityDamaged.OnNext(
+--- a/Assets/_Project/Scripts/Presentation/Unit/UnitView.Movement.cs
++++ b/Assets/_Project/Scripts/Presentation/Unit/UnitView.Movement.cs
+@@ -143,6 +143,7 @@
+ #endif
+                 StopCoroutine(_moveCoroutine);
+                 _moveCoroutine = null;
++                _combatUseCase?.ClearCombatTargetNote(_unitData); // [반격] 새 이동이 추격을 끊었다면 메모도 닫는다
+             }
+ 
+             if (startNewCommand)
+@@ -949,6 +950,7 @@
+                         if (ShouldEngage())
+                         {
+                             yield return EnterCombatPursuitV3();
++                            _combatUseCase?.ClearCombatTargetNote(_unitData); // [반격] 추격이 끝났다 — 노리는 대상 없음
+                             if (!CanCompleteWithinAuthoritativeTile(finalTarget))
+                             {
+                                 path = RequestLatestAuthoritativeRepath(finalTarget, resolveRallyGoal: true);
+@@ -1236,6 +1238,7 @@
+                             {
+                                 // [전투 이동] → [공격] 흐름을 EnterCombatPursuitV3에 전부 위임.
+                                 yield return EnterCombatPursuitV3();
++                                _combatUseCase?.ClearCombatTargetNote(_unitData); // [반격] 추격이 끝났다 — 노리는 대상 없음
+ 
+                                 // 전투 종료 후 회전 정합성 유지.
+                                 // _combatTargetTransform이 null이 아닌 동안 Update()가 매 프레임 회전을 덮어쓰므로
+@@ -1748,6 +1751,7 @@
+                                 else
+                                 {
+                                     yield return EnterCombatPursuitV3();
++                                    _combatUseCase?.ClearCombatTargetNote(_unitData); // [반격] 추격이 끝났다 — 노리는 대상 없음
+                                 }
+ 
+                                 bool unitAliveAfterReentry = _unitData != null
+@@ -2240,10 +2244,56 @@
+             int pursuitRouteTargetId = targetId;
+             bool pursuitRouteTargetIsUnit = targetIsUnit;
+             _combatPursuitPathInvalidated = false;
++            bool retaliationNoPath = false; // [반격] 반격 대상까지 갈 길이 없어 방금 포기했는가
+ 
+             // 매 프레임 루프 — 적 상태 확인 + 전투 이동 또는 공격으로 분기.
+             while (_unitData != null && _unitData.IsAlive)
+             {
++                // ── 0) [반격] 지금 노리는 대상을 적고, 반격을 시작하거나 끝낼 때인지 본다 ──
++                // 스위치가 꺼져 있으면 적기만 하고 StepRetaliation 은 언제나 false 다.
++                _combatUseCase.NoteCombatTarget(_unitData, targetId, targetIsUnit);
++                bool retaliationChanged = _combatUseCase.StepRetaliation(_unitData, Time.timeAsDouble, moving: true);
++                if (retaliationNoPath)
++                {
++                    // 지난 프레임에 반격 대상까지 길을 못 찾아 포기했다. 아래와 똑같이 대상을 다시 고른다.
++                    retaliationNoPath = false;
++                    retaliationChanged = true;
++                }
++                if (retaliationChanged)
++                {
++                    // 반격 중이면 그 대상이, 끝났으면 감지 안 가장 가까운 적이 나온다(규칙 A11).
++                    var retaliationNext = _combatUseCase.FindNearestEnemyInDetectRange(_unitData);
++                    if (!retaliationNext.HasValue)
++                    {
++                        // 감지 안에 적이 없다 → 추격을 끝내고 원래 가던 길(성)로 돌아간다.
++                        TryCloseMovementAuthorityIntent(
++                            UnitMovementIntentReason.Chase,
++                            "pursuit-retaliation-ended");
++#if DEVELOPMENT_BUILD || UNITY_EDITOR
++                        _postCombatExitReason = "pursuit-retaliation-ended";
++                        PostCombatTraceEvent("pursuit-retaliation-ended");
++#endif
++                        CloseSoloPursuitEvidence("close-retaliation-ended");
++                        _isInCombatPursuit = false; // [BUG-001] 추격 종료 마킹
++                        yield break;
++                    }
++
++                    targetId = retaliationNext.Value.id;
++#if DEVELOPMENT_BUILD || UNITY_EDITOR
++                    _postCombatLastTarget = targetId;
++                    PostCombatTraceEvent("pursuit-target-reselected");
++#endif
++                    targetIsUnit = retaliationNext.Value.isUnit;
++                    CloseSoloPursuitEvidence("close-target-replaced");
++                    BeginSoloPursuitEvidence(targetId, targetIsUnit);
++                    // 앞 대상에게 가던 길은 버리고 새 대상까지 길을 다시 구한다.
++                    pursuitPath = null;
++                    pursuitWaypointIndex = 1;
++                    pursuitCheckpoint.Reset();
++                    hasPursuitTargetTile = false;
++                    _combatUseCase.NoteCombatTarget(_unitData, targetId, targetIsUnit);
++                }
++
+                 // ── 1) 적의 최신 월드 좌표 조회 ──
+                 ObserveSoloPursuitStall();
+                 // 적이 이동 중일 수 있으므로 매 프레임 갱신.
+@@ -2480,6 +2530,16 @@
+                                 _navigationObjective?.MarkNavigating();
+                         }
+ 
++                        // [반격] 방금 새로 구한 길이 아예 없으면 이 반격을 포기한다(규칙 A10 ③).
++                        // 길이 한때 막혀 다시 구하기를 기다리는 중(routeChanged 아님)이면 8초 한계에 맡긴다.
++                        if (routeChanged && (pursuitPath == null || pursuitPath.Count == 0)
++                            && _combatUseCase.AbandonRetaliationNoPath(_unitData, Time.timeAsDouble))
++                        {
++                            retaliationNoPath = true;
++                            yield return null;
++                            continue;
++                        }
++
+                         if (pursuitPath == null || pursuitPath.Count < 2)
+                         {
+                             _navigationObjective?.MarkBlocked();
+@@ -2720,8 +2780,13 @@
+             else
+             {
+                 // 싱글플레이: 매 프레임 TryAttack(내부 쿨다운 체크).
+-                while (_unitData.IsAlive && _combatUseCase.HasEnemyInRange(_unitData))
++                while (_unitData.IsAlive)
+                 {
++                    // [반격] 공격 한 주기가 끝났으면 여기서 대상을 때린 적으로 바꾼다. 그 적이 사거리 밖이면
++                    //   아래 조건이 거짓이 되어 루프를 나가고, 추격 루프가 그 적을 쫓는다.
++                    //   스위치가 꺼져 있으면 아무 일도 하지 않아 원래 while 조건과 똑같다.
++                    _combatUseCase.StepRetaliation(_unitData, Time.timeAsDouble, moving: false);
++                    if (!_combatUseCase.HasEnemyInRange(_unitData)) break;
+                     _combatUseCase.TryAttack(_unitData, Time.timeAsDouble);
+                     yield return null;
+                 }
+@@ -2733,6 +2798,8 @@
+ 
+                 if (!_unitData.IsAlive) yield break;
+ 
++                // [반격] 기다리던 주기가 막 끝났다. 다시 싸울지 정하기 전에 반격할 적이 있는지 먼저 본다.
++                _combatUseCase.StepRetaliation(_unitData, Time.timeAsDouble, moving: false);
+                 if (_combatUseCase.HasEnemyInRange(_unitData))
+                 {
+                     yield return EnterCombatLoopV3();
+--- a/Assets/_Project/Tests/Editor/BalancingHarness.cs
++++ b/Assets/_Project/Tests/Editor/BalancingHarness.cs
+@@ -293,6 +293,18 @@
+             Debug.Log($"[Balancing] {name} Match={Current.Spec.MatchKey} T={ElapsedGameSec():F1} Team={team}{rest}");
+         }
+ 
++        /// <summary>
++        /// 반격 규칙이 알려 온 사실(맞음 · 반격 시작 · 끝 · 끝난 뒤 · 죽음)을 한 줄로 적는다.
++        /// 맞은 때와 반격 시작의 차이가 1초 안팎이라 시각을 소수 셋째 자리까지 적는다.
++        /// </summary>
++        public void LogRetaliation(string name, TeamId team, string rest)
++        {
++            if (!Recording || Current == null) return;
++            Debug.Log($"[Balancing] {name} Match={Current.Spec.MatchKey} T={F3(ElapsedGameSec())} Team={team}{rest}");
++        }
++
++        private static string F3(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
++
+         /// <inheritdoc/>
+         public void OnBuildingLost(TeamId team, bool isLab, int line, BuildingType type) =>
+             LogRule("LOST", team, $" Kind={(isLab ? "Lab" : "Barracks")} Line={line} Type={type}");
+@@ -401,6 +413,8 @@
+             {
+                 if (!Recording || Current == null || e.Unit == null) return;
+                 UnitLog?.OnDied(e.Unit, ElapsedGameSec());
++                // 타워처럼 유닛 전투 코드를 거치지 않은 죽음도 기록에 남긴다(이미 적은 죽음은 다시 적지 않는다).
++                GameServicesLocator.Current?.GetCombatUseCase()?.RecordDeathIfMissing(e.Unit);
+                 if (Current.FirstDeathSec < 0) Current.FirstDeathSec = ElapsedGameSec();
+                 if (e.Unit.Team == TeamId.Blue)
+                 {
+@@ -564,6 +578,15 @@
+             }
+             AIRuleSwitch.Current = aiRules;
+ 
++            // 반격 규칙 스위치(-balancingRetaliation on|off)도 같은 까닭으로 미리 검사한다. 인자가 없으면 off.
++            if (!RetaliationSwitch.TryRead(Environment.GetCommandLineArgs(), out bool retaliation, out string retError))
++            {
++                Debug.LogError("[Balancing] " + retError);
++                EditorApplication.Exit(2);
++                return;
++            }
++            RetaliationSwitch.Enabled = retaliation;
++
+             ParseArgs();
+             if (s_specs.Count == 0)
+             {
+@@ -580,6 +603,7 @@
+             ApplyOverride(s_specs[0], 0);
+             s_collector = new BalancingCollector();
+             AIRuleSwitch.Diagnostics = s_collector; // AI가 알리는 사실을 로그로 남긴다
++            RetaliationSwitch.Log = s_collector.LogRetaliation; // 맞음 · 반격 · 죽음 기록(반격이 꺼져 있어도 남긴다)
+             if (s_unitLogSec.HasValue)
+                 s_collector.UnitLog = new BalancingUnitLog(s_unitLogSec.Value);
+ 
+@@ -965,6 +989,7 @@
+                 EditorSettings.enterPlayModeOptions = s_prevOptions;
+                 BalancingMatchOverride.Disable();
+                 AIRuleSwitch.Diagnostics = null;
++                RetaliationSwitch.Log = null;
+                 Time.timeScale = 1f;
+                 WriteFinalFiles(null);
+                 Debug.Log($"[Balancing] Finished exitCode={s_exitCode} records={s_records.Count}");
+@@ -1082,6 +1107,7 @@
+         {
+             s_collector.Begin(record);
+             Debug.Log($"[Balancing] RULES Match={record.MatchKey} Rules={AIRuleSwitch.CurrentName}");
++            Debug.Log($"[Balancing] RETRULE Match={record.MatchKey} Retaliation={RetaliationSwitch.CurrentName}");
+             record.SampleSec = s_metrics.SampleSec;
+             TakeSample(record, 0d);
+             s_collector.UnitLog?.Begin(record); // 유닛 이동 기록(켰을 때만): 0초 표본도 위와 같은 프레임에 적는다
+@@ -1227,6 +1253,7 @@
+                 s_collector.LogRuleEnd(payer.GetAiForDiagnostics(TeamId.Blue));
+                 s_collector.LogRuleEnd(payer.GetAiForDiagnostics(TeamId.Red));
+             }
++            GameServicesLocator.Current?.GetCombatUseCase()?.CloseRetaliationRecords(); // 진행 중이던 반격을 「경기 끝」으로 닫는다
+             s_collector.End();
+         }
+ 
