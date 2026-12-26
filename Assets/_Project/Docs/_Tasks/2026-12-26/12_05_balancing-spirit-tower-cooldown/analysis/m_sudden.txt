@@ -1,0 +1,9 @@
+T0=600 k=2 <300=16.0 300-600=51.0 >=600=33.0 forced=16.1 median=468.0 Human=46.2 Spirit=61.2 Transcendence=42.6 승자 바뀜 1.0/96
+T0=600 k=3 <300=16.0 300-600=51.0 >=600=33.0 forced=14.8 median=468.0 Human=44.7 Spirit=62.8 Transcendence=42.6 승자 바뀜 2.0/96
+T0=600 k=5 <300=16.0 300-600=51.0 >=600=33.0 forced=14.7 median=468.0 Human=44.7 Spirit=62.8 Transcendence=42.6 승자 바뀜 2.0/96
+T0=480 k=2 <300=16.0 300-600=58.3 >=600=25.8 forced=14.9 median=468.0 Human=44.7 Spirit=61.2 Transcendence=44.2 승자 바뀜 1.3/96
+T0=480 k=3 <300=16.0 300-600=63.0 >=600=21.1 forced=13.6 median=468.0 Human=46.4 Spirit=61.2 Transcendence=42.4 승자 바뀜 2.2/96
+T0=480 k=5 <300=16.0 300-600=66.4 >=600=17.6 forced=12.3 median=468.0 Human=46.4 Spirit=61.4 Transcendence=42.2 승자 바뀜 2.4/96
+성 22800 + 600초 ×2 <300=17.2 300-600=54.3 >=600=28.5 forced=15.9 median=444.7 Human=46.4 Spirit=58.0 Transcendence=45.6
+성 22800 + 600초 ×3 <300=17.2 300-600=54.3 >=600=28.5 forced=14.7 median=444.7 Human=44.8 Spirit=59.6 Transcendence=45.6
+강제 판: 더 깎인 성의 남은 체력 사분위 [3243, 9558, 15391] 600~720 에 그 성에 들어간 피해 [0, 0, 1684] n 39

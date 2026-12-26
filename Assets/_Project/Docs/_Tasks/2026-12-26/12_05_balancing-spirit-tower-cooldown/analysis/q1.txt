@@ -1,0 +1,168 @@
+===== UC 새 296판(core+guard+ref) 296
+## 종족쌍
+  Human-Spiri                                n=132 >=600  36.4% CI(29, 45)  forced  18.2% <300   0.8% med 489
+  Spiri-Trans                                n= 32 >=600  28.1% CI(16, 45)  forced   9.4% <300  25.0% med 439
+  Human-Trans                                n=132 >=600  15.9% CI(11, 23)  forced   9.1% <300   7.6% med 381
+## 전략(참가한 판)
+  Spirit-TowerElite                          n= 30 >=600  56.7% CI(39, 73)  forced  43.3% <300   6.7% med 656
+  Human-TowerEconomy                         n= 16 >=600  56.2% CI(33, 77)  forced  56.2% <300   6.2% med 720
+  Trans-MobilityAssassin                     n= 30 >=600  40.0% CI(25, 58)  forced  20.0% <300  13.3% med 542
+  Spirit-Expansion                           n= 74 >=600  37.8% CI(28, 49)  forced  10.8% <300   1.4% med 496
+  Human-RangedFire                           n= 16 >=600  37.5% CI(18, 61)  forced  25.0% <300  25.0% med 529
+  Human-MassRush                             n= 16 >=600  25.0% CI(10, 49)  forced   0.0% <300  12.5% med 439
+  Spirit-ElementalRush                       n= 30 >=600  23.3% CI(12, 41)  forced  10.0% <300  13.3% med 407
+  Human-SiegeTech                            n=216 >=600  23.1% CI(18, 29)  forced  10.6% <300   1.9% med 426
+  Spirit-AreaAttrition                       n= 30 >=600  16.7% CI(7, 34)  forced  10.0% <300   6.7% med 405
+  Trans-RangedHarass                         n= 30 >=600  16.7% CI(7, 34)  forced  10.0% <300  10.0% med 387
+  Trans-ForestExpansion                      n= 74 >=600  14.9% CI(9, 25)  forced   8.1% <300  10.8% med 371
+  Trans-RegenHold                            n= 30 >=600   6.7% CI(2, 21)  forced   0.0% <300  10.0% med 468
+## 맵 종류
+  ObstacleOpen                               n= 59 >=600  32.2% CI(22, 45)  forced  16.9% <300   6.8% med 489
+  ThreeLane                                  n= 59 >=600  32.2% CI(22, 45)  forced  10.2% <300   5.1% med 453
+  Canyon                                     n= 59 >=600  30.5% CI(20, 43)  forced  15.3% <300   6.8% med 476
+  FullyOpen                                  n= 59 >=600  25.4% CI(16, 38)  forced  18.6% <300   3.4% med 439
+  Outer                                      n= 60 >=600  11.7% CI(6, 22)  forced   5.0% <300  10.0% med 368
+## 광산 수
+  2                                          n=148 >=600  32.4% CI(25, 40)  forced  16.2% <300   6.8% med 461
+  4                                          n=148 >=600  20.3% CI(15, 27)  forced  10.1% <300   6.1% med 420
+## 이긴 전략
+  Human-RangedFire                           n=  3 >=600  66.7% CI(21, 94)  forced  66.7% <300   0.0% med 720
+  Spirit-Expansion                           n= 36 >=600  63.9% CI(48, 78)  forced  19.4% <300   0.0% med 645
+  Spirit-ElementalRush                       n= 12 >=600  50.0% CI(25, 75)  forced  25.0% <300   0.0% med 542
+  Spirit-TowerElite                          n= 19 >=600  47.4% CI(27, 68)  forced  36.8% <300  10.5% med 576
+  Trans-MobilityAssassin                     n= 20 >=600  40.0% CI(22, 61)  forced  20.0% <300  20.0% med 575
+  Trans-ForestExpansion                      n= 12 >=600  33.3% CI(14, 61)  forced  16.7% <300  33.3% med 410
+  Human-TowerEconomy                         n= 10 >=600  30.0% CI(11, 60)  forced  30.0% <300  10.0% med 481
+  Spirit-AreaAttrition                       n= 12 >=600  25.0% CI(9, 53)  forced   8.3% <300   0.0% med 513
+  Trans-RangedHarass                         n= 10 >=600  20.0% CI(6, 51)  forced  20.0% <300  30.0% med 328
+  Trans-RegenHold                            n=  7 >=600  14.3% CI(3, 51)  forced   0.0% <300  42.9% med 487
+  Human-SiegeTech                            n=149 >=600  11.4% CI(7, 18)  forced   5.4% <300   1.3% med 384
+  Human-MassRush                             n=  6 >=600   0.0% CI(0, 39)  forced   0.0% <300   0.0% med 412
+===== 참고 80판 80
+## 종족쌍
+  Human-Spiri                                n= 24 >=600  62.5% CI(43, 79)  forced  41.7% <300   0.0% med 664
+  Spiri-Trans                                n= 32 >=600  28.1% CI(16, 45)  forced   9.4% <300  25.0% med 439
+  Human-Trans                                n= 24 >=600  16.7% CI(7, 36)  forced  12.5% <300  29.2% med 387
+## 전략(참가한 판)
+  Spirit-TowerElite                          n= 14 >=600  57.1% CI(33, 79)  forced  42.9% <300   7.1% med 658
+  Human-TowerEconomy                         n= 16 >=600  56.2% CI(33, 77)  forced  56.2% <300   6.2% med 720
+  Spirit-Expansion                           n= 14 >=600  50.0% CI(27, 73)  forced  14.3% <300   7.1% med 590
+  Human-RangedFire                           n= 16 >=600  37.5% CI(18, 61)  forced  25.0% <300  25.0% med 529
+  Trans-MobilityAssassin                     n= 14 >=600  35.7% CI(16, 61)  forced  14.3% <300  28.6% med 534
+  Spirit-AreaAttrition                       n= 14 >=600  35.7% CI(16, 61)  forced  21.4% <300  14.3% med 402
+  Spirit-ElementalRush                       n= 14 >=600  28.6% CI(12, 55)  forced  14.3% <300  28.6% med 433
+  Trans-ForestExpansion                      n= 14 >=600  28.6% CI(12, 55)  forced   7.1% <300  42.9% med 328
+  Human-MassRush                             n= 16 >=600  25.0% CI(10, 49)  forced   0.0% <300  12.5% med 439
+  Trans-RangedHarass                         n= 14 >=600  21.4% CI(8, 48)  forced  21.4% <300  14.3% med 390
+  Trans-RegenHold                            n= 14 >=600   7.1% CI(1, 31)  forced   0.0% <300  21.4% med 442
+## 맵 종류
+  ThreeLane                                  n= 16 >=600  50.0% CI(28, 72)  forced  18.8% <300  18.8% med 528
+  ObstacleOpen                               n= 16 >=600  50.0% CI(28, 72)  forced  31.2% <300  12.5% med 617
+  Canyon                                     n= 16 >=600  37.5% CI(18, 61)  forced  25.0% <300  18.8% med 498
+  FullyOpen                                  n= 16 >=600  18.8% CI(7, 43)  forced  12.5% <300  12.5% med 459
+  Outer                                      n= 16 >=600  18.8% CI(7, 43)  forced  12.5% <300  31.2% med 336
+## 광산 수
+  2                                          n= 40 >=600  35.0% CI(22, 50)  forced  17.5% <300  20.0% med 461
+  4                                          n= 40 >=600  35.0% CI(22, 50)  forced  22.5% <300  17.5% med 494
+## 이긴 전략
+  Human-RangedFire                           n=  3 >=600  66.7% CI(21, 94)  forced  66.7% <300   0.0% med 720
+  Spirit-ElementalRush                       n=  7 >=600  57.1% CI(25, 84)  forced  28.6% <300   0.0% med 604
+  Spirit-TowerElite                          n= 11 >=600  54.5% CI(28, 79)  forced  36.4% <300   9.1% med 633
+  Spirit-Expansion                           n= 11 >=600  54.5% CI(28, 79)  forced   9.1% <300   0.0% med 631
+  Spirit-AreaAttrition                       n=  6 >=600  50.0% CI(19, 81)  forced  16.7% <300   0.0% med 554
+  Human-TowerEconomy                         n= 10 >=600  30.0% CI(11, 60)  forced  30.0% <300  10.0% med 481
+  Trans-RangedHarass                         n=  7 >=600  28.6% CI(8, 64)  forced  28.6% <300  28.6% med 339
+  Trans-MobilityAssassin                     n= 10 >=600  20.0% CI(6, 51)  forced  10.0% <300  40.0% med 471
+  Trans-RegenHold                            n=  4 >=600   0.0% CI(0, 49)  forced   0.0% <300  75.0% med 298
+  Trans-ForestExpansion                      n=  5 >=600   0.0% CI(0, 43)  forced   0.0% <300  80.0% med 280
+  Human-MassRush                             n=  6 >=600   0.0% CI(0, 39)  forced   0.0% <300   0.0% med 412
+===== 옛 교차 96판 U-ret 96
+## 종족쌍
+  Human-Spiri                                n= 32 >=600  31.2% CI(18, 49)  forced  21.9% <300   9.4% med 371
+  Spiri-Trans                                n= 32 >=600  21.9% CI(11, 39)  forced  15.6% <300  31.2% med 382
+  Human-Trans                                n= 32 >=600   9.4% CI(3, 24)  forced   9.4% <300  28.1% med 343
+## 전략(참가한 판)
+  Spirit-TowerElite                          n= 16 >=600  68.8% CI(44, 86)  forced  50.0% <300   6.2% med 688
+  Human-TowerEconomy                         n= 16 >=600  43.8% CI(23, 67)  forced  37.5% <300  12.5% med 561
+  Trans-MobilityAssassin                     n= 16 >=600  31.2% CI(14, 56)  forced  31.2% <300  25.0% med 377
+  Spirit-AreaAttrition                       n= 16 >=600  18.8% CI(7, 43)  forced  12.5% <300   6.2% med 387
+  Spirit-Expansion                           n= 16 >=600  18.8% CI(7, 43)  forced  12.5% <300  31.2% med 323
+  Human-RangedFire                           n= 16 >=600  18.8% CI(7, 43)  forced  18.8% <300  31.2% med 395
+  Trans-ForestExpansion                      n= 16 >=600  18.8% CI(7, 43)  forced  12.5% <300  18.8% med 441
+  Human-MassRush                             n= 16 >=600  12.5% CI(3, 36)  forced   6.2% <300   6.2% med 366
+  Trans-RangedHarass                         n= 16 >=600  12.5% CI(3, 36)  forced   6.2% <300  25.0% med 389
+  Human-SiegeTech                            n= 16 >=600   6.2% CI(1, 28)  forced   0.0% <300  25.0% med 314
+  Spirit-ElementalRush                       n= 16 >=600   0.0% CI(0, 19)  forced   0.0% <300  37.5% med 334
+  Trans-RegenHold                            n= 16 >=600   0.0% CI(0, 19)  forced   0.0% <300  50.0% med 291
+## 맵 종류
+  FullyOpen                                  n= 20 >=600  30.0% CI(15, 52)  forced  25.0% <300  25.0% med 406
+  Canyon                                     n= 19 >=600  21.1% CI(9, 43)  forced  21.1% <300   5.3% med 375
+  ObstacleOpen                               n= 19 >=600  21.1% CI(9, 43)  forced  10.5% <300  36.8% med 345
+  Outer                                      n= 19 >=600  15.8% CI(6, 38)  forced  10.5% <300  31.6% med 333
+  ThreeLane                                  n= 19 >=600  15.8% CI(6, 38)  forced  10.5% <300  15.8% med 442
+## 광산 수
+  2                                          n= 47 >=600  21.3% CI(12, 35)  forced  14.9% <300  25.5% med 372
+  4                                          n= 49 >=600  20.4% CI(11, 34)  forced  16.3% <300  20.4% med 377
+## 이긴 전략
+  Spirit-TowerElite                          n= 11 >=600  63.6% CI(35, 85)  forced  45.5% <300   9.1% med 644
+  Human-RangedFire                           n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 574
+  Spirit-AreaAttrition                       n=  5 >=600  40.0% CI(12, 77)  forced  20.0% <300   0.0% med 593
+  Trans-MobilityAssassin                     n= 13 >=600  30.8% CI(13, 58)  forced  30.8% <300  15.4% med 377
+  Human-TowerEconomy                         n= 12 >=600  25.0% CI(9, 53)  forced  25.0% <300  16.7% med 467
+  Spirit-Expansion                           n=  7 >=600  14.3% CI(3, 51)  forced   0.0% <300  28.6% med 316
+  Human-MassRush                             n= 10 >=600  10.0% CI(2, 40)  forced  10.0% <300   0.0% med 430
+  Human-SiegeTech                            n= 16 >=600   6.2% CI(1, 28)  forced   0.0% <300  25.0% med 314
+  Trans-RegenHold                            n=  6 >=600   0.0% CI(0, 39)  forced   0.0% <300  83.3% med 275
+  Trans-RangedHarass                         n=  6 >=600   0.0% CI(0, 39)  forced   0.0% <300  50.0% med 302
+  Spirit-ElementalRush                       n=  4 >=600   0.0% CI(0, 49)  forced   0.0% <300  25.0% med 423
+  Trans-ForestExpansion                      n=  4 >=600   0.0% CI(0, 49)  forced   0.0% <300  50.0% med 312
+=== 전략쌍별 (96칸 16+80 에서 600+ 가 많은 것은 원자료 296판)
+## 전략쌍
+  Human-MassRush|Spirit-ElementalRush        n=  2 >=600 100.0% CI(34, 100)  forced   0.0% <300   0.0% med 615
+  Human-RangedFire|Spirit-TowerElite         n=  2 >=600 100.0% CI(34, 100)  forced 100.0% <300   0.0% med 720
+  Human-TowerEconomy|Spirit-TowerElite       n=  2 >=600 100.0% CI(34, 100)  forced 100.0% <300   0.0% med 720
+  Human-TowerEconomy|Spirit-AreaAttrition    n=  2 >=600 100.0% CI(34, 100)  forced 100.0% <300   0.0% med 720
+  Human-TowerEconomy|Spirit-Expansion        n=  2 >=600 100.0% CI(34, 100)  forced 100.0% <300   0.0% med 720
+  Spirit-Expansion|Trans-ForestExpansion     n=  2 >=600 100.0% CI(34, 100)  forced   0.0% <300   0.0% med 657
+  Human-SiegeTech|Spirit-TowerElite          n= 16 >=600  56.2% CI(33, 77)  forced  43.8% <300   6.2% med 656
+  Human-MassRush|Trans-MobilityAssassin      n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300  50.0% med 482
+  Human-TowerEconomy|Trans-MobilityAssassin  n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 523
+  Human-RangedFire|Spirit-ElementalRush      n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 570
+  Human-TowerEconomy|Spirit-ElementalRush    n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 607
+  Human-MassRush|Spirit-TowerElite           n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300   0.0% med 629
+  Spirit-TowerElite|Trans-MobilityAssassin   n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 658
+  Spirit-TowerElite|Trans-RangedHarass       n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 530
+  Spirit-TowerElite|Trans-ForestExpansion    n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300  50.0% med 452
+  Human-RangedFire|Trans-RangedHarass        n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300  50.0% med 501
+  Human-RangedFire|Spirit-AreaAttrition      n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300   0.0% med 532
+  Spirit-AreaAttrition|Trans-MobilityAssassin n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300  50.0% med 484
+  Spirit-AreaAttrition|Trans-RangedHarass    n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300   0.0% med 514
+  Human-TowerEconomy|Trans-ForestExpansion   n=  2 >=600  50.0% CI(9, 91)  forced  50.0% <300  50.0% med 503
+  Human-RangedFire|Spirit-Expansion          n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300   0.0% med 492
+  Spirit-Expansion|Trans-MobilityAssassin    n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300   0.0% med 572
+  Spirit-Expansion|Trans-RegenHold           n=  2 >=600  50.0% CI(9, 91)  forced   0.0% <300  50.0% med 469
+  Human-SiegeTech|Trans-MobilityAssassin     n= 16 >=600  43.8% CI(23, 67)  forced  25.0% <300   0.0% med 544
+  Human-SiegeTech|Spirit-Expansion           n= 60 >=600  35.0% CI(24, 48)  forced  10.0% <300   0.0% med 470
+  Human-SiegeTech|Spirit-ElementalRush       n= 16 >=600  18.8% CI(7, 43)  forced   6.2% <300   0.0% med 387
+  Human-SiegeTech|Trans-RangedHarass         n= 16 >=600  12.5% CI(3, 36)  forced   0.0% <300   6.2% med 387
+  Human-SiegeTech|Trans-ForestExpansion      n= 60 >=600  11.7% CI(6, 22)  forced   8.3% <300   3.3% med 373
+  Human-SiegeTech|Trans-RegenHold            n= 16 >=600   6.2% CI(1, 28)  forced   0.0% <300   0.0% med 495
+  Human-SiegeTech|Spirit-AreaAttrition       n= 16 >=600   0.0% CI(0, 19)  forced   0.0% <300   0.0% med 410
+  Human-RangedFire|Trans-MobilityAssassin    n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 397
+  Spirit-ElementalRush|Trans-MobilityAssassin n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 347
+  Spirit-ElementalRush|Trans-RegenHold       n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 389
+  Spirit-ElementalRush|Trans-RangedHarass    n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 312
+  Spirit-ElementalRush|Trans-ForestExpansion n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 269
+  Human-MassRush|Trans-RegenHold             n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 447
+  Human-RangedFire|Trans-RegenHold           n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 529
+  Human-TowerEconomy|Trans-RegenHold         n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 392
+  Spirit-TowerElite|Trans-RegenHold          n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 409
+  Human-MassRush|Trans-RangedHarass          n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 389
+  Human-TowerEconomy|Trans-RangedHarass      n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 406
+  Human-MassRush|Spirit-AreaAttrition        n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 365
+  Spirit-AreaAttrition|Trans-RegenHold       n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 364
+  Spirit-AreaAttrition|Trans-ForestExpansion n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 380
+  Human-MassRush|Trans-ForestExpansion       n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300  50.0% med 337
+  Human-RangedFire|Trans-ForestExpansion     n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300 100.0% med 280
+  Human-MassRush|Spirit-Expansion            n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 470
+  Spirit-Expansion|Trans-RangedHarass        n=  2 >=600   0.0% CI(0, 66)  forced   0.0% <300   0.0% med 512

@@ -1,0 +1,12 @@
+Human-MassRush           패  16/ 32 질 때 상대 성 잔량 중앙  18290 (100%인 판 19%) 판당 유닛 10.6 {'LittleKnight': 48, 'Pistoleer': 31, 'SpearMan': 14, 'Assault': 4}
+Human-RangedFire         패  27/ 32 질 때 상대 성 잔량 중앙  11673 (100%인 판 11%) 판당 유닛 10.9 {'Pistoleer': 49, 'LittleKnight': 28, 'Assault': 15, 'Sniper': 7}
+Human-SiegeTech          패  67/232 질 때 상대 성 잔량 중앙  14146 (100%인 판 10%) 판당 유닛 11.9 {'LittleKnight': 52, 'Pistoleer': 29, 'SpearMan': 9, 'CannonCart': 9}
+Human-TowerEconomy       패  10/ 32 질 때 상대 성 잔량 중앙  13668 (100%인 판 30%) 판당 유닛 16.6 {'LittleKnight': 56, 'Pistoleer': 23, 'Assault': 18, 'SpearMan': 4}
+Spirit-AreaAttrition     패  29/ 46 질 때 상대 성 잔량 중앙  15054 (100%인 판 10%) 판당 유닛 10.7 {'TideSpirit': 46, 'EmberSpirit': 35, 'FlameSpirit': 10, 'StreamSpirit': 5}
+Spirit-ElementalRush     패  30/ 46 질 때 상대 성 잔량 중앙  17324 (100%인 판 13%) 판당 유닛 10.6 {'TideSpirit': 46, 'EmberSpirit': 32, 'DustSpirit': 11, 'StreamSpirit': 9}
+Spirit-Expansion         패  47/ 90 질 때 상대 성 잔량 중앙  21675 (100%인 판 21%) 판당 유닛 14.6 {'TideSpirit': 74, 'StreamSpirit': 18, 'EmberSpirit': 5, 'DustSpirit': 3}
+Spirit-TowerElite        패  16/ 46 질 때 상대 성 잔량 중앙  16684 (100%인 판 19%) 판당 유닛 18.4 {'EmberSpirit': 47, 'DustSpirit': 34, 'BoulderSpirit': 19, 'QuakeSpirit': 0}
+Trans-ForestExpansion    패  74/ 90 질 때 상대 성 잔량 중앙  20978 (100%인 판 8%) 판당 유닛 9.4 {'RabbitTrickster': 84, 'FoxMagician': 10, 'EagleArcher': 3, 'MushroomBomber': 2}
+Trans-MobilityAssassin   패  13/ 46 질 때 상대 성 잔량 중앙  22180 (100%인 판 15%) 판당 유닛 11.2 {'RabbitTrickster': 49, 'FoxMagician': 34, 'EagleArcher': 12, 'LionKnight': 5}
+Trans-RangedHarass       패  30/ 46 질 때 상대 성 잔량 중앙  14280 (100%인 판 20%) 판당 유닛 11.0 {'RabbitTrickster': 79, 'FoxMagician': 19, 'BloomFairy': 1, 'EagleArcher': 0}
+Trans-RegenHold          패  33/ 46 질 때 상대 성 잔량 중앙  18605 (100%인 판 6%) 판당 유닛 9.0 {'RabbitTrickster': 93, 'MushroomBomber': 4, 'BloomFairy': 3, 'RhinoBreaker': 0}

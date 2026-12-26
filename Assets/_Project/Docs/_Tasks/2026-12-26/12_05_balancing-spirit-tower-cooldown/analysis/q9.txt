@@ -1,0 +1,9 @@
+Spirit-TowerElite 무게 16.0 >=600 몫 9.5%p 강제 몫 7.2%p <300=7.0 300-600=35.9 >=600=57.0 forced=43.0 median=655.5 Human=25.0 Spirit=75.0 Transcendence=25.0
+Human-TowerEconomy 무게 16.0 >=600 몫 9.4%p 강제 몫 9.4%p <300=6.2 300-600=37.5 >=600=56.2 forced=56.2 median=720.0 Human=62.5 Spirit=62.5 Transcendence=12.5
+둘 다 낀 칸 무게 2.0
+Spirit-TowerElite 승률 75 → 65: {'Human': 47.4, 'Spirit': 57.2, 'Transcendence': 45.4}
+Spirit-TowerElite 승률 75 → 55: {'Human': 48.7, 'Spirit': 54.7, 'Transcendence': 46.6}
+Spirit-TowerElite 승률 75 → 45: {'Human': 49.9, 'Spirit': 52.2, 'Transcendence': 47.9}
+Human-TowerEconomy 승률 62 → 65: {'Human': 46.2, 'Spirit': 59.7, 'Transcendence': 44.1}
+Human-TowerEconomy 승률 62 → 55: {'Human': 44.3, 'Spirit': 60.3, 'Transcendence': 45.4}
+Human-TowerEconomy 승률 62 → 45: {'Human': 41.8, 'Spirit': 61.0, 'Transcendence': 47.2}

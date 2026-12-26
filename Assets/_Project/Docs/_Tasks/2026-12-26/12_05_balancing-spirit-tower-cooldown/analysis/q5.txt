@@ -1,0 +1,60 @@
+## 설정값 효율 (100골드당)
+  Pistoleer         120g hp/100g   317 dps/100g  18.8 건물dps/100g  18.8 range 1.0 spd 0.5 prod 7.5
+  Assault           240g hp/100g   208 dps/100g  16.7 건물dps/100g  16.7 range 2.0 spd 1.0 prod 15.0
+  Sniper            380g hp/100g   100 dps/100g  12.0 건물dps/100g  12.0 range 5.0 spd 0.25 prod 30.0
+  LittleKnight      120g hp/100g   367 dps/100g  17.2 건물dps/100g  17.2 range 0.5 spd 1.0 prod 7.5
+  SpearMan          240g hp/100g   258 dps/100g  15.8 건물dps/100g  15.8 range 1.0 spd 1.0 prod 15.0
+  BattleAxe         380g hp/100g   263 dps/100g   9.7 건물dps/100g   9.7 range 0.75 spd 1.0 prod 30.0
+  Tank              350g hp/100g   357 dps/100g  20.0 건물dps/100g  40.0 range 3.0 spd 1.0 prod 30.0
+  CannonCart        250g hp/100g   248 dps/100g  18.6 건물dps/100g  37.2 range 3.0 spd 1.0 prod 25.0
+  FlameSpirit       230g hp/100g   191 dps/100g  26.1 건물dps/100g  26.1 range 0.5 spd 2.0 prod 15.0
+  EmberSpirit       115g hp/100g   383 dps/100g  23.3 건물dps/100g  23.3 range 0.5 spd 0.5 prod 7.5
+  InfernoSpirit     350g hp/100g   214 dps/100g  28.4 건물dps/100g  28.4 range 4.0 spd 1.0 prod 30.0
+  DustSpirit        115g hp/100g   470 dps/100g  17.1 건물dps/100g  17.1 range 0.5 spd 0.5 prod 7.5
+  BoulderSpirit     230g hp/100g   383 dps/100g   8.7 건물dps/100g   8.7 range 0.5 spd 0.5 prod 22.5
+  TideSpirit        115g hp/100g   330 dps/100g  20.0 건물dps/100g  20.0 range 0.5 spd 1.0 prod 7.5
+  StreamSpirit      230g hp/100g   165 dps/100g  22.3 건물dps/100g  22.3 range 3.0 spd 0.5 prod 15.0
+  TorrentSpirit     350g hp/100g   357 dps/100g  17.1 건물dps/100g  17.1 range 3.0 spd 0.5 prod 30.0
+  BearGuard         470g hp/100g   266 dps/100g   7.4 건물dps/100g   7.4 range 0.5 spd 1.0 prod 32.0
+  FoxMagician       155g hp/100g   161 dps/100g  16.9 건물dps/100g  16.9 range 3.0 spd 0.5 prod 7.5
+  LionKnight        345g hp/100g   180 dps/100g  12.2 건물dps/100g  12.2 range 0.5 spd 2.0 prod 22.5
+  RhinoBreaker      345g hp/100g   217 dps/100g  10.1 건물dps/100g  10.1 range 0.5 spd 2.0 prod 25.0
+  EagleArcher       275g hp/100g   160 dps/100g  15.3 건물dps/100g  15.3 range 3.0 spd 1.0 prod 18.0
+  RabbitTrickster   115g hp/100g   217 dps/100g  28.3 건물dps/100g  28.3 range 0.5 spd 2.0 prod 7.5
+  BloomFairy        265g hp/100g   234 dps/100g   0.0 건물dps/100g   0.0 range 4.0 spd 1.0 prod 24.0
+  MushroomBomber    335g hp/100g   149 dps/100g   7.0 건물dps/100g   7.0 range 2.0 spd 1.0 prod 18.0
+  QuakeSpirit       540g hp/100g   481 dps/100g   7.4 건물dps/100g   7.4 range 0.5 spd 0.5 prod 45.0
+
+## 296판(UC core+guard+ref U). 유닛별: 생산수, 골드, 처치 골드/생산 골드, 성 피해(천)/생산 골드
+  T RabbitTrickster   1269기  145935g  처치 0.26g/g  성피해 10.9/g  합산몫 처치5.9% 성17.6%
+  S TideSpirit        1123기  129145g  처치 0.27g/g  성피해 7.3/g  합산몫 처치5.5% 성10.5%
+  S EmberSpirit        495기   56925g  처치 0.43g/g  성피해 7.4/g  합산몫 처치3.8% 성4.7%
+  S DustSpirit         270기   31050g  처치 0.39g/g  성피해 10.5/g  합산몫 처치1.9% 성3.6%
+  H LittleKnight      1628기  195360g  처치 0.38g/g  성피해 10.3/g  합산몫 처치11.3% 성22.3%
+  H Pistoleer          999기  119880g  처치 0.34g/g  성피해 2.6/g  합산몫 처치6.2% 성3.4%
+  T FoxMagician        236기   36580g  처치 1.38g/g  성피해 5.0/g  합산몫 처치7.8% 성2.0%
+  S StreamSpirit       263기   60490g  처치 0.92g/g  성피해 5.8/g  합산몫 처치8.6% 성3.9%
+  S FlameSpirit         43기    9890g  처치 0.14g/g  성피해 8.4/g  합산몫 처치0.2% 성0.9%
+  S BoulderSpirit      107기   24610g  처치 0.31g/g  성피해 3.0/g  합산몫 처치1.2% 성0.8%
+  H SpearMan           289기   69360g  처치 0.67g/g  성피해 4.5/g  합산몫 처치7.2% 성3.5%
+  H Assault             79기   18960g  처치 0.30g/g  성피해 1.4/g  합산몫 처치0.9% 성0.3%
+  H CannonCart         229기   57250g  처치 1.68g/g  성피해 37.3/g  합산몫 처치14.9% 성23.7%
+  T BloomFairy          21기    5565g  처치 0.00g/g  성피해 0.0/g  합산몫 처치0.0% 성0.0%
+  T EagleArcher         63기   17325g  처치 0.86g/g  성피해 5.6/g  합산몫 처치2.3% 성1.1%
+  T MushroomBomber      26기    8710g  처치 1.87g/g  성피해 2.8/g  합산몫 처치2.5% 성0.3%
+  T RhinoBreaker         2기     690g  처치 0.35g/g  성피해 1.8/g  합산몫 처치0.0% 성0.0%
+  T LionKnight          18기    6210g  처치 0.25g/g  성피해 2.5/g  합산몫 처치0.2% 성0.2%
+  H Tank                14기    4900g  처치 1.06g/g  성피해 7.6/g  합산몫 처치0.8% 성0.4%
+  S InfernoSpirit       17기    5950g  처치 1.66g/g  성피해 11.5/g  합산몫 처치1.5% 성0.8%
+  H BattleAxe            6기    2280g  처치 0.25g/g  성피해 0.2/g  합산몫 처치0.1% 성0.0%
+  H Sniper              14기    5320g  처치 0.81g/g  성피해 1.2/g  합산몫 처치0.7% 성0.1%
+  S QuakeSpirit          1기     540g  처치 0.00g/g  성피해 0.0/g  합산몫 처치0.0% 성0.0%
+   (Skill:Red편 사망) 108 처치 14330 g
+   (DoT:Red편 사망) 49 처치 6625 g
+   (Skill:Blue편 사망) 142 처치 20015 g
+   (DoT:Blue편 사망) 45 처치 6735 g
+   (타워) 416 처치 59675 g
+  성 피해 설명 안 됨 0.0 %
+Human 유닛 골드당 처치 0.58 성피해 10.2
+Spirit 유닛 골드당 처치 0.46 성피해 7.1
+Trans 유닛 골드당 처치 0.55 성피해 8.6

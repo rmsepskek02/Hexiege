@@ -1,0 +1,81 @@
+## 96칸 무게(SiegeTech 상대 칸은 8~60판 평균). 전략별 비-동족 승률
+  Human-MassRush            37.5% (무게 16.0) vsTrans 50%/8.0 vsSpirit 25%/8.0
+  Human-RangedFire          18.8% (무게 16.0) vsTrans 25%/8.0 vsSpirit 12%/8.0
+  Human-SiegeTech           66.0% (무게 16.0) vsTrans 72%/8.0 vsSpirit 60%/8.0
+  Human-TowerEconomy        62.5% (무게 16.0) vsTrans 88%/8.0 vsSpirit 38%/8.0
+  Spirit-AreaAttrition      42.2% (무게 16.0) vsHuman 47%/8.0 vsTrans 38%/8.0
+  Spirit-ElementalRush      47.7% (무게 16.0) vsHuman 70%/8.0 vsTrans 25%/8.0
+  Spirit-Expansion          74.0% (무게 16.0) vsHuman 73%/8.0 vsTrans 75%/8.0
+  Spirit-TowerElite         75.0% (무게 16.0) vsHuman 75%/8.0 vsTrans 75%/8.0
+  Trans-ForestExpansion     32.7% (무게 16.0) vsSpirit 25%/8.0 vsHuman 40%/8.0
+  Trans-MobilityAssassin    70.3% (무게 16.0) vsHuman 78%/8.0 vsSpirit 62%/8.0
+  Trans-RangedHarass        46.1% (무게 16.0) vsSpirit 62%/8.0 vsHuman 30%/8.0
+  Trans-RegenHold           27.3% (무게 16.0) vsSpirit 38%/8.0 vsHuman 17%/8.0
+Human 전략 평균 46.2 전략 최저~최고 19 66
+Spirit 전략 평균 59.7 전략 최저~최고 42 75
+Trans 전략 평균 44.1 전략 최저~최고 27 70
+## 참고 80(U)
+  Human-MassRush           6/16 38% [18,61]
+  Human-RangedFire         3/16 19% [7,43]
+  Human-TowerEconomy       10/16 62% [39,82]
+  Spirit-AreaAttrition     6/14 43% [21,67]
+  Spirit-ElementalRush     7/14 50% [27,73]
+  Spirit-Expansion         11/14 79% [52,92]
+  Spirit-TowerElite        11/14 79% [52,92]
+  Trans-ForestExpansion    5/14 36% [16,61]
+  Trans-MobilityAssassin   10/14 71% [45,88]
+  Trans-RangedHarass       7/14 50% [27,73]
+  Trans-RegenHold          4/14 29% [12,55]
+  == Human 19/48 39.6% [27,54]
+  == Spirit 35/56 62.5% [49,74]
+  == Trans 26/56 46.4% [34,59]
+  종족쌍(앞 종족 승) {('Human', 'Transcendence'): '13/24', ('Human', 'Spirit'): '6/24', ('Spirit', 'Transcendence'): '17/32'}
+## 옛 교차 96(U, 수레186)
+  Human-MassRush           10/16 62% [39,82]
+  Human-RangedFire         2/16 12% [3,36]
+  Human-SiegeTech          16/16 100% [81,100]
+  Human-TowerEconomy       12/16 75% [51,90]
+  Spirit-AreaAttrition     5/16 31% [14,56]
+  Spirit-ElementalRush     4/16 25% [10,49]
+  Spirit-Expansion         7/16 44% [23,67]
+  Spirit-TowerElite        11/16 69% [44,86]
+  Trans-ForestExpansion    4/16 25% [10,49]
+  Trans-MobilityAssassin   13/16 81% [57,93]
+  Trans-RangedHarass       6/16 38% [18,61]
+  Trans-RegenHold          6/16 38% [18,61]
+  == Human 40/64 62.5% [50,73]
+  == Spirit 27/64 42.2% [31,54]
+  == Trans 29/64 45.3% [34,57]
+  종족쌍(앞 종족 승) {('Human', 'Transcendence'): '21/32', ('Spirit', 'Transcendence'): '14/32', ('Human', 'Spirit'): '19/32'}
+## UC core+guard 216
+  Human-SiegeTech          149/216 69% [63,75]
+  Spirit-AreaAttrition     6/16 38% [18,61]
+  Spirit-ElementalRush     5/16 31% [14,56]
+  Spirit-Expansion         25/60 42% [30,54]
+  Spirit-TowerElite        8/16 50% [28,72]
+  Trans-ForestExpansion    7/60 12% [6,22]
+  Trans-MobilityAssassin   10/16 62% [39,82]
+  Trans-RangedHarass       3/16 19% [7,43]
+  Trans-RegenHold          3/16 19% [7,43]
+  == Human 149/216 69.0% [63,75]
+  == Spirit 44/108 40.7% [32,50]
+  == Trans 23/108 21.3% [15,30]
+  종족쌍(앞 종족 승) {('Human', 'Transcendence'): '85/108', ('Human', 'Spirit'): '64/108'}
+## 참고+옛교차 176
+  Human-MassRush           16/32 50% [34,66]
+  Human-RangedFire         5/32 16% [7,32]
+  Human-SiegeTech          16/16 100% [81,100]
+  Human-TowerEconomy       22/32 69% [51,82]
+  Spirit-AreaAttrition     11/30 37% [22,54]
+  Spirit-ElementalRush     11/30 37% [22,54]
+  Spirit-Expansion         18/30 60% [42,75]
+  Spirit-TowerElite        22/30 73% [56,86]
+  Trans-ForestExpansion    9/30 30% [17,48]
+  Trans-MobilityAssassin   23/30 77% [59,88]
+  Trans-RangedHarass       13/30 43% [27,61]
+  Trans-RegenHold          10/30 33% [19,51]
+  == Human 59/112 52.7% [43,62]
+  == Spirit 62/120 51.7% [43,60]
+  == Trans 55/120 45.8% [37,55]
+  종족쌍(앞 종족 승) {('Human', 'Transcendence'): '34/56', ('Human', 'Spirit'): '25/56', ('Spirit', 'Transcendence'): '31/64'}
+96칸 종족쌍 {('Human', 'Transcendence'): '18.8/32=59%', ('Human', 'Spirit'): '10.8/32=34%', ('Spirit', 'Transcendence'): '17.0/32=53%'}

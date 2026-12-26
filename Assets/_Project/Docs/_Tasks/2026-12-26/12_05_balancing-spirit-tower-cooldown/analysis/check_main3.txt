@@ -1,0 +1,26 @@
+== Spirit-TowerElite 46
+  승 30 그중 강제승 12 강제 전체 21 600+ 28 강제승 때 내 성<상대 성 1
+   타워 1 판 19 승 13 강제 1 중앙길이 453
+   타워 2 판 27 승 17 강제 20 중앙길이 720
+   분당 생산 1.86 {'EmberSpirit': 8.7, 'DustSpirit': 6.3, 'BoulderSpirit': 3.4, 'QuakeSpirit': 0.0}
+== Human-TowerEconomy 32
+  승 22 그중 강제승 6 강제 전체 15 600+ 16 강제승 때 내 성<상대 성 0
+   타워 1 판 1 승 1 강제 0 중앙길이 319
+   타워 2 판 31 승 21 강제 15 중앙길이 638
+   분당 생산 1.80 {'LittleKnight': 9.2, 'Pistoleer': 3.8, 'Assault': 2.9, 'SpearMan': 0.7}
+== Spirit-Expansion 90
+  승 43 그중 강제승 7 강제 전체 10 600+ 31 강제승 때 내 성<상대 성 4
+   타워 0 판 90 승 43 강제 10 중앙길이 474
+   분당 생산 1.76 {'TideSpirit': 10.8, 'StreamSpirit': 2.6, 'EmberSpirit': 0.7, 'DustSpirit': 0.4, 'BoulderSpirit': 0.1, 'FlameSpirit': 0.0}
+== Spirit-ElementalRush 46
+  승 16 그중 강제승 3 강제 전체 3 600+ 7 강제승 때 내 성<상대 성 3
+   타워 0 판 46 승 16 강제 3 중앙길이 373
+   분당 생산 1.57 {'TideSpirit': 4.9, 'EmberSpirit': 3.4, 'DustSpirit': 1.2, 'StreamSpirit': 1.0, 'FlameSpirit': 0.2}
+== Spirit-AreaAttrition 46
+  승 17 그중 강제승 2 강제 전체 5 600+ 8 강제승 때 내 성<상대 성 1
+   타워 0 판 46 승 17 강제 5 중앙길이 395
+   분당 생산 1.42 {'TideSpirit': 4.9, 'EmberSpirit': 3.7, 'FlameSpirit': 1.0, 'StreamSpirit': 0.6, 'InfernoSpirit': 0.5, 'TorrentSpirit': 0.0}
+== Human-MassRush 32
+  승 16 그중 강제승 1 강제 전체 1 600+ 6 강제승 때 내 성<상대 성 1
+   타워 0 판 32 승 16 강제 1 중앙길이 415
+   분당 생산 1.44 {'LittleKnight': 5.1, 'Pistoleer': 3.3, 'SpearMan': 1.5, 'Assault': 0.5, 'BattleAxe': 0.3}
