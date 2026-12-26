@@ -1,0 +1,6 @@
+1) 남은 맵 {'Canyon-2': 19, 'Canyon-4': 21, 'FullyOpen-2': 6, 'FullyOpen-4': 8, 'ObstacleOpen-2': 3, 'ObstacleOpen-4': 12, 'Outer-2': 32, 'Outer-4': 46, 'ThreeLane-2': 15, 'ThreeLane-4': 2} 합 164
+2) 대진별(기존 U)
+   ('Human-MassRush', 'Trans-RegenHold') 판 40 맵 20 승 {'Human-MassRush': 28, 'Trans-RegenHold': 12} 300초미만 9 중앙 387.5
+   ('Human-SiegeTech', 'Spirit-Expansion') 판 40 맵 20 승 {'Human-SiegeTech': 34, 'Spirit-Expansion': 6} 300초미만 2 중앙 337.7
+   ('Human-SiegeTech', 'Trans-ForestExpansion') 판 120 맵 60 승 {'Trans-ForestExpansion': 3, 'Human-SiegeTech': 117} 300초미만 57 중앙 303.0
+3) 반응 못 한 죽음 641 적 성까지 {'적 성 1칸': 574, '더 멂': 38, '2~3칸': 29}

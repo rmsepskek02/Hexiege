@@ -1,0 +1,13 @@
+경기 수 {'Human-Transcendence': 160, 'Human-Spirit': 40}
+('Human-Spirit', 'Human') 죽음 159 반응 못 한 죽음 8 5% 경기당 0.2
+('Human-Spirit', 'Spirit') 죽음 374 반응 못 한 죽음 134 36% 경기당 3.4
+('Human-Transcendence', 'Human') 죽음 378 반응 못 한 죽음 142 38% 경기당 0.9
+('Human-Transcendence', 'Transcendence') 죽음 999 반응 못 한 죽음 357 36% 경기당 2.2
+Transcendence 유닛별 [('RabbitTrickster', 350), ('MushroomBomber', 7)]
+   때릴 수 있던 적 [('CannonCart', 352), ('Assault', 4), ('Tank', 1)]
+Human 유닛별 [('LittleKnight', 119), ('Pistoleer', 17), ('SpearMan', 11), ('BattleAxe', 3)]
+   때릴 수 있던 적 [('MushroomBomber', 115), ('FoxMagician', 22), ('StreamSpirit', 8), ('BloomFairy', 3), ('EagleArcher', 2)]
+Spirit 유닛별 [('TideSpirit', 113), ('DustSpirit', 14), ('BoulderSpirit', 4), ('EmberSpirit', 3)]
+   때릴 수 있던 적 [('CannonCart', 132), ('Tank', 2)]
+어디서 {'적 성 3칸 안': 603, '내 성 3칸 안': 18, '그 밖(길 · 적 건물)': 20}
+그 적까지 칸 수(가장 가까운) {2: 392, 3: 249}
