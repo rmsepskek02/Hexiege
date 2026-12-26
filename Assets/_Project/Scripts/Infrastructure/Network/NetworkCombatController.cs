@@ -1160,15 +1160,17 @@ namespace Hexiege.Infrastructure
                             }
 
                             UnitAttackDeliveryRoute route = UnitAttackDeliveryPolicy.Resolve(unit.Type, isHealer: false);
+                            bool requireNativeScope =
+                                NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler;
                             // 용량은 cooldown/공격 커밋 전에 확보하며 C3 scope를 위조하지 않는다.
                             if (route == UnitAttackDeliveryRoute.TravelingWave
                                 && !combat.TryReserveTorrentLaunch(unit, damageTargetId,
-                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope))
+                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope, requireNativeScope))
                                 continue;
 
                             if (route == UnitAttackDeliveryRoute.ServerProjectile
                                 && !combat.TryReserveProjectileAttack(unit, damageTargetId, damageTargetIsUnit,
-                                    GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope))
+                                    GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope, requireNativeScope))
                                 continue;
 
                             // 정지+5도와 표현 marker 창이 모두 확인된 경계에서만 gameplay를 시작한다.

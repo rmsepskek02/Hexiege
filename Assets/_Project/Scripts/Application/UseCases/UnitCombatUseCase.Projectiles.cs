@@ -97,6 +97,7 @@ namespace Hexiege.Application
             public double Due;
             public int HitIndex;
             public Combat.Sequencing.AttackPresentationScope AttackScope;
+            public bool RequiresAttackScope;
             // ── 발사 때 채운다 ──
             public double LaunchTime;
             public double ImpactTime;
@@ -120,7 +121,7 @@ namespace Hexiege.Application
                 Active = false; Stage = ProjectileStage.Reserved; Id = 0; Attacker = null;
                 AttackerType = default; Team = default; Target = null; TargetId = -1; TargetIsUnit = false;
                 AttackerIsUnit = true; AttackerBuilding = null; AttackerRace = default; BuildingWriter = null;
-                AttackScope = default; Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
+                AttackScope = default; RequiresAttackScope = false; Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
                 LastTargetCenter = Vector3.zero; TargetRadius = 0f; AttackPower = 0; TargetLost = false;
                 Launch = default; AttackerDeadObserved = false; AttackerDeadAt = 0d;
                 // [연막탄 S-3] 재사용 풀에서 꺼낸 기록에 지난 발의 회피 결과가 남지 않게 함께 비운다.
@@ -233,7 +234,8 @@ namespace Hexiege.Application
         }
 
         public bool TryReserveProjectileAttack(UnitData attacker, int targetId, bool targetIsUnit,
-            double now, double overshoot, Func<UnitData, Combat.Sequencing.AttackPresentationScope> allocateScope)
+            double now, double overshoot, Func<UnitData, Combat.Sequencing.AttackPresentationScope> allocateScope,
+            bool requireAttackScope = false)
         {
             float[] offsets = attacker?.HitFrameTimes;
             if (offsets == null || offsets.Length == 0 || !attacker.IsAlive
@@ -256,15 +258,16 @@ namespace Hexiege.Application
                 dues[hit] = due;
             }
 
-            // The existing projectile writer accepts optional correlation even after scope exhaustion.
+            // Existing modes can reserve without correlation. The opt-in mode requires an issued cycle.
             var cycle = allocateScope?.Invoke(attacker) ?? default;
+            if (requireAttackScope && (!cycle.IsValid || cycle.HitIndex != 0)) return false;
             int startIndex = _projectiles.Count;
             for (int hit = 0; hit < dues.Length; hit++)
             {
                 var scope = cycle.IsValid
                     ? new Combat.Sequencing.AttackPresentationScope(cycle.AttackerInstanceId, cycle.SequenceId, hit)
                     : default;
-                AppendProjectileReservation(attacker, target, targetId, targetIsUnit, dues[hit], hit, scope);
+                AppendProjectileReservation(attacker, target, targetId, targetIsUnit, dues[hit], hit, scope, requireAttackScope);
             }
             for (int hit = 0; hit < dues.Length; hit++)
                 RecordProjectileReservation(_projectiles[startIndex + hit]);
@@ -272,7 +275,8 @@ namespace Hexiege.Application
         }
 
         private ProjectileRecord AppendProjectileReservation(UnitData attacker, IDamageable target, int targetId,
-            bool targetIsUnit, double due, int hitIndex, Combat.Sequencing.AttackPresentationScope attackScope)
+            bool targetIsUnit, double due, int hitIndex, Combat.Sequencing.AttackPresentationScope attackScope,
+            bool requireAttackScope = false)
         {
             ProjectileRecord record = _projectilePool.Count > 0 ? _projectilePool.Pop() : new ProjectileRecord();
             record.Reset();
@@ -288,6 +292,7 @@ namespace Hexiege.Application
             record.Due = due;
             record.HitIndex = hitIndex;
             record.AttackScope = attackScope;
+            record.RequiresAttackScope = requireAttackScope;
             _projectiles.Add(record);
             _projectileCueStates[attacker.Id] = new ProjectileCueState { Attacker = attacker, Cancelled = false };
             return record;
@@ -843,6 +848,13 @@ namespace Hexiege.Application
         /// </summary>
         private AttackDamageObservation ApplyProjectileImpactDamage(ProjectileRecord record, ProjectileDeliveryKey key)
         {
+            // The flight dispatcher has already consumed this record. Opt-in permits also bind its published launch.
+            if (record.RequiresAttackScope
+                && (!record.Launch.Key.Equals(key) || !record.AttackScope.IsValid
+                    || record.AttackScope.HitIndex != record.HitIndex || !record.AttackScope.Equals(record.Launch.AttackScope)
+                    || record.Launch.TargetId != record.TargetId || record.Launch.TargetIsUnit != record.TargetIsUnit))
+                return AttackDamageObservation.Unavailable(AttackDamageApplyStatus.AuthorizationUnavailable);
+
             // [단계 C] 건물 공격자(인간 타워) — 타워 피해의 단일 writer(TowerCombatUseCase)에 맡긴다.
             //   타워는 유닛만 공격하므로 대상은 UnitData다. 타워가 이미 파괴됐어도 진행한다(공격자 사망과 같음 — U-6).
             //   공격력은 발사 때 저장한 원래 값(record.AttackPower), 방어 감쇄는 writer가 착탄 순간의 연구 레벨로 한다.

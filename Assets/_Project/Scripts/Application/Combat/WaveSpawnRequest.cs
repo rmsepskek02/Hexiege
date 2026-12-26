@@ -56,11 +56,13 @@ namespace Hexiege.Application
         /// <summary>gameplay 발사 예약과 실제 wave의 진단 연결. C3/피해 키가 아니다.</summary>
         public readonly ulong DiagnosticLaunchReservation;
         public readonly AttackPresentationScope AttackScope;
+        public readonly bool RequiresAttackScope;
 
         public WaveSpawnRequest(UnitData caster, Vector3 origin, Vector3 forward,
             float width, float length, float travelTime, int heal,
             int diagnosticPrimaryTargetId = -1, bool diagnosticPrimaryTargetIsUnit = false,
-            ulong diagnosticLaunchReservation = 0, AttackPresentationScope attackScope = default)
+            ulong diagnosticLaunchReservation = 0, AttackPresentationScope attackScope = default,
+            bool requiresAttackScope = false)
         {
             Caster = caster;
             Origin = origin;
@@ -73,6 +75,7 @@ namespace Hexiege.Application
             DiagnosticPrimaryTargetIsUnit = diagnosticPrimaryTargetIsUnit;
             DiagnosticLaunchReservation = diagnosticLaunchReservation;
             AttackScope = attackScope;
+            RequiresAttackScope = requiresAttackScope;
         }
     }
 }

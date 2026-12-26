@@ -62,3 +62,6 @@
 | 두 클라이언트 실제 로비와 Relay 연결 | 로비 통과, DTLS 연결 실패 | Firebase·UGS 인증, 방 생성·참가, Relay 할당·참가 API, 로컬 Netcode 시작 확인. 양쪽에서 `Failed to establish connection with the Relay server.`. `/workspace/scratch/hexiege-two-peer.cm4EIk/host-nullgfx.log:7868`, `/workspace/scratch/hexiege-two-peer.cm4EIk/client-nullgfx.log:5700`. Game 씬과 역할 교대는 미검증 |
 | 25종 멀티 실기와 역할 교대 | 미검증 | Host·Client 양 역할의 실제 타격·최종 HP·피격 표현과 동시 교전 확인이 남아 있음 |
 | 선택형 타이머 타격의 대상 객체 고정 | **Unity 전체 회귀 PASS** | 대상 객체 고정 fixture가 포함된 C2 `timed-work-publish.log:2130162`, Legacy 복귀 2126202행, 스케줄러 2126214행, Unity 정상 종료 2130199행. 종료 코드 0. 경기 전체 권위 이행과 main 병합은 남아 있다. |
+| Muse 작업 브랜치 인계 | 배치 PASS 마커 확인 | `5817969bc` 인계의 `af00d5409` 결과. 정상 종료와 실제 Host·Client는 미검증 |
+| 선택형 네이티브 공격 예약의 회차 scope | **Unity 전체 회귀 PASS** | 선택형 모드에서 유효한 공격 회차 scope 확인 후 예약한다. 기본 모드 동작 유지. `native-commit-gate-full.log:2124540` 투사체, 2125461행 TorrentSpirit PASS, 2130432행 Unity 정상 종료. 종료 코드 0. |
+| 네이티브 투사체·TorrentSpirit 적용 승인 | **Unity 전체 회귀 PASS** | 발사 시 저장한 대상 타입·ID, 타격 번호, 전달 키와 착탄 scope 일치. 파도 접촉 전 허가 소비와 대상 객체 확인. 같은 ID 교체 유닛 적용 거부 및 별도 건물 단회 처리. `native-writer-permission-full.log:2124741`, 2125863행 PASS, 2130834행 정상 종료. 종료 코드 0. 전체 경로 권위 이행과 실제 Host·Client는 남아 있다. |

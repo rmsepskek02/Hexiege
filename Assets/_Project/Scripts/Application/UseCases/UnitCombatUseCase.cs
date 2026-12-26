@@ -3841,6 +3841,7 @@ namespace Hexiege.Application
                 SpawnTime = WaveServerTime,
                 Caster = req.Caster,
                 AttackScope = req.AttackScope,
+                RequiresAttackScope = req.RequiresAttackScope,
                 AttackerTeam = req.Caster.Team,
                 CasterId = req.Caster.Id,
                 Origin = req.Origin,
@@ -4013,7 +4014,7 @@ namespace Hexiege.Application
                 for (int i = 0; i < _waveDamageBuffer.Count; i++)
                 {
                     UnitData victim = _waveDamageBuffer[i];
-                    if (victim == null || !victim.IsAlive)
+                    if (victim == null || !victim.IsAlive || !IsCurrentWaveContact(wave, victim, true))
                     {
                         WaveDiagnostic(wave, 9, "Unit", victim, false, default, 0f, 0f);
                         continue;
@@ -4029,7 +4030,7 @@ namespace Hexiege.Application
                 for (int i = 0; i < _waveHealBuffer.Count; i++)
                 {
                     UnitData ally = _waveHealBuffer[i];
-                    if (ally == null || !ally.IsAlive)
+                    if (ally == null || !ally.IsAlive || !IsCurrentWaveContact(wave, ally, true))
                     {
                         WaveDiagnostic(wave, 9, "Unit", ally, false, default, 0f, 0f);
                         continue;
@@ -4050,7 +4051,7 @@ namespace Hexiege.Application
                 for (int i = 0; i < _waveBuildingBuffer.Count; i++)
                 {
                     BuildingData bVictim = _waveBuildingBuffer[i];
-                    if (bVictim == null || !bVictim.IsAlive)
+                    if (bVictim == null || !bVictim.IsAlive || !IsCurrentWaveContact(wave, bVictim, false))
                     {
                         WaveDiagnostic(wave, 9, "Building", bVictim, false, default, 0f, 0f);
                         continue;
@@ -4073,6 +4074,10 @@ namespace Hexiege.Application
                 }
             }
         }
+
+        private bool IsCurrentWaveContact(ActiveWave wave, IDamageable victim, bool isUnit)
+            => !wave.RequiresAttackScope || (wave.AttackScope.IsValid
+                && ReferenceEquals(FindTargetById(victim.Id, isUnit), victim));
 
         // 개발 전용 사건 관측. 동일 제외 이유는 대상별 상태 전이에서만 기록한다.
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
@@ -4146,6 +4151,7 @@ namespace Hexiege.Application
         private sealed class ActiveWave
         {
             public Combat.Sequencing.AttackPresentationScope AttackScope;
+            public bool RequiresAttackScope;
             public WaveDeliveryKey Key;
             public double SpawnTime;
             public int ContactOrdinal;

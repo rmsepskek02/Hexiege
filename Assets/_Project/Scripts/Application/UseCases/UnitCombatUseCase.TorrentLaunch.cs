@@ -12,6 +12,7 @@ namespace Hexiege.Application
         {
             internal ulong Key;
             internal Combat.Sequencing.AttackPresentationScope AttackScope;
+            internal bool RequiresAttackScope;
             internal UnitData Attacker;
             internal IDamageable Primary;
             internal int PrimaryId;
@@ -29,7 +30,8 @@ namespace Hexiege.Application
         /// <summary>승인 경계에서 용량을 먼저 확보한다. 실패하면 cooldown/공격 커밋하지 않는다.</summary>
         public bool TryReserveTorrentLaunch(UnitData attacker, int primaryId,
             bool primaryIsUnit, double now, double overshoot,
-            Func<UnitData, Combat.Sequencing.AttackPresentationScope> createAttackScope = null)
+            Func<UnitData, Combat.Sequencing.AttackPresentationScope> createAttackScope = null,
+            bool requireAttackScope = false)
         {
             if (_torrentLaunchClosed || attacker == null || !attacker.IsAlive
                 || attacker.Type != UnitType.TorrentSpirit || !IsCurrentTorrentAttacker(attacker))
@@ -56,9 +58,12 @@ namespace Hexiege.Application
             for (int index = 0; index < _torrentLaunches.Length; index++)
             {
                 if (_torrentLaunches[index].Key != 0) continue;
+                var attackScope = createAttackScope?.Invoke(attacker) ?? default;
+                if (requireAttackScope && (!attackScope.IsValid || attackScope.HitIndex != 0)) return false;
                 var launch = new TorrentLaunch
                 {
-                    AttackScope = createAttackScope?.Invoke(attacker) ?? default,
+                    AttackScope = attackScope,
+                    RequiresAttackScope = requireAttackScope,
                     Key = ++_nextTorrentLaunchKey, Attacker = attacker, Primary = primary,
                     PrimaryId = primaryId, PrimaryIsUnit = primaryIsUnit,
                     Due = due, LastAim = aim.normalized, AimTime = now
@@ -116,6 +121,11 @@ namespace Hexiege.Application
                 // 외부 이벤트 재진입 전에 소비한다. Stop/새 target은 이 예약의 소유자가 아니다.
                 _torrentLaunches[index] = default;
                 _torrentLaunchCount--;
+                if (launch.RequiresAttackScope && (!launch.AttackScope.IsValid || launch.AttackScope.HitIndex != 0))
+                {
+                    TorrentLaunchLog("scope-unavailable", launch.Key, launch.Attacker.Id, launch.PrimaryId, now, launch.AttackScope);
+                    continue;
+                }
                 TorrentLaunchLog(liveOriginal ? "launch-current-aim" : "launch-last-valid-aim",
                     launch.Key, launch.Attacker.Id, launch.PrimaryId, now, launch.AttackScope);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -125,7 +135,7 @@ namespace Hexiege.Application
                 SpawnWave(TorrentAttackBehavior.CreateWaveRequest(launch.Attacker,
                     ResolveWorldPosition(launch.Attacker), launch.LastAim,
                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
-                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key, launch.AttackScope));
+                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key, launch.AttackScope, launch.RequiresAttackScope));
                 // Spawn/contact 경계에서 gameend가 동기 발행되면 다음 예약도 즉시 닫힌다.
                 if (_torrentLaunchClosed) return;
             }

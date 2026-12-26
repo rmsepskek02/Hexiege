@@ -5,6 +5,7 @@ using Hexiege.Application;
 using Hexiege.Application.Combat.Sequencing;
 using Hexiege.Domain;
 using Hexiege.Infrastructure;
+using UniRx;
 using UnityEngine;
 
 namespace Hexiege.Editor.Combat
@@ -196,13 +197,26 @@ namespace Hexiege.Editor.Combat
                     fixture.Positions.Units[woundedAlly.Id] = new Vector3(1.5f, 0f, 0.1f);
                     woundedAlly.TakeDamage(10);
                     int woundedBefore = woundedAlly.Hp;
+                    UnitData bufferedEnemy = fixture.Spawn.SpawnUnitWithId(
+                        9704, UnitType.LittleKnight, TeamId.Red, new HexCoord(2, 1));
+                    BuildingData sameIdBuilding = fixture.BuildingsUseCase.PlaceBuildingWithId(
+                        9704, BuildingType.Castle, TeamId.Red, new HexCoord(2, 0));
+                    Require(bufferedEnemy != null && sameIdBuilding != null, "Wave fixture needs equal-ID targets of both types.");
+                    fixture.Positions.Units[bufferedEnemy.Id] = new Vector3(2.3f, 0f, 0.1f);
+                    fixture.Positions.Buildings[sameIdBuilding.Id] = new Vector3(2.4f, 0f, 0.1f);
+                    int buildingBefore = sameIdBuilding.Hp;
+                    UnitData replacement = null;
                     var spawned = new List<WavePresentationSpawn>();
                     var contacts = new List<WavePresentationContact>();
                     fixture.Combat.WaveSpawned += spawned.Add;
                     fixture.Combat.WaveContactConfirmed += contacts.Add;
                     Require(!fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, -1, true, 1d, 0d, Allocate)
                             && allocations == 0, "A rejected Torrent reservation must allocate no attack scope.");
-                    Require(fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true, 1d, 0d, Allocate)
+                    Require(!fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true, 1d, 0d,
+                            _ => default, requireAttackScope: true),
+                        "Torrent must reject a committed reservation if its required scope cannot be allocated.");
+                    Require(fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true, 1d, 0d,
+                            Allocate, requireAttackScope: true)
                             && allocations == 1, "A successful Torrent reservation must allocate exactly one attack scope.");
                     fixture.Combat.TickTorrentLaunches(1d);
                     Require(spawned.Count == 0, "Torrent must wait until its reserved due time.");
@@ -230,17 +244,41 @@ namespace Hexiege.Editor.Combat
                         "The wave decoder must preserve full-width IDs and omit missing or partial scope.");
 
                     waveTime += 10d;
+                    using (GameEvents.OnEntityDamaged.Subscribe(evt =>
+                    {
+                        if (!ReferenceEquals(evt.Entity, fixture.Victim)) return;
+                        fixture.Spawn.RemoveUnit(bufferedEnemy.Id);
+                        replacement = fixture.Spawn.SpawnUnitWithId(
+                            bufferedEnemy.Id, UnitType.LittleKnight, TeamId.Red, bufferedEnemy.Position);
+                    }))
+                        fixture.Combat.TickWaves(10f);
                     fixture.Combat.TickWaves(10f);
-                    Require(active.Count == 0 && contacts.Count == 2 && contacts[0].Key.Equals(spawned[0].Key)
+                    Require(active.Count == 0 && contacts.Count == 3 && contacts[0].Key.Equals(spawned[0].Key)
                             && contacts[0].AttackScope.Equals(scope) && contacts[0].VictimId == fixture.Victim.Id
                             && contacts[0].Ordinal == 1 && !contacts[0].Heal && fullAlly.Hp == fullAlly.MaxHp
                             && contacts[1].Key.Equals(spawned[0].Key) && contacts[1].AttackScope.Equals(scope)
                             && contacts[1].Ordinal == 2 && contacts[1].Heal && contacts[1].VictimId == woundedAlly.Id
                             && woundedAlly.Hp == woundedAlly.MaxHp && contacts[1].AppliedAmount == woundedAlly.Hp - woundedBefore
-                            && (int)waveType.GetField("NativePositiveContacts").GetValue(activeWave) == 2
+                            && contacts[2].Ordinal == 3 && !contacts[2].VictimIsUnit && contacts[2].VictimId == sameIdBuilding.Id
+                            && sameIdBuilding.Hp < buildingBefore && replacement != null
+                            && replacement.Hp == replacement.MaxHp && bufferedEnemy.Hp == bufferedEnemy.MaxHp
+                            && (int)waveType.GetField("NativePositiveContacts").GetValue(activeWave) == 3
                             && (int)waveType.GetField("NativeNoChangeContacts").GetValue(activeWave) == 1
                             && allocations == 1,
                         "Torrent must observe full-HP healing separately without consuming a presentation ordinal.");
+
+                    Require(fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true,
+                            12d, 0d, Allocate, requireAttackScope: true),
+                        "A scoped Torrent reservation must exist before the invalid-permit check.");
+                    var reserved = (Array)typeof(UnitCombatUseCase).GetField(
+                        "_torrentLaunches", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fixture.Combat);
+                    object pendingWave = reserved.GetValue(0);
+                    pendingWave.GetType().GetField("AttackScope", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(pendingWave, default(AttackPresentationScope));
+                    reserved.SetValue(pendingWave, 0);
+                    fixture.Combat.TickTorrentLaunches(13d);
+                    Require(active.Count == 0 && spawned.Count == 1 && contacts.Count == 3,
+                        "A consumed wave reservation with a missing required permit must not spawn or apply contacts.");
                 }
             }
             finally
@@ -314,8 +352,12 @@ namespace Hexiege.Editor.Combat
                                     fixture.Attacker, fixture.Victim.Id, true, -.125d, 0d, Allocate)
                                 && allocations == 0 && !fixture.Combat.HasPendingProjectileLaunch(fixture.Attacker),
                             type + " negative clock must reject the whole attack even when each due is positive.");
+                        Require(!fixture.Combat.TryReserveProjectileAttack(
+                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, _ => default, requireAttackScope: true)
+                                && !fixture.Combat.HasPendingProjectileLaunch(fixture.Attacker),
+                            type + " missing required scope must leave the whole attack unreserved.");
                         Require(fixture.Combat.TryReserveProjectileAttack(
-                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, Allocate)
+                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, Allocate, requireAttackScope: true)
                                 && allocations == 1, type + " valid hits must reserve together under one scope.");
                         var cancels = new List<ProjectileLaunchCancelPresentation>();
                         fixture.Combat.ProjectileLaunchCancelled += cancels.Add;
@@ -363,6 +405,25 @@ namespace Hexiege.Editor.Combat
                             && fixture.Impacts[0].AppliedAmount == 0 && fixture.VictimDamage.Count == 0
                             && reused.Hp == hpBefore,
                         "A target-lost projectile keeps its native identity and must not write to the replaced target.");
+                }
+                using (var fixture = new ProjectileFixture(UnitType.Tank))
+                {
+                    fixture.Attacker.HitFrameTimes[1] = 4.25f;
+                    var instance = new AttackerInstanceId(5);
+                    var scope = new AttackPresentationScope(instance, new AttackSequenceId(1), 0);
+                    Require(fixture.Combat.TryReserveProjectileAttack(fixture.Attacker, fixture.Victim.Id, true,
+                            .75d, 0d, _ => scope, requireAttackScope: true),
+                        "The forged-permit regression needs a scoped projectile reservation.");
+                    fixture.Tick(1d);
+                    var records = (System.Collections.IList)typeof(UnitCombatUseCase).GetField(
+                        "_projectiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fixture.Combat);
+                    object flight = records[0];
+                    flight.GetType().GetField("AttackScope").SetValue(flight,
+                        new AttackPresentationScope(instance, new AttackSequenceId(2), 0));
+                    fixture.Tick(3d);
+                    Require(fixture.Impacts.Count == 1 && fixture.Impacts[0].Outcome == ProjectileImpactOutcome.TargetLost
+                            && fixture.VictimDamage.Count == 0 && fixture.Victim.Hp == fixture.Victim.MaxHp,
+                        "A mismatching launch and impact permit must not apply HP or produce a damage event.");
                 }
             }
             finally
