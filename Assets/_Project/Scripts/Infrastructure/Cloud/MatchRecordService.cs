@@ -4,9 +4,11 @@
 // (2026-12-17 판정 3단계 3-1 신설)
 //
 // [흐름 — 초급자용 설명]
-//   1. 경기 결과가 확정되는 자리(NetworkGameEndController 의 OnGameEnd 구독)가
-//      RecordConclusion 을 부른다. 호스트 판정 수신·로컬 결론·오프라인 포기·
-//      자진 패배가 모두 OnGameEnd 하나로 모이므로 기록 지점도 여기 하나다.
+//   1. 경기가 시작될 때 NetworkGameEndController(OnNetworkSpawn)가 이 서비스의
+//      「결론 대기」(OpenConclusionWatch)를 연다. 그 뒤로는 이 서비스가 직접
+//      OnGameEnd 를 듣고 있다가, 결과가 나오면 RecordConclusion 을 부른다.
+//      호스트 판정 수신·로컬 결론·오프라인 포기·자진 패배가 모두 OnGameEnd
+//      하나로 모이므로 기록 지점도 여기 하나다.
 //   2. 결과를 먼저 로컬 대기열(PlayerPrefs)에 적고 즉시 저장을 시도한다.
 //      대기열에 먼저 적는 이유: 기록 도중 앱이 종료되거나 회선이 끊겨도
 //      결과가 사라지지 않게 하기 위함이다.
@@ -16,8 +18,21 @@
 //   4. 같은 경기 식별자는 대기열·Cloud Save 양쪽에서 한 번만 센다(멱등).
 //      이미 기록된 결과는 바꾸지 않는다.
 //
+// [결론 대기 — 2026-12-26 신설]
+//   왜 네트워크 객체가 아니라 여기서 듣는가: 상대가 나가 연결이 끊기면 게임은 먼저
+//   내 인터넷을 확인하고 그다음 「내 승리」를 정한다. 그 짧은 사이에 네트워크 객체가
+//   먼저 디스폰된다. 예전에는 그 객체가 결과를 들었기 때문에, 뒤이어 나온 승리를
+//   듣지 못해 전적에서 빠지거나 다음 실행 때 패배로 적혔다.
+//   정적 서비스는 디스폰과 관계없이 남아 있으므로 늦게 나온 결과도 들을 수 있다.
+//   대신 끝나는 때를 직접 정해야 한다. 아래 셋 중 먼저 온 것에서 닫는다.
+//     - 첫 경기 결과를 받았다(대기를 닫고 전적에 기록한다).
+//     - 결과 없이 그 경기의 Game 씬이 내려갔다(기록하지 않는다).
+//     - 새 경기의 대기가 열렸다(이전 것은 기록하지 않는다).
+//   Task: Assets/_Project/Docs/_Tasks/2026-12-26/13_31_won-match-record-loss/Plan.md
+//
 // [범위]
-//   - 멀티플레이 전용. 싱글플레이는 기록 지점 자체가 생기지 않는다
+//   - 멀티플레이 전용. 결론 대기는 멀티플레이에서만 스폰되는 컨트롤러가 열고,
+//     Game 씬이 내려가면 닫히므로 다음에 한 싱글플레이 결과는 들어오지 않는다
 //     (MatchRecordPolicy 머리말 참조).
 //   - Leaderboards 점수 제출은 하지 않는다(조회 전용 유지 — 계획 범위 밖).
 //   - 화면 표시는 하지 않는다. 기록 성공/실패를 결과 화면에 알리지 않는다.
@@ -42,6 +57,8 @@ using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UniRx;
 using Hexiege.Application;
 using Hexiege.Domain;
 
@@ -49,7 +66,8 @@ namespace Hexiege.Infrastructure
 {
     /// <summary>
     /// 전적 기록 대기열과 Cloud Save 반영을 맡는 정적 서비스.
-    /// 기록 지점은 <see cref="RecordConclusion"/> 하나다.
+    /// 기록 지점은 <see cref="RecordConclusion"/> 하나이고, 그것을 부르는 자리도
+    /// 결론 대기(<see cref="OpenConclusionWatch"/>로 연 OnGameEnd 구독) 하나다.
     /// </summary>
     public static class MatchRecordService
     {
@@ -68,8 +86,122 @@ namespace Hexiege.Infrastructure
         /// <summary>Cloud Save 전적 쓰기 담당(닉네임과 같은 서비스 재사용).</summary>
         private static readonly PlayerProfileService ProfileService = new PlayerProfileService();
 
+        // ====================================================================
+        // 결론 대기 (2026-12-26) — 한 번에 하나만 열린다. 까닭은 파일 머리말 참조.
+        // ====================================================================
+
+        /// <summary>결론을 기다리는 경기 식별자. null 이면 열린 결론 대기가 없다.</summary>
+        private static string s_watchMatchId;
+
+        /// <summary>
+        /// 결론 대기를 열 때 받은 Game 씬의 handle. handle 은 불러온 씬마다 다른 번호다.
+        /// 재경기는 이름이 같은 Game 씬을 다시 불러오므로 이름으로는 옛 씬과 새 씬을 가릴 수 없다.
+        /// </summary>
+        private static int s_watchSceneHandle;
+
+        /// <summary>결론 대기의 OnGameEnd 구독(닫을 때 해제한다).</summary>
+        private static IDisposable s_watchSubscription;
+
+        /// <summary>
+        /// 이번 경기의 결론 대기를 연다. 첫 OnGameEnd 를 받으면 전적에 기록하고 닫으며,
+        /// 결과 없이 <paramref name="scene"/> 이 내려가면 기록하지 않고 닫는다.
+        /// 이전 경기의 대기가 남아 있으면 기록하지 않고 닫은 뒤 새로 연다.
+        /// 예외를 밖으로 던지지 않는다 — 전적 준비 실패가 경기 시작을 막으면 안 된다.
+        /// </summary>
+        /// <param name="matchId">이번 경기 식별자(멱등 키).</param>
+        /// <param name="scene">이번 경기의 Game 씬. 이 씬이 내려가면 대기를 끝낸다.</param>
+        public static void OpenConclusionWatch(string matchId, Scene scene)
+        {
+            try
+            {
+                CloseConclusionWatch();
+
+                // 식별자가 없으면 중복을 가릴 수 없고, 씬이 유효하지 않으면 닫을 때를 알 수 없어
+                // 싱글플레이 결과까지 들을 위험이 있다. 둘 다 정상 흐름에서는 생기지 않는다.
+                if (string.IsNullOrEmpty(matchId) || !scene.IsValid())
+                {
+                    GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                        "결론 대기를 열 수 없다 — 이 경기는 전적에 기록되지 않는다",
+                        $"MatchId={matchId}, SceneValid={scene.IsValid()}");
+                    return;
+                }
+
+                s_watchMatchId = matchId;
+                s_watchSceneHandle = scene.handle;
+                s_watchSubscription = GameEvents.OnGameEnd.Subscribe(OnGameEndForWatch);
+                // 먼저 빼고 더하는 이유: 혹시 남아 있던 연결이 있어도 두 번 불리지 않게 하기 위함이다.
+                SceneManager.sceneUnloaded -= OnSceneUnloadedForWatch;
+                SceneManager.sceneUnloaded += OnSceneUnloadedForWatch;
+            }
+            catch (Exception e)
+            {
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "결론 대기 열기 실패 — 경기 흐름은 계속한다",
+                    $"MatchId={matchId}, Exception={e.GetType().Name}");
+            }
+        }
+
+        /// <summary>
+        /// 첫 경기 결과를 받았다 — 대기를 닫고 전적에 기록한다.
+        /// 이 메서드는 OnGameEnd 발행 도중에 불린다. 그래서 식별자를 지역 변수에 옮겨 담고
+        /// 대기를 먼저 닫은 다음 기록한다. 기록하는 사이에 OnGameEnd 가 또 발행돼도
+        /// 이미 닫혀 있어 두 번 기록하지 않는다.
+        /// </summary>
+        private static void OnGameEndForWatch(GameEndEvent e)
+        {
+            string matchId = s_watchMatchId;
+            if (matchId == null) return; // 이미 닫혔다.
+            try
+            {
+                CloseConclusionWatch();
+                RecordConclusion(matchId, e.Winner, LocalPlayerTeam.Current, NetworkLinkState.MatchEndCause);
+            }
+            catch (Exception ex)
+            {
+                // 여기서 예외가 새면 같은 발행을 듣는 결과 화면·연결 종료가 멈출 수 있다.
+                GameLog.Dev.Warn("Cloud", nameof(MatchRecordService),
+                    "결론 대기 처리 실패 — 결과 화면 흐름은 계속한다",
+                    $"MatchId={matchId}, Exception={ex.GetType().Name}");
+            }
+        }
+
+        /// <summary>
+        /// 씬이 내려갔다 — 이번 경기의 Game 씬이면 기록하지 않고 대기를 닫는다.
+        /// 다른 씬(로비, 재경기 전의 옛 Game 씬)이면 무시한다.
+        /// </summary>
+        private static void OnSceneUnloadedForWatch(Scene scene)
+        {
+            if (s_watchMatchId == null || scene.handle != s_watchSceneHandle) return;
+            CloseConclusionWatch();
+        }
+
+        /// <summary>열려 있는 결론 대기를 닫는다(기록은 하지 않는다). 열린 것이 없으면 아무 일도 없다.</summary>
+        private static void CloseConclusionWatch()
+        {
+            if (s_watchMatchId == null) return;
+            ReleaseConclusionWatch();
+        }
+
+        /// <summary>결론 대기의 정적 상태를 비우고 이벤트 구독 둘을 모두 해제한다.</summary>
+        private static void ReleaseConclusionWatch()
+        {
+            s_watchMatchId = null;
+            s_watchSceneHandle = 0;
+            s_watchSubscription?.Dispose();
+            s_watchSubscription = null;
+            SceneManager.sceneUnloaded -= OnSceneUnloadedForWatch;
+        }
+
+        /// <summary>
+        /// 에디터 「도메인 리로드 없이 플레이」 대비 — 플레이 시작 때 결론 대기를 비운다.
+        /// 그 설정에서는 정적 값과 구독이 다음 플레이까지 남아 지난 경기의 대기가 되살아난다.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetConclusionWatchOnPlayStart() => ReleaseConclusionWatch();
+
         /// <summary>
         /// [기록 지점 — 한 곳] 확정된 경기 결과를 전적 기록 대기열에 넣고 저장을 시도한다.
+        /// 부르는 곳은 결론 대기(<see cref="OnGameEndForWatch"/>) 하나다.
         /// 예외를 밖으로 던지지 않는다 — 기록 실패가 결과 화면·연결 종료를 막으면 안 된다.
         /// </summary>
         /// <param name="matchId">경기 식별자(경기 시작 때 만든 값, 멱등 키).</param>

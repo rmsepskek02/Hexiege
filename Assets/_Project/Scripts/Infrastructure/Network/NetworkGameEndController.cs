@@ -321,15 +321,15 @@ namespace Hexiege.Infrastructure
         //   안에서는 전부 GameEvents.OnGameEnd 발행 하나로 모인다. 그래서
         //   전적 기록도 그 발행을 듣는 자리 한 곳에서만 한다 — 경로마다
         //   기록 코드를 붙이면 한 경로를 빠뜨리거나 두 번 세기 쉽다.
-        //   이 컨트롤러는 멀티플레이에서만 스폰되므로 싱글플레이 결과는
-        //   기록되지 않는다(전적은 멀티플레이 전용).
+        //   [2026-12-26] 듣는 자리는 이 컨트롤러가 아니라 MatchRecordService 의
+        //   「결론 대기」다. 이 컨트롤러는 스폰될 때 그 대기를 열기만 한다.
+        //   연결이 끊기면 이 컨트롤러가 결과보다 먼저 디스폰될 수 있기 때문이다.
+        //   이 컨트롤러는 멀티플레이에서만 스폰되고, 결론 대기는 Game 씬이
+        //   내려가면 닫히므로 싱글플레이 결과는 기록되지 않는다(전적은 멀티플레이 전용).
         // ====================================================================
 
         /// <summary>[3-1] 이번 경기 식별자(전적 멱등 키). 스폰마다 새로 만든다.</summary>
         private string _matchRecordId;
-
-        /// <summary>[3-1] 전적 기록용 OnGameEnd 구독 해제용 Disposable(Host·Client 공통).</summary>
-        private System.IDisposable _matchRecordSubscription;
 
         // ====================================================================
         // NetworkBehaviour 생명주기
@@ -356,13 +356,13 @@ namespace Hexiege.Infrastructure
             _presenceSendFailureLogged = false;
             _commandStampSendFailureLogged = false; // [2026-11-26 2차]
 
-            // [2026-12-17 판정 3단계 3-1] 이번 경기 식별자를 만들고 전적 기록 구독을 건다.
-            //   Host·Client 모두 건다 — 각 기기가 자기 확정 결과를 자기 전적에 기록한다.
+            // [2026-12-17 판정 3단계 3-1] 이번 경기 식별자를 만들고 전적의 결론 대기를 연다.
+            //   Host·Client 모두 연다 — 각 기기가 자기 확정 결과를 자기 전적에 기록한다.
             //   서버 전용 _gameEndSubscription(OnGameEndServer)과는 별개 구독이다.
+            //   [2026-12-26] 씬을 함께 넘기는 이유: 결론 대기는 이 객체가 디스폰돼도 남아 있으므로,
+            //   이 Game 씬이 내려갈 때 닫아야 다음 싱글플레이 결과를 듣지 않는다.
             _matchRecordId = System.Guid.NewGuid().ToString("N");
-            _matchRecordSubscription?.Dispose();
-            _matchRecordSubscription = GameEvents.OnGameEnd
-                .Subscribe(OnGameEndForMatchRecord);
+            MatchRecordService.OpenConclusionWatch(_matchRecordId, gameObject.scene);
 
             if (IsServer)
             {
@@ -796,10 +796,10 @@ namespace Hexiege.Infrastructure
             _tileOwnerChangedSubscription = null;
             _unitDiedSubscription?.Dispose();
             _unitDiedSubscription = null;
-            // [3-1] 전적 기록 구독 해제. 기록 대기열 자체는 PlayerPrefs 에 남아
-            //   다음 접속 때 반영되므로 여기서 지우지 않는다.
-            _matchRecordSubscription?.Dispose();
-            _matchRecordSubscription = null;
+            // [2026-12-26] 전적의 결론 대기는 여기서 닫지 않는다. 연결이 끊긴 경기는 이 디스폰
+            //   뒤에 결과가 나올 수 있다. 결과를 받거나 Game 씬이 내려가면 MatchRecordService 가
+            //   스스로 닫는다. 아래 식별자는 이 객체의 BeginMatch 호출용이라 비워도 되며,
+            //   결론 대기는 열 때 받은 식별자를 따로 들고 있다.
             _matchRecordId = null;
             _matchElapsedSync.OnValueChanged -= OnMatchElapsedSyncChanged;
             _matchTimer.Stop();
@@ -812,19 +812,6 @@ namespace Hexiege.Infrastructure
             // 이탈 확정 깃발도 함께 내린다. 디스폰은 재경기로 씬이 재로드될 때도 오므로,
             // 내리지 않으면 지난 판의 판정이 다음 판까지 따라와 재경기가 통째로 막힌다.
             _opponentLeftJudged = false;
-        }
-
-        /// <summary>
-        /// [2026-12-17 판정 3단계 3-1] [기록 지점 — 한 곳] 이 기기에서 경기 결과가
-        /// 확정되면(OnGameEnd) 자기 결과를 전적 기록 대기열에 넣는다.
-        /// 호스트 판정 발표 수신·로컬 결론·오프라인 포기·자진 패배가 모두
-        /// 이 발행을 거치므로 경로를 가리지 않는다. 중복 발행이 있어도
-        /// 경기 식별자 멱등으로 한 번만 센다(MatchRecordService).
-        /// </summary>
-        private void OnGameEndForMatchRecord(GameEndEvent e)
-        {
-            MatchRecordService.RecordConclusion(
-                _matchRecordId, e.Winner, LocalPlayerTeam.Current, NetworkLinkState.MatchEndCause);
         }
 
         // ====================================================================

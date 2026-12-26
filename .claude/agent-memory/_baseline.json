@@ -46,7 +46,7 @@
     },
     "game-programmer": {
       "files": 24,
-      "lines": 10068
+      "lines": 10075
     },
     "project-orchestrator": {
       "files": 3,
@@ -54,7 +54,7 @@
     },
     "qa-tester": {
       "files": 3,
-      "lines": 1568
+      "lines": 1569
     }
   },
   "_known_orphans_란": [

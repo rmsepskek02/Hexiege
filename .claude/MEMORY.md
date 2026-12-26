@@ -1,6 +1,8 @@
 # 에이전트 공용 컨텍스트
 
-- **Match-record queue is saved per item (tested and merged into main 2026-12-26; `_Tasks/2026-12-22/00_19_muse-findings-fixes/` Plan §4):** a force-quit during upload no longer counts a match twice. PASS with one phone + Editor, force-quit case run once. Contract and an unreproduced Client record-loss suspicion: `.claude/agent-memory/game-programmer/network-infra.md` 「Match-record queue」.
+- **Match results are now heard by `MatchRecordService`, not by the network controller (2026-12-26, `_Tasks/2026-12-26/13_31_won-match-record-loss/` Plan §8; in main 2026-12-26):** a win after the peer left was missing or became a loss, because the controller despawned before the verdict. Phone + Editor PASS, once per case; after the old code and logs were deleted only the compile was checked. **General lesson: a subscription tied to a network object's lifetime misses a conclusion published after the connection ends.** Contract: `.claude/agent-memory/game-programmer/network-infra.md` 「Conclusion watch」.
+
+- **Match-record queue is saved per item (tested and merged into main 2026-12-26; `_Tasks/2026-12-22/00_19_muse-findings-fixes/` Plan §4):** a force-quit during upload no longer counts a match twice. PASS with one phone + Editor, force-quit case run once. Contract: `.claude/agent-memory/game-programmer/network-infra.md` 「Match-record queue」.
 
 - **Random match: connect 30 s and loading 60 s are timed separately (2026-12-25, `_Tasks/2026-12-25/21_33_random-match-loading-timeout/`):** a slow Host load (32~33 s) no longer cancels the match. Client log reasons: `PreparationDeadline` = connect, `LoadingDeadline` = loading. PASS with one phone + Editor; two phones and iOS untested.
 

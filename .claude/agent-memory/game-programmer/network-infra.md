@@ -20,7 +20,14 @@ type: project
   - After an `await`, re-read the stored queue and remove only that match (`RemoveStoredRecord`). Writing back the list read before the `await` erases results that arrived meanwhile.
   - The phone's saved file can lag behind the log: after a force-quit it still held an item the log had counted as removed. The last-id check is what skipped it, so do not drop that check.
   - Upload runs at login, at each win/loss conclusion, and once when a restricted Lobby opens up. An app that was online at launch and lost the connection only during a match does **not** upload on returning to the Lobby.
-  - **Suspicion, code reading only, not reproduced or fixed:** on the Client, if NGO goes down before the 15 s leave verdict, `NetworkGameEndController.OnNetworkDespawn` drops the record subscription first. A win may then be missing, or be recorded as a loss at the next launch.
+  - The old suspicion here (a Client win lost when NGO goes down before the leave verdict) was reproduced and fixed on 2026-12-26; see the next item.
+
+- **Conclusion watch (2026-12-26, `MatchRecordService.OpenConclusionWatch`; tested, in main 2026-12-26):**
+  - Cause: after a disconnect callback the Client awaits an internet check before it publishes `OnGameEnd`. The controller despawned during that await and dropped its record subscription. The result screen still showed the win, but the in-progress mark stayed: it became a loss at the next launch, or was overwritten by the next match.
+  - **Lesson: a subscription tied to a network object's lifetime misses a conclusion that comes after the connection ends.** Put it on an owner that outlives the despawn, and give it its own explicit end.
+  - Contract: `NetworkGameEndController.OnNetworkSpawn` only opens the watch; do not close it in `OnNetworkDespawn`. It closes on the first `OnGameEnd` (records), on unload of that match's Game scene, or when a new watch opens (neither records). Compare the scene by `handle`, not name, because a rematch reloads a scene with the same name. The scene close is what keeps the next single-player result out of the record.
+  - **Open suspicion, code reading only, not reproduced or fixed:** if a match leaves the Game scene without a conclusion and the next match starts in the same run, `BeginMatch` overwrites the in-progress mark. `TryConvertStaleInProgress` skips it because the id equals `_activeMatchId`, so that loss may go missing.
+  - Record: `Assets/_Project/Docs/_Tasks/2026-12-26/13_31_won-match-record-loss/Plan.md` §8.
 
 - Later UI follow-up user acceptance confirms saved guest nickname persistence across restart, not explicit-logout new-name behavior or every profile statistic. Use strict profile reads for first-name creation; distinguish missing/explicitly empty from null response/item or parse failure, and require current successful bridge plus owner/lifetime checks. Keep default load behavior and nonblocking valid-owner failure progression. Detailed implementation/evidence remains in the existing UI audit Task and [UI topic](ui-system.md#shared-layout-and-profile-preview-contracts).
 
