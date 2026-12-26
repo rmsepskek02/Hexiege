@@ -1,0 +1,27 @@
+전략 번호 확인: {'Human': {0: 'MassRush', 1: 'RangedFire', 2: 'SiegeTech', 3: 'TowerEconomy'}, 'Spirit': {0: 'ElementalRush', 1: 'TowerElite', 2: 'AreaAttrition', 3: 'Expansion'}, 'Transcendence': {0: 'MobilityAssassin', 1: 'RegenHold', 2: 'RangedHarass', 3: 'ForestExpansion'}}
+쓸 수 있는 맵 {'Canyon-2': 53, 'Canyon-4': 47, 'FullyOpen-2': 25, 'FullyOpen-4': 43, 'ObstacleOpen-2': 39, 'ObstacleOpen-4': 30, 'Outer-2': 60, 'Outer-4': 64, 'ThreeLane-2': 35, 'ThreeLane-4': 39}
+남은 맵(추가 측정용) {'Canyon-2': 29, 'Canyon-4': 24, 'FullyOpen-2': 1, 'FullyOpen-4': 20, 'ObstacleOpen-2': 15, 'ObstacleOpen-4': 7, 'Outer-2': 38, 'Outer-4': 38, 'ThreeLane-2': 11, 'ThreeLane-4': 16}
+추가 핵심(종류마다 12): {'Canyon': True, 'FullyOpen': True, 'ObstacleOpen': True, 'Outer': True, 'ThreeLane': True} · 추가 지킴(종류마다 19 ~ 20): {'Canyon': True, 'FullyOpen': True, 'ObstacleOpen': True, 'Outer': True, 'ThreeLane': True} · 둘 다(31 ~ 32): {'Canyon': True, 'FullyOpen': False, 'ObstacleOpen': False, 'Outer': True, 'ThreeLane': False}
+전략 번호 확인: {'Human': {0: 'MassRush', 1: 'RangedFire', 2: 'SiegeTech', 3: 'TowerEconomy'}, 'Spirit': {0: 'ElementalRush', 1: 'TowerElite', 2: 'AreaAttrition', 3: 'Expansion'}, 'Transcendence': {0: 'MobilityAssassin', 1: 'RegenHold', 2: 'RangedHarass', 3: 'ForestExpansion'}}
+묶음 크기 [[20, 20, 20, 20, 20, 20], [24, 24, 24, 24], [20, 20, 20, 20]]
+합(두 팔) 512 판
+맵 236 개. 앞서 쓴 시드와 겹침 0 · 금지 시드와 겹침 0
+
+핵심: 상대 × 진영 {('ForestExpansion', '인간Blue'): 30, ('Expansion', '인간Red'): 30, ('ForestExpansion', '인간Red'): 30, ('Expansion', '인간Blue'): 30}
+  상대 × 종류 × 광산 × 진영(칸마다): {3} · 칸 40
+  종류 × 광산(맵) {('Canyon', '2'): 6, ('Canyon', '4'): 6, ('FullyOpen', '2'): 6, ('FullyOpen', '4'): 6, ('ObstacleOpen', '2'): 6, ('ObstacleOpen', '4'): 6, ('Outer', '2'): 6, ('Outer', '4'): 6, ('ThreeLane', '2'): 6, ('ThreeLane', '4'): 6}
+  묶음마다 종류 · 진영(초월전) [({'Canyon': 4, 'FullyOpen': 4, 'ObstacleOpen': 4, 'Outer': 4, 'ThreeLane': 4}, {'인간Blue': 6, '인간Red': 4}), ({'Canyon': 4, 'FullyOpen': 4, 'ObstacleOpen': 4, 'Outer': 4, 'ThreeLane': 4}, {'인간Red': 6, '인간Blue': 4})] ...
+
+지킴: 상대 × 진영 {('ElementalRush', '인간Blue'): 8, ('ElementalRush', '인간Red'): 8, ('TowerElite', '인간Blue'): 8, ('TowerElite', '인간Red'): 8, ('AreaAttrition', '인간Blue'): 8, ('AreaAttrition', '인간Red'): 8, ('MobilityAssassin', '인간Blue'): 8, ('MobilityAssassin', '인간Red'): 8, ('RegenHold', '인간Blue'): 8, ('RegenHold', '인간Red'): 8, ('RangedHarass', '인간Blue'): 8, ('RangedHarass', '인간Red'): 8}
+  종류 {'ThreeLane': 19, 'Canyon': 19, 'ObstacleOpen': 19, 'Outer': 20, 'FullyOpen': 19} · 종류 × 광산 {('Canyon', '2'): 10, ('Canyon', '4'): 9, ('FullyOpen', '2'): 10, ('FullyOpen', '4'): 9, ('ObstacleOpen', '2'): 10, ('ObstacleOpen', '4'): 9, ('Outer', '2'): 8, ('Outer', '4'): 12, ('ThreeLane', '2'): 10, ('ThreeLane', '4'): 9}
+  상대 × 광산 {('AreaAttrition', '2'): 8, ('AreaAttrition', '4'): 8, ('ElementalRush', '2'): 8, ('ElementalRush', '4'): 8, ('MobilityAssassin', '2'): 8, ('MobilityAssassin', '4'): 8, ('RangedHarass', '2'): 8, ('RangedHarass', '4'): 8, ('RegenHold', '2'): 8, ('RegenHold', '4'): 8, ('TowerElite', '2'): 8, ('TowerElite', '4'): 8}
+  종류 × 진영 {('Canyon', '인간Blue'): 10, ('Canyon', '인간Red'): 9, ('FullyOpen', '인간Blue'): 9, ('FullyOpen', '인간Red'): 10, ('ObstacleOpen', '인간Blue'): 9, ('ObstacleOpen', '인간Red'): 10, ('Outer', '인간Blue'): 10, ('Outer', '인간Red'): 10, ('ThreeLane', '인간Blue'): 10, ('ThreeLane', '인간Red'): 9}
+  상대 × 종류 {('AreaAttrition', 'Canyon'): 3, ('AreaAttrition', 'FullyOpen'): 3, ('AreaAttrition', 'ObstacleOpen'): 3, ('AreaAttrition', 'Outer'): 3, ('AreaAttrition', 'ThreeLane'): 4, ('ElementalRush', 'Canyon'): 3, ('ElementalRush', 'FullyOpen'): 3, ('ElementalRush', 'ObstacleOpen'): 3, ('ElementalRush', 'Outer'): 4, ('ElementalRush', 'ThreeLane'): 3, ('MobilityAssassin', 'Canyon'): 3, ('MobilityAssassin', 'FullyOpen'): 4, ('MobilityAssassin', 'ObstacleOpen'): 3, ('MobilityAssassin', 'Outer'): 3, ('MobilityAssassin', 'ThreeLane'): 3, ('RangedHarass', 'Canyon'): 3, ('RangedHarass', 'FullyOpen'): 3, ('RangedHarass', 'ObstacleOpen'): 3, ('RangedHarass', 'Outer'): 4, ('RangedHarass', 'ThreeLane'): 3, ('RegenHold', 'Canyon'): 3, ('RegenHold', 'FullyOpen'): 3, ('RegenHold', 'ObstacleOpen'): 4, ('RegenHold', 'Outer'): 3, ('RegenHold', 'ThreeLane'): 3, ('TowerElite', 'Canyon'): 4, ('TowerElite', 'FullyOpen'): 3, ('TowerElite', 'ObstacleOpen'): 3, ('TowerElite', 'Outer'): 3, ('TowerElite', 'ThreeLane'): 3}
+  묶음마다 상대 [{4}, {4}, {4}, {4}]
+
+참고: 앞 교차 96에서 SiegeTech 를 뺀 전략 짝 · 진영과 같음 True 80
+  종족 쌍 {('Human', 'Transcendence'): 24, ('Human', 'Spirit'): 24, ('Spirit', 'Transcendence'): 32} · 종류 × 광산 {('Canyon', '2'): 8, ('Canyon', '4'): 8, ('FullyOpen', '2'): 8, ('FullyOpen', '4'): 8, ('ObstacleOpen', '2'): 8, ('ObstacleOpen', '4'): 8, ('Outer', '2'): 8, ('Outer', '4'): 8, ('ThreeLane', '2'): 8, ('ThreeLane', '4'): 8}
+  종족 쌍 × 종류 {('Human/Spirit', 'Canyon'): 5, ('Human/Spirit', 'FullyOpen'): 5, ('Human/Spirit', 'ObstacleOpen'): 5, ('Human/Spirit', 'Outer'): 4, ('Human/Spirit', 'ThreeLane'): 5, ('Human/Transcendence', 'Canyon'): 5, ('Human/Transcendence', 'FullyOpen'): 5, ('Human/Transcendence', 'ObstacleOpen'): 5, ('Human/Transcendence', 'Outer'): 5, ('Human/Transcendence', 'ThreeLane'): 4, ('Spirit/Transcendence', 'Canyon'): 6, ('Spirit/Transcendence', 'FullyOpen'): 6, ('Spirit/Transcendence', 'ObstacleOpen'): 6, ('Spirit/Transcendence', 'Outer'): 7, ('Spirit/Transcendence', 'ThreeLane'): 7}
+
+확인용 10 판, 모두 이미 쓴 맵 True · 상대 {'ForestExpansion': 5, 'Expansion': 5} · 진영 {'인간Blue': 5, '인간Red': 5}
+검사 모두 통과

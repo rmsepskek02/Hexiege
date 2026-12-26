@@ -1,0 +1,8 @@
+import-cart-U exit=0 errorCS=0 PASS=0 FAIL=0 06:44:07
+  유닛 수치 다시 읽음 0회(직전 b6f6a2ae → 이번 b6f6a2ae)
+import-cart-UC exit=0 errorCS=0 PASS=0 FAIL=0 06:44:07
+  유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67)
+regression-cart-U exit=0 errorCS=0 PASS=24 FAIL=0 06:45:01
+regression-cart-UC exit=0 errorCS=0 PASS=24 FAIL=0 06:45:01
+끝 cart-UC
+끝 cart-U

@@ -1,0 +1,18 @@
+U {'core': 120, 'guard': 96, 'ref': 80} 끝난 이유 {'CastleDestroyed': 266, 'ForcedTiles': 30} error 0
+UC {'core': 120, 'guard': 96} 끝난 이유 {'CastleDestroyed': 193, 'ForcedTiles': 22, 'ForcedCastleHp': 1} error 0
+--- B2 첫 타격 → 죽음(처음 때린 수레가 죽인 유닛)
+U {'RabbitTrickster': (178, 4.0), 'TideSpirit': (174, 8.0)}
+UC {'RabbitTrickster': (160, 8.0), 'TideSpirit': (192, 12.0)}
+--- 핵심
+Trans-ForestExpansion 순감소 28 (28-0) 길이차 중앙 52.99 사분위 [23.5, 53.0, 146.0] 길어짐/짧아짐 50 10
+   U <300 30 >=600 2 중앙 299.5 약한쪽 승 2 인간 승 58 인간 성체력 중앙 22635.0 수레 잡힌 판 9 수레 생산 60
+   UC <300 2 >=600 7 중앙 373.9 약한쪽 승 7 인간 승 53 인간 성체력 중앙 20100.0 수레 잡힌 판 19 수레 생산 60
+Spirit-Expansion 순감소 7 (7-0) 길이차 중앙 80.99 사분위 [33.5, 81.0, 257.5] 길어짐/짧아짐 49 11
+   U <300 7 >=600 5 중앙 353.9 약한쪽 승 8 인간 승 52 인간 성체력 중앙 22447.5 수레 잡힌 판 17 수레 생산 61
+   UC <300 0 >=600 22 중앙 463.4 약한쪽 승 27 인간 승 33 인간 성체력 중앙 13291.5 수레 잡힌 판 31 수레 생산 68
+--- 지킴
+U 96 SiegeTech 승 87 강제 9 >=600 14 <300 41 중앙 324.6
+   상대별 인간 승 {'Spirit-AreaAttrition': '14/16', 'Spirit-ElementalRush': '15/16', 'Spirit-TowerElite': '12/16', 'Trans-MobilityAssassin': '15/16', 'Trans-RangedHarass': '15/16', 'Trans-RegenHold': '16/16'}
+UC 96 SiegeTech 승 61 강제 12 >=600 22 <300 2 중앙 453.1
+   상대별 인간 승 {'Spirit-AreaAttrition': '10/16', 'Spirit-ElementalRush': '11/16', 'Spirit-TowerElite': '8/16', 'Trans-MobilityAssassin': '6/16', 'Trans-RangedHarass': '13/16', 'Trans-RegenHold': '13/16'}
+지킴 길이차 중앙 75.2 승패 바뀐 짝 Counter({(True, True): 58, (True, False): 29, (False, False): 6, (False, True): 3})

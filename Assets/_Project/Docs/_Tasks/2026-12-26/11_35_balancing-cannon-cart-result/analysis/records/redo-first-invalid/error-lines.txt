@@ -1,0 +1,5 @@
+# 첫 측정 UC-cart-core-1 전체 로그에서 새 오류로 센 3줄과 바로 뒤 설명 1줄만 옮김(앞 숫자는 줄 번호). 첫 경기 시작 줄은 845번째.
+898 [ERROR] [relay] log Uncaught Exception: {"code":"EADDRINUSE","syscall":"listen","errno":0}
+901 [ERROR] [relay] log Server error | Error: Failed to start server. Is port 9002 in use?
+903 [07:09:05.719] [ERROR] [Runtime/LogSessionOwner] 엔진 계층 오류: connection.state_change
+904 oldState=Connecting newState=Failed error=Relay belongs to a different editor (relay PID: 21894, expected: 21895) (after 2 attempts over 0.3s)

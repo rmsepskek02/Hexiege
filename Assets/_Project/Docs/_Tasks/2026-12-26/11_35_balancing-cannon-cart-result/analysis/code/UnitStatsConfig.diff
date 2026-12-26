@@ -1,0 +1,11 @@
+--- a/UnitStatsConfig.asset
++++ b/UnitStatsConfig.asset
+@@ -114,7 +114,7 @@
+     isHealer: 0
+   - unitType: 7
+     maxHp: 620
+-    attackPower: 186
++    attackPower: 124
+     attackRange: 3
+     detectRange: 4
+     moveSpeed: 1

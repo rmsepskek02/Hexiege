@@ -1,0 +1,128 @@
+[m1 U-cart-core-1] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=11533140K 2026-12-26T07:08:36Z
+[m2 UC-cart-core-1] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=11533140K 2026-12-26T07:08:36Z
+[m1 U-cart-core-1] 진단 줄: RULES 20/20 LOST 52 REBUILD 46 SKIPLAB 0 REBUILDWAIT 25 STEPDEFER 1 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 397 UNITENQ 372 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T07:24:38Z
+[m1 U-cart-core-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=300 PAY이상=0 오류줄=0 새예외=0 1 디스크=11277940K 2026-12-26T07:24:39Z
+[m1 U-cart-core-1] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 123 RETDEATH 217 · 경기에 쓰인 수레 기본 공격력(개수 값) 8 186 2026-12-26T07:24:39Z
+[m1 U-cart-core-1] 원본으로 되돌림 2026-12-26T07:24:39Z
+[m1 UC-cart-core-2] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=11277888K 2026-12-26T07:24:39Z
+[m2 UC-cart-core-1] 진단 줄: RULES 20/20 LOST 62 REBUILD 56 SKIPLAB 0 REBUILDWAIT 31 STEPDEFER 2 DEFERDONE 1 STEPSTALL 40 STEPEND 40 STEPDONE 476 UNITENQ 477 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 0회(직전 49873d67 → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T07:29:09Z
+[m2 UC-cart-core-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=348 PAY이상=0 오류줄=0 새예외=0 4 디스크=11214136K 2026-12-26T07:29:09Z
+[m2 UC-cart-core-1] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 149 RETDEATH 300 · 경기에 쓰인 수레 기본 공격력(개수 값) 10 124 2026-12-26T07:29:09Z
+[m2 UC-cart-core-1] 원본으로 되돌림 2026-12-26T07:29:09Z
+[m2 U-cart-core-2] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=11213960K 2026-12-26T07:29:10Z
+[m2 U-cart-core-2] 진단 줄: RULES 20/20 LOST 47 REBUILD 39 SKIPLAB 0 REBUILDWAIT 27 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 382 UNITENQ 311 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T07:43:27Z
+[m2 U-cart-core-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=295 PAY이상=0 오류줄=0 새예외=0 1 디스크=11105484K 2026-12-26T07:43:27Z
+[m2 U-cart-core-2] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 83 RETDEATH 149 · 경기에 쓰인 수레 기본 공격력(개수 값) 10 186 2026-12-26T07:43:27Z
+[m2 U-cart-core-2] 원본으로 되돌림 2026-12-26T07:43:27Z
+[m2 UC-cart-core-3] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=11105460K 2026-12-26T07:43:28Z
+[m1 UC-cart-core-2] 진단 줄: RULES 20/20 LOST 52 REBUILD 50 SKIPLAB 0 REBUILDWAIT 29 STEPDEFER 1 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 487 UNITENQ 489 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T07:45:12Z
+[m1 UC-cart-core-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=362 PAY이상=0 오류줄=0 새예외=0 1 디스크=11142976K 2026-12-26T07:45:12Z
+[m1 UC-cart-core-2] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 152 RETDEATH 321 · 경기에 쓰인 수레 기본 공격력(개수 값) 19 124 2026-12-26T07:45:12Z
+[m1 UC-cart-core-2] 원본으로 되돌림 2026-12-26T07:45:12Z
+[m1 U-cart-core-3] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=11142892K 2026-12-26T07:45:14Z
+[m1 U-cart-core-3] 진단 줄: RULES 20/20 LOST 52 REBUILD 45 SKIPLAB 0 REBUILDWAIT 35 STEPDEFER 1 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 456 UNITENQ 475 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T08:03:16Z
+[m1 U-cart-core-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=338 PAY이상=0 오류줄=0 새예외=0 1 디스크=11007052K 2026-12-26T08:03:16Z
+[m1 U-cart-core-3] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 120 RETDEATH 301 · 경기에 쓰인 수레 기본 공격력(개수 값) 13 186 2026-12-26T08:03:16Z
+[m1 U-cart-core-3] 원본으로 되돌림 2026-12-26T08:03:16Z
+[m1 UC-cart-core-4] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=11006884K 2026-12-26T08:03:17Z
+[m2 UC-cart-core-3] 진단 줄: RULES 20/20 LOST 53 REBUILD 54 SKIPLAB 0 REBUILDWAIT 29 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 529 UNITENQ 544 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T08:04:16Z
+[m2 UC-cart-core-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=385 PAY이상=0 오류줄=0 새예외=0 1 디스크=11043388K 2026-12-26T08:04:16Z
+[m2 UC-cart-core-3] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 176 RETDEATH 342 · 경기에 쓰인 수레 기본 공격력(개수 값) 15 124 2026-12-26T08:04:16Z
+[m2 UC-cart-core-3] 원본으로 되돌림 2026-12-26T08:04:16Z
+[m2 U-cart-core-4] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=11043312K 2026-12-26T08:04:17Z
+[m2 U-cart-core-4] 진단 줄: RULES 20/20 LOST 55 REBUILD 55 SKIPLAB 0 REBUILDWAIT 30 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 442 UNITENQ 405 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T08:20:34Z
+[m2 U-cart-core-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=321 PAY이상=0 오류줄=0 새예외=0 1 디스크=10916340K 2026-12-26T08:20:34Z
+[m2 U-cart-core-4] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 121 RETDEATH 231 · 경기에 쓰인 수레 기본 공격력(개수 값) 10 186 2026-12-26T08:20:34Z
+[m2 U-cart-core-4] 원본으로 되돌림 2026-12-26T08:20:34Z
+[m2 UC-cart-core-5] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=10916272K 2026-12-26T08:20:35Z
+[m1 UC-cart-core-4] 진단 줄: RULES 20/20 LOST 63 REBUILD 68 SKIPLAB 0 REBUILDWAIT 32 STEPDEFER 3 DEFERDONE 2 STEPSTALL 40 STEPEND 40 STEPDONE 513 UNITENQ 540 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T08:24:05Z
+[m1 UC-cart-core-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=370 PAY이상=0 오류줄=0 새예외=0 1 디스크=10931924K 2026-12-26T08:24:05Z
+[m1 UC-cart-core-4] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 193 RETDEATH 347 · 경기에 쓰인 수레 기본 공격력(개수 값) 9 124 2026-12-26T08:24:05Z
+[m1 UC-cart-core-4] 원본으로 되돌림 2026-12-26T08:24:05Z
+[m1 U-cart-core-5] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=10931832K 2026-12-26T08:24:06Z
+[m2 UC-cart-core-5] 진단 줄: RULES 20/20 LOST 62 REBUILD 61 SKIPLAB 1 REBUILDWAIT 32 STEPDEFER 2 DEFERDONE 2 STEPSTALL 40 STEPEND 40 STEPDONE 495 UNITENQ 476 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T08:39:37Z
+[m2 UC-cart-core-5] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=363 PAY이상=0 오류줄=0 새예외=0 1 디스크=10816112K 2026-12-26T08:39:37Z
+[m2 UC-cart-core-5] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 151 RETDEATH 279 · 경기에 쓰인 수레 기본 공격력(개수 값) 15 124 2026-12-26T08:39:37Z
+[m2 UC-cart-core-5] 원본으로 되돌림 2026-12-26T08:39:37Z
+[m2 U-cart-core-6] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 20) 디스크=10816048K 2026-12-26T08:39:38Z
+[m1 U-cart-core-5] 진단 줄: RULES 20/20 LOST 50 REBUILD 49 SKIPLAB 0 REBUILDWAIT 32 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 420 UNITENQ 378 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T08:40:24Z
+[m1 U-cart-core-5] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=317 PAY이상=0 오류줄=0 새예외=0 1 디스크=10841248K 2026-12-26T08:40:24Z
+[m1 U-cart-core-5] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 129 RETDEATH 214 · 경기에 쓰인 수레 기본 공격력(개수 값) 8 186 2026-12-26T08:40:24Z
+[m1 U-cart-core-5] 원본으로 되돌림 2026-12-26T08:40:24Z
+[m1 UC-cart-core-6] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=10841148K 2026-12-26T08:40:25Z
+[m2 U-cart-core-6] 진단 줄: RULES 20/20 LOST 46 REBUILD 38 SKIPLAB 0 REBUILDWAIT 22 STEPDEFER 2 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 379 UNITENQ 333 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T08:53:40Z
+[m2 U-cart-core-6] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=292 PAY이상=0 오류줄=0 새예외=0 1 디스크=10725432K 2026-12-26T08:53:40Z
+[m2 U-cart-core-6] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 99 RETDEATH 177 · 경기에 쓰인 수레 기본 공격력(개수 값) 15 186 2026-12-26T08:53:40Z
+[m2 U-cart-core-6] 원본으로 되돌림 2026-12-26T08:53:40Z
+[m2 UC-cart-guard-1] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=24(공성형 24) 디스크=10725372K 2026-12-26T08:53:41Z
+[m1 UC-cart-core-6] 진단 줄: RULES 20/20 LOST 63 REBUILD 54 SKIPLAB 0 REBUILDWAIT 32 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 464 UNITENQ 467 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T08:59:43Z
+[m1 UC-cart-core-6] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=346 PAY이상=0 오류줄=0 새예외=0 1 디스크=10720696K 2026-12-26T08:59:43Z
+[m1 UC-cart-core-6] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 127 RETDEATH 290 · 경기에 쓰인 수레 기본 공격력(개수 값) 14 124 2026-12-26T08:59:43Z
+[m1 UC-cart-core-6] 원본으로 되돌림 2026-12-26T08:59:43Z
+[m1 U-cart-guard-1] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=24(공성형 24) 디스크=10720604K 2026-12-26T08:59:44Z
+[m2 UC-cart-guard-1] 진단 줄: RULES 24/24 LOST 55 REBUILD 69 SKIPLAB 4 REBUILDWAIT 21 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 550 UNITENQ 606 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T09:18:44Z
+[m2 UC-cart-guard-1] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=390 PAY이상=0 오류줄=0 새예외=0 1 디스크=10694372K 2026-12-26T09:18:44Z
+[m2 UC-cart-guard-1] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 169 RETDEATH 398 · 경기에 쓰인 수레 기본 공격력(개수 값) 8 124 2026-12-26T09:18:44Z
+[m2 UC-cart-guard-1] 원본으로 되돌림 2026-12-26T09:18:44Z
+[m2 U-cart-guard-2] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=24(공성형 24) 디스크=10689988K 2026-12-26T09:18:45Z
+[m1 U-cart-guard-1] 진단 줄: RULES 24/24 LOST 43 REBUILD 48 SKIPLAB 0 REBUILDWAIT 15 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 471 UNITENQ 415 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T09:18:46Z
+[m1 U-cart-guard-1] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=345 PAY이상=0 오류줄=0 새예외=0 1 디스크=11192568K 2026-12-26T09:18:46Z
+[m1 U-cart-guard-1] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 93 RETDEATH 234 · 경기에 쓰인 수레 기본 공격력(개수 값) 13 186 2026-12-26T09:18:46Z
+[m1 U-cart-guard-1] 원본으로 되돌림 2026-12-26T09:18:46Z
+[m1 UC-cart-guard-2] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=24(공성형 24) 디스크=11192552K 2026-12-26T09:18:47Z
+[m2 U-cart-guard-2] 진단 줄: RULES 24/24 LOST 49 REBUILD 54 SKIPLAB 0 REBUILDWAIT 14 STEPDEFER 2 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 482 UNITENQ 481 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T09:39:18Z
+[m2 U-cart-guard-2] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=342 PAY이상=0 오류줄=0 새예외=0 1 디스크=10503592K 2026-12-26T09:39:18Z
+[m2 U-cart-guard-2] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 97 RETDEATH 310 · 경기에 쓰인 수레 기본 공격력(개수 값) 3 186 2026-12-26T09:39:18Z
+[m2 U-cart-guard-2] 원본으로 되돌림 2026-12-26T09:39:18Z
+[m2 UC-cart-guard-3] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=24(공성형 24) 디스크=10503512K 2026-12-26T09:39:19Z
+[m1 UC-cart-guard-2] 진단 줄: RULES 24/24 LOST 60 REBUILD 68 SKIPLAB 0 REBUILDWAIT 29 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 555 UNITENQ 600 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T09:44:05Z
+[m1 UC-cart-guard-2] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=380 PAY이상=0 오류줄=0 새예외=0 1 디스크=10516980K 2026-12-26T09:44:05Z
+[m1 UC-cart-guard-2] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 163 RETDEATH 422 · 경기에 쓰인 수레 기본 공격력(개수 값) 3 124 2026-12-26T09:44:05Z
+[m1 UC-cart-guard-2] 원본으로 되돌림 2026-12-26T09:44:05Z
+[m1 U-cart-guard-3] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=24(공성형 24) 디스크=10516892K 2026-12-26T09:44:06Z
+[m2 UC-cart-guard-3] 진단 줄: RULES 24/24 LOST 63 REBUILD 72 SKIPLAB 1 REBUILDWAIT 27 STEPDEFER 1 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 551 UNITENQ 589 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T10:03:52Z
+[m2 UC-cart-guard-3] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=386 PAY이상=0 오류줄=0 새예외=0 1 디스크=10385972K 2026-12-26T10:03:52Z
+[m2 UC-cart-guard-3] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 161 RETDEATH 367 · 경기에 쓰인 수레 기본 공격력(개수 값) 7 124 2026-12-26T10:03:52Z
+[m2 UC-cart-guard-3] 원본으로 되돌림 2026-12-26T10:03:52Z
+[m2 U-cart-guard-4] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=24(공성형 24) 디스크=10460780K 2026-12-26T10:03:53Z
+[m1 U-cart-guard-3] 진단 줄: RULES 24/24 LOST 47 REBUILD 57 SKIPLAB 0 REBUILDWAIT 16 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 477 UNITENQ 473 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T10:04:09Z
+[m1 U-cart-guard-3] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=346 PAY이상=0 오류줄=0 새예외=0 1 디스크=11013428K 2026-12-26T10:04:09Z
+[m1 U-cart-guard-3] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 80 RETDEATH 285 · 경기에 쓰인 수레 기본 공격력(개수 값) 3 186 2026-12-26T10:04:09Z
+[m1 U-cart-guard-3] 원본으로 되돌림 2026-12-26T10:04:09Z
+[m1 UC-cart-guard-4] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=24(공성형 24) 디스크=11013404K 2026-12-26T10:04:10Z
+[m2 U-cart-guard-4] 진단 줄: RULES 24/24 LOST 51 REBUILD 53 SKIPLAB 0 REBUILDWAIT 21 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 492 UNITENQ 463 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T10:23:25Z
+[m2 U-cart-guard-4] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=358 PAY이상=0 오류줄=0 새예외=0 1 디스크=10277460K 2026-12-26T10:23:25Z
+[m2 U-cart-guard-4] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 94 RETDEATH 280 · 경기에 쓰인 수레 기본 공격력(개수 값) 5 186 2026-12-26T10:23:25Z
+[m2 U-cart-guard-4] 원본으로 되돌림 2026-12-26T10:23:25Z
+[m2 U-cart-ref-2] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 0) 디스크=10277412K 2026-12-26T10:23:26Z
+[m1 UC-cart-guard-4] 진단 줄: RULES 24/24 LOST 68 REBUILD 74 SKIPLAB 2 REBUILDWAIT 24 STEPDEFER 0 DEFERDONE 0 STEPSTALL 48 STEPEND 48 STEPDONE 573 UNITENQ 589 TODO180 맞음 UNITTURN 48 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T10:28:28Z
+[m1 UC-cart-guard-4] 끝 rc=0 판=24/24 정상=24 이동기록=24 PAY_OK=396 PAY이상=0 오류줄=0 새예외=0 1 디스크=10277608K 2026-12-26T10:28:28Z
+[m1 UC-cart-guard-4] 반격 줄: RETRULE 24 RETSTART 0 RETEND 0 RETHIT 169 RETDEATH 382 · 경기에 쓰인 수레 기본 공격력(개수 값) 3 124 2026-12-26T10:28:28Z
+[m1 UC-cart-guard-4] 원본으로 되돌림 2026-12-26T10:28:28Z
+[m1 U-cart-ref-1] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 0) 디스크=10277508K 2026-12-26T10:28:29Z
+[m2 U-cart-ref-2] 진단 줄: RULES 20/20 LOST 22 REBUILD 23 SKIPLAB 0 REBUILDWAIT 11 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 458 UNITENQ 673 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 0회(직전 b6f6a2ae → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T10:47:15Z
+[m2 U-cart-ref-2] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=303 PAY이상=0 오류줄=0 새예외=0 1 디스크=10166208K 2026-12-26T10:47:15Z
+[m2 U-cart-ref-2] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 116 RETDEATH 495 · 경기에 쓰인 수레 기본 공격력(개수 값)  2026-12-26T10:47:15Z
+[m2 U-cart-ref-2] 원본으로 되돌림 2026-12-26T10:47:15Z
+[m2 U-cart-ref-4] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 0) 디스크=10166136K 2026-12-26T10:47:16Z
+[m1 U-cart-ref-1] 진단 줄: RULES 20/20 LOST 32 REBUILD 39 SKIPLAB 2 REBUILDWAIT 11 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 413 UNITENQ 444 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 49873d67 → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T10:48:01Z
+[m1 U-cart-ref-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=283 PAY이상=0 오류줄=0 새예외=0 1 디스크=10185260K 2026-12-26T10:48:01Z
+[m1 U-cart-ref-1] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 93 RETDEATH 294 · 경기에 쓰인 수레 기본 공격력(개수 값)  2026-12-26T10:48:01Z
+[m1 U-cart-ref-1] 원본으로 되돌림 2026-12-26T10:48:01Z
+[m1 U-cart-ref-3] 시작 규칙=FU 반격=off 수레공격=186 cmp=일치 6964e347 0b73a36e ba4214cd b6f6a2ae 판=20(공성형 0) 디스크=10185212K 2026-12-26T10:48:02Z
+[m1 U-cart-ref-3] 진단 줄: RULES 20/20 LOST 55 REBUILD 70 SKIPLAB 2 REBUILDWAIT 17 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 478 UNITENQ 487 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 0회(직전 b6f6a2ae → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T11:08:20Z
+[m1 U-cart-ref-3] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=343 PAY이상=0 오류줄=0 새예외=0 1 디스크=10031856K 2026-12-26T11:08:20Z
+[m1 U-cart-ref-3] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 118 RETDEATH 319 · 경기에 쓰인 수레 기본 공격력(개수 값)  2026-12-26T11:08:20Z
+[m1 U-cart-ref-3] 원본으로 되돌림 2026-12-26T11:08:20Z
+[사본 1] 일정 cart 끝까지 2026-12-26T11:08:20Z
+[m2 U-cart-ref-4] 진단 줄: RULES 20/20 LOST 58 REBUILD 52 SKIPLAB 0 REBUILDWAIT 23 STEPDEFER 0 DEFERDONE 0 STEPSTALL 40 STEPEND 40 STEPDONE 477 UNITENQ 550 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 0회(직전 b6f6a2ae → 이번 b6f6a2ae) · 다시 임포트한 다른 설정  2026-12-26T11:09:04Z
+[m2 U-cart-ref-4] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=346 PAY이상=0 오류줄=0 새예외=0 1 디스크=10185752K 2026-12-26T11:09:04Z
+[m2 U-cart-ref-4] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 127 RETDEATH 365 · 경기에 쓰인 수레 기본 공격력(개수 값)  2026-12-26T11:09:04Z
+[m2 U-cart-ref-4] 원본으로 되돌림 2026-12-26T11:09:04Z
+[사본 2] 일정 cart 끝까지 2026-12-26T11:09:04Z
+[m2 UC-cart-core-1] 멈춤: 이미 결과가 있음: /tmp/claude-0/-home-user/83fe20bf-8d26-5fc1-b2ef-9a7b90030702/scratchpad/racerun/m2/Logs/UC-cart-core-1.jsonl 2026-12-26T11:10:06Z
+[m2 UC-cart-core-1] 시작 규칙=FU 반격=off 수레공격=124 cmp=일치 6964e347 0b73a36e ba4214cd 49873d67 판=20(공성형 20) 디스크=10185556K 2026-12-26T11:10:24Z
+[m2 UC-cart-core-1] 진단 줄: RULES 20/20 LOST 63 REBUILD 59 SKIPLAB 0 REBUILDWAIT 34 STEPDEFER 2 DEFERDONE 1 STEPSTALL 40 STEPEND 40 STEPDONE 476 UNITENQ 455 TODO180 맞음 UNITTURN 40 · 유닛 수치 다시 읽음 1회(직전 b6f6a2ae → 이번 49873d67) · 다시 임포트한 다른 설정  2026-12-26T11:30:41Z
+[m2 UC-cart-core-1] 끝 rc=0 판=20/20 정상=20 이동기록=20 PAY_OK=343 PAY이상=0 오류줄=0 새예외=0 1 디스크=10126248K 2026-12-26T11:30:41Z
+[m2 UC-cart-core-1] 반격 줄: RETRULE 20 RETSTART 0 RETEND 0 RETHIT 149 RETDEATH 271 · 경기에 쓰인 수레 기본 공격력(개수 값) 8 124 2026-12-26T11:30:41Z
+[m2 UC-cart-core-1] 원본으로 되돌림 2026-12-26T11:30:41Z
