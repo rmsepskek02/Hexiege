@@ -1,5 +1,7 @@
 # 에이전트 공용 컨텍스트
 
+- **Match-record queue is saved per item (tested and merged into main 2026-12-26; `_Tasks/2026-12-22/00_19_muse-findings-fixes/` Plan §4):** a force-quit during upload no longer counts a match twice. PASS with one phone + Editor, force-quit case run once. Contract and an unreproduced Client record-loss suspicion: `.claude/agent-memory/game-programmer/network-infra.md` 「Match-record queue」.
+
 - **Random match: connect 30 s and loading 60 s are timed separately (2026-12-25, `_Tasks/2026-12-25/21_33_random-match-loading-timeout/`):** a slow Host load (32~33 s) no longer cancels the match. Client log reasons: `PreparationDeadline` = connect, `LoadingDeadline` = loading. PASS with one phone + Editor; two phones and iOS untested.
 
 - **Match screen stays awake (2026-12-25, in main since `5992bc68`; `_Tasks/2026-12-25/18_52_match-screen-awake/`):** the Game scene keeps the phone screen on; Lobby and Login still sleep normally. Phone PASS on a dev build; release build, other models and phone-as-Host unverified. Without this change an idle phone sleeps and loses as `OpponentLeft`. Phone test setup and traps: `.claude/agent-memory/qa-tester/patterns.md` 「Phone match test setup」.

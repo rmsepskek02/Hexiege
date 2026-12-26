@@ -15,6 +15,13 @@ type: project
 
 - **Random-match first start has two limits (2026-12-25):** connect 30 s (Host and Client), then loading 60 s (Client only, from its map-ready success answer to its own Game scene load). Reason: NGO tells the Client to load only after the Host's own scene load finishes. `NetworkMapTransfer` calls `NetworkGameManager.BeginRandomMatchLoadingWait()`; the deadline moves once per attempt, so a map resend must not extend it. The Host has no loading limit. Rule: `GameSystemRules_MatchFlow.md` 「매칭 성립 후 최초 접속 준비 상한」; test record: `Assets/_Project/Docs/_Tasks/2026-12-25/21_33_random-match-loading-timeout/Plan.md` 7-1.
 
+- **Match-record queue (2026-12-26, `MatchRecordService`; in main since 2026-12-26):**
+  - The server keeps only the **last** recorded match id, so it can reject only one repeat. Remove each item from storage right after it is applied, and keep the upload order.
+  - After an `await`, re-read the stored queue and remove only that match (`RemoveStoredRecord`). Writing back the list read before the `await` erases results that arrived meanwhile.
+  - The phone's saved file can lag behind the log: after a force-quit it still held an item the log had counted as removed. The last-id check is what skipped it, so do not drop that check.
+  - Upload runs at login, at each win/loss conclusion, and once when a restricted Lobby opens up. An app that was online at launch and lost the connection only during a match does **not** upload on returning to the Lobby.
+  - **Suspicion, code reading only, not reproduced or fixed:** on the Client, if NGO goes down before the 15 s leave verdict, `NetworkGameEndController.OnNetworkDespawn` drops the record subscription first. A win may then be missing, or be recorded as a loss at the next launch.
+
 - Later UI follow-up user acceptance confirms saved guest nickname persistence across restart, not explicit-logout new-name behavior or every profile statistic. Use strict profile reads for first-name creation; distinguish missing/explicitly empty from null response/item or parse failure, and require current successful bridge plus owner/lifetime checks. Keep default load behavior and nonblocking valid-owner failure progression. Detailed implementation/evidence remains in the existing UI audit Task and [UI topic](ui-system.md#shared-layout-and-profile-preview-contracts).
 
 ---

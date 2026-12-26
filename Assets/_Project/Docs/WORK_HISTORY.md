@@ -13,6 +13,7 @@
 
 | 날짜 | 마일스톤 |
 |---|---|
+| 2026-12-26 | 전적 대기열을 항목마다 저장(main 반영 2026-12-26) — 전적을 올리는 도중 앱이 꺼져도 같은 경기를 두 번 세지 않게 수정(`MatchRecordService.cs`). Note10 개발 빌드와 에디터 시험 PASS(보통 경기 1판 · 올리는 도중 강제 종료 1회). 미확인: 강제 종료 반복 · 고치기 전 코드와의 비교 · 폰 2대 · iOS. [Plan](_Tasks/2026-12-22/00_19_muse-findings-fixes/Plan.md) 4절 |
 | 2026-12-25 | 랜덤 매칭 접속·로딩 시간 따로 재기 — 방장의 로딩이 길면 시작 전에 취소되던 문제를, 접속 30초와 로딩 60초를 따로 재도록 수정. Note10 개발 빌드와 에디터 시험 6항목 PASS. 미확인: 폰 2대 · iOS. [Plan](_Tasks/2026-12-25/21_33_random-match-loading-timeout/Plan.md) 7절 |
 | 2026-12-25 | 경기 중 화면 켜 두기 · 서든데스 남은 시간 확인(작업 브랜치 `claude/fervent-babbage-5eroab` 기준, 당시 main에는 없음 → 2026-12-25 main에 반영됨(`5992bc68`)) — 경기 중 폰 화면이 저절로 꺼져 상대 이탈로 지던 문제를 Game 씬 동안 화면을 켜 두어 수정(`GameBootstrapper.cs`). Note10 개발 빌드로 멀티 · 재경기 · 로비 복귀 · 싱글 PASS. 서든데스 마지막 2분의 남은 시간이 두 기기 모두 한 줄인 것을 확인하고 시험용 로그 `CountdownLines` 삭제(`SuddenDeathHudUI.cs`). 미확인: 릴리스 빌드 · 다른 기종 · 폰이 방장인 경우 · 경기 전체 길이. [화면 켜 두기 Plan](_Tasks/2026-12-25/18_52_match-screen-awake/Plan.md) 7절 · [남은 시간 Plan](_Tasks/2026-12-24/13_30_timer-wrap-lobby-404/Plan.md) 7-5 |
 | 2026-12-24 | 멀티 남은 시간 줄바꿈 · 틀린 방 나가기 경고 수정(작업 브랜치 `claude/fervent-babbage-5eroab` 기준, 당시 main에는 없음 → 2026-12-25 main에 반영됨(`5992bc68`)) — 남은 시간이 두 줄로 밀리지 않게 줄바꿈을 끔(`Game.unity`), 방장이 먼저 지운 방에서 참가자가 나갈 때는 실패 경고 대신 정상 종료 기록(`LobbyManager.cs`), 줄 수 진단 로그 추가(`SuddenDeathHudUI.cs`, 우선 남겨 둠). Unity 컴파일 통과, Note10과 에디터 시험 3항목 PASS. 미확인: 서든데스 마지막 2분 표시 · 두 기기 거의 동시 복귀 · `EntityNotFound` 응답 · 릴리스 빌드. [Plan](_Tasks/2026-12-24/13_30_timer-wrap-lobby-404/Plan.md) 7절 |
