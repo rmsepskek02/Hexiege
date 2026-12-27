@@ -250,6 +250,39 @@ namespace Hexiege.Presentation
             return fit.UniformScale * RecipientReferenceHeight * ChestHeightRatio;
         }
 
+        // ── [2026-12-28 덩굴 탑 잔가시] 지면 분출(GroundBurst) 이펙트를 큰 유닛에서 키우는 배율 ──
+        //   왜 필요한가(초급자 설명):
+        //     덩굴 탑의 가시는 유닛 중심에서 약 0.2m 떨어진 둥근 고리 위에서 솟는다. 탱크처럼 몸통이 넓은 유닛(반경 약 0.41m)은
+        //     그 고리를 통째로 덮어 가시가 하나도 보이지 않는다. 그래서 몸통이 넓을수록 이펙트 전체를 키워 가시가 몸 밖으로 나오게 한다.
+        //   계산: 배율 = 몸통 반경(위 크기 표의 radius) ÷ 0.243, 단 1보다 작아지지 않고 1.75보다 커지지 않는다.
+        //     예) 탱크 0.413 → 1.70배, 대포 수레 0.405 → 1.67배, 보통 유닛(0.243 이하) → 1배 그대로.
+
+        /// <summary>
+        /// 배율이 1을 넘기 시작하는 몸통 반경(월드 미터). 미리보기에서 탱크를 1.7배로 했을 때 가시가 잘 보여 0.413 ÷ 1.7로 정했다.
+        /// </summary>
+        public const float GroundBurstReferenceRadius = 0.243f;
+
+        /// <summary>
+        /// 지면 분출 배율 상한. 가시가 닿는 반경(약 0.235m) × 1.75 = 약 0.41m로, 이웃 타일로 넘어가지 않는
+        /// 한계(타일 중심에서 가장 가까운 변까지 약 0.43m)보다 작다.
+        /// </summary>
+        public const float GroundBurstMaxScale = 1.75f;
+
+        /// <summary>
+        /// 몸통 반경으로 지면 분출 배율을 계산한다. 반경이 0 이하이거나 NaN · 무한대면 「크기를 모름」이라 1배다.
+        /// </summary>
+        /// <param name="bodyRadius">맞은 유닛의 몸통 반경(월드 미터).</param>
+        /// <returns>1 이상 GroundBurstMaxScale 이하의 배율.</returns>
+        public static float CalculateGroundBurstScale(float bodyRadius)
+            => IsPositiveFinite(bodyRadius) ? Mathf.Clamp(bodyRadius / GroundBurstReferenceRadius, 1f, GroundBurstMaxScale) : 1f;
+
+        /// <summary>
+        /// 이 유닛 종류가 맞았을 때 지면 분출 이펙트에 곱할 배율. 크기 표에 그 유닛 줄이 없으면 1배(원래 크기)다.
+        /// </summary>
+        /// <param name="type">맞은 유닛 타입.</param>
+        public float GetGroundBurstScale(UnitType type)
+            => TryGetRecipientFit(type, out RecipientFit fit) ? CalculateGroundBurstScale(fit.SafeRadius) : 1f;
+
         /// <summary>
         /// 이 유닛 종류에 쓸 상태 이펙트 크기 맞춤 값을 반환한다.
         /// 표에 없거나 값이 쓸 수 없으면 false + Identity(배율 1, 보정 0).

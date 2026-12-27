@@ -54,7 +54,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 지면 분출(3) — 공격 순간 대상 발밑에서 한 번 솟는 이펙트. 대상을 따라가지 않는다
-        /// (덩굴 타워용 자리 — 2026-11-03 기준 데이터 없음).
+        /// (초월 덩굴 타워 — 2026-12-28 잔가시 연결). 몸통이 넓은 유닛에서는 이펙트를 키운다(UnitEffectConfig.GetGroundBurstScale).
         /// </summary>
         GroundBurst = 3,
     }
