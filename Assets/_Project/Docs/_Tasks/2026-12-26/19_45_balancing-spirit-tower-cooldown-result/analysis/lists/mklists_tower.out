@@ -1,0 +1,22 @@
+
+[s1] 128판, 묶음 8×16, 칸 16, 맵 128개, 한 맵을 쓰는 판 수 {1: 128}
+  종류 × 광산(판) {'Canyon-2': 13, 'Canyon-4': 13, 'FullyOpen-2': 13, 'FullyOpen-4': 12, 'ObstacleOpen-2': 12, 'ObstacleOpen-4': 13, 'Outer-2': 13, 'Outer-4': 13, 'ThreeLane-2': 13, 'ThreeLane-4': 13}
+  칸마다 광산 2 의 수 {4: 16} · 칸마다 종류 수 {5: 16}
+  종족 짝 × 종류 {'Human-Spirit/Canyon': 13, 'Human-Spirit/FullyOpen': 13, 'Human-Spirit/ObstacleOpen': 13, 'Human-Spirit/Outer': 13, 'Human-Spirit/ThreeLane': 12, 'Spirit-Transcendence/Canyon': 13, 'Spirit-Transcendence/FullyOpen': 12, 'Spirit-Transcendence/ObstacleOpen': 12, 'Spirit-Transcendence/Outer': 13, 'Spirit-Transcendence/ThreeLane': 14}
+  묶음마다 광산 2 의 수 [8, 8, 8, 8, 8, 8, 8, 8] · 묶음 안에서 같은 맵이 두 번 0
+
+[x] 128판, 묶음 8×16, 칸 16, 맵 128개, 한 맵을 쓰는 판 수 {1: 128}
+  종류 × 광산(판) {'Canyon-2': 13, 'Canyon-4': 13, 'FullyOpen-2': 13, 'FullyOpen-4': 12, 'ObstacleOpen-2': 12, 'ObstacleOpen-4': 13, 'Outer-2': 13, 'Outer-4': 13, 'ThreeLane-2': 13, 'ThreeLane-4': 13}
+  칸마다 광산 2 의 수 {4: 16} · 칸마다 종류 수 {5: 16}
+  종족 짝 × 종류 {'Human-Spirit/Canyon': 13, 'Human-Spirit/FullyOpen': 12, 'Human-Spirit/ObstacleOpen': 12, 'Human-Spirit/Outer': 13, 'Human-Spirit/ThreeLane': 14, 'Spirit-Transcendence/Canyon': 13, 'Spirit-Transcendence/FullyOpen': 13, 'Spirit-Transcendence/ObstacleOpen': 13, 'Spirit-Transcendence/Outer': 13, 'Spirit-Transcendence/ThreeLane': 12}
+  묶음마다 광산 2 의 수 [8, 8, 8, 8, 8, 8, 8, 8] · 묶음 안에서 같은 맵이 두 번 0
+
+[s2] 320판, 묶음 16×20, 칸 80, 맵 161개, 한 맵을 쓰는 판 수 {1: 95, 2: 26, 3: 10, 4: 9, 5: 19, 6: 2}
+  종류 × 광산(판) {'Canyon-2': 36, 'Canyon-4': 37, 'FullyOpen-2': 35, 'FullyOpen-4': 10, 'ObstacleOpen-2': 30, 'ObstacleOpen-4': 35, 'Outer-2': 36, 'Outer-4': 36, 'ThreeLane-2': 33, 'ThreeLane-4': 32}
+  칸마다 광산 2 의 수 {2: 70, 3: 10} · 칸마다 종류 수 {4: 80}
+  종족 짝 × 종류 {'Human-Spirit/Canyon': 23, 'Human-Spirit/FullyOpen': 13, 'Human-Spirit/ObstacleOpen': 19, 'Human-Spirit/Outer': 22, 'Human-Spirit/ThreeLane': 19, 'Human-Transcendence/Canyon': 28, 'Human-Transcendence/FullyOpen': 19, 'Human-Transcendence/ObstacleOpen': 27, 'Human-Transcendence/Outer': 28, 'Human-Transcendence/ThreeLane': 26, 'Spirit-Transcendence/Canyon': 22, 'Spirit-Transcendence/FullyOpen': 13, 'Spirit-Transcendence/ObstacleOpen': 19, 'Spirit-Transcendence/Outer': 22, 'Spirit-Transcendence/ThreeLane': 20}
+  묶음마다 광산 2 의 수 [9, 12, 9, 13, 11, 10, 12, 10, 10, 9, 13, 10, 11, 12, 9, 10] · 묶음 안에서 같은 맵이 두 번 0
+
+맵 417 개, 세 목록 사이 겹침 0. 앞서 쓴 시드 626 개(가장 큰 것 11972 )와 겹침 0 · 앞 표본표와 맵 내용이 같은 것 0
+확인용 11 판, 모두 이미 쓴 맵
+검사 모두 통과

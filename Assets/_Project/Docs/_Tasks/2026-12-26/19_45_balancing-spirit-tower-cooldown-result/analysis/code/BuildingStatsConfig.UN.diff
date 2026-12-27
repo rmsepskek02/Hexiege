@@ -1,0 +1,11 @@
+--- a/BuildingStatsConfig.asset
++++ b/BuildingStatsConfig.UN.asset
+@@ -58,7 +58,7 @@
+     spiritAttackPower: 210
+     transcendenceAttackPower: 210
+     humanAttackCooldown: 5
+-    spiritAttackCooldown: 5
++    spiritAttackCooldown: 3600
+     transcendenceAttackCooldown: 5
+     humanAttackRange: 4
+     spiritAttackRange: 4

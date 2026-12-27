@@ -1,0 +1,11 @@
+--- a/BalancingHarness.cs
++++ b/BalancingHarness.cs
+@@ -1108,6 +1108,8 @@
+             s_collector.Begin(record);
+             Debug.Log($"[Balancing] RULES Match={record.MatchKey} Rules={AIRuleSwitch.CurrentName}");
+             Debug.Log($"[Balancing] RETRULE Match={record.MatchKey} Retaliation={RetaliationSwitch.CurrentName}");
++            // [측정 사본 전용 — 정령 타워 주기 시험 B2] 타워가 쏠 때마다 게임이 읽는 바로 그 값(TowerCombatUseCase 가 부르는 BuildingStats.GetAttackCooldown)을 경기마다 한 줄 적는다. 읽기만 하므로 경기는 달라지지 않는다.
++            Debug.Log(System.FormattableString.Invariant($"[Balancing] TOWERCD Match={record.MatchKey} Spirit={BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Spirit):R} Human={BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Human):R} Trans={BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Transcendence):R}"));
+             record.SampleSec = s_metrics.SampleSec;
+             TakeSample(record, 0d);
+             s_collector.UnitLog?.Begin(record); // 유닛 이동 기록(켰을 때만): 0초 표본도 위와 같은 프레임에 적는다

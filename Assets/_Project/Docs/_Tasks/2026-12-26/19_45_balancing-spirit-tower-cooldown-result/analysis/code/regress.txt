@@ -1,0 +1,15 @@
+[m1] 비교 641개 bad=0 고정본 b9153f3c14d7
+[m2] 비교 641개 bad=0 고정본 b9153f3c14d7
+import-tower-UC exit=0 errorCS=0 PASS=0 FAIL=0 12:39:24
+  유닛 수치 다시 읽음 1회(b6f6a2ae→49873d67) 건물 수치 다시 읽음 0회(ba4214cd→ba4214cd)
+import-tower-UT exit=0 errorCS=0 PASS=0 FAIL=0 12:39:48
+  유닛 수치 다시 읽음 0회(49873d67→49873d67) 건물 수치 다시 읽음 1회(ba4214cd→139e0982)
+regression-tower-UC exit=0 errorCS=0 PASS=24 FAIL=0 12:40:36
+끝 tower-UC
+[m1] 비교 641개 bad=0 고정본 b9153f3c14d7
+regression-tower-UT exit=0 errorCS=0 PASS=24 FAIL=0 12:41:00
+끝 tower-UT
+import-tower-UN exit=0 errorCS=0 PASS=0 FAIL=0 12:41:07
+  유닛 수치 다시 읽음 0회(49873d67→49873d67) 건물 수치 다시 읽음 1회(ba4214cd→7c9662d2)
+regression-tower-UN exit=0 errorCS=0 PASS=24 FAIL=0 12:42:00
+끝 tower-UN
