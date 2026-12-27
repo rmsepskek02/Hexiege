@@ -1012,6 +1012,29 @@ namespace Hexiege.Infrastructure
                             // 쿨다운 만료 + 적 있음: 타겟 변경 감지 + 데미지 실행
                             int targetId = attackResult.Value.id;
                             bool isUnit = attackResult.Value.isUnit;
+                            UnitAttackDeliveryRoute route = UnitAttackDeliveryPolicy.Resolve(unit.Type, isHealer: false);
+                            bool useCommittedRoute = NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
+                            bool committedTargetOwnsRetention = useCommittedRoute
+                                || (NetworkContext.RequiresCommittedCombat && route == UnitAttackDeliveryRoute.TimedImpact);
+                            EntityRef retainedCandidate = default;
+                            if (committedTargetOwnsRetention && _shadowAttackerInstances.TryGetValue(unit, out AttackerInstanceId instance)
+                                && _attackShadowCoordinator.TryGetAdmittedCombatTarget(instance, unit, out EntityRef retained, out IDamageable retainedObject))
+                            {
+                                bool retainedIsUnit = retained.Kind == EntityKind.Unit;
+                                if (ReferenceEquals(combat.FindTargetById(retained.Id, retainedIsUnit), retainedObject)
+                                    && combat.IsCurrentTargetStillValid(unit, retained.Id, retainedIsUnit))
+                                    retainedCandidate = retained;
+                            }
+                            UnitView committedActionView = useCommittedRoute ? GetUnitView(id) : null;
+                            EntityRef actionCandidate = default;
+                            if (committedActionView != null
+                                && committedActionView.TryGetServerCombatActionTarget(out int actionId, out bool actionIsUnit)
+                                && combat.IsCurrentTargetStillValid(unit, actionId, actionIsUnit))
+                                actionCandidate = new EntityRef(actionIsUnit ? EntityKind.Unit : EntityKind.Building, actionId);
+                            EntityRef selected = UnitAttackDeliveryPolicy.ChooseCommittedActionTarget(
+                                retainedCandidate, actionCandidate, new EntityRef(isUnit ? EntityKind.Unit : EntityKind.Building, targetId));
+                            targetId = selected.Id;
+                            isUnit = selected.Kind == EntityKind.Unit;
 
                             // 실제 데미지를 적용할 타겟 — 기본값은 TryFindTarget이 반환한 가장 가까운 적.
                             // IsCurrentTargetStillValid가 true이면 기존 타겟으로 덮어씌워짐.
@@ -1026,7 +1049,7 @@ namespace Hexiege.Infrastructure
                                     // 현재 타겟이 아직 살아있고 사거리 내에 있으면 교체하지 않는다.
                                     // 새 유닛이 더 가까이 들어왔더라도 현재 타겟을 유지하여 공격 집중도를 보장한다.
                                     // 현재 타겟이 사망했거나 사거리를 벗어난 경우에만 교체를 허용한다.
-                                    if (!combat.IsCurrentTargetStillValid(unit, prev.targetId, prev.isUnit))
+                                    if (committedTargetOwnsRetention || !combat.IsCurrentTargetStillValid(unit, prev.targetId, prev.isUnit))
                                     {
                                         // 기존 공격 주기가 끝났고 기존 타겟도 무효인 경우에만 다음
                                         // 타겟 후보로 전환한다. 새 타겟은 새 정렬 표본을 거친 뒤 별도의
@@ -1087,6 +1110,21 @@ namespace Hexiege.Infrastructure
                                 BeginProvisionalAttackPresentation(
                                     id, targetId, isUnit,
                                     requireAtomicHandoff: false);
+                            }
+
+                            bool requireCommittedScope = NetworkContext.RequiresCommittedCombat;
+                            IDamageable capturedTarget = requireCommittedScope
+                                ? combat.FindTargetById(damageTargetId, damageTargetIsUnit) : null;
+                            if (requireCommittedScope && (capturedTarget == null || !capturedTarget.IsAlive)) continue;
+                            if (useCommittedRoute
+                                && (committedActionView == null
+                                    || !committedActionView.TryGetServerCombatActionTarget(out int facingTarget, out bool facingTargetIsUnit)
+                                    || facingTarget != damageTargetId || facingTargetIsUnit != damageTargetIsUnit))
+                            {
+                                // Retarget only through the existing Action actuator. The next sample must prove alignment.
+                                TryPublishCombatTargetChange(id, damageTargetId, damageTargetIsUnit);
+                                ResetAttackAlignmentSample(id);
+                                continue;
                             }
 
                             // Shadow는 비교용 상태를 계속 계산하지만 gameplay 시작 판정은 아래의
@@ -1159,24 +1197,39 @@ namespace Hexiege.Infrastructure
                                 overshoot = window.OvershootSeconds;
                             }
 
-                            UnitAttackDeliveryRoute route = UnitAttackDeliveryPolicy.Resolve(unit.Type, isHealer: false);
-                            bool requireNativeScope =
-                                NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler;
+                            if (requireCommittedScope
+                                && (attackStartSample.Target != new EntityRef(
+                                        damageTargetIsUnit ? EntityKind.Unit : EntityKind.Building, damageTargetId)
+                                    || !ReferenceEquals(capturedTarget, combat.FindTargetById(damageTargetId, damageTargetIsUnit))))
+                                continue;
+                            bool requiresTimedAdmission = requireCommittedScope && route == UnitAttackDeliveryRoute.TimedImpact;
+                            AttackPresentationScope admittedNativeScope = default;
+                            System.Func<UnitData, AttackPresentationScope> allocateNativeScope = useCommittedRoute
+                                ? attacker => admittedNativeScope = AllocateNativeAttackScope(attacker)
+                                : AllocateNativeAttackScope;
                             // 용량은 cooldown/공격 커밋 전에 확보하며 C3 scope를 위조하지 않는다.
                             if (route == UnitAttackDeliveryRoute.TravelingWave
                                 && !combat.TryReserveTorrentLaunch(unit, damageTargetId,
-                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope, requireNativeScope))
+                                    damageTargetIsUnit, GetAuthoritativeServerTime(), overshoot, allocateNativeScope,
+                                    requireCommittedScope, capturedTarget, attackStartSample))
                                 continue;
 
                             if (route == UnitAttackDeliveryRoute.ServerProjectile
                                 && !combat.TryReserveProjectileAttack(unit, damageTargetId, damageTargetIsUnit,
-                                    GetAuthoritativeServerTime(), overshoot, AllocateNativeAttackScope, requireNativeScope))
+                                    GetAuthoritativeServerTime(), overshoot, allocateNativeScope,
+                                    requireCommittedScope, capturedTarget, attackStartSample))
                                 continue;
+                            if (admittedNativeScope.IsValid)
+                                _attackShadowCoordinator.RetainAdmittedNativeTarget(admittedNativeScope, unit,
+                                    attackStartSample.Target, capturedTarget);
 
                             // 정지+5도와 표현 marker 창이 모두 확인된 경계에서만 gameplay를 시작한다.
                             // 이미 재생 중인 Attack은 commit RPC에서도 절대 restart하지 않는다.
-                            _attackPresentationRestartPending.Remove(id);
-                            SetUnitAnimState(id, UnitAnimState.Attack);
+                            if (!requiresTimedAdmission)
+                            {
+                                _attackPresentationRestartPending.Remove(id);
+                                SetUnitAnimState(id, UnitAnimState.Attack);
+                            }
                             // 데미지 코루틴 실행 (쿨다운 0일 때만 여기까지 도달)
                             // damageTargetId: 기존 타겟이 유효하면 기존 타겟, 아니면 새 타겟
                             // overshoot: 이번 Tick에서 쿨다운이 만료되며 초과 경과한 시간 → 데미지 딜레이에서 차감(축 2)
@@ -1188,7 +1241,13 @@ namespace Hexiege.Infrastructure
                             AttackPresentationScope committedPresentationScope = ExecuteAttack(
                                 unit, damageTargetId, damageTargetIsUnit, overshoot,
                                 attackStartSample, attackStartTargetAlive, attackStartTargetValid,
-                                foxMagicianTimelineCorrelationTicket, route);
+                                foxMagicianTimelineCorrelationTicket, route, capturedTarget);
+                            if (requiresTimedAdmission)
+                            {
+                                if (!committedPresentationScope.IsValid) continue;
+                                _attackPresentationRestartPending.Remove(id);
+                                SetUnitAnimState(id, UnitAnimState.Attack);
+                            }
 
                             UnitAttackShadowProfileResolver.TryResolve(
                                 unit.Type, out UnitAttackShadowProfile presentationProfile);
@@ -1382,7 +1441,7 @@ namespace Hexiege.Infrastructure
         private void LateUpdate()
         {
             if (!IsSpawned || !IsServer || _combatStopped
-                || NetworkContext.ActiveCombatPipelineMode != CombatPipelineMode.DeterministicTimedScheduler)
+                || !NetworkContext.RequiresCommittedCombat)
                 return;
             double serverTime = GetAuthoritativeServerTime();
             while (IsSpawned && !_combatStopped
@@ -1580,8 +1639,10 @@ namespace Hexiege.Infrastructure
             bool attackStartTargetAlive,
             bool attackStartTargetValid,
             ulong foxMagicianTimelineCorrelationTicket,
-            UnitAttackDeliveryRoute route)
+            UnitAttackDeliveryRoute route, IDamageable capturedTarget)
         {
+            bool useAbsoluteQueue = route == UnitAttackDeliveryRoute.TimedImpact
+                && NetworkContext.RequiresCommittedCombat;
             // 1. 쿨다운 즉시 리셋 — TryFindTarget()은 쿨다운을 건드리지 않으므로 여기서 처리.
             //
             // [축 2 — 사이클 드리프트(누적 밀림) 방지]
@@ -1598,9 +1659,8 @@ namespace Hexiege.Infrastructure
             //   → 딜레이(hitTime) 차감 = "이번 사이클 내 타격 시점 보정",
             //     이 리셋 보정 = "사이클 경계를 루프에 고정" — 둘이 짝을 이뤄야 격자 오차가 누적되지 않는다.
             //   (OnUnitEnteredCombatHandler의 첫 공격은 overshoot=0f이므로 기존과 동일하게 전체 값 C로 리셋된다.)
-            unit.AttackCooldownRemaining = Mathf.Max(
-                0f,
-                unit.AttackCooldown - (float)overshoot);
+            float committedCooldown = Mathf.Max(0f, unit.AttackCooldown - (float)overshoot);
+            if (!useAbsoluteQueue) unit.AttackCooldownRemaining = committedCooldown;
 
             // Torrent만 사전 확보한 gameplay 예약 owner가 dispatch한다.
             // 기본 scope는 기존 Unresolved 의미이며 일반 피해 writer에는 진입하지 않는다.
@@ -1637,6 +1697,8 @@ namespace Hexiege.Infrastructure
 
             LegacyAttackToken attackShadowToken = LegacyAttackToken.None;
             UnitActionSnapshot attackShadowSnapshot = null;
+            UnitAttackShadowPublication admittedPublication = default;
+            bool hasAdmittedPublication = false;
             if (AttackShadowCoordinatorEnabled
                 && UnitAttackShadowProfileResolver.TryResolve(
                     unit.Type, out UnitAttackShadowProfile runtimeShadowProfile)
@@ -1646,10 +1708,9 @@ namespace Hexiege.Infrastructure
                 var attackShadowTarget = new AttackTargetBinding(
                     AttackTargetMode.TargetLocked,
                     new EntityRef(targetIsUnit ? EntityKind.Unit : EntityKind.Building, targetId));
-                bool lockTargetLifetime = NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler;
-                IDamageable capturedTarget = lockTargetLifetime
-                    ? _services.GetCombatUseCase()?.FindTargetById(targetId, targetIsUnit) : null;
-                if (lockTargetLifetime && (capturedTarget == null || !capturedTarget.IsAlive)) return default;
+                if (useAbsoluteQueue && (capturedTarget == null || !capturedTarget.IsAlive
+                    || !ReferenceEquals(capturedTarget, _services.GetCombatUseCase()?.FindTargetById(targetId, targetIsUnit))))
+                    return default;
                 double legacyScheduledAt = GetAuthoritativeServerTime();
                 UnitAttackShadowCoordinator.IntentObservation prepared
                     = _attackShadowCoordinator.PrepareLegacyAttack(
@@ -1662,7 +1723,14 @@ namespace Hexiege.Infrastructure
                         legacyScheduledAt,
                         overshoot);
                 if (prepared.ShouldPublish)
-                    PublishAttackShadowPublication(unit.Id, prepared.Publication);
+                {
+                    if (useAbsoluteQueue)
+                    {
+                        admittedPublication = prepared.Publication;
+                        hasAdmittedPublication = true;
+                    }
+                    else PublishAttackShadowPublication(unit.Id, prepared.Publication);
+                }
 
                 attackShadowSnapshot = prepared.Snapshot;
                 if (prepared.CommittedNow)
@@ -1704,31 +1772,49 @@ namespace Hexiege.Infrastructure
 #endif
             }
 
-            bool useAbsoluteQueue = NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler;
             double[] queuedDeadlines = null;
+            ulong[] queuedSerials = null;
             if (useAbsoluteQueue)
             {
-                double scheduledAt = GetAuthoritativeServerTime();
-                queuedDeadlines = new double[unit.HitFrameTimes.Length];
-                bool validDeadlines = IsFinite(scheduledAt) && _committedTimedImpacts.HasAdmissionSerials(unit.HitFrameTimes.Length);
-                for (int hit = 0; validDeadlines && hit < unit.HitFrameTimes.Length; hit++)
-                {
-                    double due;
-                    if (attackShadowToken.IsValid)
-                    {
-                        due = attackShadowSnapshot?.Timeline != null && hit < attackShadowSnapshot.Timeline.ImpactCount
-                            ? attackShadowSnapshot.CommitServerTime + attackShadowSnapshot.Timeline.GetImpactOffset(hit)
-                            : double.NaN;
-                    }
-                    else
-                        due = scheduledAt + (float)System.Math.Max(0d, (double)unit.HitFrameTimes[hit] - overshoot);
-                    queuedDeadlines[hit] = due;
-                    validDeadlines = IsFinite(due);
-                }
+                int hitCount = unit.HitFrameTimes?.Length ?? 0;
+                bool validDeadlines = _committedTimedImpacts.HasAdmissionSerials(hitCount)
+                    && UnitAttackShadowCoordinator.TryBuildTimedDeadlines(
+                        attackShadowToken, attackShadowSnapshot, hitCount, out queuedDeadlines);
                 if (!validDeadlines)
                 {
                     _attackShadowCoordinator.RetireUnscheduledTimedAttack(attackShadowToken);
                     TryAbandonPoseObservation(poseObservationKey, "timed-deadline-invalid");
+                    return default;
+                }
+                queuedSerials = new ulong[hitCount];
+                for (int hit = 0; hit < hitCount; hit++)
+                {
+                    int queuedHit = hit;
+                    double due = queuedDeadlines[hit];
+                    double nominalImpact = shadowCommitTime + unit.HitFrameTimes[hit];
+                    AttackSequenceId queuedSequence = attackShadowSnapshot.SequenceId;
+                    ulong serial = 0;
+                    if (!_committedTimedImpacts.TrySchedule(due, Time.frameCount, () =>
+                        {
+                            LogTimedQueue("dispatch", serial, unit, targetId, targetIsUnit, queuedHit, due,
+                                attackShadowToken, queuedSequence);
+                            DispatchTimedImpact(unit, targetId, targetIsUnit, shadowAttackerInstanceId,
+                                shadowSequenceId, queuedHit, nominalImpact, poseObservationKey, attackShadowToken,
+                                due, foxMagicianTimelineCorrelationTicket);
+                        }, out serial))
+                    {
+                        _attackShadowCoordinator.RetireUnscheduledTimedAttack(attackShadowToken);
+                        TryAbandonPoseObservation(poseObservationKey, "timed-queue-admission-failed");
+                        return default;
+                    }
+                    queuedSerials[hit] = serial;
+                }
+                unit.AttackCooldownRemaining = committedCooldown;
+                _attackShadowCoordinator.RetainAdmittedTimedTarget(attackShadowToken);
+                if (hasAdmittedPublication) PublishAttackShadowPublication(unit.Id, admittedPublication);
+                if (_combatStopped || !IsSpawned)
+                {
+                    _attackShadowCoordinator.RetireUnscheduledTimedAttack(attackShadowToken);
                     return default;
                 }
             }
@@ -1812,20 +1898,8 @@ namespace Hexiege.Infrastructure
 
                 if (useAbsoluteQueue)
                 {
-                    int scheduledHit = hitIndex;
-                    double due = queuedDeadlines[hitIndex];
-                    ulong serial = 0;
-                    AttackSequenceId queuedSequence = attackShadowSnapshot?.SequenceId ?? AttackSequenceId.None;
-                    if (_committedTimedImpacts.TrySchedule(due, Time.frameCount, () =>
-                        {
-                            LogTimedQueue("dispatch", serial, unit, targetId, targetIsUnit, scheduledHit, due, attackShadowToken, queuedSequence);
-                            DispatchTimedImpact(unit, targetId, targetIsUnit, shadowAttackerInstanceId,
-                                shadowSequenceId, scheduledHit, scheduledImpactTime, poseObservationKey, attackShadowToken,
-                                attackShadowDueServerTime, foxMagicianTimelineCorrelationTicket);
-                        }, out serial))
-                        LogTimedQueue("enqueue", serial, unit, targetId, targetIsUnit, scheduledHit, due, attackShadowToken, queuedSequence);
-                    else
-                        TryAbandonPoseObservation(poseObservationKey, "timed-deadline-invalid");
+                    LogTimedQueue("enqueue", queuedSerials[hitIndex], unit, targetId, targetIsUnit, hitIndex,
+                        queuedDeadlines[hitIndex], attackShadowToken, attackShadowSnapshot.SequenceId);
                     continue;
                 }
 
@@ -2057,7 +2131,7 @@ namespace Hexiege.Infrastructure
                     out string targetState);
                 bool targetStateObserved = targetState == "observed";
                 bool targetAvailable = targetValid && targetAlive;
-                if (targetAvailable && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler)
+                if (targetAvailable && NetworkContext.RequiresCommittedCombat)
                     targetAvailable = _attackShadowCoordinator.IsLockedTimedTargetCurrent(
                         token, _services.GetCombatUseCase()?.FindTargetById(targetId, targetIsUnit));
                 captureStatus = AttackImpactPoseCaptureClassifier.Classify(

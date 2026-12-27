@@ -33,6 +33,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UniRx;
 using Hexiege.Application;
+using Hexiege.Application.Combat.Sequencing;
 using Hexiege.Domain;
 
 namespace Hexiege.Presentation
@@ -290,7 +291,8 @@ namespace Hexiege.Presentation
         /// <param name="evt">회복 이벤트 데이터. Entity(회복 대상), CurrentHp 포함.</param>
         public void ShowHeal(EntityHealedEvent evt)
         {
-            if (evt.WavePresentationKey.IsValid && _waveOwnerReady?.Invoke() == true) return;
+            if (evt.WavePresentationKey.IsValid && UnitAttackDeliveryPolicy.OwnsNativePresentation(true,
+                    _waveOwnerReady?.Invoke() == true, NetworkContext.ActiveCombatPipelineMode)) return;
             if (_presentationPoseProvider == null || _container == null) return;
             if (evt.Entity == null) return;
 

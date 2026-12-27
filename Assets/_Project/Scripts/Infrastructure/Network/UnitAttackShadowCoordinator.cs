@@ -140,6 +140,7 @@ namespace Hexiege.Infrastructure
 
         private readonly Dictionary<AttackerInstanceId, Entry> _entries
             = new Dictionary<AttackerInstanceId, Entry>();
+        private readonly Dictionary<AttackerInstanceId, (UnitData Attacker, EntityRef Target, IDamageable Captured)> _admittedTargets = new();
         private readonly Dictionary<ReservationKey, LegacyReservation> _reservations
             = new Dictionary<ReservationKey, LegacyReservation>();
         private readonly LinkedList<ReservationKey> _reservationOrder = new LinkedList<ReservationKey>();
@@ -747,6 +748,24 @@ namespace Hexiege.Infrastructure
                     && sequencer.Snapshot.Revision != revisionBeforeDispatch);
         }
 
+        /// <summary>Builds the entire committed timeline for opt-in timed scheduling.</summary>
+        public static bool TryBuildTimedDeadlines(LegacyAttackToken token, UnitActionSnapshot snapshot,
+            int hitCount, out double[] deadlines)
+        {
+            deadlines = null;
+            if (!token.IsValid || snapshot?.Timeline == null || snapshot.AttackerInstanceId != token.AttackerInstanceId
+                || !snapshot.SequenceId.IsValid || hitCount <= 0 || snapshot.Timeline.ImpactCount != hitCount)
+                return false;
+            var values = new double[hitCount];
+            for (int hit = 0; hit < hitCount; hit++)
+            {
+                values[hit] = snapshot.CommitServerTime + snapshot.Timeline.GetImpactOffset(hit);
+                if (!IsFinite(values[hit])) return false;
+            }
+            deadlines = values;
+            return true;
+        }
+
         /// <summary>Resolves timed writer input from the committed reservation and sequencer dispatch.</summary>
         public static AttackDamageApplyStatus ResolveTimedWriterInput(
             LegacyAttackToken reservation, int hitIndex, bool hasDispatch, DispatchObservation dispatch,
@@ -793,6 +812,34 @@ namespace Hexiege.Infrastructure
         public bool IsLockedTimedTargetCurrent(LegacyAttackToken token, IDamageable target)
             => !_reservations.TryGetValue(new ReservationKey(token), out LegacyReservation reservation)
                 || reservation.CapturedTarget == null || ReferenceEquals(reservation.CapturedTarget, target);
+
+        public void RetainAdmittedTimedTarget(LegacyAttackToken token)
+        {
+            if (!_entries.TryGetValue(token.AttackerInstanceId, out Entry entry)
+                || !_reservations.TryGetValue(new ReservationKey(token), out LegacyReservation reservation)
+                || reservation.CapturedTarget == null) return;
+            _admittedTargets[token.AttackerInstanceId] = (entry.Unit, reservation.Target.Target, reservation.CapturedTarget);
+        }
+
+        public void RetainAdmittedNativeTarget(AttackPresentationScope scope, UnitData attacker, EntityRef target, IDamageable captured)
+        {
+            if (scope.IsValid && attacker != null && target.IsValid && captured != null && target.Id == captured.Id
+                && (captured is UnitData ? EntityKind.Unit : EntityKind.Building) == target.Kind)
+                _admittedTargets[scope.AttackerInstanceId] = (attacker, target, captured);
+        }
+
+        public bool TryGetAdmittedCombatTarget(AttackerInstanceId instance, UnitData attacker,
+            out EntityRef target, out IDamageable captured)
+        {
+            target = default;
+            captured = null;
+            if (!_admittedTargets.TryGetValue(instance, out var entry) || !ReferenceEquals(entry.Attacker, attacker)
+                || !entry.Captured.IsAlive)
+                return false;
+            target = entry.Target;
+            captured = entry.Captured;
+            return target.IsValid;
+        }
 
         private bool TryConsumeTimedWriterPermission(UnitData attacker, EntityRef target, LegacyAttackToken token,
             int hitIndex, AttackResultKey resultKey)
@@ -1073,6 +1120,7 @@ namespace Hexiege.Infrastructure
 
         public UnitActionSnapshot MarkDead(AttackerInstanceId attackerInstanceId)
         {
+            _admittedTargets.Remove(attackerInstanceId);
             if (!_entries.TryGetValue(attackerInstanceId, out Entry entry)) return null;
 
             // 예약 코루틴 자체는 NetworkCombatController가 소유하므로 여기서 중단할 수 없다.
@@ -1105,8 +1153,9 @@ namespace Hexiege.Infrastructure
             AttackerInstanceId attackerInstanceId,
             double serverTime)
         {
-            if (!_entries.TryGetValue(attackerInstanceId, out Entry entry) || !IsFinite(serverTime))
-                return null;
+            if (!IsFinite(serverTime)) return null;
+            _admittedTargets.Remove(attackerInstanceId);
+            if (!_entries.TryGetValue(attackerInstanceId, out Entry entry)) return null;
             UnitActionSnapshot snapshot = entry.Sequencer.Snapshot;
             if (snapshot.Phase == UnitActionPhase.AlignToAttack
                 || snapshot.Phase == UnitActionPhase.Chase)
@@ -1141,12 +1190,14 @@ namespace Hexiege.Infrastructure
 
         public void Retire(AttackerInstanceId attackerInstanceId)
         {
+            _admittedTargets.Remove(attackerInstanceId);
             RemoveReservations(attackerInstanceId);
             _entries.Remove(attackerInstanceId);
         }
 
         public void Clear()
         {
+            _admittedTargets.Clear();
             _entries.Clear();
             _reservations.Clear();
             _reservationOrder.Clear();

@@ -97,11 +97,42 @@ namespace Hexiege.Application
                         target: victim.Id, kind: victim is UnitData ? "unit" : "building",
                         detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};hit={wave.AttackScope.HitIndex};effect={(heal ? "heal" : "damage")};result={(delta > 0 ? "positive" : "no-positive-delta")};before={before};after={after};applied={delta};reason={reason}",
                         localWave: wave.DiagnosticLocalId);
+                    ObserveNativeWaveContact(wave, victim, after, heal, delta);
                 }
             }
             catch { _waveDiagnostics.ObserveFault("writer"); }
 #endif
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void ObserveNativeWaveContact(ActiveWave wave, IDamageable victim, int hp, bool heal, int applied)
+        {
+            if (wave.ActionRevision == 0 || !wave.CommittedAim.IsValid) return;
+            ulong revision = ++wave.ActionRevision;
+            int ordinal = wave.NativePositiveContacts + wave.NativeNoChangeContacts - 1;
+            bool unit = victim is UnitData;
+            string kind = unit ? "unit" : "building";
+            double now = WaveDiagnosticClock;
+            if (heal || applied <= 0)
+            {
+                string outcome = applied <= 0 ? "NoChange" : "Heal";
+                _waveDiagnostics.Record("native-wave-completion", wave.Key, now, ordinal, victim.Id, kind,
+                    $"instance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};hit={wave.AttackScope.HitIndex};ordinal={ordinal};revision={revision};outcome={outcome};heal={heal};amount={applied};hp={hp}",
+                    localWave: wave.DiagnosticLocalId);
+                return;
+            }
+
+            var key = new Combat.Sequencing.AttackResultKey(wave.AttackScope.AttackerInstanceId, wave.AttackScope.SequenceId,
+                wave.AttackScope.HitIndex, (int)(unit ? Combat.Sequencing.EntityKind.Unit : Combat.Sequencing.EntityKind.Building),
+                victim.Id, 1, ordinal);
+            if (Combat.Sequencing.ActionDirectionXZ.TryCreate(wave.Forward.x, wave.Forward.z, out var launchedAim)
+                && Combat.Sequencing.AttackImpactResult.TryCreate(revision, key, now, launchedAim,
+                    false, default, Combat.Sequencing.AttackImpactOutcome.HitApplied, applied, hp, out var result))
+                _waveDiagnostics.Record("native-wave-completion", wave.Key, now, ordinal, victim.Id, kind,
+                    $"instance={key.AttackerInstanceId.Value};sequence={key.SequenceId.Value};hit={key.HitIndex};effect={key.EffectKind};ordinal={key.ResultOrdinal};revision={result.ActionRevision};outcome={result.Outcome};aimX={result.AuthoritativeAimDirection.X:G17};aimZ={result.AuthoritativeAimDirection.Z:G17};amount={result.AppliedAmount};hp={result.ResultingHp}",
+                    localWave: wave.DiagnosticLocalId);
+        }
+#endif
 
         /// <summary>종료 시 gameplay 목록은 유지하고 관측 pending만 보고·해제한다.</summary>
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
@@ -128,6 +159,17 @@ namespace Hexiege.Application
         private void PublishWaveContact(ActiveWave wave, IDamageable victim, Vector3 position,
             int before, int after, bool heal)
         {
+            if (TryBuildWaveContact(wave, victim, position, before, after, heal, out var contact))
+                EmitWaveContact(wave, contact, before);
+        }
+
+        private bool TryBuildWaveContact(ActiveWave wave, IDamageable victim, Vector3 position,
+            int before, int after, bool heal, out WavePresentationContact contact)
+        {
+            contact = default;
+            if (NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat
+                && (!wave.RequiresAttackScope || !wave.AttackScope.IsValid || !wave.CommittedAim.IsValid || wave.ActionRevision < 2))
+                return false;
             int applied = heal ? after - before : before - after;
             if (applied <= 0 || !wave.Key.IsValid)
             {
@@ -141,12 +183,11 @@ namespace Hexiege.Application
                 catch (Exception exception)
                 { WaveContactFault(wave, wave.ContactOrdinal, victim.Id, "diagnostic-skipped", -1, exception); }
 #endif
-                return;
+                return false;
             }
             // 표현 실패에도 ordinal은 한 번만 소비한다. HP writer를 재실행하지 않는다.
             int ordinal = ++wave.ContactOrdinal;
             int victimId = -1;
-            WavePresentationContact contact;
             string stage = "snapshot";
             try
             {
@@ -165,14 +206,22 @@ namespace Hexiege.Application
             catch (Exception exception)
             {
                 WaveContactFault(wave, ordinal, victimId, stage, -1, exception);
-                return; // 표현만 닫는다. 사망·제거와 다음 대상 처리는 계속한다.
+                return false; // 표현만 닫는다. 사망·제거와 다음 대상 처리는 계속한다.
             }
+            return true;
+        }
+
+        private void EmitWaveContact(ActiveWave wave, WavePresentationContact contact, int before)
+        {
+            int ordinal = contact.Ordinal;
+            int victimId = contact.VictimId;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             try
             {
+                Vector3 position = contact.Position;
                 _waveDiagnostics.Record("publish-contact", wave.Key, contact.ContactTime,
-                    contact.Ordinal, victim.Id, victim is UnitData ? "unit" : "building",
-                    $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};contact={contact.ContactTime:F6};x={position.x:F3};y={position.y:F3};z={position.z:F3};before={before};eventAfter={after};applied={applied};heal={heal};subscriber={WaveContactConfirmed != null}", false, wave.DiagnosticLocalId);
+                    ordinal, victimId, contact.VictimIsUnit ? "unit" : "building",
+                    $"attackInstance={contact.AttackScope.AttackerInstanceId.Value};sequence={contact.AttackScope.SequenceId.Value};contact={contact.ContactTime:F6};x={position.x:F3};y={position.y:F3};z={position.z:F3};before={before};eventAfter={contact.ResultingHp};applied={contact.AppliedAmount};heal={contact.Heal};subscriber={WaveContactConfirmed != null}", false, wave.DiagnosticLocalId);
             }
             catch (Exception exception)
             { WaveContactFault(wave, ordinal, victimId, "diagnostic", -1, exception); }

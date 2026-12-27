@@ -1550,6 +1550,14 @@ namespace Hexiege.Application
                 usePositionOverride: true, stopAtFirstMatch: true) != null;
         }
 
+        public (int id, bool isUnit)? FindNearestEnemyAt(UnitData attacker, Vector3 candidatePosition)
+        {
+            if (attacker == null || !attacker.IsAlive || !ProjectileLaunchPresentation.Finite(candidatePosition))
+                return null;
+            IDamageable target = FindFirstEnemyTarget(attacker, candidatePosition, usePositionOverride: true);
+            return target != null ? (target.Id, target is UnitData) : null;
+        }
+
         /// <summary>
         /// 감지 사거리(DetectRange) 내에 적이 있는지 판정.
         ///
@@ -2584,6 +2592,7 @@ namespace Hexiege.Application
             //   헬퍼는 효과가 없으면 finalDamage를 그대로 TakeDamage에 넘긴다(동작 동일). 대지의 갑주가 걸린 유닛이면
             //   방어 감쇄 뒤 값(finalDamage)에 받는 피해 배율을 곱한다. 아래 진단 줄들의 damage= 는 배율 전 값(종전 의미 그대로)이다.
             IncomingDamage.Apply(_supportEffects, target, finalDamage, rawDamage, ResolveVictimWriter(presentationWave));
+            int writerAfter = target.Hp;
             PistoleerTimingDiagnostics.Event(attacker, "WriterAfter", AttackPresentationScope.FromResultKey(presentationResultKey), double.NaN,
                 $"hp={target.Hp} before={hpBefore} damage={finalDamage} victim={target.Id} kind={(target is UnitData ? 1 : 2)} effect={presentationResultKey.EffectKind} ordinal={presentationResultKey.ResultOrdinal} clock=local-only");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -2592,6 +2601,11 @@ namespace Hexiege.Application
 #endif
 
             Vector3 impactWorld = ResolveWorldPosition(target);
+            bool committedWaveContact = presentationWave != null
+                && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
+            WavePresentationContact committedContact = default;
+            bool publishCommittedContact = committedWaveContact
+                && TryBuildWaveContact(presentationWave, target, impactWorld, hpBefore, writerAfter, false, out committedContact);
             bool hasImpactPosition = WorldPointXZ.TryCreate(
                 impactWorld.x, impactWorld.z, out WorldPointXZ impactPosition);
             _activePresentationFactCollector?.Record(
@@ -2618,7 +2632,8 @@ namespace Hexiege.Application
             if (presentationWave != null)
             {
                 WaveWriterDiagnostic(presentationWave, target, hpBefore, target.Hp, rawDamage, finalDamage, false, "writer-event-after");
-                PublishWaveContact(presentationWave, target, impactWorld, hpBefore, target.Hp, false);
+                if (publishCommittedContact) EmitWaveContact(presentationWave, committedContact, hpBefore);
+                else if (!committedWaveContact) PublishWaveContact(presentationWave, target, impactWorld, hpBefore, target.Hp, false);
             }
 
             // 타겟 사망 처리
@@ -2712,6 +2727,12 @@ namespace Hexiege.Application
             //   (종전 문구 「파도는 정령 회복이라 초월 효과와 만나지 않는다」는 정령 쪽에도 받는 회복 배율 스킬이 생겨 맞지 않게 됐다.)
             int healAmount = _supportEffects != null ? _supportEffects.AmplifyHeal(target, amount, ampSource) : amount;
             target.Heal(healAmount);
+            int writerAfter = target.Hp;
+            bool committedWaveContact = presentationWave != null
+                && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
+            WavePresentationContact committedContact = default;
+            bool publishCommittedContact = committedWaveContact
+                && TryBuildWaveContact(presentationWave, target, ResolveWorldPosition(target), hpBefore, writerAfter, true, out committedContact);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (presentationWave != null)
                 WaveWriterDiagnostic(presentationWave, target, hpBefore, target.Hp, amount, amount, true, "writer-applied");
@@ -2728,7 +2749,8 @@ namespace Hexiege.Application
             if (presentationWave != null)
             {
                 WaveWriterDiagnostic(presentationWave, target, hpBefore, target.Hp, amount, amount, true, "writer-event-after");
-                PublishWaveContact(presentationWave, target, ResolveWorldPosition(target), hpBefore, target.Hp, true);
+                if (publishCommittedContact) EmitWaveContact(presentationWave, committedContact, hpBefore);
+                else if (!committedWaveContact) PublishWaveContact(presentationWave, target, ResolveWorldPosition(target), hpBefore, target.Hp, true);
             }
         }
 
@@ -2773,12 +2795,26 @@ namespace Hexiege.Application
         /// <param name="healer">힐을 시전한 힐러 유닛(연출/이벤트에 healerId로 실림).</param>
         /// <param name="targetId">회복 대상 아군 유닛의 Id.</param>
         public void CastHeal(UnitData healer, int targetId, UnitHealCastPresentation diagnostic = default)
+            => CastHealCore(healer, targetId, diagnostic, null);
+
+        public bool TryCastPinnedBloomHeal(UnitData healer, UnitData target, UnitHealCastPresentation cast)
         {
-            if (healer == null) return;
-            if (!_unitSpawn.Units.TryGetValue(targetId, out UnitData target) || target == null || !target.IsAlive)
+            if (healer == null || !healer.IsAlive || healer.Type != UnitType.BloomFairy
+                || target == null || target.Team != healer.Team || !cast.IsValid || !cast.Active
+                || cast.UnitId != healer.Id || cast.TargetId != target.Id
+                || !ReferenceEquals(FindTargetById(healer.Id, true), healer))
+                return false;
+            return CastHealCore(healer, target.Id, cast, target);
+        }
+
+        private bool CastHealCore(UnitData healer, int targetId, UnitHealCastPresentation diagnostic, UnitData expectedTarget)
+        {
+            if (healer == null) return false;
+            if (!_unitSpawn.Units.TryGetValue(targetId, out UnitData target) || target == null || !target.IsAlive
+                || (expectedTarget != null && !ReferenceEquals(target, expectedTarget)))
             {
                 UnitHealCastDiagnostics.Event("CastOutcome", diagnostic, "Outcome=TargetUnavailable");
-                return;
+                return false;
             }
 
             // [이슈 3 수정 — 2026-07-18] 캐스트 대기(HitFrameTimes ≒ 1초) 사이에 대상이 이미
@@ -2793,7 +2829,7 @@ namespace Hexiege.Application
             if (target.Hp >= target.MaxHp)
             {
                 UnitHealCastDiagnostics.Event("CastOutcome", diagnostic, "Outcome=FullHP");
-                return;
+                return false;
             }
 
             // [Phase 2] BloomFairy 힐량은 초월 "식물" 그룹의 공격력 트랙 레벨을 따라 스케일한다(규칙 6).
@@ -2806,9 +2842,10 @@ namespace Hexiege.Application
             // 진단 key만 기존 upsert에 붙인다. 총량·지속·diff 틱·HP writer는 동일하다.
             AddOrRefreshTimedEffect(healer, target, TimedEffectKind.Heal, healAmount,
                 _bloomHealDuration, tickInterval: 0f, tickAmount: 0, diagnostic: diagnostic,
-                bloomProvenance: healer.Type == UnitType.BloomFairy);
+                bloomProvenance: healer.Type == UnitType.BloomFairy, pinnedHealTarget: expectedTarget);
             UnitHealCastDiagnostics.Event("CastOutcome", diagnostic,
                 $"Outcome=Applied, Total={healAmount}, Duration={_bloomHealDuration}, HP={target.Hp}");
+            return true;
         }
 
         /// <summary>
@@ -3263,7 +3300,8 @@ namespace Hexiege.Application
         private void AddOrRefreshTimedEffect(UnitData source, UnitData target,
             TimedEffectKind kind, int totalAmount, float duration, float tickInterval, int tickAmount,
             UnitHealCastPresentation diagnostic = default, bool bloomProvenance = false,
-            TimedDamageVisual damageVisual = TimedDamageVisual.None, AttackEffectPresentation damageOrigin = default, AttackPresentationScope nativeAttackScope = default)
+            TimedDamageVisual damageVisual = TimedDamageVisual.None, AttackEffectPresentation damageOrigin = default,
+            AttackPresentationScope nativeAttackScope = default, UnitData pinnedHealTarget = null)
         {
             if (target == null || !target.IsAlive) return;
             if (totalAmount <= 0) return;
@@ -3294,6 +3332,7 @@ namespace Hexiege.Application
                         ? nativeAttackScope.IsValid ? "Refreshed" : "UnscopedOverwrite"
                         : "TargetLifetimeChanged");
                     e.SourceId = sourceId;
+                    e.PinnedHealTarget = pinnedHealTarget;
                     e.TotalAmount = totalAmount;
                     e.Duration = duration;
                     e.Elapsed = 0f;
@@ -3317,6 +3356,7 @@ namespace Hexiege.Application
             {
                 TargetId = target.Id,
                 SourceId = sourceId,
+                PinnedHealTarget = pinnedHealTarget,
                 Kind = kind,
                 TotalAmount = totalAmount,
                 Duration = duration,
@@ -3450,6 +3490,13 @@ namespace Hexiege.Application
                     _activeTimedEffects.RemoveAt(i);
                     ObserveBloomStop(effect, BloomHealStopReason.TargetUnavailable);
                     ObserveDamageStop(effect, "TargetUnavailable");
+                    continue;
+                }
+
+                if (effect.PinnedHealTarget != null && !ReferenceEquals(effect.PinnedHealTarget, target))
+                {
+                    _activeTimedEffects.RemoveAt(i);
+                    ObserveBloomStop(effect, BloomHealStopReason.TargetLifetimeChanged);
                     continue;
                 }
 
@@ -3744,6 +3791,7 @@ namespace Hexiege.Application
         /// </summary>
         private sealed class ActiveTimedEffect
         {
+            public UnitData PinnedHealTarget;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             public AttackPresentationScope NativeBurnScope;
             public UnitData NativeBurnTarget;
@@ -3842,6 +3890,8 @@ namespace Hexiege.Application
                 Caster = req.Caster,
                 AttackScope = req.AttackScope,
                 RequiresAttackScope = req.RequiresAttackScope,
+                ActionRevision = req.LaunchActionRevision,
+                CommittedAim = req.CommittedAim,
                 AttackerTeam = req.Caster.Team,
                 CasterId = req.Caster.Id,
                 Origin = req.Origin,
@@ -4114,10 +4164,11 @@ namespace Hexiege.Application
                 detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};reason=travel-complete;elapsed={wave.Elapsed:F6};front={wave.FrontDistance:F3};length={wave.Length:F3};hitUnits={wave.Hit.Count};hitBuildings={wave.HitBuildings.Count};publishedOrdinals={wave.ContactOrdinal}", localWave: wave.DiagnosticLocalId);
             if (wave.AttackScope.IsValid)
             {
+                if (wave.ActionRevision != 0) wave.ActionRevision++;
                 int accepted = wave.Hit.Count + wave.HitBuildings.Count;
                 int withoutWriterObservation = accepted - wave.NativePositiveContacts - wave.NativeNoChangeContacts;
                 _waveDiagnostics.Record("native-wave-retire", wave.Key, WaveDiagnosticClock,
-                    detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};accepted={accepted};positive={wave.NativePositiveContacts};noPositiveDelta={wave.NativeNoChangeContacts};withoutWriterObservation={withoutWriterObservation};presentationOrdinals={wave.ContactOrdinal}",
+                    detail: $"attackInstance={wave.AttackScope.AttackerInstanceId.Value};sequence={wave.AttackScope.SequenceId.Value};revision={wave.ActionRevision};accepted={accepted};positive={wave.NativePositiveContacts};noPositiveDelta={wave.NativeNoChangeContacts};withoutWriterObservation={withoutWriterObservation};presentationOrdinals={wave.ContactOrdinal}",
                     localWave: wave.DiagnosticLocalId);
             }
             _waveDiagnostics.Retire(wave.Key, WaveDiagnosticClock, localWave: wave.DiagnosticLocalId);
@@ -4152,6 +4203,8 @@ namespace Hexiege.Application
         {
             public Combat.Sequencing.AttackPresentationScope AttackScope;
             public bool RequiresAttackScope;
+            public ulong ActionRevision;
+            public ActionDirectionXZ CommittedAim;
             public WaveDeliveryKey Key;
             public double SpawnTime;
             public int ContactOrdinal;

@@ -3220,8 +3220,9 @@ _slot = _nextEviction;
             UnitAttackDeliveryRoute route = _unitData != null
                 ? UnitAttackDeliveryPolicy.Resolve(_unitData.Type, _unitData.IsHealer)
                 : UnitAttackDeliveryRoute.TimedImpact;
-            if (route == UnitAttackDeliveryRoute.TravelingWave
-                && _combatUseCase != null && _combatUseCase.WavePresentationOwned) return;
+            if (UnitAttackDeliveryPolicy.OwnsNativePresentation(route == UnitAttackDeliveryRoute.TravelingWave,
+                    _combatUseCase != null && _combatUseCase.WavePresentationOwned,
+                    NetworkContext.ActiveCombatPipelineMode)) return;
             if (_unitData == null || !_unitData.IsAlive)
             {
                 PistoleerTimingDiagnostics.Event(_unitData, "Unavailable", _pistoleerTimingScope,
@@ -4578,6 +4579,14 @@ _slot = _nextEviction;
                 && _unitData != null
                 && _unitData.IsAlive
                 && _rootRotationOwnership.ActionOwnsRoot;
+
+        public bool TryGetServerCombatActionTarget(out int targetId, out bool targetIsUnit)
+        {
+            targetId = _combatTargetId;
+            targetIsUnit = _combatTargetIsUnit;
+            return IsServerCombatActionReady() && targetId >= 0 && _combatTargetTransform != null
+                && ReferenceEquals(_combatTargetTransform, GetTargetTransform(targetId, targetIsUnit));
+        }
 
         /// <summary>
         /// Host의 현재 gameplay Action 소유권 안에서 표시 타겟만 교체한다.

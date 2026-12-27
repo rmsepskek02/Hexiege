@@ -300,6 +300,14 @@ namespace Hexiege.Presentation
                     || !HasHealAuthority(loopCaster, loopNetwork)) yield break;
 
                 // 2) 대상을 향해 회전 + 힐 애니메이션 재생(시전 중 이동 없음).
+                bool pinHealTarget = loopNetwork
+                    && NetworkContext.RequiresCommittedCombat;
+                UnitData pinnedHealTarget = pinHealTarget ? _combatUseCase.FindTargetById(targetId, true) as UnitData : null;
+                if (pinHealTarget && (pinnedHealTarget == null || !pinnedHealTarget.IsAlive))
+                {
+                    CloseOwnedHealLoop(loopCaster, entryScope, loopOwner, "target-unavailable");
+                    yield break;
+                }
                 PlayHealCastAnimation(targetId);
 
                 // 이전 준비 대기: 이 프레임의 deltaTime에는 시전 이전 시간도 포함될 수 있다.
@@ -381,7 +389,10 @@ namespace Hexiege.Presentation
                 _healCooldownNetworkOwner = _healNetworkUnit;
                 _healCooldownDispatchAt = dispatchAt;
                 _healCooldownDue = cooldownDue;
-                _combatUseCase.CastHeal(_unitData, targetId, _healPresentation.Current);
+                if (pinHealTarget)
+                    _combatUseCase.TryCastPinnedBloomHeal(healCaster, pinnedHealTarget, _healPresentation.Current);
+                else
+                    _combatUseCase.CastHeal(_unitData, targetId, _healPresentation.Current);
 
                 // 이전 counter-only 대기(실기 수용 전 비교용, 실행하지 않는다).
                 /*

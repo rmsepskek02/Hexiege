@@ -98,6 +98,8 @@ namespace Hexiege.Application
             public int HitIndex;
             public Combat.Sequencing.AttackPresentationScope AttackScope;
             public bool RequiresAttackScope;
+            public ulong ActionRevision;
+            public Combat.Sequencing.ActionDirectionXZ CommittedAim;
             // ── 발사 때 채운다 ──
             public double LaunchTime;
             public double ImpactTime;
@@ -121,7 +123,8 @@ namespace Hexiege.Application
                 Active = false; Stage = ProjectileStage.Reserved; Id = 0; Attacker = null;
                 AttackerType = default; Team = default; Target = null; TargetId = -1; TargetIsUnit = false;
                 AttackerIsUnit = true; AttackerBuilding = null; AttackerRace = default; BuildingWriter = null;
-                AttackScope = default; RequiresAttackScope = false; Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
+                AttackScope = default; RequiresAttackScope = false; ActionRevision = 0; CommittedAim = default;
+                Due = 0d; HitIndex = 0; LaunchTime = 0d; ImpactTime = 0d; Source = Vector3.zero;
                 LastTargetCenter = Vector3.zero; TargetRadius = 0f; AttackPower = 0; TargetLost = false;
                 Launch = default; AttackerDeadObserved = false; AttackerDeadAt = 0d;
                 // [연막탄 S-3] 재사용 풀에서 꺼낸 기록에 지난 발의 회피 결과가 남지 않게 함께 비운다.
@@ -235,7 +238,8 @@ namespace Hexiege.Application
 
         public bool TryReserveProjectileAttack(UnitData attacker, int targetId, bool targetIsUnit,
             double now, double overshoot, Func<UnitData, Combat.Sequencing.AttackPresentationScope> allocateScope,
-            bool requireAttackScope = false)
+            bool requireAttackScope = false, IDamageable expectedTarget = null,
+            Combat.Sequencing.UnitActionPoseSample commitPose = default)
         {
             float[] offsets = attacker?.HitFrameTimes;
             if (offsets == null || offsets.Length == 0 || !attacker.IsAlive
@@ -243,7 +247,11 @@ namespace Hexiege.Application
                 || !IsCurrentProjectileAttacker(attacker) || !CanReserveProjectileLaunches(offsets.Length))
                 return false;
             IDamageable target = FindTargetById(targetId, targetIsUnit);
-            if (target == null || !target.IsAlive || double.IsNaN(now) || double.IsInfinity(now) || now < 0d
+            if (requireAttackScope && (!commitPose.IsValid || commitPose.Target != new Combat.Sequencing.EntityRef(
+                    targetIsUnit ? Combat.Sequencing.EntityKind.Unit : Combat.Sequencing.EntityKind.Building, targetId)))
+                return false;
+            if (target == null || !target.IsAlive || (expectedTarget != null && !ReferenceEquals(target, expectedTarget))
+                || double.IsNaN(now) || double.IsInfinity(now) || now < 0d
                 || double.IsNaN(overshoot) || double.IsInfinity(overshoot) || overshoot < 0d)
                 return false;
 
@@ -267,7 +275,8 @@ namespace Hexiege.Application
                 var scope = cycle.IsValid
                     ? new Combat.Sequencing.AttackPresentationScope(cycle.AttackerInstanceId, cycle.SequenceId, hit)
                     : default;
-                AppendProjectileReservation(attacker, target, targetId, targetIsUnit, dues[hit], hit, scope, requireAttackScope);
+                AppendProjectileReservation(attacker, target, targetId, targetIsUnit, dues[hit], hit, scope,
+                    requireAttackScope, commitPose.TargetAimDirection);
             }
             for (int hit = 0; hit < dues.Length; hit++)
                 RecordProjectileReservation(_projectiles[startIndex + hit]);
@@ -276,7 +285,7 @@ namespace Hexiege.Application
 
         private ProjectileRecord AppendProjectileReservation(UnitData attacker, IDamageable target, int targetId,
             bool targetIsUnit, double due, int hitIndex, Combat.Sequencing.AttackPresentationScope attackScope,
-            bool requireAttackScope = false)
+            bool requireAttackScope = false, Combat.Sequencing.ActionDirectionXZ committedAim = default)
         {
             ProjectileRecord record = _projectilePool.Count > 0 ? _projectilePool.Pop() : new ProjectileRecord();
             record.Reset();
@@ -293,6 +302,11 @@ namespace Hexiege.Application
             record.HitIndex = hitIndex;
             record.AttackScope = attackScope;
             record.RequiresAttackScope = requireAttackScope;
+            if (requireAttackScope)
+            {
+                record.ActionRevision = 1;
+                record.CommittedAim = committedAim;
+            }
             _projectiles.Add(record);
             _projectileCueStates[attacker.Id] = new ProjectileCueState { Attacker = attacker, Cancelled = false };
             return record;
@@ -723,6 +737,7 @@ namespace Hexiege.Application
                 CancelReservation(record, "invalid-launch-geometry", "invalid-launch-geometry");
                 return;
             }
+            if (record.RequiresAttackScope) record.ActionRevision++;
             // [연막탄 S-3 진단 E-L5] 판정 1줄(Path=Projectile) + 회피면 빗나간 지점 1줄. 판정이 없었으면(연막 밖) 아무것도 남기지 않는다.
             if (evadeRolled) DiagProjectileEvadeRoll(record, evade, source, center, radius, impactTime - launchTime);
             _projectileCueStates[record.Attacker.Id] = new ProjectileCueState { Attacker = record.Attacker, Cancelled = false };
@@ -751,6 +766,7 @@ namespace Hexiege.Application
             // 외부 이벤트(피해→사망→게임 종료) 재진입 전에 이 투사체를 먼저 소비한다 — 같은 착탄이 두 번 나지 않는다.
             //   결과에 필요한 값은 지역 변수로 먼저 복사한다(재진입한 게임 종료 닫기가 기록을 초기화해도 안전).
             record.Active = false;
+            if (record.RequiresAttackScope) record.ActionRevision++;
             Vector3 point = ProjectileSurfacePoint(record.Source, record.LastTargetCenter, record.TargetRadius);
             var key = new ProjectileDeliveryKey(ProjectileEpoch, record.Id);
             int targetId = record.TargetId;
@@ -759,15 +775,16 @@ namespace Hexiege.Application
             // [단계 B 진단] 피해 적용이 게임 종료 닫기로 재진입하면 record가 초기화되므로, 진단에 필요한 값을 먼저 복사해 둔다
             //   (공격자 생사는 이 메서드 맨 앞에서 이번 프레임 기준으로 이미 확인했다 — 같은 프레임 사망 포함).
             ProjectileImpactDiagnosticSnapshot diag = CaptureProjectileImpactDiagnostics(record);
+            ProjectileLaunchPresentation launched = record.Launch;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // The launch identifies the proposed native result. This observation does not authorize damage.
-            ProjectileLaunchPresentation launched = record.Launch;
             IDamageable observedTarget = record.Target;
             int hpBefore = observedTarget.Hp;
             bool originalTargetStillCurrent = ReferenceEquals(FindTargetById(targetId, targetIsUnit), observedTarget)
                 && observedTarget.IsAlive;
             ProjectileImpactOutcome expected = launched.Evaded ? ProjectileImpactOutcome.Evaded
                 : record.TargetLost || !originalTargetStillCurrent ? ProjectileImpactOutcome.TargetLost : ProjectileImpactOutcome.Hit;
+            bool observedTargetLoss = record.TargetLost;
 #endif
             // [2026-11-23 연막탄 단계 S-3 — Plan P-5] 발사 순간에 「회피」로 정한 투사체 — 피해 writer를 부르지 않는다.
             //   (그래서 피해 · 화상 · 피해 이벤트 · 피해 숫자가 모두 없고, 착탄 중 Hitscan 관문도 지나지 않는다 — 이중 판정 없음.)
@@ -776,6 +793,7 @@ namespace Hexiege.Application
             if (record.Evaded)
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+                ReportNativeProjectileCompletion(diag, launched, ProjectileImpactOutcome.Evaded, record.MissPoint, 0, -1);
                 ObserveNativeProjectileTerminal(launched, diag, key, expected, ProjectileImpactOutcome.Evaded,
                     false, default, hpBefore, observedTarget.Hp);
 #endif
@@ -786,6 +804,7 @@ namespace Hexiege.Application
             {
                 AttackDamageObservation observation = ApplyProjectileImpactDamage(record, key);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+                observedTargetLoss = observation.Status == AttackDamageApplyStatus.TargetUnavailable;
                 ProjectileImpactOutcome observedOutcome = observation.Status == AttackDamageApplyStatus.Applied
                     ? ProjectileImpactOutcome.Hit : ProjectileImpactOutcome.TargetLost;
                 ObserveNativeProjectileTerminal(launched, diag, key, expected, observedOutcome,
@@ -795,11 +814,15 @@ namespace Hexiege.Application
                 //   (피해는 이미 확정됐다. 화면 소비자는 게임 종료 이벤트에서 스스로 남은 표현을 닫는다).
                 if (observation.Status == AttackDamageApplyStatus.Applied)
                 {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    ReportNativeProjectileCompletion(diag, launched, ProjectileImpactOutcome.Hit, point,
+                        observation.AppliedAmount, observation.ResultingHp);
+#endif
                     DiagProjectileImpact(diag, now, true, false, observation.Status,
                         observation.AppliedAmount, observation.ResultingHp);
                     ProjectileLog("hit", diag, impactTime,
                         FormattableString.Invariant($"attackerAlive={(diag.AttackerDeadObserved ? 0 : 1)}, applied={observation.AppliedAmount}, hp={observation.ResultingHp}"));
-                    PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Hit,
+                    PublishProjectileTerminal(launched, new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Hit,
                         point, targetId, targetIsUnit, observation.ResultingHp,
                         observation.AppliedAmount, impactTime, diag.AttackScope));
                     return;
@@ -819,8 +842,56 @@ namespace Hexiege.Application
                 ProjectileLog("target-lost", diag, impactTime,
                     FormattableString.Invariant($"cause=target-gone-in-flight, attackerAlive={(diag.AttackerDeadObserved ? 0 : 1)}"));
             }
-            PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.TargetLost,
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (observedTargetLoss && expected == ProjectileImpactOutcome.TargetLost)
+                ReportNativeProjectileCompletion(diag, launched, ProjectileImpactOutcome.TargetLost, point, 0, -1);
+#endif
+            PublishProjectileTerminal(launched, new ProjectileImpactPresentation(key, ProjectileImpactOutcome.TargetLost,
                 point, targetId, targetIsUnit, -1, 0, impactTime, diag.AttackScope));
+        }
+
+        private void PublishProjectileTerminal(ProjectileLaunchPresentation launch, ProjectileImpactPresentation terminal)
+        {
+            if (NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat && launch.AttackerIsUnit)
+            {
+                if (!launch.IsValid || !launch.AttackScope.IsValid) return;
+                if (!terminal.Key.Equals(launch.Key) || !terminal.AttackScope.Equals(launch.AttackScope)
+                    || terminal.VictimId != launch.TargetId || terminal.VictimIsUnit != launch.TargetIsUnit)
+                {
+                    // A rejected writer has no result to display. Close the existing native visual using its original key.
+                    terminal = new ProjectileImpactPresentation(launch.Key, ProjectileImpactOutcome.TargetLost,
+                        terminal.ImpactPoint, launch.TargetId, launch.TargetIsUnit, -1, 0, launch.ImpactTime, launch.AttackScope);
+                }
+            }
+            PublishProjectileResolved(terminal);
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void ReportNativeProjectileCompletion(ProjectileImpactDiagnosticSnapshot record,
+            ProjectileLaunchPresentation launch, ProjectileImpactOutcome outcome,
+            Vector3 point, int applied, int hp)
+        {
+            if (record.ActionRevision == 0 || !launch.Key.Equals(new ProjectileDeliveryKey(ProjectileEpoch, record.Id))
+                || !record.AttackScope.Equals(launch.AttackScope)
+                || launch.TargetId != record.TargetId || launch.TargetIsUnit != record.TargetIsUnit) return;
+            if (outcome == ProjectileImpactOutcome.Hit && applied == 0)
+            {
+                ProjectileLog("native-canonical-no-result", record, record.ImpactTime, "reason=zero-delta-unclassified");
+                return;
+            }
+            var key = new Combat.Sequencing.AttackResultKey(record.AttackScope.AttackerInstanceId,
+                record.AttackScope.SequenceId, record.HitIndex, (int)(record.TargetIsUnit
+                    ? Combat.Sequencing.EntityKind.Unit : Combat.Sequencing.EntityKind.Building), record.TargetId, 1, 0);
+            var resultOutcome = outcome == ProjectileImpactOutcome.Evaded ? Combat.Sequencing.AttackImpactOutcome.Evaded
+                : outcome == ProjectileImpactOutcome.TargetLost ? Combat.Sequencing.AttackImpactOutcome.Miss
+                : Combat.Sequencing.AttackImpactOutcome.HitApplied;
+            bool positionValid = Combat.Sequencing.WorldPointXZ.TryCreate(point.x, point.z, out var impactPosition);
+            if (Combat.Sequencing.AttackImpactResult.TryCreate(record.ActionRevision, key, record.ImpactTime,
+                    record.CommittedAim, positionValid, impactPosition, resultOutcome, applied, hp, out var result))
+            {
+                ProjectileLog("native-canonical-result", record, result.ImpactServerTime,
+                    FormattableString.Invariant($"revision={result.ActionRevision}, outcome={result.Outcome}, effect={key.EffectKind}, ordinal={key.ResultOrdinal}, aimX={result.AuthoritativeAimDirection.X:G17}, aimZ={result.AuthoritativeAimDirection.Z:G17}, applied={result.AppliedAmount}, hp={result.ResultingHp}"));
+            }
         }
 
         [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]

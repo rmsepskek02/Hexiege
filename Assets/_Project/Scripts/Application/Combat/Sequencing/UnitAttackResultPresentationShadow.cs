@@ -945,9 +945,9 @@ namespace Hexiege.Application.Combat.Sequencing
             AuditEligibilityByUnitId.Clear();
             IsActive = active;
             WasAuthoritativeEmitter = active
-                && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation;
+                && NetworkContext.UsesTimedResultEmitter;
             Coordinator.RequireCompleteBundle = active
-                && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation;
+                && NetworkContext.UsesTimedResultEmitter;
             _hasClockAnchor = active
                 && ContractNumber.IsFinite(synchronizedServerTime)
                 && ContractNumber.IsFinite(localMonotonicTime)

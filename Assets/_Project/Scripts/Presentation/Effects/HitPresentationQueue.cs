@@ -1043,7 +1043,8 @@ namespace Hexiege.Presentation
         private void OnEntityDamaged(EntityDamagedEvent evt)
         {
             // 공격자 조회 없이 writer/RPC가 전달한 파도 표현 소유권만 따른다. HP 적용은 이미 끝났다.
-            if (evt.WavePresentationKey.IsValid && _waveOwnerReady?.Invoke() == true) return;
+            if (evt.WavePresentationKey.IsValid && UnitAttackDeliveryPolicy.OwnsNativePresentation(true,
+                    _waveOwnerReady?.Invoke() == true, NetworkContext.ActiveCombatPipelineMode)) return;
             if (evt.Entity == null) return;
 
             // [2026-10-20 서버 권위 투사체] 투사체 착탄 피해는 화면상 착탄 순간까지 보관했다가 1회 방출한다(Q7).
@@ -1053,7 +1054,8 @@ namespace Hexiege.Presentation
             if (evt.ProjectilePresentationKey.IsValid && _projectileOwnerReady?.Invoke() != true)
                 _projectileOwnerNotReadyEvents++;
 #endif
-            if (evt.ProjectilePresentationKey.IsValid && _projectileOwnerReady?.Invoke() == true)
+            if (evt.ProjectilePresentationKey.IsValid && UnitAttackDeliveryPolicy.OwnsNativePresentation(true,
+                    _projectileOwnerReady?.Invoke() == true, NetworkContext.ActiveCombatPipelineMode))
             {
                 ObserveLegacy(evt, LegacyPresentationObservationKind.Enqueued);
                 // [제안 A] 지금(HP 이벤트 도착 순간) 대상 화면 위치를 기억해 둔다. 화면 착탄 지점 없이 방출되는 경로

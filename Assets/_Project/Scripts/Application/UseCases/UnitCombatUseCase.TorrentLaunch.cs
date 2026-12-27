@@ -13,6 +13,8 @@ namespace Hexiege.Application
             internal ulong Key;
             internal Combat.Sequencing.AttackPresentationScope AttackScope;
             internal bool RequiresAttackScope;
+            internal ulong ActionRevision;
+            internal Combat.Sequencing.ActionDirectionXZ CommittedAim;
             internal UnitData Attacker;
             internal IDamageable Primary;
             internal int PrimaryId;
@@ -31,15 +33,20 @@ namespace Hexiege.Application
         public bool TryReserveTorrentLaunch(UnitData attacker, int primaryId,
             bool primaryIsUnit, double now, double overshoot,
             Func<UnitData, Combat.Sequencing.AttackPresentationScope> createAttackScope = null,
-            bool requireAttackScope = false)
+            bool requireAttackScope = false, IDamageable expectedTarget = null,
+            Combat.Sequencing.UnitActionPoseSample commitPose = default)
         {
             if (_torrentLaunchClosed || attacker == null || !attacker.IsAlive
                 || attacker.Type != UnitType.TorrentSpirit || !IsCurrentTorrentAttacker(attacker))
                 return false;
             IDamageable primary = FindTargetById(primaryId, primaryIsUnit);
+            if (requireAttackScope && (!commitPose.IsValid || commitPose.Target != new Combat.Sequencing.EntityRef(
+                    primaryIsUnit ? Combat.Sequencing.EntityKind.Unit : Combat.Sequencing.EntityKind.Building, primaryId)))
+                return false;
             float[] offsets = attacker.HitFrameTimes;
             // 파도는 공격당 하나다. 잘못된 다중 marker 설정을 중복 wave로 바꾸지 않는다.
-            if (primary == null || !primary.IsAlive || (offsets != null && offsets.Length > 1)
+            if (primary == null || !primary.IsAlive || (expectedTarget != null && !ReferenceEquals(primary, expectedTarget))
+                || (offsets != null && offsets.Length > 1)
                 || _torrentLaunchCount >= TorrentLaunchCapacity || _nextTorrentLaunchKey == ulong.MaxValue)
             {
                 TorrentLaunchLog("reserve-rejected", 0, attacker.Id, primaryId, now);
@@ -54,6 +61,8 @@ namespace Hexiege.Application
                 return false;
             double due = now + Math.Max(0d, offset - overshoot);
             if (double.IsNaN(due) || double.IsInfinity(due)) return false;
+            if (expectedTarget != null && (!primary.IsAlive
+                || !ReferenceEquals(FindTargetById(primaryId, primaryIsUnit), expectedTarget))) return false;
             if (_torrentLaunches == null) _torrentLaunches = new TorrentLaunch[TorrentLaunchCapacity];
             for (int index = 0; index < _torrentLaunches.Length; index++)
             {
@@ -64,6 +73,8 @@ namespace Hexiege.Application
                 {
                     AttackScope = attackScope,
                     RequiresAttackScope = requireAttackScope,
+                    ActionRevision = requireAttackScope ? 1UL : 0UL,
+                    CommittedAim = requireAttackScope ? commitPose.TargetAimDirection : default,
                     Key = ++_nextTorrentLaunchKey, Attacker = attacker, Primary = primary,
                     PrimaryId = primaryId, PrimaryIsUnit = primaryIsUnit,
                     Due = due, LastAim = aim.normalized, AimTime = now
@@ -135,7 +146,8 @@ namespace Hexiege.Application
                 SpawnWave(TorrentAttackBehavior.CreateWaveRequest(launch.Attacker,
                     ResolveWorldPosition(launch.Attacker), launch.LastAim,
                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
-                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key, launch.AttackScope, launch.RequiresAttackScope));
+                    launch.PrimaryId, launch.PrimaryIsUnit, launch.Key, launch.AttackScope, launch.RequiresAttackScope,
+                    launch.RequiresAttackScope ? launch.ActionRevision + 1UL : 0UL, launch.CommittedAim));
                 // Spawn/contact 경계에서 gameend가 동기 발행되면 다음 예약도 즉시 닫힌다.
                 if (_torrentLaunchClosed) return;
             }

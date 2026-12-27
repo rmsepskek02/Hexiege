@@ -2221,6 +2221,8 @@ namespace Hexiege.Presentation
             try { _postCombatTrace?.Orbit?.Finish("pursuit-reentry"); } catch { _postCombatTrace?.Fault(); }
 #endif
             bool targetIsUnit = firstTarget.Value.isUnit;
+            bool useCommittedRoute = NetworkContext.IsNetworkServer
+                && NetworkContext.ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
             BeginSoloPursuitEvidence(targetId, targetIsUnit);
 
             // 기본 이동 속도. 연구·둔화·빙결 배율은 아래 frame 루프에서 다시 읽는다.
@@ -2303,8 +2305,15 @@ namespace Hexiege.Presentation
                 }
 
                 // ── 4) 공격 사거리 도달 → [공격] 루프 ──
-                if (_combatUseCase.HasEnemyInRange(_unitData))
+                var currentAttackTarget = useCommittedRoute ? _combatUseCase.FindNearestEnemy(_unitData) : null;
+                if (useCommittedRoute ? currentAttackTarget.HasValue : _combatUseCase.HasEnemyInRange(_unitData))
                 {
+                    if (currentAttackTarget.HasValue)
+                    {
+                        (targetId, targetIsUnit) = currentAttackTarget.Value;
+                        enemyViewPos = targetIsUnit ? _positionProvider.GetUnitWorldPosition(targetId)
+                            : _positionProvider.GetBuildingWorldPosition(targetId);
+                    }
                     MovementWriteOutcome acquireOutcome = ApplyMovementAuthorityFrame(
                         enemyViewPos,
                         transform.position,
@@ -2553,6 +2562,7 @@ namespace Hexiege.Presentation
                     }
 #endif
                     Vector3 pursuitBefore = transform.position;
+                    (int id, bool isUnit)? candidateAttackTarget = null;
                     MovementWriteOutcome pursuitOutcome = ApplyMovementAuthorityFrame(
                         pursuitWaypointView,
                         candidatePursuitPosition,
@@ -2565,11 +2575,17 @@ namespace Hexiege.Presentation
                         logicalCorridorPath: pursuitCorridor,
                         logicalCorridorWaypointIndex: corridorWaypointIndex,
                         candidateAcquirePredicate: candidate =>
-                            _combatUseCase.HasEnemyInRangeAt(_unitData, candidate),
+                        {
+                            if (!useCommittedRoute) return _combatUseCase.HasEnemyInRangeAt(_unitData, candidate);
+                            candidateAttackTarget = _combatUseCase.FindNearestEnemyAt(_unitData, candidate);
+                            return candidateAttackTarget.HasValue;
+                        },
                         targetAcquirePresentationHandoff: () =>
-                            TryBeginServerAttackEntryBeforeRootStop(
-                                targetId,
-                                targetIsUnit));
+                        {
+                            if (!useCommittedRoute) return TryBeginServerAttackEntryBeforeRootStop(targetId, targetIsUnit);
+                            return candidateAttackTarget.HasValue && TryBeginServerAttackEntryBeforeRootStop(
+                                candidateAttackTarget.Value.id, candidateAttackTarget.Value.isUnit);
+                        });
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                     if (soloPursuit && pursuitOutcome == MovementWriteOutcome.Advanced
                         && CalculateMovementPositionDeltaXZ(pursuitBefore, transform.position) > 0.000001f)

@@ -74,7 +74,7 @@ namespace Hexiege.Infrastructure
             | (1 << (int)UnitMovementPipelineMode.ReducerAuthoritative);
 
         [Header("C3 공격 표현 파이프라인")]
-        [Tooltip("서버가 다음 경기에 고정할 전투 모드. DeterministicTimedScheduler는 모든 시간 기반 일반 타격에 서버 절대 시각 큐를 사용합니다.")]
+        [Tooltip("서버가 다음 경기에 고정할 전투 모드. CommittedRouteCombat은 ReducerAuthoritative 이동 모드가 필요합니다.")]
         [SerializeField]
         private CombatPipelineMode _serverCombatPipelineMode = CombatPipelineMode.PresentationShadow;
         private CombatPipelineMode _selectedCombatPipelineMode = CombatPipelineMode.Legacy;
@@ -85,7 +85,8 @@ namespace Hexiege.Infrastructure
             (1 << (int)CombatPipelineMode.Legacy)
             | (1 << (int)CombatPipelineMode.PresentationShadow)
             | (1 << (int)CombatPipelineMode.ResultPresentation)
-            | (1 << (int)CombatPipelineMode.DeterministicTimedScheduler);
+            | (1 << (int)CombatPipelineMode.DeterministicTimedScheduler)
+            | (1 << (int)CombatPipelineMode.CommittedRouteCombat);
 
         private readonly System.Collections.Generic.HashSet<ulong> _readyClients =
             new System.Collections.Generic.HashSet<ulong>();
@@ -137,7 +138,8 @@ namespace Hexiege.Infrastructure
 
                 _selectedMovementPipelineMode = _serverMovementPipelineMode;
 
-                if (!CombatPipelineContractLatch.IsSupported(_serverCombatPipelineMode))
+                if (!CombatPipelineContractLatch.IsSupported(_serverCombatPipelineMode)
+                    || !NetworkContext.IsSupportedMatchPipelinePair(_serverMovementPipelineMode, _serverCombatPipelineMode))
                 {
                     GameLog.Dev.Error("Network", nameof(NetworkGameFlow),
                         "지원하지 않는 서버 공격 표현 mode입니다 — 게임 시작을 거부합니다",
@@ -362,9 +364,7 @@ namespace Hexiege.Infrastructure
             }
 
             UnitAttackResultPresentationShadowBridge.BeginMatch(
-                selectedCombatMode == CombatPipelineMode.PresentationShadow
-                    || selectedCombatMode == CombatPipelineMode.ResultPresentation
-                    || selectedCombatMode == CombatPipelineMode.DeterministicTimedScheduler,
+                selectedCombatMode != CombatPipelineMode.Legacy,
                 NetworkManager.ServerTime.Time,
                 UnityEngine.Time.realtimeSinceStartupAsDouble);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR

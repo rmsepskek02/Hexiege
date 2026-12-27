@@ -241,7 +241,7 @@ namespace Hexiege.Application
             ProjectileLog("evaded", diag, impactTime,
                 EvadedImpactLogDetail(targetAlive, point));
             DiagProjectileEvadeImpactLine(record, key, targetAlive, hpNow, point, impactTime);   // [진단 E-L6 · E-L7]
-            PublishProjectileResolved(new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Evaded,
+            PublishProjectileTerminal(record.Launch, new ProjectileImpactPresentation(key, ProjectileImpactOutcome.Evaded,
                 point, targetId, targetIsUnit, -1, 0, impactTime, diag.AttackScope));
         }
 

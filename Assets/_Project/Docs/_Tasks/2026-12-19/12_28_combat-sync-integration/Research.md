@@ -88,3 +88,11 @@ Codex Cloud에서 격리한 Host와 Client 두 인스턴스로 실제 연결을 
 작업 브랜치 `5817969bc`의 Muse 인계 보고에는 `af00d5409` 배치 검사의 PASS 마커가 있다. Unity 정상 종료와 실제 Host·Client 전투는 확인되지 않았다. 후속 변경은 선택형 모드에서 서버 네이티브 투사체와 TorrentSpirit의 예약 전에 유효한 공격 회차 scope를 요구한다. 기본 모드는 기존 동작을 유지한다. 전체 배치 종료 코드는 0이다. `native-commit-gate-full.log:2124540`에서 투사체, 2125461행에서 TorrentSpirit PASS를 확인했고 2130432행은 Unity 정상 종료다.
 
 선택형 모드의 네이티브 투사체는 발사 때 저장한 대상 타입·ID, 타격 번호, 전달 키가 종료 scope와 일치할 때 피해 적용을 승인한다. TorrentSpirit은 접촉 전에 유효한 허가 소비와 현재 대상 객체의 동일성을 확인한다. 같은 숫자 ID의 교체 유닛에는 적용하지 않으며, 같은 숫자 ID의 별도 건물은 한 번 처리한다. `native-writer-permission-full.log:2124741` 투사체, 2125863행 TorrentSpirit PASS, 2130834행 Unity 정상 종료를 확인했다. 종료 코드는 0이다. 패치는 `5817969bc` 기준이며 전체 공격 경로의 권위 이행과 실제 Host·Client 검증은 남아 있다.
+
+전체 공격 전달의 최신 엄격 승인 회귀가 통과했다. `strict-all-deliveries-full.log:47223` BloomFairy, 2124513행 투사체, 2125652행 TorrentSpirit, 2126638행 스케줄러, 2130586행 C2 PASS, 2130623행 Unity 정상 종료. 배치 종료 코드 0. `hexiege-strict-admission-834644c51.patch` 적용 검사를 통과했다. 대상 선정·추적·방향의 소유권, 네이티브 정규 결과 종료, 실제 Host·Client 전투는 남아 있다.
+
+타이머는 승인 대상 객체를 예약과 적용까지 유지한다. 투사체는 실제 조준점·리비전으로 커밋·발사·종료를 연결한다. 실제 피해 Hit, Evaded, 대상 유실 Miss를 구분하며 HP 변화 없는 결과는 미분류다. retained-target-native-result-full.log:2125149 투사체 PASS, 2131259행 정상 종료, 종료 코드 0. TorrentSpirit 접촉·종료를 포함한 최신 배치는 진행 중이다. 전체 권위와 실제 Host·Client 검증은 남아 있다. 패치는 834644c51 기준으로 다시 생성할 예정이다.
+
+최종 네이티브 종료 진단 전체 회귀가 통과했다. native-completion-verified.log.gz 압축 해제 기준 47091행 Bloom, 2124923행 투사체, 2125710행 파도 종료(리비전 7, 수락 5, 실제 변화 3, 변화 없음 1, 적용 미관측 1, 표현 순번 3), 2126171행 TorrentSpirit, 2131105행 C2 PASS, 2131141행 Unity 정상 종료. 배치 종료 코드 0. 실제 Host·Client 전투와 전체 권위 이행은 남아 있다.
+
+모드 4 최종 후보의 Unity 전체 회귀가 통과했다. committed-native-publish-final.log.gz 압축 해제 기준 2125046행 투사체, 2126392행 TorrentSpirit, 2127366행 Legacy, 2127378행 모드 협상과 스케줄러, 2131326행 C2 PASS, 2131362행 Unity 정상 종료. 종료 코드 0. 모드 4 후보는 기존 SimulationRoot 액추에이터를 사용한다. 시간 기반 표현은 C3가, 네이티브 경로는 각 경로의 발행자가 한 번씩 방출한다. Game 씬 기본값은 모드 2다. 실제 Host·Client 검증 뒤 기존 경로 제거를 검토한다. hexiege-committed-route-834644c51.patch 적용 검사 통과.

@@ -57,12 +57,14 @@ namespace Hexiege.Application
         public readonly ulong DiagnosticLaunchReservation;
         public readonly AttackPresentationScope AttackScope;
         public readonly bool RequiresAttackScope;
+        public readonly ulong LaunchActionRevision;
+        public readonly ActionDirectionXZ CommittedAim;
 
         public WaveSpawnRequest(UnitData caster, Vector3 origin, Vector3 forward,
             float width, float length, float travelTime, int heal,
             int diagnosticPrimaryTargetId = -1, bool diagnosticPrimaryTargetIsUnit = false,
             ulong diagnosticLaunchReservation = 0, AttackPresentationScope attackScope = default,
-            bool requiresAttackScope = false)
+            bool requiresAttackScope = false, ulong launchActionRevision = 0, ActionDirectionXZ committedAim = default)
         {
             Caster = caster;
             Origin = origin;
@@ -76,6 +78,8 @@ namespace Hexiege.Application
             DiagnosticLaunchReservation = diagnosticLaunchReservation;
             AttackScope = attackScope;
             RequiresAttackScope = requiresAttackScope;
+            LaunchActionRevision = launchActionRevision;
+            CommittedAim = committedAim;
         }
     }
 }

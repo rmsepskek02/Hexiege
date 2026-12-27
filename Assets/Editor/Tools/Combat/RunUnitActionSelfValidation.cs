@@ -1661,7 +1661,8 @@ namespace Hexiege.Editor.Combat
             var combat = new UnitCombatUseCase(null, spawn, null, null, new HexMetricsCoordinateMapper());
             var upsert = typeof(UnitCombatUseCase).GetMethod("AddOrRefreshTimedEffect", f);
             Action<bool, UnitCombatUseCase.TimedEffectKind> grant = (bloom, kind) => upsert.Invoke(combat,
-                new object[] { healer, target, kind, 20, 3f, 0f, 0, default(UnitHealCastPresentation), bloom, TimedDamageVisual.None, default(AttackEffectPresentation), default(AttackPresentationScope) });
+                new object[] { healer, target, kind, 20, 3f, 0f, 0, default(UnitHealCastPresentation), bloom, TimedDamageVisual.None, default(AttackEffectPresentation), default(AttackPresentationScope), null });
+            ValidatePinnedBloomHealTarget();
             combat.CastHeal(other, target.Id);
             Require(!combat.BloomHealEffects.TryGet(target, out _), "Non-Bloom actual CastHeal never grants Bloom VFX.");
             combat.CastHeal(healer, target.Id);
@@ -1752,6 +1753,45 @@ namespace Hexiege.Editor.Combat
                 GameServicesLocator.Register(previousServices); NetworkContext.Set(netServer, netActive);
                 combat.BloomHealEffects.CloseVisuals("FixtureEnd");
             }
+        }
+
+        public static void ValidatePinnedBloomHealTarget()
+        {
+            var spawn = new UnitSpawnUseCase(null);
+            var units = (Dictionary<int, UnitData>)typeof(UnitSpawnUseCase)
+                .GetField("_units", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(spawn);
+            var healer = new UnitData(9911, UnitType.BloomFairy, TeamId.Blue, new HexCoord(0, 0), 100, 0, 4, 4);
+            var original = new UnitData(9912, UnitType.LittleKnight, TeamId.Blue, new HexCoord(0, 0), 100, 1, 1, 1);
+            var replacement = new UnitData(original.Id, UnitType.LittleKnight, TeamId.Blue, new HexCoord(0, 0), 100, 1, 1, 1);
+            original.TakeDamage(40);
+            replacement.TakeDamage(40);
+            units[healer.Id] = healer;
+            units[original.Id] = replacement;
+            var combat = new UnitCombatUseCase(null, spawn, null, null, new HexMetricsCoordinateMapper());
+            var cast = new UnitHealCastPresentation
+            {
+                Lifetime = 1, Sequence = 1, Revision = 1, UnitId = healer.Id, TargetId = original.Id,
+                Active = true, StartedAt = 1d, MarkerOffset = 1f, ClipDuration = 2f, Priority = 1
+            };
+            Require(!combat.TryCastPinnedBloomHeal(healer, original, cast)
+                    && !combat.BloomHealEffects.TryGet(replacement, out _),
+                "A same-ID replacement during cast windup must not get a Bloom HoT.");
+            units[original.Id] = original;
+            cast.Active = false;
+            Require(!combat.TryCastPinnedBloomHeal(healer, original, cast),
+                "A closed Bloom cast scope must not create HoT.");
+            cast.Active = true;
+            Require(combat.TryCastPinnedBloomHeal(healer, original, cast),
+                "The current scoped Bloom target must remain eligible.");
+            var timed = (System.Collections.IList)typeof(UnitCombatUseCase)
+                .GetField("_activeTimedEffects", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(combat);
+            Require(timed.Count == 1, "The valid cast must own one HoT.");
+            units[original.Id] = replacement;
+            int before = replacement.Hp;
+            combat.TickTimedEffects(1f);
+            Require(timed.Count == 0 && replacement.Hp == before && !combat.BloomHealEffects.TryGet(replacement, out _),
+                "A same-ID replacement during HoT must retire the old effect before the HP writer.");
+            Debug.Log("[UAS-DIAG] Pinned Bloom heal target PASS: windup, closed scope and HoT replacement.");
         }
 
         private static void ValidateBloomHealPresentationBoundary()
@@ -9157,6 +9197,18 @@ namespace Hexiege.Editor.Combat
 
         public static void ValidateUnitAttackDeliveryRoutes()
         {
+            var retained = new EntityRef(EntityKind.Unit, 11);
+            var action = new EntityRef(EntityKind.Building, 11);
+            var nearest = new EntityRef(EntityKind.Unit, 12);
+            Require(UnitAttackDeliveryPolicy.ChooseCommittedActionTarget(retained, action, nearest) == retained
+                    && UnitAttackDeliveryPolicy.ChooseCommittedActionTarget(default, action, nearest) == action
+                    && UnitAttackDeliveryPolicy.ChooseCommittedActionTarget(default, default, nearest) == nearest,
+                "Mode 4 selection must respect the typed admitted target, then the live Action target, then fresh range selection.");
+            Require(UnitAttackDeliveryPolicy.OwnsNativePresentation(true, false, CombatPipelineMode.CommittedRouteCombat)
+                    && !UnitAttackDeliveryPolicy.OwnsNativePresentation(true, false, CombatPipelineMode.ResultPresentation)
+                    && UnitAttackDeliveryPolicy.OwnsNativePresentation(true, true, CombatPipelineMode.ResultPresentation)
+                    && !UnitAttackDeliveryPolicy.OwnsNativePresentation(false, true, CombatPipelineMode.CommittedRouteCombat),
+                "Only mode 4 reserves identified native presentation during attachment; unkeyed events keep their normal route.");
             UnitStatsConfig config = AssetDatabase.LoadAssetAtPath<UnitStatsConfig>(
                 "Assets/_Project/Resources/Config/UnitStatsConfig.asset");
             Require(config != null, "Attack delivery validation requires production unit stats.");
@@ -10063,7 +10115,21 @@ namespace Hexiege.Editor.Combat
             var lockedInstance = new AttackerInstanceId(967UL);
             var lockedCommit = lockedCoordinator.PrepareLegacyAttack(lockedInstance, unit, binding, aligned, true, true, 47d, 0d);
             var lockedToken = lockedCoordinator.ScheduleLegacyAttack(
-                lockedInstance, binding, unit.HitFrameTimes.Length, 47d, out _, writerVictim);
+                lockedInstance, binding, unit.HitFrameTimes.Length, 47d, out var lockedSnapshot, writerVictim);
+            Require(!lockedCoordinator.TryGetAdmittedCombatTarget(lockedInstance, unit, out _, out _),
+                "A reservation does not own target retention before the timed scheduler admits it.");
+            lockedCoordinator.RetainAdmittedTimedTarget(lockedToken);
+            Require(lockedCoordinator.TryGetAdmittedCombatTarget(lockedInstance, unit, out EntityRef retainedTarget, out IDamageable retainedObject)
+                    && retainedTarget == target && ReferenceEquals(retainedObject, writerVictim),
+                "A scheduler-admitted reservation owns retention of the typed target and its captured lifetime.");
+            Require(!UnitAttackShadowCoordinator.TryBuildTimedDeadlines(
+                        LegacyAttackToken.None, lockedSnapshot, unit.HitFrameTimes.Length, out _)
+                    && !UnitAttackShadowCoordinator.TryBuildTimedDeadlines(
+                        lockedToken, lockedSnapshot, unit.HitFrameTimes.Length - 1, out _)
+                    && UnitAttackShadowCoordinator.TryBuildTimedDeadlines(
+                        lockedToken, lockedSnapshot, unit.HitFrameTimes.Length, out var lockedDeadlines)
+                    && lockedDeadlines[0] == lockedSnapshot.CommitServerTime + lockedSnapshot.Timeline.GetImpactOffset(0),
+                "Opt-in timed admission requires a sequencer token and the entire reserved timeline before any deadline is accepted.");
             var lockedDispatch = lockedCoordinator.DispatchLegacyImpact(
                 lockedToken, 0, aligned, true, true, lockedCommit.Snapshot.CommitServerTime + unit.HitFrameTimes[0]);
             var lockedStatus = UnitAttackShadowCoordinator.ResolveTimedWriterInput(
@@ -10080,6 +10146,18 @@ namespace Hexiege.Editor.Combat
             Require(lockedResult.PrimaryObservation.Status == AttackDamageApplyStatus.TargetUnavailable
                     && replacementVictim.Hp == replacementVictim.MaxHp && lockedResult.Facts.Length == 0,
                 "An equal-ID replacement between authorization and the writer must not receive damage.");
+            lockedCoordinator.StopCombat(lockedInstance, 47.1d);
+            Require(!lockedCoordinator.TryGetAdmittedCombatTarget(lockedInstance, unit, out _, out _),
+                "Stop must relinquish gameplay target retention before the following acquisition.");
+            var nativeInstance = new AttackerInstanceId(968UL);
+            var nativeScope = new AttackPresentationScope(nativeInstance, new AttackSequenceId(1), 0);
+            lockedCoordinator.RetainAdmittedNativeTarget(nativeScope, unit, target, replacementVictim);
+            Require(lockedCoordinator.TryGetAdmittedCombatTarget(nativeInstance, unit, out EntityRef nativeTarget, out IDamageable nativeObject)
+                    && nativeTarget == target && ReferenceEquals(nativeObject, replacementVictim),
+                "The same retained-target owner must accept committed native deliveries without fabricating a timed sequencer entry.");
+            lockedCoordinator.StopCombat(nativeInstance, 47.2d);
+            Require(!lockedCoordinator.TryGetAdmittedCombatTarget(nativeInstance, unit, out _, out _),
+                "Stopping an attacker with a native route must release its target even without a timed entry.");
 
             void ValidateMixedLethalOrder(bool scopedFirst, bool cancelScoped)
             {
@@ -10490,6 +10568,24 @@ namespace Hexiege.Editor.Combat
                     && CombatPipelineContractLatch.IsSupportedByPeer(newMode, newMask)
                     && CombatPipelineContractLatch.IsSupportedByPeer(CombatPipelineMode.ResultPresentation, oldMask),
                 "Old peers must reject the opt-in mode while existing modes keep their negotiated compatibility.");
+            var committedMode = CombatPipelineMode.CommittedRouteCombat;
+            Require(!CombatPipelineContractLatch.IsSupportedByPeer(committedMode, newMask)
+                    && CombatPipelineContractLatch.IsSupportedByPeer(committedMode, newMask | (1 << (int)committedMode)),
+                "Mode 4 must reject a peer that only advertises the mode 3 capability.");
+            Require(!NetworkContext.IsSupportedMatchPipelinePair(UnitMovementPipelineMode.Legacy, committedMode)
+                    && NetworkContext.IsSupportedMatchPipelinePair(UnitMovementPipelineMode.ReducerAuthoritative, committedMode)
+                    && NetworkContext.IsSupportedMatchPipelinePair(UnitMovementPipelineMode.Legacy, newMode),
+                "Only mode 4 requires the match's authoritative movement reducer.");
+            Require(NetworkContext.ActiveCombatSchemaRevision == 0, "Mode test requires an unlatched context.");
+            try
+            {
+                Require(!NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.Legacy, committedMode, 14, "routes")
+                        && NetworkContext.ActiveCombatSchemaRevision == 0
+                        && NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative, committedMode, 14, "routes")
+                        && NetworkContext.RequiresCommittedCombat && NetworkContext.UsesTimedResultEmitter,
+                    "Mode 4 must atomically enable committed dispatch and completed timed presentation.");
+            }
+            finally { NetworkContext.Reset(); }
             var match = new CombatPipelineContractLatch();
             Require(match.TryBeginMatch(newMode, 14, "scheduler")
                     && !match.TryBeginMatch(CombatPipelineMode.Legacy, 14, "scheduler"),
@@ -10501,9 +10597,9 @@ namespace Hexiege.Editor.Combat
             var queue = new CommittedTimedImpactQueue();
             var order = new List<int>();
             Require(queue.TrySchedule(10d, 10, () => order.Add(1), out ulong scoped)
-                    && queue.TrySchedule(10d, 10, () => order.Add(2), out ulong tokenless)
-                    && scoped == 1 && tokenless == 2,
-                "Scoped and tokenless callbacks must share one admission sequence.");
+                    && queue.TrySchedule(10d, 10, () => order.Add(2), out ulong nextScoped)
+                    && scoped == 1 && nextScoped == 2,
+                "Accepted scoped callbacks must share one admission sequence.");
             Require(!queue.TryTakeDue(10d, 10, out _) && !queue.TryTakeDue(9.999d, 11, out _),
                 "No impact may execute in its admission frame or before its due time.");
             Require(queue.TryTakeDue(10d, 11, out var first), "The first ready impact must dequeue.");

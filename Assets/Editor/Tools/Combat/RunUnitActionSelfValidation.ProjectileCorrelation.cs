@@ -210,13 +210,14 @@ namespace Hexiege.Editor.Combat
                     var contacts = new List<WavePresentationContact>();
                     fixture.Combat.WaveSpawned += spawned.Add;
                     fixture.Combat.WaveContactConfirmed += contacts.Add;
+                    UnitActionPoseSample commitPose = ProjectileFixtureCommitPose(fixture.Victim.Id);
                     Require(!fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, -1, true, 1d, 0d, Allocate)
                             && allocations == 0, "A rejected Torrent reservation must allocate no attack scope.");
                     Require(!fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true, 1d, 0d,
-                            _ => default, requireAttackScope: true),
+                            _ => default, requireAttackScope: true, commitPose: commitPose),
                         "Torrent must reject a committed reservation if its required scope cannot be allocated.");
                     Require(fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true, 1d, 0d,
-                            Allocate, requireAttackScope: true)
+                            Allocate, requireAttackScope: true, commitPose: commitPose)
                             && allocations == 1, "A successful Torrent reservation must allocate exactly one attack scope.");
                     fixture.Combat.TickTorrentLaunches(1d);
                     Require(spawned.Count == 0, "Torrent must wait until its reserved due time.");
@@ -228,6 +229,9 @@ namespace Hexiege.Editor.Combat
                     Type waveType = activeWave.GetType();
                     var observed = (AttackPresentationScope)waveType.GetField("AttackScope").GetValue(activeWave);
                     Require(observed.Equals(scope), "The active wave must retain the scope created at reservation.");
+                    Require((ulong)waveType.GetField("ActionRevision").GetValue(activeWave) == 2
+                            && commitPose.TargetAimDirection.Equals(waveType.GetField("CommittedAim").GetValue(activeWave)),
+                        "The wave launch must advance the actual reservation revision and preserve the captured aim.");
                     var snapshot = new List<WavePresentationSpawn>();
                     fixture.Combat.CopyActiveWaveSpawns(snapshot);
                     Require(spawned[0].AttackScope.Equals(scope) && snapshot.Count == 1
@@ -244,17 +248,35 @@ namespace Hexiege.Editor.Combat
                         "The wave decoder must preserve full-width IDs and omit missing or partial scope.");
 
                     waveTime += 10d;
-                    using (GameEvents.OnEntityDamaged.Subscribe(evt =>
+                    var completionOutcomes = new List<string>();
+                    void RecordCompletion(string message, string stackTrace, LogType type)
                     {
-                        if (!ReferenceEquals(evt.Entity, fixture.Victim)) return;
-                        fixture.Spawn.RemoveUnit(bufferedEnemy.Id);
-                        replacement = fixture.Spawn.SpawnUnitWithId(
-                            bufferedEnemy.Id, UnitType.LittleKnight, TeamId.Red, bufferedEnemy.Position);
-                    }))
+                        if (message.Contains("stage=native-wave-completion")) completionOutcomes.Add(message);
+                    }
+                    UnityEngine.Application.logMessageReceived += RecordCompletion;
+                    try
+                    {
+                        using (GameEvents.OnEntityDamaged.Subscribe(evt =>
+                        {
+                            if (!ReferenceEquals(evt.Entity, fixture.Victim)) return;
+                            fixture.Victim.TakeDamage(5);
+                            fixture.Spawn.RemoveUnit(bufferedEnemy.Id);
+                            replacement = fixture.Spawn.SpawnUnitWithId(
+                                bufferedEnemy.Id, UnitType.LittleKnight, TeamId.Red, bufferedEnemy.Position);
+                        }))
+                            WithCommittedRouteCombat(() => fixture.Combat.TickWaves(10f));
                         fixture.Combat.TickWaves(10f);
-                    fixture.Combat.TickWaves(10f);
+                    }
+                    finally { UnityEngine.Application.logMessageReceived -= RecordCompletion; }
+                    Require(completionOutcomes.Count == 4
+                            && completionOutcomes[0].Contains("revision=3, outcome=HitApplied")
+                            && completionOutcomes[1].Contains("revision=4, outcome=NoChange")
+                            && completionOutcomes[2].Contains("revision=5, outcome=Heal")
+                            && completionOutcomes[3].Contains("revision=6, outcome=HitApplied"),
+                        "Torrent must report typed writer completion in actual contact order, without classifying heal or zero delta as damage.");
                     Require(active.Count == 0 && contacts.Count == 3 && contacts[0].Key.Equals(spawned[0].Key)
                             && contacts[0].AttackScope.Equals(scope) && contacts[0].VictimId == fixture.Victim.Id
+                            && contacts[0].AppliedAmount == 10 && contacts[0].ResultingHp == fixture.Victim.Hp + 5
                             && contacts[0].Ordinal == 1 && !contacts[0].Heal && fullAlly.Hp == fullAlly.MaxHp
                             && contacts[1].Key.Equals(spawned[0].Key) && contacts[1].AttackScope.Equals(scope)
                             && contacts[1].Ordinal == 2 && contacts[1].Heal && contacts[1].VictimId == woundedAlly.Id
@@ -264,11 +286,12 @@ namespace Hexiege.Editor.Combat
                             && replacement.Hp == replacement.MaxHp && bufferedEnemy.Hp == bufferedEnemy.MaxHp
                             && (int)waveType.GetField("NativePositiveContacts").GetValue(activeWave) == 3
                             && (int)waveType.GetField("NativeNoChangeContacts").GetValue(activeWave) == 1
+                            && (ulong)waveType.GetField("ActionRevision").GetValue(activeWave) == 7
                             && allocations == 1,
                         "Torrent must observe full-HP healing separately without consuming a presentation ordinal.");
 
                     Require(fixture.Combat.TryReserveTorrentLaunch(fixture.Attacker, fixture.Victim.Id, true,
-                            12d, 0d, Allocate, requireAttackScope: true),
+                            12d, 0d, Allocate, requireAttackScope: true, commitPose: commitPose),
                         "A scoped Torrent reservation must exist before the invalid-permit check.");
                     var reserved = (Array)typeof(UnitCombatUseCase).GetField(
                         "_torrentLaunches", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fixture.Combat);
@@ -279,6 +302,14 @@ namespace Hexiege.Editor.Combat
                     fixture.Combat.TickTorrentLaunches(13d);
                     Require(active.Count == 0 && spawned.Count == 1 && contacts.Count == 3,
                         "A consumed wave reservation with a missing required permit must not spawn or apply contacts.");
+                    fixture.Spawn.RemoveUnit(fixture.Victim.Id);
+                    UnitData replacementPrimary = fixture.Spawn.SpawnUnitWithId(
+                        fixture.Victim.Id, UnitType.LittleKnight, TeamId.Red, fixture.Victim.Position);
+                    Require(replacementPrimary != null && !fixture.Combat.TryReserveTorrentLaunch(
+                                fixture.Attacker, fixture.Victim.Id, true, 14d, 0d,
+                                Allocate, requireAttackScope: true, expectedTarget: fixture.Victim, commitPose: commitPose)
+                            && allocations == 2,
+                        "Torrent must reject an equal-ID replacement before allocating the captured target's scope.");
                 }
             }
             finally
@@ -348,16 +379,19 @@ namespace Hexiege.Editor.Combat
                                 type + " invalid raw offset must be rejected before delay clamping.");
                         }
                         fixture.Attacker.HitFrameTimes[1] = 4.25f;
+                        UnitActionPoseSample commitPose = ProjectileFixtureCommitPose(fixture.Victim.Id);
                         Require(!fixture.Combat.TryReserveProjectileAttack(
                                     fixture.Attacker, fixture.Victim.Id, true, -.125d, 0d, Allocate)
                                 && allocations == 0 && !fixture.Combat.HasPendingProjectileLaunch(fixture.Attacker),
                             type + " negative clock must reject the whole attack even when each due is positive.");
                         Require(!fixture.Combat.TryReserveProjectileAttack(
-                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, _ => default, requireAttackScope: true)
+                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, _ => default,
+                                    requireAttackScope: true, commitPose: commitPose)
                                 && !fixture.Combat.HasPendingProjectileLaunch(fixture.Attacker),
                             type + " missing required scope must leave the whole attack unreserved.");
                         Require(fixture.Combat.TryReserveProjectileAttack(
-                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, Allocate, requireAttackScope: true)
+                                    fixture.Attacker, fixture.Victim.Id, true, .75d, 0d, Allocate,
+                                    requireAttackScope: true, commitPose: commitPose)
                                 && allocations == 1, type + " valid hits must reserve together under one scope.");
                         var cancels = new List<ProjectileLaunchCancelPresentation>();
                         fixture.Combat.ProjectileLaunchCancelled += cancels.Add;
@@ -365,12 +399,19 @@ namespace Hexiege.Editor.Combat
                         Require(fixture.Launches.Count == 1 && fixture.Launches[0].AttackScope.Equals(launched)
                                 && fixture.Launches[0].Key.Id == 1,
                             type + " launch must retain the first hit scope.");
+                        var lifecycleRecords = (System.Collections.IList)typeof(UnitCombatUseCase).GetField(
+                            "_projectiles", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fixture.Combat);
+                        object launchedRecord = lifecycleRecords[0];
+                        Require((ulong)launchedRecord.GetType().GetField("ActionRevision").GetValue(launchedRecord) == 2
+                                && commitPose.TargetAimDirection.Equals(launchedRecord.GetType().GetField("CommittedAim").GetValue(launchedRecord)),
+                            type + " validated launch must progress the committed revision exactly once and preserve captured aim.");
                         fixture.Combat.CancelProjectileLaunches(fixture.Attacker, "move-command");
                         Require(cancels.Count == 1 && cancels[0].WithRevision(1).AttackScope.Equals(cancelled)
                                 && !cancels[0].Key.Equals(fixture.Launches[0].Key),
                             type + " prelaunch cancellation must retain only the second hit scope and delivery key.");
                         int hpBefore = fixture.Victim.Hp;
-                        fixture.Tick(3d);
+                        Require(CountNativeProjectileResults(() => fixture.Tick(3d), "HitApplied") == 1,
+                            type + " positive impact must record one canonical completion at lifecycle revision 3.");
                         Require(fixture.Impacts.Count == 1 && fixture.Impacts[0].AttackScope.Equals(launched)
                                 && fixture.Impacts[0].Key.Equals(fixture.Launches[0].Key)
                                 && fixture.Impacts[0].Outcome == ProjectileImpactOutcome.Hit
@@ -383,8 +424,10 @@ namespace Hexiege.Editor.Combat
                 using (var fixture = new ProjectileFixture(UnitType.Tank))
                 {
                     var scope = new AttackPresentationScope(new AttackerInstanceId(3), new AttackSequenceId(4), 0);
-                    Require(fixture.Combat.TryReserveProjectileLaunch(
-                        fixture.Attacker, fixture.Victim.Id, true, 1d, 0, scope), "Target-loss fixture must reserve.");
+                    fixture.Attacker.HitFrameTimes[1] = 4.25f;
+                    Require(fixture.Combat.TryReserveProjectileAttack(fixture.Attacker, fixture.Victim.Id, true,
+                        .75d, 0d, _ => scope, requireAttackScope: true, commitPose: ProjectileFixtureCommitPose(fixture.Victim.Id)),
+                        "Scoped target-loss fixture must reserve.");
                     fixture.Tick(1d);
                     UnitData reused = null;
                     int hpBefore = 0;
@@ -398,7 +441,8 @@ namespace Hexiege.Editor.Combat
                         Require(reused != null, "Target-loss fixture must spawn a replacement with the same numeric ID.");
                         hpBefore = reused.Hp;
                     };
-                    fixture.Tick(3d);
+                    Require(CountNativeProjectileResults(() => fixture.Tick(3d), "Miss") == 1,
+                        "A genuine lost target must record one canonical Miss.");
                     Require(reused != null && fixture.Impacts.Count == 1 && fixture.Impacts[0].Outcome == ProjectileImpactOutcome.TargetLost
                             && fixture.Impacts[0].AttackScope.Equals(scope)
                             && fixture.Impacts[0].Key.Equals(fixture.Launches[0].Key)
@@ -409,10 +453,20 @@ namespace Hexiege.Editor.Combat
                 using (var fixture = new ProjectileFixture(UnitType.Tank))
                 {
                     fixture.Attacker.HitFrameTimes[1] = 4.25f;
+                    fixture.Spawn.RemoveUnit(fixture.Victim.Id);
+                    UnitData replacementTarget = fixture.Spawn.SpawnUnitWithId(
+                        fixture.Victim.Id, UnitType.LittleKnight, TeamId.Red, fixture.Victim.Position);
+                    int rejectedAllocations = 0;
+                    Require(replacementTarget != null && !fixture.Combat.TryReserveProjectileAttack(
+                                fixture.Attacker, fixture.Victim.Id, true, .75d, 0d,
+                                _ => { rejectedAllocations++; return default; },
+                                requireAttackScope: true, expectedTarget: fixture.Victim, commitPose: ProjectileFixtureCommitPose(fixture.Victim.Id))
+                            && rejectedAllocations == 0 && !fixture.Combat.HasPendingProjectileLaunch(fixture.Attacker),
+                        "Projectile must reject a replacement object before allocating the captured target's scope.");
                     var instance = new AttackerInstanceId(5);
                     var scope = new AttackPresentationScope(instance, new AttackSequenceId(1), 0);
                     Require(fixture.Combat.TryReserveProjectileAttack(fixture.Attacker, fixture.Victim.Id, true,
-                            .75d, 0d, _ => scope, requireAttackScope: true),
+                            .75d, 0d, _ => scope, requireAttackScope: true, commitPose: ProjectileFixtureCommitPose(fixture.Victim.Id)),
                         "The forged-permit regression needs a scoped projectile reservation.");
                     fixture.Tick(1d);
                     var records = (System.Collections.IList)typeof(UnitCombatUseCase).GetField(
@@ -420,9 +474,11 @@ namespace Hexiege.Editor.Combat
                     object flight = records[0];
                     flight.GetType().GetField("AttackScope").SetValue(flight,
                         new AttackPresentationScope(instance, new AttackSequenceId(2), 0));
-                    fixture.Tick(3d);
+                    Require(CountNativeProjectileResults(() => WithCommittedRouteCombat(() => fixture.Tick(3d)), null) == 0,
+                        "A mismatched native permit must not be promoted to canonical Miss.");
                     Require(fixture.Impacts.Count == 1 && fixture.Impacts[0].Outcome == ProjectileImpactOutcome.TargetLost
-                            && fixture.VictimDamage.Count == 0 && fixture.Victim.Hp == fixture.Victim.MaxHp,
+                            && fixture.Impacts[0].AttackScope.Equals(scope) && fixture.Impacts[0].Key.Equals(fixture.Launches[0].Key)
+                            && fixture.VictimDamage.Count == 0 && replacementTarget.Hp == replacementTarget.MaxHp,
                         "A mismatching launch and impact permit must not apply HP or produce a damage event.");
                 }
             }
@@ -431,6 +487,41 @@ namespace Hexiege.Editor.Combat
                 dataField.SetValue(null, oldStats);
             }
             Debug.Log("[UAS-DIAG] Native projectile correlation PASS: launch, impact, cancellation for seven unit types.");
+        }
+
+        private static UnitActionPoseSample ProjectileFixtureCommitPose(int targetId)
+        {
+            Require(UnitActionPoseSample.TryCreate(new EntityRef(EntityKind.Unit, targetId),
+                    .1d, .1d, 1d, 0d, 2.1d, .1d, false, 0d, 0d, out var pose),
+                "Projectile fixture must supply a validated target-locked commit pose.");
+            return pose;
+        }
+
+        private static void WithCommittedRouteCombat(Action action)
+        {
+            Require(NetworkContext.ActiveCombatSchemaRevision == 0 && !NetworkContext.IsNetworkActive,
+                "The committed route fixture requires idle network state.");
+            Require(NetworkContext.TryBeginMatchPipelines(UnitMovementPipelineMode.ReducerAuthoritative,
+                    CombatPipelineMode.CommittedRouteCombat, UnitAttackShadowProfileResolver.PresentationContractSchemaRevision, "fixture"),
+                "The fixture must use the real mode 4 negotiation gate.");
+            try { action(); }
+            finally { NetworkContext.Reset(); }
+        }
+
+        private static int CountNativeProjectileResults(Action tick, string outcome)
+        {
+            int count = 0;
+            void Observe(string message, string stackTrace, LogType type)
+            {
+                if (message.Contains("stage=native-canonical-result")
+                    && (outcome == null || message.Contains("revision=3, outcome=" + outcome)))
+                    count++;
+            }
+
+            UnityEngine.Application.logMessageReceived += Observe;
+            try { tick(); }
+            finally { UnityEngine.Application.logMessageReceived -= Observe; }
+            return count;
         }
     }
 }

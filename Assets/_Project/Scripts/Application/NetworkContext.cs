@@ -36,7 +36,8 @@ namespace Hexiege.Application
         Legacy = 0,
         PresentationShadow = 1,
         ResultPresentation = 2,
-        DeterministicTimedScheduler = 3
+        DeterministicTimedScheduler = 3,
+        CommittedRouteCombat = 4
     }
 
     /// <summary>mode/schema/profile hash를 한 덩어리로 고정하는 순수 경기 latch다.</summary>
@@ -76,7 +77,8 @@ namespace Hexiege.Application
             => mode == CombatPipelineMode.Legacy
                 || mode == CombatPipelineMode.PresentationShadow
                 || mode == CombatPipelineMode.ResultPresentation
-                || mode == CombatPipelineMode.DeterministicTimedScheduler;
+                || mode == CombatPipelineMode.DeterministicTimedScheduler
+                || mode == CombatPipelineMode.CommittedRouteCombat;
 
         public static bool IsSupportedByPeer(CombatPipelineMode mode, int supportedModeMask)
             => IsSupported(mode) && (supportedModeMask & (1 << (int)mode)) != 0;
@@ -153,6 +155,10 @@ namespace Hexiege.Application
 
         public static CombatPipelineMode ActiveCombatPipelineMode =>
             CombatPipeline.IsMatchActive ? CombatPipeline.ActiveMode : CombatPipelineMode.Legacy;
+        public static bool RequiresCommittedCombat => ActiveCombatPipelineMode == CombatPipelineMode.DeterministicTimedScheduler
+            || ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
+        public static bool UsesTimedResultEmitter => ActiveCombatPipelineMode == CombatPipelineMode.ResultPresentation
+            || ActiveCombatPipelineMode == CombatPipelineMode.CommittedRouteCombat;
         public static int ActiveCombatSchemaRevision => CombatPipeline.SchemaRevision;
         public static string ActiveCombatProfileHash => CombatPipeline.ProfileHash;
 
@@ -193,12 +199,17 @@ namespace Hexiege.Application
         {
             // The game start RPC runs on Unity's main thread. Validate both contracts before either latch changes.
             if (!MovementPipeline.CanBeginMatch(movementMode)
-                || !CombatPipeline.CanBeginMatch(combatMode, combatSchemaRevision, combatProfileHash))
+                || !CombatPipeline.CanBeginMatch(combatMode, combatSchemaRevision, combatProfileHash)
+                || !IsSupportedMatchPipelinePair(movementMode, combatMode))
                 return false;
 
             return MovementPipeline.TryBeginMatch(movementMode)
                 && CombatPipeline.TryBeginMatch(combatMode, combatSchemaRevision, combatProfileHash);
         }
+
+        public static bool IsSupportedMatchPipelinePair(UnitMovementPipelineMode movementMode, CombatPipelineMode combatMode)
+            => combatMode != CombatPipelineMode.CommittedRouteCombat
+                || movementMode == UnitMovementPipelineMode.ReducerAuthoritative;
 
         /// <summary>
         /// 싱글플레이 기본값으로 초기화.

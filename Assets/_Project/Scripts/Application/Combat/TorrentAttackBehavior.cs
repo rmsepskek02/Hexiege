@@ -90,7 +90,8 @@ namespace Hexiege.Application
         public static WaveSpawnRequest CreateWaveRequest(UnitData attacker, Vector3 origin,
             Vector3 forward, float width, float length, float travelTime, float heal,
             int primaryId, bool primaryIsUnit, ulong reservation = 0,
-            AttackPresentationScope attackScope = default, bool requiresAttackScope = false)
+            AttackPresentationScope attackScope = default, bool requiresAttackScope = false,
+            ulong launchActionRevision = 0, ActionDirectionXZ committedAim = default)
         {
             return new WaveSpawnRequest(
                 caster: attacker,
@@ -102,7 +103,8 @@ namespace Hexiege.Application
                 heal: Mathf.RoundToInt(heal),
                 diagnosticPrimaryTargetId: primaryId,
                 diagnosticPrimaryTargetIsUnit: primaryIsUnit,
-                diagnosticLaunchReservation: reservation, attackScope: attackScope, requiresAttackScope: requiresAttackScope);
+                diagnosticLaunchReservation: reservation, attackScope: attackScope, requiresAttackScope: requiresAttackScope,
+                launchActionRevision: launchActionRevision, committedAim: committedAim);
         }
 
         // 조기 반환은 SpawnWave에 도달하지 않으므로 이 경계에서만 기록한다.
