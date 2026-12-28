@@ -68,7 +68,7 @@
 |---|---|---|---|
 | Human CannonTower (AutoTower + Human) | 포구에서 포탄을 쏘아 날린다(투사체) | 현행 연출 — [VFXSFXList](VFXSFXList.md) 「건물 공격 이펙트」 | 미확인 |
 | Spirit RuneSpire (AutoTower + Spirit) | 크리스털 높이에서 대상에게 번개 | 현행 연출 — 같은 표 | 미확인 |
-| Transcendence VineTower (AutoTower + Transcendence) | 대상 발밑 땅에서 가시 덩굴이 솟구침 — **이펙트 제작 전**(지금은 공격 연출 없음) | 사용자 결정 — [VineTower task Plan](../_Tasks/2026-11-02/14_40_vinetower-attack-design/Plan.md) 2-1 | 덩굴(초록·갈색 자연색) |
+| Transcendence VineTower (AutoTower + Transcendence) | 대상 발밑 땅에서 작은 가시 6개가 솟아 살짝 찌름 *(2026-12-29 갱신 — 2026-12-28 연결. 종전 「가시 덩굴이 솟구침 — 이펙트 제작 전」)* | 사용자 결정 — [VineTower task Plan](../_Tasks/2026-11-02/14_40_vinetower-attack-design/Plan.md) 2-1 · 17절 | 덩굴(초록·갈색 자연색) |
 
 ---
 
@@ -113,7 +113,7 @@
 | BattleAxe | **큰 반원을 그리며 휘두르는** 베는 소리 | 타격 신호 | 1단계 |
 | BloomFairy | **힐 시전 순간 1회** — 부드럽게 올라가는 맑은 종소리 3~4음 + 꽃잎 바람, 너무 길지 않게. 「카툰 + 묵직함」 톤의 예외 | 힐 발동(공격음 경로로 닿는 것으로 코드를 읽었다 — 실행 미확인) | 1단계 |
 | Spirit RuneSpire | 번개 — 전용 | 공격 스냅샷의 번개가 재생되는 순간(재생 자리 구현됨, 칸 비어 무음 — 2026-11-03) *(종전: 「2단계(타워 공격음 경로)」)* | 2단계 |
-| Transcendence VineTower | **보류** — 덩굴 이펙트가 확정된 뒤 정한다 | — | 2단계 이후 |
+| Transcendence VineTower | **미정** — 이펙트는 작은 가시로 확정됐고(2026-12-28) 소리는 아직 정하지 않았다 | — | 2단계 이후 |
 
 - 전용 소리는 [사운드 규칙](../GameSystemRules/GameSystemRules_Sound.md) 규칙 13의 「우선」 소리다(방어 타워 공격음도 우선).
 - BloomFairy의 이 소리는 **시전 순간 1회**다. 치료받는 아군에 붙는 힐 지속음(`sfx_bloomfairy_heal.wav`, VFXSFXList 「유닛 특수 효과 사운드」)은 이번 범위가 아니다(사용자 승인 2026-11-02).

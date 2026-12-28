@@ -742,7 +742,7 @@ Gold Mine에서 금이 채집되는 루프 이펙트 파티클 시스템 프리�
 |---|---|
 | 일반 묶음 | **총기**(옛날 화약총) · **날붙이**(검 · 단검 · 창) · **타격**(팔 · 주먹 · 방패) 세 가지. 총기 · 타격은 강 · 중 · 약, 날붙이는 약 · 중 두 등급 |
 | 등급 기준 | **공격력이 아니라** 그 유닛의 동작 · 무기 · 몸집 · 역할로 정한다. 판단이 갈리면 제작 전에 사용자에게 묻는다 |
-| 전용 소리(특수 공격) | Tank · CannonCart · Human 방어 타워(셋이 포격 공용 1개) · InfernoSpirit · QuakeSpirit · TorrentSpirit · FoxMagician · MushroomBomber · StreamSpirit · BattleAxe · BloomFairy(힐 시전 순간 1회) · RuneSpire(번개). VineTower는 덩굴 이펙트 확정 뒤 정한다. 목록의 원본은 [UnitAttackProfile](UnitAttackProfile.md) 3-2 |
+| 전용 소리(특수 공격) | Tank · CannonCart · Human 방어 타워(셋이 포격 공용 1개) · InfernoSpirit · QuakeSpirit · TorrentSpirit · FoxMagician · MushroomBomber · StreamSpirit · BattleAxe · BloomFairy(힐 시전 순간 1회) · RuneSpire(번개). VineTower는 이펙트가 작은 가시로 확정됐고(2026-12-28) 소리는 아직 정하지 않았다. 목록의 원본은 [UnitAttackProfile](UnitAttackProfile.md) 3-2 |
 | 같은 파일 공유 | 같은 묶음 · 등급의 유닛들은 **같은 파일**을 쓴다. 볼륨은 유닛 항목마다 따로 준다([사운드 규칙](../GameSystemRules/GameSystemRules_Sound.md) 규칙 16). 같은 파일을 쓰는 유닛들은 「같은 클립 동시 3개」 한도를 함께 쓴다(같은 문서 규칙 13) |
 | 재질이 섞인 묶음 | 같은 묶음 · 등급 안에 재질이 다른 유닛(예: 불 몸과 바위 몸)이 있어도 **먼저 하나로 만들고, 청취 뒤 어색하면 나눈다** |
 | 음량 | 강 · 중 · 약 모두 같은 기준(-26dB, 아래 보정 도구)으로 시작하고 테스트로 조정한다 |

@@ -328,16 +328,17 @@ gate strings are unchanged. Rules: Buildings 「방어 타워 시스템」 rule 
   (first row per race wins) with `TryGetTowerProfile(race, out profile)` (false when empty) and `GetTowerAttackKind(race)`.
   The old public lookups `GetAttack(BuildingType, RaceId)` · `GetTowerTracer` · `GetTowerImpact` kept their signatures
   (the editor validation and the server-projectile presenter call them) — only their bodies read the profile.
-- **Asset:** two rows — race 0 Human = Projectile / Muzzle / launch+tracer+impact (Pistoleer attack, Cannon tracer, Cannon
-  impact); race 1 Spirit = Beam / Source / launch only. **No Transcendence row** — VineTower is filled later by the
-  VineTower task (GroundBurst / Impact / `launchPreset`); putting its preset in another slot makes the row non-empty
+- **Asset:** three rows — race 0 Human = Projectile / Muzzle / launch+tracer+impact (Pistoleer attack, Cannon tracer, Cannon
+  impact); race 1 Spirit = Beam / Source / launch only; race 2 Transcendence = GroundBurst / Impact / launch only
+  (`EffectPreset_VineTower_Attack`, added 2026-12-28 — was "No Transcendence row"). A preset in another slot makes a row non-empty
   without a launch preset → `MissingConfiguredPreset` (counted as failure).
 - **Snapshot path (`EffectManager.PlayAttackEffect`):** no profile → `TowerProfileEmpty` (not a failure —
   `HitPresentationQueue` excludes it; old token `UnspecifiedTranscendence`, so old and new logs differ); presets but
   `kind == Unset` → `UnsetAttackKind` (failure, programmer's own call); config asset null → `MissingConfiguredPreset`.
   Play position = `ResolveSnapshotAnchor` (Source → tower, Impact → snapshot Impact once, never re-read, Muzzle → tower
   because the snapshot has no muzzle). Rotation = tower→target horizontal for every kind. Only `Beam` calls
-  `BeginTowerBolt`. GroundBurst has no data yet — covered by the editor fixture V-5 (temporary config instance).
+  `BeginTowerBolt`. GroundBurst = VineTower since 2026-12-28 (scaled 1~1.75 for wide
+  bodies by `UnitEffectConfig.GetGroundBurstScale`); an evaded snapshot puts it at the miss point (both phones 2026-12-29).
 - **Keep the two Beam checks on one predicate.** The queue decides whether to resolve the original target and the
   manager decides whether to start the bolt; both call `TowerAttackNeedsTargetTracking` (risk K-1 in the Plan).
 - **Server-projectile path:** `BeginServerTowerProjectile` · `PlayServerTowerLaunchCue` · `PlayServerTowerProjectileImpact`
