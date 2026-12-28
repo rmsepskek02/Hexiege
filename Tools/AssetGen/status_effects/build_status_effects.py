@@ -3,14 +3,15 @@
 build_status_effects.py — 상태 이펙트(독 · 힐 · 화상) 새 모습에 필요한 유니티 파일을 한 번에 만드는 스크립트.
 
 새 모습(사용자 선택 2026-12-28):
-  독   = 입체로 보이는 방울이 몸 둘레에서 올라오고, 몸 테두리에 보라색 빛
+  독   = 끈끈한 독이 머리와 어깨에서 몸을 타고 흘러내리고, 방울이 떨어져 바닥에 자국이 남고, 몸 옆에서 옅은 김이 난다. 테두리는 보라색 빛
+         (같은 날 먼저 넣었던 「몸 둘레에서 올라오는 방울」은 v2 프리팹으로 남아 있다: --poison-v2)
   힐   = 입체 잎 · 꽃이 몸 둘레를 돌며 올라오고, 몸 테두리에 초록색 빛
   화상 = 몸이 검게 그을리고, 몸 위에 작은 불꽃 · 연기 · 불티, 테두리에 끊어졌다 이어지는 잔불
 
 만드는 파일(실행할 때마다 같은 내용 · 같은 GUID로 다시 쓴다):
-  Art/VFX/StatusEffects/      텍스처 6장(tex_vfx_status_*.png) · 모델 2개(mesh_vfx_status_leaf / flower.asset)
-  Materials/VFX/              파티클 재질 5개(Mat_VFX_Status_*.mat) · 몸 재질 6개(Mat_VFX_StatusBody_* / StatusOutline_*.mat)
-  Prefabs/VFX/Units/          vfx_mushroombomber_poison_v2 · vfx_bloomfairy_heal_v2 · vfx_infernospirit_burn_v3
+  Art/VFX/StatusEffects/      텍스처 9장(tex_vfx_status_*.png) · 모델 2개(mesh_vfx_status_leaf / flower.asset)
+  Materials/VFX/              파티클 재질 8개(Mat_VFX_Status_*.mat) · 몸 재질 8개(Mat_VFX_StatusBody_* / StatusOutline_*.mat)
+  Prefabs/VFX/Units/          vfx_mushroombomber_poison_v3(지금 독) · v2(먼저 넣었던 독) · vfx_bloomfairy_heal_v2 · vfx_infernospirit_burn_v3
 손대는 기존 파일:
   Resources/Config/EffectPresets/EffectPreset_{MushroomBomber_Poison, BloomFairy_Heal, InfernoSpirit_Burn}.asset
     → 가리키는 프리팹 · 배율 · 당김 · 몸 재질만 바꾼다. 예전 프리팹 3개는 지우지 않는다(되돌리기: --restore).
@@ -28,6 +29,7 @@ build_status_effects.py — 상태 이펙트(독 · 힐 · 화상) 새 모습에
 실행 방법(프로젝트 폴더에서):
   python Tools/AssetGen/status_effects/build_status_effects.py            파일 만들기 + 프리셋을 새 모습으로
   python Tools/AssetGen/status_effects/build_status_effects.py --restore  프리셋 3개만 예전 모습으로 되돌리기
+  python Tools/AssetGen/status_effects/build_status_effects.py --poison-v2  독 프리셋만 「몸 둘레에서 올라오는 방울」(v2)로 바꾸기
 의존성: numpy · Pillow
 """
 import hashlib
@@ -51,7 +53,7 @@ T_UNLIT = MAT + 'Mat_VFX_Smoke.mat'                                   # 빛을 �
 T_LIT = MAT + 'Mat_VFX_Cannonball.mat'                                # 빛을 받는 불투명 파티클 재질
 T_MESH = P + 'Art/VFX/Meshes/mesh_vfx_beam_cross.asset'               # 모델 파일 형식
 T_TEX_META = P + 'Art/VFX/VineTower/tex_vfx_vinetower_vine_a.png.meta'
-F_BODY, F_LINE, F_HLSL = P + 'Shaders/StatusBody.shader', P + 'Shaders/StatusOutline.shader', P + 'Shaders/StatusBodyCommon.hlsl'   # 셰이더 글은 손으로 쓴 파일이고 .meta만 만든다
+F_BODY, F_LINE, F_MARK, F_HLSL = P + 'Shaders/StatusBody.shader', P + 'Shaders/StatusOutline.shader', P + 'Shaders/StatusGroundMark.shader', P + 'Shaders/StatusBodyCommon.hlsl'   # 셰이더 글은 손으로 쓴 파일이고 .meta만 만든다
 GLOW = 'b1f440112c09e2f49a405b0846430fbd'                             # Mat_VFX_GlowAdditive(공용 재질. 고치지 않고 가리키기만 한다)
 
 # ───────────────────────── 값 ─────────────────────────
@@ -59,10 +61,12 @@ GLOW = 'b1f440112c09e2f49a405b0846430fbd'                             # Mat_VFX_
 WIDTH = .011                                                          # 테두리 선 굵기(월드 미터). 기본 확대에서 약 2픽셀
 BODY = dict(
     Poison=dict(rim=('9a22ee', 'e07cff'), strength=.45, start=.35, power=2.2, pulse=.12, char=0, char_noise=0, glow_break=0),
+    PoisonDrip=dict(rim=('6a18a8', 'd070ff'), strength=0, start=.35, power=2.2, pulse=0, char=0, char_noise=0, glow_break=0,
+                    stain=dict(color='6a1ea6', edge_color='d45cff', gloss='e8b0ff', opacity=.84, start=.76, edge=.45)),
     Heal=dict(rim=('2fc83e', 'c8ff64'), strength=.45, start=.35, power=2.2, pulse=.12, char=0, char_noise=0, glow_break=0),
     Burn=dict(rim=('ff5a14', 'ff5a14'), strength=.75, start=.45, power=2.4, pulse=0, char=.50, char_noise=.45, glow_break=1),
 )
-LINE = dict(Poison=dict(rim=('9a22ee', 'e07cff'), opacity=.95, broken=0), Heal=dict(rim=('2fc83e', 'c8ff64'), opacity=.95, broken=0),
+LINE = dict(Poison=dict(rim=('9a22ee', 'e07cff'), opacity=.95, broken=0), PoisonDrip=dict(rim=('6a18a8', 'd070ff'), opacity=.95, broken=0), Heal=dict(rim=('2fc83e', 'c8ff64'), opacity=.95, broken=0),
             Burn=dict(rim=('6a1004', 'ff6a1c'), opacity=1, broken=1))
 
 
@@ -239,6 +243,10 @@ def textures():
     t['flame'] = save('tex_vfx_status_flame', np.vstack([np.hstack([shrink(q, (64, 64)) for q in row]) for row in cells]))
     s = [src(f'smoke{i}') for i in range(3)]; s.append(s[0].transpose(Image.FLIP_LEFT_RIGHT))
     t['smoke'] = save('tex_vfx_status_smoke', np.hstack([shrink(q, (64, 64)) for q in s]))
+    # 흘러내리는 독: 방울 가로 8칸(출렁임) × 세로 2줄(모양) · 바닥 자국 2칸 · 옅은 김 4칸. 한 칸 128을 64로 줄인다
+    for n, cols, rows in (('drop', 8, 2), ('splat', 2, 1), ('vapour', 4, 1)):
+        f = src('poison_' + n)
+        t[n] = save('tex_vfx_status_' + n, np.vstack([np.hstack([shrink(f.crop((c * 128, q * 128, c * 128 + 128, q * 128 + 128)), (64, 64)) for c in range(cols)]) for q in range(rows)]))
     for n in ('leaf', 'flower'):
         t[n] = save(f'tex_vfx_status_{n}', np.asarray(src(n).convert('RGBA'), np.float32) / 255, alpha=False)
     # 그을음 · 잔불 무늬: 사방으로 이어 붙여도 이음새가 없는 부드러운 잡음(회색 1장)
@@ -351,7 +359,7 @@ def materials(tex):
     def put(name, text):
         path = MAT + name + '.mat'; write(path, text); native_meta(path, 2100000); out[name] = guid(path)
 
-    for kind in ('bubble', 'flame', 'smoke'):                         # 빛을 받지 않는 반투명 그림
+    for kind in ('bubble', 'flame', 'smoke', 'drop', 'vapour'):                         # 빛을 받지 않는 반투명 그림
         name = 'Mat_VFX_Status_' + kind.capitalize()
         put(name, edit(read(T_UNLIT), (r'm_Name: Mat_VFX_Smoke', 'm_Name: ' + name), (r'(?<=- _BaseMap:\n        m_Texture: ).*', f'{{fileID: 2800000, guid: {tex[kind]}, type: 3}}')))
     for kind in ('leaf', 'flower'):                                   # 게임 조명을 받는 입체 조각. 그늘진 면이 너무 어둡지 않게 자기 색을 조금 더한다
@@ -362,21 +370,24 @@ def materials(tex):
                        (r'- _Metallic: .*', '- _Metallic: 0'), (r'- _Smoothness: .*', '- _Smoothness: 0.35'),
                        (r'- _BaseColor: .*', '- _BaseColor: {r: 1, g: 1, b: 1, a: 1}'), (r'- _Color: .*', '- _Color: {r: 1, g: 1, b: 1, a: 1}')))
 
-    def custom(name, shader, queue, floats, colors):
-        tex_line = f'    - _NoiseTex:\n        m_Texture: {{fileID: 2800000, guid: {tex["noise"]}, type: 3}}\n        m_Scale: {{x: 1, y: 1}}\n        m_Offset: {{x: 0, y: 0}}\n'
+    def custom(name, shader, queue, floats, colors, slot='_NoiseTex', image='noise', keyword=None):
+        tex_line = f'    - {slot}:\n        m_Texture: {{fileID: 2800000, guid: {tex[image]}, type: 3}}\n        m_Scale: {{x: 1, y: 1}}\n        m_Offset: {{x: 0, y: 0}}\n'
         put(name, '%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!21 &2100000\nMaterial:\n  serializedVersion: 8\n  m_ObjectHideFlags: 0\n'
             '  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n'
             f'  m_Name: {name}\n  m_Shader: {{fileID: 4800000, guid: {guid(shader)}, type: 3}}\n  m_Parent: {{fileID: 0}}\n  m_ModifiedSerializedProperties: 0\n'
-            '  m_ValidKeywords: []\n  m_InvalidKeywords: []\n  m_LightmapFlags: 4\n  m_EnableInstancingVariants: 0\n  m_DoubleSidedGI: 0\n'
+            + (f'  m_ValidKeywords:\n  - {keyword}\n' if keyword else '  m_ValidKeywords: []\n') + '  m_InvalidKeywords: []\n  m_LightmapFlags: 4\n  m_EnableInstancingVariants: 0\n  m_DoubleSidedGI: 0\n'
             f'  m_CustomRenderQueue: {queue}\n  stringTagMap: {{}}\n  disabledShaderPasses: []\n  m_LockedProperties: \n  m_SavedProperties:\n    serializedVersion: 3\n'
-            '    m_TexEnvs:\n' + tex_line + '    m_Ints: []\n    m_Floats:\n' + ''.join(f'    - {k}: {g(v)}\n' for k, v in sorted(floats.items()))
-            + '    m_Colors:\n' + ''.join(f'    - {k}: {v}\n' for k, v in sorted(colors.items())) + '  m_BuildTextureStacks: []\n  m_AllowLocking: 1\n')
+            '    m_TexEnvs:\n' + tex_line + '    m_Ints: []\n    m_Floats:' + (''.join(f'\n    - {k}: {g(v)}' for k, v in sorted(floats.items())) or ' []')
+            + '\n    m_Colors:' + (''.join(f'\n    - {k}: {v}' for k, v in sorted(colors.items())) or ' []') + '\n  m_BuildTextureStacks: []\n  m_AllowLocking: 1\n')
 
     for k, v in BODY.items():
-        custom('Mat_VFX_StatusBody_' + k, F_BODY, 2990, dict(_RimStrength=v['strength'], _RimStart=v['start'], _RimPower=v['power'], _Pulse=v['pulse'],
-               _CharBase=v['char'], _CharNoise=v['char_noise'], _CharDark=.26, _RimBreak=v['glow_break']), dict(_RimColorA=rgba(v['rim'][0]), _RimColorB=rgba(v['rim'][1])))
+        s = v.get('stain'); more = dict(_StainOn=1, _StainOpacity=s['opacity'], _StainStart=s['start'], _StainEdge=s['edge']) if s else {}
+        tint = dict(_StainColor=rgba(s['color']), _StainEdgeColor=rgba(s['edge_color']), _StainGlossColor=rgba(s['gloss'])) if s else {}
+        custom('Mat_VFX_StatusBody_' + k, F_BODY, 2990, dict(more, _RimStrength=v['strength'], _RimStart=v['start'], _RimPower=v['power'], _Pulse=v['pulse'],
+               _CharBase=v['char'], _CharNoise=v['char_noise'], _CharDark=.26, _RimBreak=v['glow_break']), dict(tint, _RimColorA=rgba(v['rim'][0]), _RimColorB=rgba(v['rim'][1])), keyword='_STAIN_ON' if s else None)
     for k, v in LINE.items():
         custom('Mat_VFX_StatusOutline_' + k, F_LINE, 2991, dict(_Width=WIDTH, _Opacity=v['opacity'], _LineBreak=v['broken']), dict(_RimColorA=rgba(v['rim'][0]), _RimColorB=rgba(v['rim'][1])))
+    custom('Mat_VFX_Status_Splat', F_MARK, 3000, {}, {}, '_BaseMap', 'splat')         # 바닥 자국: 유닛 몸을 피해서 그리는 셰이더
     return out
 
 
@@ -454,6 +465,15 @@ class Layer:
     def tilt(s, rad):
         set_range(s.ps, 'InitialModule.startRotation', -rad, rad); return s
 
+    def fall(s, keys):
+        """위아래 속도를 수명에 따른 곡선으로(음수 = 아래). 유니티 규칙대로 x · z도 같은 종류(곡선)로 맞춘다"""
+        for k in ('x', 'z'): set_curve(s.ps, 'VelocityModule.' + k, [(0, 0), (1, 0)])
+        set_curve(s.ps, 'VelocityModule.y', keys); return s
+
+    def flat(s):
+        """바닥에 눕힌 그림(Horizontal Billboard)"""
+        s.rd.set('m_RenderMode', 2); return s
+
     def drift(s, x, noise=0):
         """옆으로 흐름. 유닛이 돌아서도 같은 쪽으로 가게 월드 방향을 쓴다"""
         set_const(s.ps, 'VelocityModule.x', x); s.ps.set('VelocityModule.inWorldSpace', 1)
@@ -478,6 +498,7 @@ class Layer:
 # 수명(0~1)에 따른 불투명도와 크기
 SOLID = [(0, 0), (.08, 1), (.90, 1), (1, 0)]
 POP = [(0, .3), (.18, 1), (.86, 1.05), (.90, 1.25), (1, 1.45)]        # 방울: 끝에 살짝 부풀며 터진다
+DROP = [(0, 0), (.12, 1), (.90, 1), (1, 0)]
 LEAF = [(0, .3), (.18, 1), (.80, 1), (1, .1)]
 FLARE = [(0, .25), (.16, 1), (.34, .82), (.52, 1.05), (.78, .7), (1, .12)]
 FIRE = [(0, 0), (.10, 1), (.85, 1), (1, 0)]
@@ -493,6 +514,13 @@ def prefabs(mat, mesh):
     bubble = Layer(n, n, 2.94, (1., 1.35), (.19, .333), .20, (.19, .62), .643, SOLID, POP, mat['Mat_VFX_Status_Bubble'])
     bubble.sheet(2, 1, frames=[(0, 0), (.899, 0), (.9, .6), (1, .6)])                  # 마지막 10%는 터지는 그림
     save_prefab(n, [bubble])
+    n = 'vfx_mushroombomber_poison_v3'                                                  # 흘러내리는 독 + 옅은 김. 몸을 덮은 독은 몸 재질(StatusBody_PoisonDrip)이 그린다
+    save_prefab(n, [
+        # 머리 · 어깨 높이에서 맺혀 점점 빨리 떨어진다. 수명이 끝날 때 발밑 근처에 닿게 높이와 속도를 맞췄다
+        Layer(n, n, 3.4, (1.1, 1.3), (.202, .345), .20, (.72, .97), 0, DROP, [(0, .25), (.35, 1), (1, .9)], mat['Mat_VFX_Status_Drop'], thick=.5, nearer=.1).sheet(8, 2, 9.6).fall([(0, -.07), (1, -1.24)]),
+        Layer(n, 'Splats', 1.6, (1., 1.5), (.238, .381), .2375, (.02, .021), 0, [(0, 0), (.06, 1), (.6, 1), (1, 0)], [(0, .3), (.12, 1), (1, 1.06)], mat['Mat_VFX_Status_Splat'], thick=.42, nearer=-.1).sheet(2, 1).flat(),
+        # 김은 몸 옆 낮은 곳에서만 난다. 머리 위로 올리면 구름이나 오라처럼 보인다
+        Layer(n, 'Vapour', 3.2, (1.1, 1.6), (.36, .56), .26, (.02, .38), .33, [(0, 0), (.3, 1), (.6, .8), (1, 0)], [(0, .55), (1, 1.2)], mat['Mat_VFX_Status_Vapour'], thick=.2, gain=.68).sheet(4, 1)])
     n = 'vfx_bloomfairy_heal_v2'
     save_prefab(n, [
         Layer(n, n, 2.24, (1.1, 1.4), (.345, .417), .265, (0, .24), .762, FULL, LEAF, mat['Mat_VFX_Status_Leaf']).solid(mesh['leaf'], ((2., 3.5), (1., 2.), (-1., 1.))),
@@ -520,8 +548,9 @@ OLD = dict(
     MushroomBomber_Poison=('{fileID: 1417173321000833334, guid: b26778bdfea3e174791e8fc01a003ffd, type: 3}', 2),
     BloomFairy_Heal=('{fileID: 8266672880827664662, guid: ff068a5e9b80f3043a0517ebb1cfb00f, type: 3}', 2),
     InfernoSpirit_Burn=('{fileID: 5117097879088260611, guid: fcdce88228c7b2d41b8cc869e75a5344, type: 3}', 1))
-NEW = dict(MushroomBomber_Poison=('vfx_mushroombomber_poison_v2', 'Poison', 0), BloomFairy_Heal=('vfx_bloomfairy_heal_v2', 'Heal', 0),
+NEW = dict(MushroomBomber_Poison=('vfx_mushroombomber_poison_v3', 'PoisonDrip', 1.75), BloomFairy_Heal=('vfx_bloomfairy_heal_v2', 'Heal', 0),
            InfernoSpirit_Burn=('vfx_infernospirit_burn_v3', 'Burn', 1.75))
+POISON_V2 = ('vfx_mushroombomber_poison_v2', 'Poison', 0)            # 먼저 넣었던 독(--poison-v2)
 
 
 def preset(name, prefab, scale, pull, ring, body, line):
@@ -545,10 +574,11 @@ def main():
     if '--restore' in sys.argv:
         for k, (prefab, scale) in OLD.items(): preset(k, prefab, scale, 0, 0, None, None)
         print('프리셋 3개를 예전 모습으로 되돌렸다. 새 파일은 지우지 않았다.'); return
+    if '--poison-v2' in sys.argv: NEW['MushroomBomber_Poison'] = POISON_V2
     folder = ART.rstrip('/')
     tex = textures()
     write(folder + '.meta', f'fileFormatVersion: 2\nguid: {guid(folder)}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
-    shader_meta(F_BODY); shader_meta(F_LINE)
+    shader_meta(F_BODY); shader_meta(F_LINE); shader_meta(F_MARK)
     write(F_HLSL + '.meta', f'fileFormatVersion: 2\nguid: {guid(F_HLSL)}\nShaderIncludeImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
     mesh = {k: write_mesh('mesh_vfx_status_' + k, f()) for k, f in (('leaf', leaf), ('flower', flower))}
     mat = materials(tex); prefabs(mat, mesh)

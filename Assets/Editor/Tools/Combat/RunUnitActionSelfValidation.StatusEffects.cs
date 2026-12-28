@@ -6,6 +6,8 @@
 //   ST-3 덧그리기 붙이고 떼기: 원래 재질이 끝까지 그대로인지, 두 이펙트가 겹쳐도 덧그리는 횟수가 늘지 않는지
 //   ST-4 실제 EffectManager 재생: 시작하면 붙고, 테두리 스위치를 끄면 선만 빠지고, 종료 · 거부 · 강제 정리 · 재시작 정리에서 떨어지는지
 //   ST-5 유닛 모델: 같은 자리의 점들이 한 방향으로 부풀도록 준비됐는지(UnitOutlineNormalImporter). 준비되지 않았으면 테두리가 끊긴다
+//        유닛 프리팹마다 "몸 안에서의 높이"가 적힌 모델이 1개 있고 무기에는 없는지. 없으면 그 유닛은 흘러내리는 독이 보이지 않는다
+//   ST-6 흘러내리는 독: 독 프리팹(v3) · 몸 재질의 독 켜짐 · 바닥 자국 셰이더. 힐 · 화상 재질은 독이 꺼져 있어야 한다
 // 화면에 실제로 어떻게 보이는지는 여기서 알 수 없다 — 사용자 확인이 필요하다.
 // ============================================================================
 
@@ -46,6 +48,9 @@ namespace Hexiege.Editor.Combat
             Require(SameWidthFitModules(played, expected), "[STATUS ST-2] Only the emission radius changes: " + label);
         }
 
+        // [2026-12-28] 독 프리팹 경로. v3 = 「흘러내리는 독 + 옅은 김」(지금). v2 = 같은 날 먼저 넣었던 「올라오는 방울」, 번호 없는 옛 프리팹도 되돌리기용으로 남겨 둠.
+        private const string CurrentPoisonPrefabPath = "Assets/_Project/Prefabs/VFX/Units/vfx_mushroombomber_poison_v3.prefab";
+
         private static void ValidateStatusBodyMaterials(UnitEffectConfig units)
         {
             var poison = units.GetTimedDamage(UnitType.MushroomBomber);
@@ -76,8 +81,25 @@ namespace Hexiege.Editor.Combat
                     && !VfxPoolItem.TryComputeRingFit(float.PositiveInfinity, 1f, out _),
                 "[STATUS ST-2] Ring fit = body radius ÷ (0.25 × world scale); unusable input changes nothing.");
 
+            // ST-6 — 독 프리팹을 되돌리면(--poison-v2 · --restore) 여기서 실패하는 것이 정상이다
+            Require(AssetDatabase.GetAssetPath(poison.VfxPrefab) == CurrentPoisonPrefabPath,
+                "[STATUS ST-6] Poison preset uses the v3 poison prefab. path=" + AssetDatabase.GetAssetPath(poison.VfxPrefab));
+            Require(poison.BodyOverlayMaterial.IsKeywordEnabled("_STAIN_ON")
+                    && !burn.BodyOverlayMaterial.IsKeywordEnabled("_STAIN_ON") && !heal.BodyOverlayMaterial.IsKeywordEnabled("_STAIN_ON"),
+                "[STATUS ST-6] Only the poison body material draws the dripping stain.");
+            int groundMarks = 0;
+            foreach (var part in poison.VfxPrefab.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                if (part.renderMode != ParticleSystemRenderMode.HorizontalBillboard) continue;
+                groundMarks++;
+                Require(part.sharedMaterial != null && part.sharedMaterial.shader.name == "Hexiege/VFX/StatusGroundMark" && part.sharedMaterial.shader.isSupported,
+                    "[STATUS ST-6] The ground mark uses the shader that skips the unit body: " + part.name);
+            }
+            Require(groundMarks == 1, "[STATUS ST-6] Poison has one ground mark layer. count=" + groundMarks);
+
             ValidateStatusBodyAttachRelease(units, poison, burn, heal);
             ValidateUnitOutlineDirections();
+            ValidateUnitBodyPlaces();
         }
 
         private static void ValidateStatusBodyAttachRelease(UnitEffectConfig units, EffectPreset poison, EffectPreset burn, EffectPreset heal)
@@ -203,6 +225,41 @@ namespace Hexiege.Editor.Combat
                 }
             }
             Require(models > 0, "[STATUS ST-5] Unit models are found.");
+        }
+
+        /// <summary>
+        /// ST-5. 유닛 프리팹마다 "몸 안에서의 높이"(0 = 발밑 ~ 1 = 꼭대기)가 적힌 모델이 정확히 1개인지 본다(나머지는 무기라 0).
+        /// 0개면 흘러내리는 독이 안 보인다: 모델을 다시 가져오거나, 뼈 없는 새 유닛이면 UnitOutlineNormalImporter의 목록에 이름을 더한다.
+        /// </summary>
+        private static void ValidateUnitBodyPlaces()
+        {
+            int units = 0;
+            var places = new List<Vector2>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/Units" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var meshes = new List<Mesh>();
+                foreach (var skinned in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)) meshes.Add(skinned.sharedMesh);
+                foreach (var filter in prefab.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(filter.sharedMesh);
+                int models = 0, bodies = 0;
+                foreach (var mesh in meshes)
+                {
+                    if (mesh == null || !AssetDatabase.GetAssetPath(mesh).StartsWith(UnitOutlineNormalImporter.UnitModelFolder, System.StringComparison.Ordinal)) continue;
+                    models++;
+                    mesh.GetUVs(UnitOutlineNormalImporter.BodyPlaceUvChannel, places);
+                    Require(places.Count == mesh.vertexCount, "[STATUS ST-5] Body places exist (reimport the unit models if this fails): " + path + "/" + mesh.name);
+                    float low = float.PositiveInfinity, high = float.NegativeInfinity;
+                    foreach (var place in places) { low = Mathf.Min(low, place.y); high = Mathf.Max(high, place.y); }
+                    if (high <= 0f) continue; // 무기
+                    Require(Mathf.Abs(low) < .01f && Mathf.Abs(high - 1f) < .01f, "[STATUS ST-5] Body height runs from 0 to 1: " + path + "/" + mesh.name + " " + low + "~" + high);
+                    bodies++;
+                }
+                if (models == 0) continue; // 모델이 없는 프리팹
+                Require(bodies == 1, "[STATUS ST-5] Exactly one model of the unit is its body: " + path + " bodies=" + bodies + "/" + models);
+                units++;
+            }
+            Require(units > 0, "[STATUS ST-5] Unit prefabs are found.");
         }
     }
 }

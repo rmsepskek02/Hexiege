@@ -54,7 +54,7 @@ namespace Hexiege.Presentation
             _damageOffset = preset.LocalPositionOffset + fit.SafeFootOffset; _damageEuler = preset.EulerRotationOffset;
             // [2026-10-26 D7 후속] 카메라 쪽 당김을 재생 시작 때 1번 정한다. 아래 FollowTimedDamage(첫 위치 잡기)보다 먼저여야
             //   첫 프레임부터 당긴 위치에 나온다. 매 재생마다 덮어쓰므로 풀 재사용 때 이전 대상의 당김이 남지 않는다.
-            //   옵션이 꺼진 프리셋(독)은 0 벡터 + 기록 없음(null) → 예전과 같은 위치·같은 로그.
+            //   옵션이 꺼진 프리셋은 0 벡터 + 기록 없음(null) → 예전과 같은 위치·같은 로그.
             string viewPull = ResolveViewPull(preset, fit, out _damageViewPull);
             // 새 크기 = 프리팹 원본 × 프리셋 배율(기존 조정 수단 그대로) × 대상 맞춤 균등 배율.
             //   균등(한 값)이라 Hierarchy 스케일링 파티클이 납작/길쭉하게 찌그러지지 않는다(D-3).
@@ -86,7 +86,7 @@ namespace Hexiege.Presentation
         public void FollowTimedDamage(ulong lease, Transform pose)
         {
             if (lease != _damageLease || pose == null) return;
-            // [2026-10-26 D7 후속] 원래 식 그대로에 _damageViewPull만 더했다. 당김이 0이면(독·옵션 꺼짐) 예전과 완전히 같은 위치다.
+            // [2026-10-26 D7 후속] 원래 식 그대로에 _damageViewPull만 더했다. 당김이 0이면(옵션 꺼짐) 예전과 완전히 같은 위치다.
             transform.SetPositionAndRotation(pose.position + pose.rotation * _damageOffset + _damageViewPull,
                 pose.rotation * Quaternion.Euler(_damageEuler));
         }
@@ -292,7 +292,9 @@ namespace Hexiege.Presentation
             Material outline = outlineEnabled ? preset.BodyOutlineMaterial : null;
             _statusBody = StatusBodyOverlay.Attach(pose, preset.BodyOverlayMaterial, outline, out _statusBodyToken);
             if (_statusBody == null) return;
-            string detail = "Renderers=" + _statusBody.TargetCount + "; Outline=" + (outline != null) + "; Stacked=" + _statusBody.ActiveCount;
+            // Body = 몸 위 재질 이름. 지금 어떤 모습(예: 흘러내리는 독 = ..._PoisonDrip)으로 그리는지 로그로 알 수 있게 한다
+            string detail = "Body=" + (preset.BodyOverlayMaterial != null ? preset.BodyOverlayMaterial.name : "None")
+                + "; Renderers=" + _statusBody.TargetCount + "; Outline=" + (outline != null) + "; Stacked=" + _statusBody.ActiveCount;
             if (_damageLoop) _damageChannel?.Record("BodyOverlay", _damageState, detail);
             else if (_bloomLoop) ObserveBloom("BodyOverlay", detail);
         }
@@ -410,7 +412,7 @@ namespace Hexiege.Presentation
         //
         // 무엇을 하나:
         //   재생 시작 때 1번, "카메라 쪽 방향 × (몸통 반경 × 프리셋 비율)"인 월드 벡터를 구해 두고,
-        //   매 프레임 따라붙을 때(Follow) 위치에 더한다. 비율은 프리셋 값(화상 1.75, 독·힐 0 = 꺼짐).
+        //   매 프레임 따라붙을 때(Follow) 위치에 더한다. 비율은 프리셋 값(화상·독 1.75, 힐 0 = 꺼짐. 독은 2026-12-28 v3에서 켰다).
         //
         // 🔴 왜 화면 모습이 안 바뀌나 (전제: 직교 카메라):
         //   직교(Orthographic) 카메라는 원근이 없어서, 화면 좌표가 "카메라 오른쪽 축·위쪽 축 성분"만으로 정해진다.

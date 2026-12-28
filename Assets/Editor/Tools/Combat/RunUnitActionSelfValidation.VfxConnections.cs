@@ -1334,8 +1334,10 @@ namespace Hexiege.Editor.Combat
         /// <summary>
         /// [2026-10-26 D7 후속 — 상태 이펙트를 몸 앞에 그리기] (Plan _Tasks/2026-10-26/18_34_status-effect-width-fit 8-4 6번, 사용자 결정 D7-4)
         /// 상태 이펙트를 카메라 쪽으로 (몸통 반경 × 프리셋 비율)만큼 당기는 기능을 확인한다.
-        ///   (1) 실제 프리셋 설정: 화상 1.75(켜짐), 독·힐 0(꺼짐). 화상은 v2(2026-10-26)에서 0이었다가 v3(2026-12-28)에서 다시 켜졌다 —
-        ///       사용자가 "오라 같다"고 본 몸 둘레 불꽃 대신 몸 위에 붙은 불꽃을 골라서, 몸에 가려지면 안 되기 때문이다. 독·힐은 D7-3대로 꺼짐.
+        ///   (1) 실제 프리셋 설정: 화상·독 1.75(켜짐), 힐 0(꺼짐).
+        ///       독은 v3(2026-12-28 「흘러내리는 독 + 옅은 김」)에서 켰다 — 방울이 몸 앞으로 흘러내려야 해서 몸에 가려지면 안 된다(사용자가 고른 시안의 모습).
+        ///       화상은 v2(2026-10-26)에서 0이었다가 v3(2026-12-28)에서 다시 켜졌다 —
+        ///       사용자가 "오라 같다"고 본 몸 둘레 불꽃 대신 몸 위에 붙은 불꽃을 골라서, 몸에 가려지면 안 되기 때문이다. 힐은 D7-3대로 꺼짐.
         ///       결정이 바뀌면 이 줄도 함께 바꾼다.
         ///   아래 (3)~(6)의 "화상"은 실제 화상 프리셋을 메모리에서 복제하고 비율만 1.75로 바꾼 시험용 프리셋이다
         ///       (프리팹은 실제 화상 프리팹 그대로). 실제 화상 프리셋(켜짐)이 공식대로 당겨지는지는 (7)에서 본다.
@@ -1361,12 +1363,14 @@ namespace Hexiege.Editor.Combat
             Require(actualBurn?.VfxPrefab != null && poison?.VfxPrefab != null && heal?.VfxPrefab != null,
                 "Burn, poison and heal recipient presets exist for the view-pull fixture.");
 
-            // (1) 실제 프리셋 설정 — 화상은 v3 연결로 켜짐(2026-12-28), 독·힐은 D7-3대로 꺼짐.
+            // (1) 실제 프리셋 설정 — 화상 v3 · 독 v3 연결로 켜짐(2026-12-28), 힐은 D7-3대로 꺼짐.
             Require(Mathf.Approximately(actualBurn.ViewPullRadiusRatio, EffectPreset.RecommendedViewPullRadiusRatio),
                 "Burn preset pulls toward the camera — v3 flames sit on the body and must not be hidden by it (2026-12-28). ratio="
                 + actualBurn.ViewPullRadiusRatio);
-            Require(poison.ViewPullRadiusRatio == 0f && heal.ViewPullRadiusRatio == 0f,
-                "Poison and heal presets keep the camera pull off (user decision D7-3 — current behavior preserved).");
+            Require(Mathf.Approximately(poison.ViewPullRadiusRatio, EffectPreset.RecommendedViewPullRadiusRatio),
+                "Poison preset pulls toward the camera — v3 drops run down in front of the body (2026-12-28). ratio=" + poison.ViewPullRadiusRatio);
+            Require(heal.ViewPullRadiusRatio == 0f,
+                "Heal preset keeps the camera pull off (user decision D7-3 — current behavior preserved).");
 
             // (2) 순수 공식
             Vector3 tiltForward = Quaternion.Euler(55f, 0f, 0f) * Vector3.forward; // 실제 게임 카메라와 같은 기울기
@@ -1424,8 +1428,8 @@ namespace Hexiege.Editor.Combat
 
                 // (3) 로그 값
                 var bearFit = new RecipientFit(.53f, new Vector3(0f, .01f, .02f), .22f);
-                Require(Resolve(poison, bearFit, out Vector3 offPull) == null && offPull == Vector3.zero,
-                    "Pull-off preset (poison) adds no log text and no pull.");
+                Require(Resolve(heal, bearFit, out Vector3 offPull) == null && offPull == Vector3.zero,
+                    "Pull-off preset (heal) adds no log text and no pull.");
                 Require(Resolve(actualBurn, bearFit, out Vector3 actualBurnPull) != null
                         && VfxApprox(actualBurnPull, toward * (actualBurn.ViewPullRadiusRatio * .22f)),
                     "Actual burn preset (v3) logs its pull and pulls by radius × ratio.");
@@ -1525,19 +1529,20 @@ namespace Hexiege.Editor.Combat
                 DrainBurn();
                 fixtureCamera = cam;
 
-                // (7) 옵션이 꺼진 실제 독 프리셋
+                // (7) 실제 독 프리셋(v3, 당김 1.75) — 2026-12-28 전에는 꺼져 있어 "위치가 그대로"를 확인했다
                 var poisonInstance = UnityEngine.Object.Instantiate(poison.VfxPrefab, root.transform);
                 poisonInstance.SetActive(false);
                 var poisonItem = poisonInstance.AddComponent<VfxPoolItem>();
                 int poisonReturned = 0; poisonItem.Setup(poison.VfxPrefab, _ => poisonReturned++);
                 var poisonSystems = poisonInstance.GetComponentsInChildren<ParticleSystem>(true);
                 poisonItem.PlayTimedDamage(channel.Upsert(VfxUnit(nextUnit++), 1, TimedDamageVisual.Poison, 3f), pose.transform, poison, channel, bearFit);
-                Require(DamagePull(poisonItem) == Vector3.zero && VfxApprox(poisonInstance.transform.position, BasePosition(poison, bearFit)),
-                    "Pull-off poison keeps the old position even with a radius and a camera.");
+                Require(VfxApprox(DamagePull(poisonItem), toward * (poison.ViewPullRadiusRatio * .22f))
+                        && VfxApprox(poisonInstance.transform.position, BasePosition(poison, bearFit) + DamagePull(poisonItem)),
+                    "Actual poison (v3) position = old position + camera pull.");
                 poisonItem.StopTimedDamage(poisonItem.DamageLease, "Expired");
                 foreach (var ps in poisonSystems) { ps.Simulate(30f, false, false, false); ps.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
                 poisonItem.Return();
-                Require(poisonReturned == 1, "Pull-off poison returns naturally.");
+                Require(poisonReturned == 1, "Actual poison (v3) returns naturally.");
                 // [2026-12-28 v3 연결] 실제 화상 프리셋(당김 1.75): (4)와 같은 인스턴스를 실제 프리셋으로 재생해 위치가 기존 공식 + 당김인지 본다.
                 //   같은 프리팹이므로 풀 재사용과 같은 상황이며, 직전 시험용 재생의 당김이 남지 않는 것도 함께 확인된다.
                 fixtureCamera = cam;

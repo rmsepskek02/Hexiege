@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_VFX_StatusBody_PoisonDrip
+  m_Shader: {fileID: 4800000, guid: e1347719888d8b8d19b49886128ed42a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _STAIN_ON
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2990
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 4c9cba672b3a4123e1b4a6eeea30cc46, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CharBase: 0
+    - _CharDark: 0.26
+    - _CharNoise: 0
+    - _Pulse: 0
+    - _RimBreak: 0
+    - _RimPower: 2.2
+    - _RimStart: 0.35
+    - _RimStrength: 0
+    - _StainEdge: 0.45
+    - _StainOn: 1
+    - _StainOpacity: 0.84
+    - _StainStart: 0.76
+    m_Colors:
+    - _RimColorA: {r: 0.4156863, g: 0.0941176, b: 0.6588235, a: 1}
+    - _RimColorB: {r: 0.8156863, g: 0.4392157, b: 1, a: 1}
+    - _StainColor: {r: 0.4156863, g: 0.1176471, b: 0.6509804, a: 1}
+    - _StainEdgeColor: {r: 0.8313725, g: 0.3607843, b: 1, a: 1}
+    - _StainGlossColor: {r: 0.9098039, g: 0.6901961, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
