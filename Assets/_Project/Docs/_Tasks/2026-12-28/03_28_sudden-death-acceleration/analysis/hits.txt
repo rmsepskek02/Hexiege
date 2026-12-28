@@ -1,0 +1,56 @@
+
+== 수레 공격력 124 (연구 없음, 만피, 방어 0)
+ x1.2: 발수가 주는 짝 93% | 평균 발수 12.24 -> 10.18 (-17%) | 새로 한 방 0.0%
+ x1.25: 발수가 주는 짝 97% | 평균 발수 12.24 -> 9.85 (-19%) | 새로 한 방 0.0%
+ x1.3: 발수가 주는 짝 98% | 평균 발수 12.24 -> 9.62 (-21%) | 새로 한 방 0.4%
+ x1.5: 발수가 주는 짝 98% | 평균 발수 12.24 -> 8.25 (-33%) | 새로 한 방 0.7%
+
+== 수레 공격력 186 (연구 없음, 만피, 방어 0)
+ x1.2: 발수가 주는 짝 93% | 평균 발수 12.24 -> 10.18 (-17%) | 새로 한 방 0.0%
+ x1.25: 발수가 주는 짝 97% | 평균 발수 12.24 -> 9.85 (-19%) | 새로 한 방 0.0%
+ x1.3: 발수가 주는 짝 98% | 평균 발수 12.24 -> 9.62 (-21%) | 새로 한 방 0.4%
+ x1.5: 발수가 주는 짝 98% | 평균 발수 12.24 -> 8.25 (-33%) | 새로 한 방 0.7%
+
+비중 상위(360초 뒤 생산, 480초 넘긴 판):
+ EmberSpirit      19.0% HP 440 공 59 주기 2.2 이속 0.5 | 성 24000 타격 수: x1=407 x1.25=325 x1.5=270
+ Pistoleer        15.9% HP 380 공 45 주기 2.0 이속 0.5 | 성 24000 타격 수: x1=534 x1.25=429 x1.5=353
+ StreamSpirit     10.1% HP 380 공 59 주기 1.15 이속 0.5 | 성 24000 타격 수: x1=407 x1.25=325 x1.5=270
+ TideSpirit        9.3% HP 380 공 69 주기 3.0 이속 1.0 | 성 24000 타격 수: x1=348 x1.25=280 x1.5=231
+ RabbitTrickster   8.8% HP 250 공 65 주기 2.0 이속 2.0 | 성 24000 타격 수: x1=370 x1.25=297 x1.5=245
+ Assault           8.6% HP 500 공 8 주기 0.2 이속 1.0 | 성 24000 타격 수: x1=3000 x1.25=2400 x1.5=2000
+ SpearMan          4.2% HP 620 공 76 주기 2.0 이속 1.0 | 성 24000 타격 수: x1=316 x1.25=253 x1.5=211
+ EagleArcher       3.8% HP 440 공 42 주기 1.0 이속 1.0 | 성 24000 타격 수: x1=572 x1.25=453 x1.5=381
+ DustSpirit        3.6% HP 540 공 59 주기 3.0 이속 0.5 | 성 24000 타격 수: x1=407 x1.25=325 x1.5=270
+ FoxMagician       2.7% HP 250 공 105 주기 4.0 이속 0.5 | 성 24000 타격 수: x1=229 x1.25=184 x1.5=152
+
+가장 많은 짝의 발수 (x1 / x1.25 / x1.5)
+ EmberSpirit->Pistoleer: 7 / 6 / 5
+ Pistoleer->EmberSpirit: 10 / 8 / 7
+ EmberSpirit->Assault: 9 / 7 / 6
+ StreamSpirit->Pistoleer: 7 / 6 / 5
+ TideSpirit->Pistoleer: 6 / 5 / 4
+ Assault->EmberSpirit: 55 / 44 / 37
+ Pistoleer->RabbitTrickster: 6 / 5 / 4
+ RabbitTrickster->EmberSpirit: 7 / 6 / 5
+ EmberSpirit->EagleArcher: 8 / 6 / 5
+ Pistoleer->StreamSpirit: 9 / 7 / 6
+ EmberSpirit->SpearMan: 11 / 9 / 7
+ StreamSpirit->Assault: 9 / 7 / 6
+ Pistoleer->TideSpirit: 9 / 7 / 6
+ DustSpirit->Pistoleer: 7 / 6 / 5
+ StreamSpirit->RabbitTrickster: 5 / 4 / 3
+ TideSpirit->Assault: 8 / 6 / 5
+ TideSpirit->RabbitTrickster: 4 / 3 / 3
+ EmberSpirit->Sniper: 7 / 6 / 5
+ RabbitTrickster->Pistoleer: 6 / 5 / 4
+ EmberSpirit->FoxMagician: 5 / 4 / 3
+ SpearMan->EmberSpirit: 6 / 5 / 4
+ Assault->StreamSpirit: 48 / 38 / 32
+ StreamSpirit->SpearMan: 11 / 9 / 7
+ EagleArcher->EmberSpirit: 11 / 9 / 7
+ Assault->RabbitTrickster: 32 / 25 / 21
+ Pistoleer->DustSpirit: 12 / 10 / 8
+ Pistoleer->EagleArcher: 10 / 8 / 7
+ Assault->TideSpirit: 48 / 38 / 32
+ EmberSpirit->LionKnight: 11 / 9 / 7
+ TideSpirit->SpearMan: 9 / 8 / 6

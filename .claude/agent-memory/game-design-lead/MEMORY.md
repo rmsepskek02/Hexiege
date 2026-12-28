@@ -2,9 +2,11 @@
 
 ## Standing user decisions (2026-12-28)
 
+- **Balancing must give battles of real size and room to choose a strategy (user, 2026-12-28; size may differ by map).** Hitting the match-time and win-rate goals while one or two units decide the match does **not** count as reaching the goal. No numeric definition yet. Put a battle-size metric in every trial, and re-measure income whenever an economy rule changes.
 - **Never design unit control or recall** — units that went out to attack cannot be controlled; this is a founding premise and covers balancing, AI and sudden death alike.
 - **Sudden death = acceleration** (both sides' unit attack, move speed and production speed by one shared factor; towers unchanged; 8-min start recommended vs today's 10; 70 % tiles and the 12-min end stay). Raising castle damage was not adopted, so the castle-damage replay figures (forced 13.6 %, ≥ 600 s 21.1 %) are not a forecast for it.
-- **Single-player and multiplayer share the same time rules.** Only the design and trial-plan docs are approved; no trial or implementation yet.
+- **Single-player and multiplayer share the same time rules.** Design and trial plan are written (`_Tasks/2026-12-28/03_28_sudden-death-acceleration/`); the trial waits until gold income is settled (user decision); values and implementation await the user.
+- **Lessons for the trial design:** gold is the bottleneck, so a production-speed factor alone does little (income factor needs a user decision). A 10-min start cannot lower the ≥ 600 s share by rule. Compare 8- and 10-min arms on one shared denominator (matches that reached 480 s). Unused maps: 289, but unbalanced by type (FullyOpen 34) — at least 55 new ones for 288 balanced maps. "Tactical Order" production is ×1.25, attack ×1.5.
 
 ## AI race balance with paid buildings (2026-12-24)
 
