@@ -1,0 +1,12 @@
+Human-MassRush {2: 2, 3: 14} 
+Human-RangedFire {2: 9, 3: 6, 7: 1} [(5.0, 'Gunsmith', 100), (60.1, 'TrainingCamp', 100), (509.9, 'Gunsmith', 100), (541.4, 'Gunsmith', 100), (568.1, 'Gunsmith', 100), (596.8, 'Gunsmith', 100), (634.2, 'Gunsmith', 100)]
+Human-SiegeTech {2: 30, 3: 109, 4: 37, 5: 21, 6: 12, 7: 4, 8: 3} [(5.0, 'Garage', 100), (25.0, 'TrainingCamp', 100), (330.9, 'Gunsmith', 100), (419.2, 'Garage', 100), (529.7, 'Garage', 100), (576.9, 'Garage', 100)]
+Human-TowerEconomy {2: 15, 8: 1} [(4.8, 'TrainingCamp', 100), (109.9, 'Gunsmith', 100), (123.1, 'TrainingCamp', 100), (167.4, 'TrainingCamp', 100), (201.3, 'TrainingCamp', 100), (236.7, 'TrainingCamp', 100), (269.3, 'TrainingCamp', 100), (301.3, 'TrainingCamp', 100)]
+Spirit-AreaAttrition {2: 15, 3: 13, 4: 2} [(4.8, 'FireSpire', 75), (9.8, 'AquaSpring', 75), (191.9, 'FireSpire', 75), (364.7, 'FireSpire', 75)]
+Spirit-ElementalRush {2: 5, 3: 18, 4: 5, 5: 2} [(5.0, 'FireSpire', 75), (10.0, 'AquaSpring', 75), (296.8, 'StoneMound', 75), (414.8, 'FireSpire', 75)]
+Spirit-Expansion {3: 9, 4: 9, 5: 51, 6: 3, 7: 2} [(5.0, 'AquaSpring', 75), (10.0, 'FireSpire', 75), (65.1, 'StoneMound', 75), (131.6, 'AquaSpring', 75), (156.4, 'StoneMound', 75)]
+Spirit-TowerElite {1: 5, 2: 18, 3: 6, 4: 1} [(5.0, 'StoneMound', 75), (202.5, 'StoneMound', 75), (437.2, 'FireSpire', 75), (472.5, 'FireSpire', 75)]
+Trans-ForestExpansion {3: 14, 4: 30, 5: 28, 6: 2} [(4.8, 'PrimalAltar', 125), (74.9, 'SporePatch', 125), (110.5, 'FeralAltar', 125), (169.9, 'PrimalAltar', 125)]
+Trans-MobilityAssassin {2: 11, 3: 17, 4: 2} [(5.0, 'PrimalAltar', 125), (75.1, 'FeralAltar', 125), (128.7, 'PrimalAltar', 125), (226.3, 'PrimalAltar', 125)]
+Trans-RangedHarass {2: 6, 3: 16, 4: 3, 5: 2, 6: 3} [(5.0, 'FeralAltar', 125), (65.1, 'PrimalAltar', 125), (321.7, 'SporePatch', 125), (559.4, 'SporePatch', 125)]
+Trans-RegenHold {2: 9, 3: 21} 
