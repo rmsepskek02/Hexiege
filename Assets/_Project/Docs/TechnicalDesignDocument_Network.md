@@ -556,22 +556,33 @@ NetworkBehaviour·감시/통보는 Infrastructure/Network에 두고 Presentation
 
 두 씬60000 적용·결과 하트비트 구현과 당시 관측은 [원문 근거](History/ImplementationVerificationHistory.md#role-maintenance-20261016-core-network-result-leave-01)에 보존했다. 이 정리는 새 씬/실기 재검증이 아니다. 결과 화면에서 기존 ReconnectionHandler의 죽은 대기가 함께 돌던 관측은 당시 ForceWin의 announced guard로 재승패가 막힌 범위에 한정한다. 인게임 각자 판정/유예 제거는 아래 「인게임 이탈 판정 구조」로 구현됐다(2026-12-07). 새 ClientId 관련 미확인과 재접속은 [Roadmap](ROADMAP.md)의 별도 잔여이며 결과화면 구현으로 닫지 않는다.
 
-맵 전송 중 이탈은 기존 Disconnected 즉시 실패와 복구 경로를 쓰며 새 메시지/LogEvent 키를 만들지 않는다. 씬 재로드 중 이탈은 이 설계 범위 밖이고 경기 운영 규칙이 담당한다.
+맵 전송 중 이탈은 기존 Disconnected 즉시 실패와 복구 경로를 쓰며 새 메시지/LogEvent 키를 만들지 않는다. 재경기 로딩 중 이탈은 아래 「경기 시작 전 이탈 감시」가 맡고, 제품 동작은 경기 운영 규칙 19가 원본이다 *(2026-12-27 — 종전 「설계 범위 밖」)*.
 
 NetworkStatusUI의 씬/프리팹 미배치·RTT 미사용은 과거 감사 관측이며 이번에 재실측하지 않았다 *(2026-11-26 인게임 끊김 측정 Research 2절이 스크립트 guid 검색 0건으로 미배치를 다시 확인했다 — 인게임 지연 화면은 이 UI가 아니라 위 덮개·띠다)*. 배치/팝업 필요성은 미확정 후속이고 기존 억제 guard는 향후 배치 시 유효한 예방이므로 이 문서 정리를 코드 삭제 근거로 삼지 않는다. 과거 로그 사본 행수 차이·단계별 정정·관측 등급은 원문에서 확인한다. 현재 구현 요약은 [Status](PROJECT_STATUS.md), 실제 미완은 [Roadmap](ROADMAP.md)으로 분리한다.
 
-#### 인게임 이탈 판정 구조 (1단계 구현 · 정적 검증, 2026-12-07)
+#### 경기 시작 전 이탈 감시 (최초 경기 · 재경기)
 
-경기 중 상대 신호를 Host/Client가 **같은 코드로 각자** 지켜보고, 끊기면 지연 화면 → 인터넷 도달 확인 → 승패 결론 → 결과 화면 → 로비로 끝낸다. 제품 동작(판정 시점·끊긴 쪽 패배·포기)은 [네트워크 규칙](GameSystemRules/GameSystemRules_Network.md) 규칙1·규칙2, 화면은 [경기 흐름 UI](GameSystemRules/GameSystemRules_MatchFlowUI.md) 「인게임 연결 상태 UI」가 원본이다. 이 절은 구조만 설명하며, 값은 모두 코드 상수(씬 직렬화 값이 코드 값을 이기는 함정을 피하려고 `[SerializeField]`로 빼지 않음)이고 임시값이다.
+`NetworkGameManager`가 경기 시작 전에 상대가 사라지면 로비로 돌려보낸다. 최초 경기와 재경기가 같은 감시(`BeginMatchStartWait` → `UpdateMatchStart` → `AbortBeforeMatchStart`)를 쓴다.
+
+- **재경기 시작점:** `NotifyRematchStartingClientRpc`가 양쪽에서 실행될 때 `BeginRematchStartWait()`를 부른다. 씬 로드 신호가 먼저 오면 그때 켠다.
+- **지난 경기와 구분:** 켤 때의 `GameServicesLocator.Current`를 기억해, 다른 값이 등록되고 그 경기가 시작돼야 「시작됐다」로 본다.
+- **나가는 때:** 이 기기의 Game 씬 로드가 시작되지 않았으면 옛 씬에서, 시작됐으면 새 씬이 열린 뒤. 이탈 판정을 멈추고 `Time.timeScale`을 되돌린 뒤 로비 안내를 예약하고 `BackToLobby`를 부른다.
+- **한계:** 상대가 사라진 것은 전송 계층 timeout(60초)으로 안다.
+
+<a id="인게임-이탈-판정-구조-1단계-구현--정적-검증-2026-12-07"></a>
+
+#### 인게임 이탈 판정 구조
+
+경기 중 상대 신호를 Host/Client가 **같은 코드로 각자** 지켜보고, 끊기면 지연 화면 → 인터넷 도달 확인 → 승패 결론 → 결과 화면 → 로비로 끝낸다. 제품 동작(판정 시점·끊긴 쪽 패배·포기)은 [네트워크 규칙](GameSystemRules/GameSystemRules_Network.md) 규칙1·규칙2, 화면은 [경기 흐름 UI](GameSystemRules/GameSystemRules_MatchFlowUI.md) 「인게임 연결 상태 UI」가 원본이다. 이 절은 구조만 설명하며, 값은 모두 코드 상수(씬 직렬화 값이 코드 값을 이기는 함정을 피하려고 `[SerializeField]`로 빼지 않음)이다. 판정 15초·스스로 패배 13초·끊긴 쪽 패배 3초·안정 신호 5초는 확정값(2026-12-27), 나머지는 임시값이다.
 
 | 구성 요소 | 계층 · 위치 | 역할 |
 |---|---|---|
-| `InGameLinkWatch` | Infrastructure/Network · **일반 MonoBehaviour**(NetworkObject 아닌 빈 GameObject, 경기마다 생성·Game 씬과 함께 소멸) | 신호 송수신 타이밍, 상태기계 구동, 인터넷 확인 실행, 앱 정지 감지, 끊긴 쪽 성 파괴 구간 판단, 결론 요청. 연결이 끊기면 NGO가 NetworkBehaviour를 디스폰하므로 판정이 가장 필요한 순간에 멈추지 않도록 NetworkBehaviour 밖에 둔다. `#if` 개발 블록 밖 — 릴리스에서도 동작 |
+| `InGameLinkWatch` | Infrastructure/Network · **일반 MonoBehaviour**(NetworkObject 아닌 빈 GameObject, 경기마다 생성·Game 씬과 함께 소멸) | 신호 송수신 타이밍, 상태기계 구동, 인터넷 확인 실행, 앱 정지 감지, 끊긴 쪽 구간 판단, **결과 확인 관문**(Host — 붙잡은 결과 하나 보관), 결론 요청. 연결이 끊기면 NGO가 NetworkBehaviour를 디스폰하므로 판정이 가장 필요한 순간에 멈추지 않도록 NetworkBehaviour 밖에 둔다. `#if` 개발 블록 밖 — 릴리스에서도 동작 |
 | `InGameLinkMonitor` | Application/Services · 순수 C# | 상태기계(대기 → 정상 → 지연 → 판정 중 → 종료). 시간을 밖에서 넣어 시험할 수 있다. 신호 0.5초 · 지연 진입 무응답 1.0초 · RTT 800ms 3.0초 · 판정 15초 · 스스로 패배 13초 · 앱 정지 감지 2.0초. 조작 차단 여부는 이 클래스가 아니라 `NetworkLinkState.BlocksPlayerCommands`를 읽는다 *(2026-12-08 — 읽는 곳이 없던 같은 이름의 감시기 속성 `BlocksPlayerCommands`(「지연 · 판정 중인가」)는 삭제)* |
 | `InGameLinkProbeSchedule` · `InGameLinkBlockPolicy` | Application/Services · 순수 C# | 끊김 구간마다 인터넷 확인 일정(진입 직후 · 직전 확인 끝 4.0초 뒤 · 판정 시점, 최소 간격 1.0초, 동시에 하나)과 「내 쪽 문제 기록」(확인 실패 또는 앱 정지 복귀 — `SelfCauseRecorded`). `Decide`가 덮개/띠/없음과 이유를 고른다(Host 확인 결과 대기 최대 2.0초) |
-| `NetworkLinkState` | Application · 정적 홀더 | 현재 상태 · 차단 방식 · `BlocksPlayerCommands`(조작 차단의 유일한 판단 — 덮개일 때만 true) · 경기 종료 사유(`MatchEndCause`)를 UI·조작 입구·`GameEndUseCase`에 알린다. 상태를 바꾸는 창구는 `SetLinkState` 하나다 *(2026-12-08 — 1차 호환 `SetPhase`, `NetworkLinkStateChangedEvent` 2인자 생성자, `LegacyBlockMode`는 부르는 곳이 없어 삭제)*. 성 파괴 창구(`SetCastleDestroyedHandler` / `TryHandleCastleDestroyed`)로 Application이 Infrastructure를 직접 참조하지 않게 의존을 뒤집는다 |
+| `NetworkLinkState` | Application · 정적 홀더 | 현재 상태 · 차단 방식 · `BlocksPlayerCommands`(조작 차단의 유일한 판단 — 덮개일 때만 true) · 경기 종료 사유(`MatchEndCause`)를 UI·조작 입구·`GameEndUseCase`에 알린다. 상태를 바꾸는 창구는 `SetLinkState` 하나다 *(2026-12-08 — 1차 호환 `SetPhase`, `NetworkLinkStateChangedEvent` 2인자 생성자, `LegacyBlockMode`는 부르는 곳이 없어 삭제)*. 결과 공통 창구(`SetMatchResultGate` / `SubmitMatchResult` — 결과 종류 `MatchResultSource`, 승자, 내보낼 때 할 일을 넘긴다)로 Application이 Infrastructure를 직접 참조하지 않게 의존을 뒤집는다 *(2026-12-27 — 종전 성 파괴 전용 창구)* |
 | `NetworkGameEndController` | Infrastructure/Network · NetworkBehaviour | 경기 중 전용 신호 RPC(`PresenceHeartbeatServerRpc` / `PresenceHeartbeatClientRpc` — 결과 화면 신호와 별개), 역할 무관 로컬 결론(`ConcludeMatchLocally`), 포기 경로 분기(연결 없으면 로컬 결론), 미룬 연결 종료 |
-| `NetworkLagOverlayUI` · `NetworkLagBannerUI` | Presentation/UI · 씬 배치 | 덮개(정렬 210, 입력 차단)와 띠(205, 입력 통과). 씬에 없어도 판정·차단은 그대로 돌고 경고만 남긴다 |
+| `NetworkLagOverlayUI` · `NetworkLagBannerUI` | Presentation/UI · 씬 배치 | 덮개(정렬 210, 입력 차단)와 가운데 작은 알림(코드 이름은 Banner, 205, 입력 통과). 씬에 없어도 판정·차단은 그대로 돌고 경고만 남긴다 |
 
 **흐름:**
 
@@ -580,7 +591,14 @@ NetworkStatusUI의 씬/프리팹 미배치·RTT 미사용은 과거 감사 관�
 3. 무응답 15초 또는 끊김 통보 → 판정 중. 판정 시점 확인을 마친 뒤 구간 안에 내 쪽 문제 기록이 있으면 `SelfLeft`, 없으면 `OpponentLeft`. 판정 뒤에는 신호가 돌아와도 뒤집지 않는다.
 4. 결론: 중복 방지 깃발 → `OnGameEnd` 발행(멀티 표시가 켜진 채) → 결과 사유 → 연결 종료 → 결과 화면 30초 → 로비. 중복 방지는 감시기 · 결론 컨트롤러 · `NetworkLinkState` · `GameEndUseCase.IsGameOver` 네 겹이며, 성 파괴·포기·판정 중 먼저 낸 결론 하나만 쓴다.
 5. 앱 복귀: 정지 시간을 잰다. 13초 이상 → 스스로 패배. 2초 이상 13초 미만 → 「연결 복구 중」 + 이번 구간에 앱 정지 기록(판정까지 가면 `SelfLeft`).
-6. 끊긴 쪽 성 파괴(Host 기기만): Host 자기 문제 구간(확인 실패 · 확인 2초 초과 · 앱 정지 기록) 중 성이 무너지면 `SelfFaultCastleVoided`(Host 패배), Client 쪽 문제 구간(Host 확인 성공) 중이면 `PeerFaultCastle`(Host 승리). 구간은 상대 무응답 **3.0초** 이상부터 연다(앱 정지 기록이 있는 Host 자기 문제는 예외). 이 결론은 결과 화면을 띄운 다음 프레임에 연결을 끊는다(미룬 연결 종료). Client 기기에는 이 처리가 없고 기존 15초 판정으로 수렴한다.
+6. 끊긴 쪽 패배(Host 기기만 — 성 파괴 · 시간 판정 · 연결된 포기): Host 자기 문제 구간(확인 실패 · 확인 2초 초과 · 앱 정지 기록) 중 결과가 나면 `SelfFaultCastleVoided`(Host 패배), Client 쪽 문제 구간(Host 확인 성공) 중이면 `PeerFaultCastle`(Host 승리). 사유 이름에 Castle이 있지만 다른 결과에도 쓴다. 구간은 상대 무응답 **3.0초** 이상부터 연다(앱 정지 기록이 있는 Host 자기 문제는 예외). 이 결론은 결과 화면을 띄운 다음 프레임에 연결을 끊는다(미룬 연결 종료). Client 기기에는 이 처리가 없고 기존 15초 판정으로 수렴한다.
+7. 결과 확인 관문(Host 기기만): `GameEndUseCase`(성 파괴)와 `NetworkGameEndController`(시간 판정 · 포기)는 결과를 `NetworkLinkState.SubmitMatchResult`로 넘기고 `InGameLinkWatch.OnMatchResultSubmitted`가 받는다.
+   - 6번 구간이 이미 열려 있으면 바로 끊긴 쪽 패배로 끝낸다. 감시기가 없거나 끝났거나 상대의 첫 신호 전이면 바로 내보낸다. 그 밖에는 붙잡는다.
+   - 푸는 사건: 새 신호 → 원래 결과 / 6번 구간이 열림 → 끊긴 쪽 패배 / 이탈 판정 · 앱 정지 판정 → 그 판정 / 감시가 멈춤 → 원래 결과(씬이 내려가거나 다음 경기가 시작된 경우는 버림).
+   - 붙잡은 동안(`IsMatchResultHeld`) 시간 판정을 되풀이하지 않고, 두 번째 결과는 무시한다. 무승부 사유와 포기의 뒷처리는 내보낼 때 한다.
+   - 덮개 · 판정 중 · 연결 없음 상태의 포기는 관문을 거치지 않는다(`GetOfflineForfeitReason`).
+
+**70% 분모:** 판정 · 게이지 · 밸런싱 하네스가 모두 `HexGrid.CountCapturableTiles()`(점령할 수 있는 칸, 중립 포함)를 쓴다. 지형은 격자를 만든 뒤 들어가므로 부를 때마다 센다.
 
 **함께 바뀐 것:**
 
@@ -590,9 +608,9 @@ NetworkStatusUI의 씬/프리팹 미배치·RTT 미사용은 과거 감사 관�
 - **전송 계층 60초:** 판정 시계가 아니라 안전망으로 유지한다. 15초로 줄이면 결과 화면 30초 감시보다 먼저 끊는다.
 - **결과 화면 감시와의 관계:** 결과 화면 전용 하트비트·30초 감시(위 절)는 그대로이며, 인게임 침묵 시간을 이어받지 않는다. 같은 인터넷 확인기를 공유하지만 인게임은 도달 불가여도 기다리지 않고, 결과 화면은 도달 불가면 연결을 끊지 않고 기다린다.
 
-**진단 로그:** `Diag=Disconnect`, `DiagRev=7`, 접두어 `[DISC-DIAG]`, 개발 로그(릴리스에서 빠짐). 상태가 바뀔 때만 남기고 신호마다 남기지 않는다. 이벤트·정상 값은 [인게임 이탈 판정 Plan](_Tasks/2026-11-26/10_31_ingame-leave-judgment/Plan.md) 12-6 · 13-6 · 14-2와 Testcase QA 절.
+**진단 로그:** `Diag=Disconnect`, `DiagRev=10`, 접두어 `[DISC-DIAG]`, 개발 로그(릴리스에서 빠짐). 상태가 바뀔 때만 남기고 신호마다 남기지 않는다. 이벤트·정상 값은 [인게임 이탈 판정 Plan](_Tasks/2026-11-26/10_31_ingame-leave-judgment/Plan.md) 12-6 · 13-6 · 14-2와 Testcase QA 절, 관문과 재경기 감시는 [이 작업 Plan](_Tasks/2026-12-27/02_21_rematch-verdict-cleanup/Plan.md) 7-2.
 
-**검증 수준:** 1차·2차 일부는 사용자 실기, 3차 · QA 수정(2026-12-07)은 Unity 컴파일·실기 없이 정적 QA(CONDITIONAL PASS)로 마무리했다 — 현재 범위는 [Status](PROJECT_STATUS.md), 남은 확인과 2단계(서버 승패 기록)는 [Roadmap](ROADMAP.md).
+**검증 수준:** 폰 2대 개발 빌드로 확인했다(2026-12-27) — 현재 범위는 [Status](PROJECT_STATUS.md), 남은 확인은 [Roadmap](ROADMAP.md). *(2026-12-27 갱신 — 종전 「3차 · QA 수정은 정적 QA로 마무리」)*
 
 #### 치팅 방어
 - **서버 검증**: 모든 행동을 서버(Host)에서 검증

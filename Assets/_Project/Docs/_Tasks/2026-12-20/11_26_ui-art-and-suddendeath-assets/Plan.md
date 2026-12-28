@@ -28,6 +28,7 @@
 | 9 | `Icons/ui_icon_research_movespeed.png` | 날개 달린 부츠 | 「이동속도」 머리글 |
 | 10 | `Icons/ui_icon_research_regen.png` | 잎이 돋은 초록 하트 + 「+」 | 초월 「자연회복」 칸 |
 | 11~12 | `Decorations/ui_banner_victory.png`, `ui_banner_defeat.png` | 승리: 금색 리본 + 왕관 · 월계수 / 패배: 짙은 쇠빛 리본 + 금 간 방패 | 결과 화면 ResultText 뒤 |
+| 추가 (2026-12-28) | `Decorations/ui_banner_draw.png` | 무승부 전용 띠. 승리 · 패배 배너와 같은 모양 계열 | 무승부 결과 화면 ResultText 뒤. **완료** — `Game.unity`에 연결, 폰에서 확인([재경기 Plan](../../2026-12-27/02_21_rematch-verdict-cleanup/Plan.md) 7-4 · 12절) |
 
 - 연구 아이콘 기호는 스킬 배지 사전(칼 = 공격력 · 투구 = 방어력 · 부츠 = 이동 속도 · 하트 = 체력 회복)과 같은 기호를 써서 뜻을 맞춰요(UIAssetGuide 「스킬 아이콘 효과 배지 사전」 「같은 효과는 같은 배지」).
 - 배너 · 로고에는 「승리 · 패배」 글자를 그림에 넣지 않아요. 글자는 지금처럼 TMP가 쓰고(색 = UIColorConfig), 그림은 뒤 배경만 맡아요.

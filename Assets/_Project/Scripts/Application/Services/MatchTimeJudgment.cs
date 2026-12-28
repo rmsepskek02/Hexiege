@@ -85,13 +85,13 @@ namespace Hexiege.Application
         }
 
         /// <summary>
-        /// 보유 타일이 전체 타일의 70% 이상인가.
-        /// 전체 타일에는 중립 타일도 포함한다(점유율 분모 = 맵 전체 타일 수).
+        /// 보유 타일이 점령할 수 있는 타일의 70% 이상인가.
+        /// 분모에는 중립 타일도 들어가고, 누구도 점령할 수 없는 막힌 타일은 빠진다(HexGrid.CountCapturableTiles).
         /// 정확히 70%도 달성으로 본다(결정 7번). 부동소수 오차를 피하려고
         /// 정수 곱셈으로 비교한다(보유×10 &gt;= 전체×7).
         /// </summary>
         /// <param name="ownedTiles">그 팀이 보유한 타일 수.</param>
-        /// <param name="totalTiles">맵 전체 타일 수(중립 포함).</param>
+        /// <param name="totalTiles">점령할 수 있는 타일 수(중립 포함, 막힌 타일 제외).</param>
         public static bool HasTileWinRatio(int ownedTiles, int totalTiles)
         {
             if (totalTiles <= 0 || ownedTiles < 0) return false;
@@ -104,7 +104,7 @@ namespace Hexiege.Application
         /// </summary>
         /// <param name="blueTiles">Blue 보유 타일 수.</param>
         /// <param name="redTiles">Red 보유 타일 수.</param>
-        /// <param name="totalTiles">맵 전체 타일 수(중립 포함).</param>
+        /// <param name="totalTiles">점령할 수 있는 타일 수(중립 포함, 막힌 타일 제외).</param>
         /// <returns>승자 팀. 양쪽 모두 70% 미만이면 TeamId.Neutral(서든데스 진입).</returns>
         public static TeamId EvaluateCheckpoint(int blueTiles, int redTiles, int totalTiles)
         {

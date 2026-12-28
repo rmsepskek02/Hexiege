@@ -732,7 +732,7 @@ namespace Hexiege.Bootstrap
                 GameLog.Dev.Info("Bootstrap", nameof(GameBootstrapper),
                                  "네트워크 모드 감지 — 맵 로드는 NetworkGameFlow 에 위임한다");
             }
-            else if (NetworkLinkState.IsFirstMatchStartPending)
+            else if (NetworkLinkState.IsMatchStartPending)
             {
                 // [2026-12-23] 멀티 경기로 넘어오는 동안 연결이 끊겨 「네트워크 활성」이 켜지지 않았다.
                 //   싱글플레이로 오인해 AI 대전을 열지 않는다. 로비 복귀는 NetworkGameManager 가 곧바로 처리한다.

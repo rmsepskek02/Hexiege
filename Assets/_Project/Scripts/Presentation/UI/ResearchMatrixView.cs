@@ -243,10 +243,8 @@ namespace Hexiege.Presentation
         // [2026-12-20] 자연회복 행 라벨에 아이콘을 붙인다.
         //   - 라벨(TMP) 오브젝트에는 Image 를 같이 달 수 없어서(그래픽 컴포넌트는 오브젝트당 하나) 자식 오브젝트로 만든다.
         //   - 아이콘은 라벨 칸 위쪽 가운데, 글자는 칸 아래쪽으로 내려 둘이 겹치지 않게 한다(열 머리글과 같은 배치).
-        //   - 진단 로그 UI · RegenIcon 1줄: Icon=set(붙임) 또는 Icon=none(그림 미연결 · 라벨 없음).
         private void AttachRegenIcon(TextMeshProUGUI label)
         {
-            bool attached = false;
             if (label != null && _regenIcon != null)
             {
                 var iconGo = new GameObject("RegenIcon", typeof(RectTransform), typeof(Image));
@@ -261,12 +259,7 @@ namespace Hexiege.Presentation
                 image.preserveAspect = true;
                 image.raycastTarget = false;                             // 터치를 가로채지 않게
                 label.verticalAlignment = VerticalAlignmentOptions.Bottom; // 글자는 아래로
-                attached = true;
             }
-
-            // [개발] 매트릭스를 만들 때 1회(초월 종족만).
-            GameLog.Dev.Info("UI", nameof(ResearchMatrixView), "[UIART-1220] 자연회복 아이콘",
-                $"Event=RegenIcon Race=Transcendence Icon={(attached ? "set" : "none")} ArtRev=1");
         }
 
         // 셀 템플릿을 복제해 트랙에 바인딩하고 가로 비중을 지정한다.

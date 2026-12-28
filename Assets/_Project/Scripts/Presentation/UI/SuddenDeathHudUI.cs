@@ -8,13 +8,16 @@
 //   화면에 보이는 것은 다섯 가지다. (2026-12-20 사용자 결정 「C안」 — 가운데를 가리지 않도록 왼쪽 위 줄에 합쳤다)
 //     ① 점유율 게이지 줄 : 왼쪽 위 StatsPanel 안, 인구 줄 아래. 멀티 경기 중에는 파랑/빨강 타일 수 두 줄 대신
 //                       「파랑 수 · 작은 게이지 · 빨강 수」 한 줄이 보인다. 파랑은 왼쪽부터, 빨강은 오른쪽부터
-//                       각 팀이 가진 타일 비율만큼 찬다. 분모는 중립 타일까지 포함한 맵 전체 타일 수다(판정과 같은 기준).
+//                       각 팀이 가진 타일 비율만큼 찬다. 분모는 점령할 수 있는 타일 수다
+//                       (중립 포함, 막힌 타일 제외 — 판정과 같은 기준).
 //                       싱글플레이에서는 원래 두 줄이 그대로 보인다.
 //     ② 70% 핀 2개   : 파란 머리 핀 = 파랑이 여기까지 차면 이긴다(왼쪽에서 70% 지점).
 //                       빨간 머리 핀 = 빨강이 여기까지 차면 이긴다(오른쪽에서 70% = 왼쪽에서 30% 지점).
 //                       게이지가 작아 휴대폰에서 잘 보이도록 핀을 게이지보다 크게 두고, 게이지 안에 흰 눈금선을 함께 긋는다.
 //     ③ 남은 시간 줄 : 골드 줄 위. 서든데스 전에는 「서든데스까지 남은 시간」(흰색),
-//                       서든데스 중에는 「경기 종료(강제 판정)까지 남은 시간」(빨간색). 모래시계 아이콘과 함께 보인다.
+//                       서든데스 중에는 「경기 종료(강제 판정)까지 남은 시간」(노란색). 모래시계 아이콘과 함께 보인다.
+//                       (2026-12-26 사용자 결정 — 빨간 글자는 빨간 땅 위에서 안 보여 노란색 + 진한 외곽선으로 바꿨다.
+//                        같은 이유로 양 팀 타일 수도 흰색 + 외곽선이다. 어느 팀 숫자인지는 옆 게이지 색으로 안다.)
 //                       (2026-12-20 사용자 요청 「좌측위 골드위에 타이머도 표시해줘야할거같아 서든데스까지얼마나남았는지 알수잇게」)
 //     ④ 경고 띠      : 체크포인트(기본 10분) 30초 전에 「서든데스 30초 전!」을 잠깐 띄운다(경기당 1번).
 //     ⑤ 빨간 테두리   : 서든데스 동안 화면 가장자리 빨간 그라데이션이 밝아졌다 어두워지기를 반복한다.
@@ -22,7 +25,7 @@
 // [값은 어디서 읽나]
 //   - 경과 시간 · 서든데스 여부 : MatchClockState(Host 가 재고 Client 에 전파한 표시용 값).
 //   - 체크포인트 · 강제 판정 시각 : MatchTimeJudgment.CheckpointSec / ForcedSec(테스트용 단축값 포함).
-//   - 타일 수 : GameServicesLocator 의 HexGrid(판정 코드와 같은 함수 CountTilesOwnedBy · Tiles.Count).
+//   - 타일 수 : GameServicesLocator 의 HexGrid(판정 코드와 같은 함수 CountTilesOwnedBy · CountCapturableTiles).
 //               Client 의 그리드도 NetworkTileSync 로 Host 와 같은 소유 상태를 받는다.
 //
 // [언제 보이나]
@@ -65,7 +68,8 @@ namespace Hexiege.Presentation
         /// <summary>로그 카테고리 · 태그 · 개정 번호(진단 로그 검색용).</summary>
         private const string LogSystem = "UI";
         private const string LogTag = "[SDHUD-1220]";
-        private const int DiagRev = 2;
+        // 2 → 3 (2026-12-26): Outline 에 Text=Countdown 줄과 FaceColor 키, Countdown 에 Color 키를 더했다.
+        private const int DiagRev = 3;
 
         /// <summary>
         /// Client 의 표시용 경과 시간은 Host 보다 최대 1초 정도 늦을 수 있다(0.5초마다 전파 + 이어 붙이기).
@@ -124,8 +128,9 @@ namespace Hexiege.Presentation
         [Tooltip("서든데스 전 남은 시간 글자 색.")]
         [SerializeField] private Color _countdownNormalColor = Color.white;
 
-        [Tooltip("서든데스 중 남은 시간 글자 색.")]
-        [SerializeField] private Color _countdownSuddenDeathColor = new Color(1f, 0.33f, 0.28f, 1f);
+        // 아래 값은 「코드 기본값」이다. 실제 화면에는 Game.unity 에 저장된 값이 쓰이므로, 색을 바꿀 때는 둘 다 바꾼다.
+        [Tooltip("서든데스 중 남은 시간 글자 색(노란색 — 빨간 땅 · 파란 땅 어디서나 읽히도록).")]
+        [SerializeField] private Color _countdownSuddenDeathColor = new Color(1f, 0.84f, 0.25f, 1f);
 
         [Header("30초 전 경고 띠")]
         [Tooltip("경고 띠 전체의 CanvasGroup. 알파로 서서히 나타났다 사라진다.")]
@@ -159,9 +164,10 @@ namespace Hexiege.Presentation
         [SerializeField] private float _borderMaxAlpha = 0.9f;
 
         [Header("글자 외곽선")]
-        [Tooltip("게이지 줄 타일 수 · 경고 문구에 두를 외곽선 두께(TMP outlineWidth, 0~1).")]
+        [Tooltip("게이지 줄 타일 수 · 남은 시간 · 경고 문구에 두를 외곽선 두께(TMP outlineWidth, 0~1).")]
         [Range(0f, 1f)]
-        [SerializeField] private float _outlineWidth = 0.25f;
+        // 0.25 → 0.35 (2026-12-26): 실제로 그려 비교하니 0.25 는 외곽선이 옅은 회색으로만 보였다. 씬 값도 함께 바꿨다.
+        [SerializeField] private float _outlineWidth = 0.35f;
 
         [Tooltip("외곽선 색.")]
         [SerializeField] private Color _outlineColor = new Color(0.08f, 0.04f, 0.04f, 1f);
@@ -194,6 +200,7 @@ namespace Hexiege.Presentation
         // 글자별 외곽선을 이미 처리했는지. 외곽선은 글자에 한 번 넣으면 계속 남으므로 새 경기에서도 되돌리지 않는다.
         private bool _blueOutlineDone;
         private bool _redOutlineDone;
+        private bool _countdownOutlineDone;
         private bool _warningOutlineDone;
 
         // ====================================================================
@@ -347,7 +354,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 타일 수가 바뀌었을 때만 채움 막대 길이와 숫자를 고친다.
-        /// 판정 코드(TryGetTileCounts)와 같은 함수로 센다 — 팀 보유 수 · 중립 포함 전체 수.
+        /// 판정 코드(TryGetTileCounts)와 같은 함수로 센다 — 팀 보유 수 · 점령할 수 있는 타일 수(중립 포함, 막힌 타일 제외).
         /// </summary>
         private void UpdateGauge()
         {
@@ -356,10 +363,16 @@ namespace Hexiege.Presentation
 
             int blue = grid.CountTilesOwnedBy(TeamId.Blue);
             int red = grid.CountTilesOwnedBy(TeamId.Red);
-            int total = grid.Tiles.Count;
+            int total = grid.CountCapturableTiles();
             if (blue == _lastBlueTiles && red == _lastRedTiles && total == _lastTotalTiles) return;
 
             bool firstRead = _lastTotalTiles < 0;
+            if (total != _lastTotalTiles)
+            {
+                // 분모가 정해지거나 바뀐 순간에만 1줄. 두 폰의 Total 이 같아야 한다.
+                GameLog.Dev.Info(LogSystem, nameof(SuddenDeathHudUI), $"{LogTag} 점유율 분모 결정",
+                    $"Event=TileTotal Total={total}, Blocked={grid.Tiles.Count - total}, Rev={DiagRev}");
+            }
             _lastBlueTiles = blue;
             _lastRedTiles = red;
             _lastTotalTiles = total;
@@ -422,7 +435,7 @@ namespace Hexiege.Presentation
             {
                 GameLog.Dev.Info(LogSystem, nameof(SuddenDeathHudUI), $"{LogTag} 남은 시간 줄 구간 전환",
                     $"Event=Countdown Target={(suddenDeath ? "Forced" : "Checkpoint")} RemainSec={whole} " +
-                    $"ElapsedSec={elapsed:F1} Rev={DiagRev}");
+                    $"ElapsedSec={elapsed:F1} Color={ToHex(_countdownText.color)} Rev={DiagRev}");
             }
         }
 
@@ -529,20 +542,21 @@ namespace Hexiege.Presentation
         // ====================================================================
 
         /// <summary>
-        /// 아직 외곽선을 넣지 않은 글자 중 지금 켜져 있는 글자에 외곽선을 넣는다. 셋 다 끝나면 더 하는 일이 없다.
+        /// 아직 외곽선을 넣지 않은 글자 중 지금 켜져 있는 글자에 외곽선을 넣는다. 네 글자가 모두 끝나면 더 하는 일이 없다.
         ///
         /// [왜 Awake 에서 한꺼번에 넣지 않나]
-        ///   게이지 줄과 경고 띠는 씬에서 꺼진 채로 시작한다. Unity 는 꺼진 오브젝트의 Awake 를 부르지 않으므로,
+        ///   게이지 줄 · 남은 시간 줄 · 경고 띠는 씬에서 꺼진 채로 시작한다. Unity 는 꺼진 오브젝트의 Awake 를 부르지 않으므로,
         ///   한 번도 켜진 적 없는 TMP 글자는 자기 재질을 아직 준비하지 못한 상태다.
         ///   그때 outlineWidth 를 바꾸면 TMP 안에서 NullReferenceException 이 난다.
-        ///   그래서 글자가 실제로 켜진 뒤에 넣는다. 게이지 글자는 경기 시작 때, 경고 문구는 경고 띠가 처음 뜰 때다.
+        ///   그래서 글자가 실제로 켜진 뒤에 넣는다. 게이지 글자와 남은 시간은 경기 시작 때, 경고 문구는 경고 띠가 처음 뜰 때다.
         /// </summary>
         private void ApplyPendingOutlines()
         {
-            if (_blueOutlineDone && _redOutlineDone && _warningOutlineDone) return;
+            if (_blueOutlineDone && _redOutlineDone && _countdownOutlineDone && _warningOutlineDone) return;
 
             TryApplyOutline(_blueCountText, "BlueCount", ref _blueOutlineDone);
             TryApplyOutline(_redCountText, "RedCount", ref _redOutlineDone);
+            TryApplyOutline(_countdownText, "Countdown", ref _countdownOutlineDone);
             TryApplyOutline(_warningText, "Warning", ref _warningOutlineDone);
         }
 
@@ -573,8 +587,11 @@ namespace Hexiege.Presentation
             text.outlineColor = _outlineColor;
 
             GameLog.Dev.Info(LogSystem, nameof(SuddenDeathHudUI), $"{LogTag} 글자 외곽선 적용",
-                $"Event=Outline Text={label} Width={_outlineWidth:F2} " +
+                $"Event=Outline Text={label} Width={_outlineWidth:F2} FaceColor={ToHex(text.color)} " +
                 $"ElapsedSec={MatchClockState.ElapsedSec:F1} Rev={DiagRev}");
         }
+
+        /// <summary>색을 로그에 남기기 쉬운 "#RRGGBB" 글자로 바꾼다(예: 흰색 → #FFFFFF). 투명도는 넣지 않는다.</summary>
+        private static string ToHex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
     }
 }

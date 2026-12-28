@@ -114,7 +114,8 @@ namespace Hexiege.Editor.Combat
             ValidateWriterSnapshotVfx(units, buildings);
             ValidateRuneSpireBoltEndpoint(units, buildings);
             ValidateRuneSpireBoltDeadTargetChestHeight(units, buildings); // [2026-11-10 F0] 맞는 순간 죽은 대상의 번개 끝점 높이
-            ValidateGroundBurstTowerProfile(units, buildings); // [2026-11-03 Plan 7절 V-5] 데이터가 아직 없는 지면 분출 경로
+            ValidateGroundBurstTowerProfile(units, buildings); // [2026-11-03 Plan 7절 V-5] 지면 분출 경로(임시 설정)
+            ValidateVineTowerSmallThorns(units, buildings);    // [2026-12-28 덩굴 탑 잔가시] 실제 프리팹 계약 · 큰 유닛 배율
             ValidateCasterOwnedChargeVfx(units, buildings);
             ValidateProjectilePresetsAndLocalTracer(units, buildings); // [P5 정리] 옛 이름 ValidateLegacyTracerArrivalImpact(R5 검사)
             ValidateChargeUnitLaunchTiming(units, buildings);    // [T-1 보강 — 2026-10-19 차지 유닛 발사 시점]
@@ -1946,8 +1947,8 @@ namespace Hexiege.Editor.Combat
 
         /// <summary>
         /// [2026-11-03 타워 공격 표현 개편 — Plan 7절 V-5] 지면 분출(GroundBurst) 재생 경로를 실제 에셋을 바꾸지 않고 확인한다.
-        /// 아직 지면 분출 데이터(덩굴 타워 줄)가 없으므로, 메모리 전용 임시 설정 객체에 GroundBurst 줄 1개를 만들고
-        /// 발사 프리셋은 파티클이 있는 실제 RuneSpire 프리셋을 빌려 쓴다.
+        /// 이 검사를 만들 때는 지면 분출 데이터(덩굴 타워 줄)가 없어서, 메모리 전용 임시 설정 객체에 GroundBurst 줄 1개를 만들고
+        /// 발사 프리셋은 파티클이 있는 실제 RuneSpire 프리셋을 빌려 쓴다. 실제 덩굴 탑 데이터는 ValidateVineTowerSmallThorns가 본다.
         /// 확인: 재생 위치 = 스냅샷 Impact + 프리셋 위치 보정, 번개 추적 없음, 대상을 옮긴 뒤에도 위치가 그대로.
         /// 임시 객체(설정 · 오브젝트)는 끝나면 모두 지운다.
         /// </summary>
@@ -2018,6 +2019,102 @@ namespace Hexiege.Editor.Combat
                 UnityEngine.Object.DestroyImmediate(root);
                 UnityEngine.Object.DestroyImmediate(targetGo);
                 UnityEngine.Object.DestroyImmediate(temp); // 메모리 전용 임시 설정(에셋 아님) 정리
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-28 덩굴 탑 잔가시] 실제 덩굴 탑 이펙트가 재생 계약을 지키는지, 큰 유닛에서 커지는지 확인한다.
+        ///   T-1 배율 계산: 작은 몸 · 잘못된 값 = 1배, 큰 몸 = 반경에 비례, 상한 1.75배.
+        ///   T-2 실제 크기 표: 탱크 · 대포 수레는 1.5배보다 크고, 모든 유닛이 1 ~ 1.75배 안이다.
+        ///   T-3 프리팹: 모든 파티클이 반복 없음 · 멈춤 동작 없음 · 크기 상속(Hierarchy) · 0.8초 안에 끝남, 가시 6개는 모델 연결됨.
+        ///   T-4 실제 재생: 종류를 알면 그 배율로 커지고 기록에 BurstScale이 남는다. 종류를 모르면 원래 크기이고 기록이 예전과 같다.
+        ///   T-5 번쩍임 방지: 가시가 보이는 모든 순간에 납작하지 않다(세로가 가로의 0.3배 이상). 숨는 순간에는 세 축이 함께 0이다.
+        ///       세로만 0이고 가로가 남으면 납작한 원반이 그려지고 빛 계산이 깨져 화면이 하얗게 번쩍인다(2026-12-28 폰에서 확인).
+        /// </summary>
+        private static void ValidateVineTowerSmallThorns(UnitEffectConfig units, BuildingEffectConfig buildings)
+        {
+            // T-1
+            Require(Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(0.1f), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(0f), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(float.NaN), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(UnitEffectConfig.GroundBurstReferenceRadius * 1.5f), 1.5f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(5f), UnitEffectConfig.GroundBurstMaxScale),
+                "[THORN T-1] Ground burst scale is 1 for small/unknown bodies, proportional for wide bodies and capped.");
+            // T-2
+            Require(units.GetGroundBurstScale(UnitType.Tank) > 1.5f && units.GetGroundBurstScale(UnitType.CannonCart) > 1.5f,
+                "[THORN T-2] Tank and CannonCart enlarge the thorns so that their bodies do not hide them.");
+            foreach (UnitType type in System.Enum.GetValues(typeof(UnitType)))
+            {
+                float scale = units.GetGroundBurstScale(type);
+                Require(scale >= 1f && scale <= UnitEffectConfig.GroundBurstMaxScale, "[THORN T-2] Scale stays in range for " + type + ".");
+            }
+            // T-3
+            Require(buildings.TryGetTowerProfile(RaceId.Transcendence, out TowerAttackProfile profile)
+                    && profile.kind == TowerAttackKind.GroundBurst && profile.launchPreset != null && profile.launchPreset.VfxPrefab != null
+                    && AssetDatabase.GetAssetPath(profile.launchPreset.VfxPrefab).EndsWith("vfx_vinetower_attack.prefab"),
+                "[THORN T-3] VineTower uses its own thorn prefab.");
+            var prefab = profile.launchPreset.VfxPrefab;
+            Require(prefab.GetComponent<ParticleSystem>() != null, "[THORN T-3] The prefab root has a particle system.");
+            int thorns = 0;
+            foreach (var ps in prefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main;
+                Require(!main.loop && main.stopAction == ParticleSystemStopAction.None && main.scalingMode == ParticleSystemScalingMode.Hierarchy
+                        && main.startDelay.constantMax + main.startLifetime.constantMax <= .8f && main.duration <= .8f,
+                    "[THORN T-3] One-shot contract: " + ps.name + ".");
+                if (!ps.name.StartsWith("Thorn_")) continue;
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                Require(renderer.renderMode == ParticleSystemRenderMode.Mesh && renderer.alignment == ParticleSystemRenderSpace.Local
+                        && renderer.mesh != null && renderer.sharedMaterial != null,
+                    "[THORN T-3] " + ps.name + " draws the thorn mesh in local alignment.");
+                // T-5: 수명 전체를 촘촘히 훑는다. 곡선 키가 아니라 실제로 계산된 크기를 보므로 키 사이도 놓치지 않는다.
+                var size = ps.sizeOverLifetime;
+                Require(size.enabled && size.separateAxes, "[THORN T-5] " + ps.name + " animates its size per axis.");
+                float tallest = 0f;
+                for (int step = 0; step <= 2000; step++)
+                {
+                    float time = step / 2000f;
+                    float width = Mathf.Max(Mathf.Abs(size.x.Evaluate(time)), Mathf.Abs(size.z.Evaluate(time)));
+                    float height = Mathf.Abs(size.y.Evaluate(time));
+                    tallest = Mathf.Max(tallest, height);
+                    Require(width <= .0001f || height >= width * .3f,
+                        "[THORN T-5] " + ps.name + " must never be drawn flat (white flash): life " + time + ", height " + height + ", width " + width + ".");
+                }
+                Require(tallest > 1f, "[THORN T-5] " + ps.name + " still rises to its full size.");
+                thorns++;
+            }
+            Require(thorns == 6, "[THORN T-3] Six thorns.");
+            // T-4
+            var root = new GameObject("VineThornFixture") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var manager = root.AddComponent<EffectManager>();
+                typeof(EffectManager).GetField("_vfxContainer", VfxFields).SetValue(manager, root.transform);
+                manager.Initialize(units, buildings, null);
+                Require(manager.TowerAttackUsesTargetType(RaceId.Transcendence) && manager.TowerAttackUsesTargetType(RaceId.Spirit)
+                        && !manager.TowerAttackUsesTargetType(RaceId.Human) && !manager.TowerAttackNeedsTargetTracking(RaceId.Transcendence),
+                    "[THORN T-4] VineTower reads the target type at receive time but never tracks the target.");
+                var s = new AttackEffectPresentation { Match = 1, Lifetime = 1, Sequence = 1, AttackerId = 98031, TargetId = 98030,
+                    Visual = AttackEffectVisual.Tower, Race = RaceId.Transcendence, Source = Vector3.zero, Impact = new Vector3(2f, 0f, 3f), ImpactTime = 1d };
+                Require(manager.PlayAttackEffect(s, s.Source, s.Impact, out string unknownOutcome) && unknownOutcome == "AuthoritySnapshotStarted",
+                    "[THORN T-4] Unknown target type plays at the original size.");
+                var item = root.GetComponentInChildren<VfxPoolItem>(true);
+                Vector3 normal = item.transform.localScale;
+                item.Return();
+                s.Sequence = 2;
+                float tankScale = units.GetGroundBurstScale(UnitType.Tank);
+                Require(manager.PlayAttackEffect(s, s.Source, s.Impact, out string tankOutcome, default, null, UnitType.Tank)
+                        && tankOutcome.Contains("BurstScale=") && tankOutcome.Contains("TargetType=Tank"),
+                    "[THORN T-4] Known target type is recorded with its scale.");
+                item = null;
+                foreach (var candidate in root.GetComponentsInChildren<VfxPoolItem>(false)) item = candidate;
+                Require(item != null && VfxApprox(item.transform.localScale, normal * tankScale),
+                    "[THORN T-4] The whole effect is enlarged by the Tank scale.");
+                item.Return();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
             }
         }
 

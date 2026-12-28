@@ -14,7 +14,8 @@
 //      결과가 사라지지 않게 하기 위함이다.
 //   3. 저장이 성공하면 대기열에서 지운다. 실패하면 남겨 두고, 다음 접속
 //      (로그인 후 로비 진입 — LoginBootstrapper.GoToNextScene) 때 다시 시도한다.
-//      [2026-12-23] 제한된 로비에서 다시 로그인됐을 때(LobbyLoginGate)도 다시 시도한다.
+//      [2026-12-27] 로그인된 로비가 열릴 때마다(경기 뒤 로비로 돌아올 때 포함), 그리고 제한된 로비에서
+//      다시 로그인됐을 때(LobbyLoginGate)도 다시 시도한다. 앱을 다시 켤 때까지 기다리지 않는다.
 //   4. 같은 경기 식별자는 대기열·Cloud Save 양쪽에서 한 번만 센다(멱등).
 //      이미 기록된 결과는 바꾸지 않는다.
 //
@@ -350,7 +351,6 @@ namespace Hexiege.Infrastructure
                 if (string.IsNullOrEmpty(ownerId)) return;
 
                 List<PendingMatchRecord> queue = LoadQueue();
-                bool changed = false;
                 int index = 0;
                 while (index < queue.Count)
                 {
@@ -368,20 +368,16 @@ namespace Hexiege.Infrastructure
                         bool applied = await ProfileService.RecordMatchResultAsync(
                             record.MatchId, record.Outcome == MatchRecordOutcome.Win);
                         queue.RemoveAt(index);
-                        changed = true;
                         // [2026-12-22 뮤즈 발견 4] 반영한 항목은 그 자리에서 바로 저장된 대기열에서도 뺀다.
                         //   예전에는 반복이 끝난 뒤 한 번만 저장해서, 2건 이상 반영한 뒤 저장 전에 앱이 꺼지면
                         //   다음 접속 때 모두 다시 세어졌다(서버의 중복 확인 값이 마지막 1건뿐이라서).
                         //   이제 꺼져도 "반영했는데 대기열에 남은 항목"은 많아야 1건이고, 그 1건은 서버의
                         //   마지막 기록 식별자와 같아 건너뛴다 → 두 번 세지 않는다.
                         //   Task: Assets/_Project/Docs/_Tasks/2026-12-22/00_19_muse-findings-fixes/Plan.md 4절.
-                        int remaining = RemoveStoredRecord(record.MatchId);
+                        RemoveStoredRecord(record.MatchId);
                         GameLog.Dev.Info("Cloud", nameof(MatchRecordService),
                             applied ? "전적 기록 완료" : "이미 기록된 경기 — 중복 반영 없이 대기열에서 지운다",
                             $"MatchId={record.MatchId}, Outcome={record.Outcome}, Pending={queue.Count}");
-                        // 진단 로그(임시 — 사용자 테스트 통과 뒤 삭제). Plan 「테스트 항목 ↔ 진단 로그」 T6.
-                        GameLog.Dev.Info("Cloud", nameof(MatchRecordService), "[MUSE-1222] MatchRecordFlushSaved",
-                            $"MatchId={record.MatchId}, Remaining={remaining}");
                     }
                     catch (Exception)
                     {
@@ -393,11 +389,6 @@ namespace Hexiege.Infrastructure
                         break;
                     }
                 }
-                // [2026-12-22 이전] 반복이 끝난 뒤 한 번만 저장했다. 항목마다 RemoveStoredRecord 로 저장하므로
-                //   비활성화한다. 이 줄이 남으면 반영 중에 새로 들어온 결과(RecordConclusion)를 옛 목록으로 덮어
-                //   지워 버린다(Research 4절 추가 발견). 사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
-                // if (changed) SaveQueue(queue);
-                _ = changed;
             }
             catch (Exception e)
             {

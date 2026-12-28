@@ -24,6 +24,7 @@ All of this is presentation only — no server damage / target / HP / RPC path c
 
 ## 2. Particle contracts are enforced by code — a prefab that violates them never plays
 
+- **Mesh particles must never be flat (VineTower thorns; fixed 2026-12-28, no flash on phone recordings 2026-12-29; was "suspected cause, fix in progress"):** hidden thorns had size-Y 0 but width 0.5, so they were drawn as a flat disc; the broken normals made it extremely bright and Bloom turned it into a 0.03~0.07 s white flash on every attack. When hiding a Mesh-mode particle by size, bring **all** axes to 0 together. Regression check `[THORN T-5]` scans the whole life. Values live in `Tools/AssetGen/vinetower_vines/build_small_thorns.py`; regenerate the prefab from it, do not hand-edit. The small white blob at a unit death is the existing `vfx_unit_death`. Record: `Assets/_Project/Docs/_Tasks/2026-11-02/14_40_vinetower-attack-design/Plan.md` 17-7.
 - Bloom heal (`VfxPoolItem.PlayBloomLoop`): rejects only when the prefab has **0** ParticleSystems (old
   `!= 5` check kept commented, R-1). Every system must be loop ON, not unscaled time, Stop Action None, Local
   simulation, burst count 0 — otherwise playback is refused before Play (`BloomHealEffectPresenter` records

@@ -1088,9 +1088,10 @@ namespace Hexiege.Presentation
         ///
         /// [2026-11-03 타워 공격 표현 개편] 재생 방법은 종족이 아니라 그 종족 타워의 「공격 프로필」(BuildingEffectConfig)의
         /// 공격 방식으로 고른다(Plan 3-3 (가)):
-        ///   - 프로필 비어 있음 → 재생하지 않음. outcome = "TowerProfileEmpty"(실패로 세지 않는다 — 덩굴 타워의 현재 상태)
+        ///   - 프로필 비어 있음 → 재생하지 않음. outcome = "TowerProfileEmpty"(실패로 세지 않는다)
         ///   - 번개(Beam)       → 기준점에서 발사 프리셋 재생 + 번개 길이 맞춤 · 원래 맞은 유닛 추적(정령 룬 첨탑)
-        ///   - 지면 분출(GroundBurst) → 기준점(보통 공격 순간 대상 발밑)에 한 번 재생. 추적하지 않는다
+        ///   - 지면 분출(GroundBurst) → 기준점(보통 공격 순간 대상 발밑)에 한 번 재생. 추적하지 않는다(초월 덩굴 타워).
+        ///                        [2026-12-28] 받는 순간 잡아 둔 대상 종류를 알면 몸통이 넓은 유닛에서 크기를 키운다
         ///   - 투사체(Projectile) → 타워 위치에서 발사 프리셋 재생(서버 투사체 발사기가 연결되지 않은 경우에만 이 경로로 온다)
         /// </summary>
         /// <param name="s">서버 확정 스냅샷.</param>
@@ -1106,6 +1107,7 @@ namespace Hexiege.Presentation
         /// [2026-11-10 F0 — runespire-bolt-death-endpoint Plan 3절] 스냅샷을 "받는 순간" 화면 쪽이 미리 알아 둔 대상 유닛 종류.
         /// 번개 고정 갈래(boltTarget에 대상 데이터가 없음 — 이미 죽음 · 오브젝트 없음)에서만 가슴 높이를 정하는 데 쓴다.
         /// null이면 종류를 모른다는 뜻이며, 그때는 예전처럼 0.6m 대체값을 쓴다. 추적 갈래(대상 데이터 있음)는 이 값을 보지 않는다.
+        /// [2026-12-28 덩굴 탑 잔가시] 지면 분출(GroundBurst)도 이 값을 쓴다 — 큰 유닛에서 이펙트를 키우는 배율을 정한다. null이면 원래 크기다.
         /// </param>
         public bool PlayAttackEffect(Hexiege.Application.AttackEffectPresentation s, Vector3 source, Vector3 impact, out string outcome,
             TowerBoltTarget boltTarget = default, string boltUntrackedReason = null, UnitType? boltCapturedTargetType = null)
@@ -1138,10 +1140,18 @@ namespace Hexiege.Presentation
             // 재생 위치는 프로필의 기준점(anchor)으로 정한다: 타워 위치(번개 · 투사체) 또는 공격 순간 대상 발밑(지면 분출).
             //   지면 분출은 스냅샷 Impact에 한 번 놓고 끝이다 — 이후 대상의 화면 위치를 다시 읽지 않는다.
             Vector3 playAt = ResolveSnapshotAnchor(profile.anchor, source, impact);
+            // [2026-12-28 덩굴 탑 잔가시] 지면 분출만: 몸통이 넓은 유닛이 가시를 가리지 않게 이펙트 전체를 키운다(1 ~ 1.75배).
+            //   번개 · 투사체는 늘 1배라 예전과 같다. 피해 · 위치 · 시각은 바꾸지 않는 화면 표현 전용 값이다.
+            float burstScale = profile.kind == TowerAttackKind.GroundBurst ? ResolveGroundBurstScale(boltCapturedTargetType) : 1f;
             item.Play(playAt, rotation,
-                preset.LocalPositionOffset, preset.EulerRotationOffset, preset.ScaleMultiplier, preset.ForwardTravelDistance, preset.ForwardTravelDuration);
+                preset.LocalPositionOffset, preset.EulerRotationOffset, preset.ScaleMultiplier * burstScale, preset.ForwardTravelDistance, preset.ForwardTravelDuration);
             bool started = false; foreach (var ps in systems) started |= ps.isPlaying;
             outcome = started ? "AuthoritySnapshotStarted" : "PlaybackInactive";
+            // [2026-12-28] 진단 기록(개발 빌드 · 에디터 전용 로그)에 어떤 유닛에게 몇 배로 나왔는지 덧붙인다.
+            //   대상 종류를 모르면 덧붙이지 않는다 → 로그에 BurstScale이 없으면 「종류 모름 · 1배」라는 뜻이다.
+            //   BurstRev는 이 기록의 버전이다(이펙트 크기 규칙을 바꾸면 올려서 옛 로그와 구분한다).
+            if (profile.kind == TowerAttackKind.GroundBurst && boltCapturedTargetType.HasValue)
+                outcome += System.FormattableString.Invariant($"; BurstRev=1; BurstScale={burstScale:0.00}; TargetType={boltCapturedTargetType.Value}");
             // [2026-10-13 B] 번개 타워만: 번개 길이를 실제 거리에 맞추고 원래 맞은 유닛을 끝점으로 추적한다.
             //   다른 공격 방식(투사체 · 지면 분출)은 이 분기를 타지 않는다.
             // [R2-2] 끝점 높이 = 맞은 유닛의 가슴 높이(UnitEffectConfig 크기 표의 키 × 비율, 표에 없으면 0.6m).
@@ -1199,6 +1209,27 @@ namespace Hexiege.Presentation
         /// <returns>번개 타워면 true. 설정이 없거나 다른 공격 방식이면 false.</returns>
         public bool TowerAttackNeedsTargetTracking(RaceId race)
             => _buildingConfig != null && _buildingConfig.GetTowerAttackKind(race) == TowerAttackKind.Beam;
+
+        /// <summary>
+        /// [2026-12-28 덩굴 탑 잔가시] 이 종족 타워의 공격 표현이 「맞은 유닛의 종류」를 알아야 하는가.
+        /// 번개(Beam)는 가슴 높이를, 지면 분출(GroundBurst)은 크기 배율을 유닛 종류로 정한다.
+        /// HitPresentationQueue가 스냅샷을 받는 순간 종류를 잡아 둘지 정할 때 쓴다(죽은 뒤에는 종류를 알 수 없기 때문이다).
+        /// </summary>
+        /// <param name="race">타워 종족.</param>
+        /// <returns>번개 또는 지면 분출 타워면 true.</returns>
+        public bool TowerAttackUsesTargetType(RaceId race)
+        {
+            if (_buildingConfig == null) return false;
+            TowerAttackKind kind = _buildingConfig.GetTowerAttackKind(race);
+            return kind == TowerAttackKind.Beam || kind == TowerAttackKind.GroundBurst;
+        }
+
+        /// <summary>
+        /// [2026-12-28 덩굴 탑 잔가시] 지면 분출 이펙트에 곱할 배율. 대상 종류를 모르거나 설정이 없으면 1배(원래 크기)다.
+        /// </summary>
+        /// <param name="targetType">받는 순간 잡아 둔 대상 유닛 종류. 모르면 null.</param>
+        private float ResolveGroundBurstScale(UnitType? targetType)
+            => targetType.HasValue && _unitConfig != null ? _unitConfig.GetGroundBurstScale(targetType.Value) : 1f;
 
         /// <summary>
         /// [2026-10-13 R2-2] 타워 번개가 맞을 가슴 높이(발밑 기준 월드 미터)를 정한다.

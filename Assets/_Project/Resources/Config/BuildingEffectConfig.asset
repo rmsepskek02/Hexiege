@@ -25,6 +25,12 @@ MonoBehaviour:
     launchPreset: {fileID: 11400000, guid: a01e8a0e35619b02dcd055e935a715d7, type: 2}
     tracerPreset: {fileID: 0}
     impactPreset: {fileID: 0}
+  - race: 2
+    kind: 3
+    anchor: 1
+    launchPreset: {fileID: 11400000, guid: b5fbfa451d5f11acfff12ceb65ed8c31, type: 2}
+    tracerPreset: {fileID: 0}
+    impactPreset: {fileID: 0}
   _towerDisabledPresets:
   - race: 0
     preset: {fileID: 11400000, guid: c86c111c6d806204c87796f193fa391c, type: 2}

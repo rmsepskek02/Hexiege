@@ -63,12 +63,6 @@ namespace Hexiege.Presentation
         private float _nextCheckAt;
         private int _retryIndex;
 
-        /// <summary>
-        /// 제한된 로비를 거친 뒤 아직 전적 올리기를 부르지 않았는가.
-        /// 로비를 떠나면 이 컴포넌트는 사라지므로, 다음 로비가 알 수 있게 static 으로 둔다.
-        /// </summary>
-        private static bool s_flushOwed;
-
         // ====================================================================
         // 초기화 / 정리
         // ====================================================================
@@ -89,7 +83,6 @@ namespace Hexiege.Presentation
             if (LoginSessionState.Access != LobbyAccess.Full)
             {
                 _restricted.Value = true;
-                s_flushOwed = true;
                 return;
             }
             // 로비를 떠나 있는 사이 로그인은 됐지만 닉네임이 없는 경우 — 첫 닉네임 화면을 거쳐야 한다.
@@ -99,31 +92,22 @@ namespace Hexiege.Presentation
                 return;
             }
             StartOnlineServices();
-            // 제한된 로비에서 시작한 로그인이 AI 대전 중에 끝났으면 OnAccessChanged 를 받을 로비가 없었다.
-            // 그때 못 부른 전적 올리기를 여기서 한 번 부른다.
-            FlushRecordsIfOwed();
+            // 로비가 열릴 때마다 못 올린 전적을 올린다(인터넷 없이 끝난 경기 뒤 앱을 다시 켜지 않아도 되게).
+            FlushRecords();
         }
 
         /// <summary>
-        /// 제한이 풀린 뒤 전적 올리기를 한 번만 부른다. 제한된 적이 없으면 아무것도 하지 않는다.
-        ///
-        /// [로비에 들어올 때마다 부르지 않는 이유]
-        ///   MatchRecordService 의 올리기는 대기열을 읽고 → 서버 응답을 기다린 뒤 → 읽어 둔 목록으로 덮어쓴다.
-        ///   기다리는 사이 새 기록이 대기열에 들어오면(경기 결론, 또는 다음 경기 시작 때의 강제 종료 패배 기록)
-        ///   덮어쓰면서 그 기록이 사라질 수 있다. 원래 있던 문제이고 여기서 고치지 않는다(설계 J4).
-        ///   매번 부르면 못 올린 전적이 있는 동안 경기 직전마다 그 틈이 새로 생기므로, 꼭 필요한 한 번으로 좁힌다.
+        /// 못 올린 전적을 올리기 시작한다. 기다리지 않으므로 화면이 늦어지지 않고, 올릴 것이 없으면 아무 일도 없다.
+        /// <para>
+        /// [초급자용] 여러 번 불러도 두 번 세지 않는다. 올리기는 한 번에 하나씩 차례로 돌고, 올린 경기는 그 자리에서
+        /// 대기열에서 빠지며, 서버에도 마지막으로 센 경기 번호가 남아 같은 경기를 다시 세지 않는다.
+        /// 로그인한 계정의 기록만 올라간다(MatchRecordPolicy.CanRecordForOwner).
+        /// </para>
         /// </summary>
-        private static void FlushRecordsIfOwed()
+        private static void FlushRecords()
         {
-            if (!s_flushOwed) return;
-            s_flushOwed = false;
-            // 이 계정의 기록만 올라간다(MatchRecordPolicy.CanRecordForOwner).
             MatchRecordService.FlushPendingInBackground();
         }
-
-        /// <summary>에디터에서 도메인 리로드 없이 다시 재생해도 지난 재생의 값이 남지 않게 한다.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_flushOwed = false;
 
         private void OnDestroy()
         {
@@ -294,7 +278,6 @@ namespace Hexiege.Presentation
             if (access != LobbyAccess.Full)
             {
                 _restricted.Value = true;
-                s_flushOwed = true;
                 return;
             }
             if (LoginSessionState.NicknamePending)
@@ -304,7 +287,7 @@ namespace Hexiege.Presentation
             }
             _restricted.Value = false;
             StartOnlineServices();
-            FlushRecordsIfOwed(); // 로그인하지 못한 동안 못 올린 전적을 올린다
+            FlushRecords(); // 로그인하지 못한 동안 못 올린 전적을 올린다
         }
 
         /// <summary>멀티플레이용 네트워크 초기화. 이미 로그인한 세션을 그대로 쓰며, 여러 번 불러도 안전하다.</summary>
@@ -319,7 +302,6 @@ namespace Hexiege.Presentation
             IsLeavingToLogin = true;
             _nicknameJumpPending = false;
             // 닉네임을 정하고 로비로 갈 때 LoginBootstrapper.GoToNextScene 이 전적 올리기를 부르므로 여기서 또 부르지 않는다.
-            s_flushOwed = false;
             PlayGamesLoginUseCase.LogDiag("NextStep", "Step=LoginScene, From=Lobby", nameof(LobbyLoginGate));
             SceneLoader.Load(SceneLoader.Login);
         }

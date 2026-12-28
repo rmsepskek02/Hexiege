@@ -66,9 +66,12 @@ namespace Hexiege.Presentation
         // ----------------------------------------------------------------
         // [2026-12-20 결과 배너] 결과 글자(_resultText) 뒤에 까는 리본 배너 그림.
         //   - 씬에서 ResultText 바로 앞 형제(= 뒤에 그려짐) 오브젝트 「ResultBanner」 의 Image 를 연결한다.
-        //   - 평소에는 꺼 두고(씬 기본값 비활성), 결과 화면이 뜰 때 승리면 _victoryBanner, 패배면 _defeatBanner 로 바꿔 켠다.
+        //   - 평소에는 꺼 두고(씬 기본값 비활성), 결과 화면이 뜰 때 승리면 _victoryBanner, 패배면 _defeatBanner,
+        //     무승부면 _drawBanner 로 바꿔 켠다.
         //   - 「끊긴 쪽」 결과 화면(MatchFlowUI C-5)은 승패 글자를 비우므로 배너도 끈다.
-        //   - 셋 중 하나라도 비어 있으면 배너를 쓰지 않는다(종전 화면 그대로 — 안전 가드).
+        //   - 배너 Image · 승리 그림 · 패배 그림 셋 중 하나라도 비어 있으면 승패 배너를 쓰지 않는다(글자만 — 안전 가드).
+        //   - [2026-12-27 사용자 결정] 무승부도 전용 그림을 쓴다(종전에는 승리가 아니면 모두 패배 그림이라 깨진 방패가 나왔다).
+        //     _drawBanner 가 비어 있으면 무승부 때만 배너를 숨긴다. 승리 · 패배 배너는 이 칸과 상관없이 나온다.
         //   근거: Docs/_Tasks/2026-12-20/11_26_ui-art-and-suddendeath-assets/Plan.md
         // ----------------------------------------------------------------
         [Tooltip("결과 글자 뒤 배너 Image (ResultBanner). 비워 두면 배너 없이 종전처럼 글자만 보인다.")]
@@ -79,6 +82,10 @@ namespace Hexiege.Presentation
 
         [Tooltip("패배 배너 그림 (Sprites/UI/Decorations/ui_banner_defeat)")]
         [SerializeField] private Sprite _defeatBanner;
+
+        [Tooltip("무승부 배너 그림 (Sprites/UI/Decorations/ui_banner_draw). " +
+                 "비워 두면 무승부 때 배너 없이 「무승부!」 글자만 보인다.")]
+        [SerializeField] private Sprite _drawBanner;
 
         [Tooltip("다시하기 버튼")]
         [SerializeField] private Button _restartButton;
@@ -1224,32 +1231,42 @@ namespace Hexiege.Presentation
         /// <summary>
         /// [2026-12-20] 결과 글자 뒤 배너를 결과에 맞게 켜고 끈다.
         ///   - 끊긴 쪽(_selfDisconnected) : 배너 끔 — 승패 글자를 쓰지 않는 화면(C-5)이므로 그림도 보이지 않게 한다.
+        ///   - 무승부                     : 무승부 배너. 그림이 비어 있으면 배너 끔 — 패배 그림을 대신 쓰지 않는다.
         ///   - 그 밖                       : 승리면 승리 배너, 패배면 패배 배너로 바꿔 켠다.
-        ///   - 배너 Image 나 그림이 연결되어 있지 않으면 아무것도 하지 않는다(종전 화면 그대로).
-        /// 테스트 판정용 진단 로그(UI · ResultBanner)를 결과 화면마다 1줄 남긴다: Banner=victory · defeat · hidden · unwired.
+        ///   - 배너 Image 가 연결되어 있지 않으면 아무것도 하지 않는다(글자만 보인다).
         /// </summary>
-        private void ApplyResultBanner(bool isWin)
+        /// <param name="isWin">이 폰이 이겼는가. 무승부면 쓰지 않는다.</param>
+        /// <param name="isDraw">무승부인가. 「무승부!」 글자를 정한 것과 같은 값을 받아 글자와 그림이 어긋나지 않게 한다.</param>
+        private void ApplyResultBanner(bool isWin, bool isDraw)
         {
-            string banner;
-            if (_resultBanner == null || _victoryBanner == null || _defeatBanner == null)
+            // Inspector 배선 누락 — 배너 없이 진행한다.
+            if (_resultBanner == null) return;
+
+            // 이번 결과에 쓸 그림을 고른다. null 로 남으면 「배너를 숨긴다」는 뜻이다.
+            Sprite banner = null;
+            if (_selfDisconnected)
             {
-                banner = "unwired";                       // Inspector 배선 누락 — 배너 없이 진행
+                // 끊긴 쪽은 승패를 알리지 않는 화면이다 — 그림을 고르지 않는다.
             }
-            else if (_selfDisconnected)
+            else if (isDraw)
             {
-                _resultBanner.gameObject.SetActive(false);
-                banner = "hidden";
+                // 무승부는 승자가 없어 isWin 이 false 다. 여기서 먼저 가르지 않으면 패배 그림이 나온다.
+                banner = _drawBanner;
             }
-            else
+            else if (_victoryBanner != null && _defeatBanner != null)
             {
-                _resultBanner.sprite = isWin ? _victoryBanner : _defeatBanner;
-                _resultBanner.gameObject.SetActive(true);
-                banner = isWin ? "victory" : "defeat";
+                banner = isWin ? _victoryBanner : _defeatBanner;
             }
 
-            // [개발] 결과 화면이 뜰 때 1회. 상태 변화 시점에만 남긴다(LogRules §1.14 금지 8).
-            GameLog.Dev.Info("UI", nameof(GameEndUI), "[UIART-1220] 결과 배너 적용",
-                $"Event=ResultBanner Banner={banner} IsWin={isWin} SelfDisconnected={_selfDisconnected} ArtRev=1");
+            // [초급자용] 숨길 때도 SetActive(false) 를 꼭 부른다 — 다시하기로 여러 판을 하면
+            //   같은 오브젝트를 또 쓰므로, 끄지 않으면 지난 판의 배너가 그대로 남아 보일 수 있다.
+            if (banner == null)
+            {
+                _resultBanner.gameObject.SetActive(false);
+                return;
+            }
+            _resultBanner.sprite = banner;
+            _resultBanner.gameObject.SetActive(true);
         }
 
         /// <summary>
@@ -1320,8 +1337,8 @@ namespace Hexiege.Presentation
                         : isWin ? new Color(0.3f, 0.5f, 0.9f) : new Color(0.9f, 0.3f, 0.3f);
             }
 
-            // [2026-12-20 결과 배너] 글자와 같은 기준(끊긴 쪽이면 숨김, 아니면 승패 그림)으로 배너를 맞춘다.
-            ApplyResultBanner(isWin);
+            // [2026-12-20 결과 배너] 글자와 같은 기준(끊긴 쪽이면 숨김, 아니면 승리 · 패배 · 무승부 그림)으로 배너를 맞춘다.
+            ApplyResultBanner(isWin, isDraw);
 
             ShowResultWithInputBlock();
 

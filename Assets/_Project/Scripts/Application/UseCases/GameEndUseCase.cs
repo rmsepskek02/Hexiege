@@ -107,26 +107,25 @@ namespace Hexiege.Application
             //   Client 는 15초 뒤 「상대 이탈 → 승리」가 되어 양쪽 모두 이기는 결과가 났다(악용 + 결과 불일치).
             //
             //   어느 쪽 성이든 같은 규칙이다(사양). 구간인지는 감시기(Infrastructure)가 알고, 여기서는
-            //   NetworkLinkState 창구로 묻기만 한다 — 감시기가 맡았다(true)면 결론(사유 기록 → 결과 발행 → 연결 종료)도
-            //   감시기 쪽이 이미 냈으므로 여기서는 아무것도 발행하지 않는다.
-            //   싱글플레이 · 감시기 없음 · 구간 아님이면 false 가 돌아와 아래 종전 줄이 그대로 실행된다.
+            //   NetworkLinkState 창구에 결과를 맡기기만 한다. 감시기가 맡으면 발표도 감시기가 한다.
+            //   싱글플레이 · 감시기 없음이면 창구가 아래 발표를 그 자리에서 바로 실행한다(종전과 같다).
             //   🔴 위 IsGameOver = true 는 이미 켜져 있다 — 같은 프레임에 다른 성이 또 무너져도 두 번 처리되지 않는다.
             //   (Client 기기는 위 return 에서 이미 빠졌다 — Client 쪽 동작은 바꾸지 않는다.)
             //
             // [2026-12-07 3차 추가분 2 — 사용자 결정 「추천안대로」: 대칭 규칙]
             //   「끊긴 쪽이 끊겨 있는 동안 성이 무너지면 누구 성이든 끊긴 쪽 패배」. Host 인터넷 확인이 성공해 Client 쪽 문제로
             //   확인된 끊김 구간(PeerSide)에 성이 무너지면 감시기가 Client 패배 = Host 승리(PeerFaultCastle)로 결론을 낸다.
-            //   이 자리의 코드는 그대로다 — 어느 규칙인지는 감시기가 고르고, 맡았으면 true 가 돌아온다.
+            //   어느 규칙인지는 감시기가 고른다.
+            //
+            // [2026-12-27 결과 확인 관문] 끊긴 지 3초가 안 된 때의 성 파괴도 두 폰의 승패가 엇갈릴 수 있어서,
+            //   이제 감시기가 결과를 잠깐 붙잡고 상대의 새 신호를 확인한 뒤 발표한다. 시간 판정과 포기도 같은 관문을 지난다.
             // ----------------------------------------------------------------
-            if (NetworkLinkState.TryHandleCastleDestroyed(e.Building.Team))
-            {
-                return;
-            }
 
             // 싱글플레이 또는 네트워크 서버: OnGameEnd 발행.
             // 파괴된 Castle의 팀과 반대 팀이 승자.
             TeamId winner = (e.Building.Team == TeamId.Blue) ? TeamId.Red : TeamId.Blue;
-            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+            NetworkLinkState.SubmitMatchResult(MatchResultSource.Castle, winner,
+                () => { GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner)); });
         }
 
         /// <summary>

@@ -196,7 +196,7 @@ namespace Hexiege.Tests
                 grid.SetOwner(coords[i], owner);
             }
             Debug.Log($"[JudgmentTest] Tiles Blue={grid.CountTilesOwnedBy(TeamId.Blue)} " +
-                $"Red={grid.CountTilesOwnedBy(TeamId.Red)} Total={grid.Tiles.Count} " +
+                $"Red={grid.CountTilesOwnedBy(TeamId.Red)} Total={grid.CountCapturableTiles()} " +
                 $"BlueCastleHp={session.BlueCastle.Hp} RedCastleHp={session.RedCastle.Hp}");
             if (redCastleDamage > 0) session.RedCastle.TakeDamage(redCastleDamage);
 

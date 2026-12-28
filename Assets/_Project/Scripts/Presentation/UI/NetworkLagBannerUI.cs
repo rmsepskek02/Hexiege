@@ -1,6 +1,8 @@
 // ============================================================================
 // NetworkLagBannerUI.cs
-// 인게임 연결 지연 「알림 띠」 — 화면 상단의 얇은 띠 + 「상대 연결 지연」. 🔴 조작을 막지 않는다 (2026-11-26 2차 수정 신설).
+// 인게임 연결 지연 「알림 띠」 — 화면 위쪽 가운데의 작고 모서리가 둥근 알림 + 「상대 연결 지연」. 🔴 조작을 막지 않는다 (2026-11-26 2차 수정 신설).
+//   (2026-12-26 사용자 결정: 화면 폭 전체를 덮던 띠가 왼쪽 위 인구 줄을 가려서 가운데 작은 알림으로 줄였다.
+//    아래 설명과 코드 이름에는 처음 이름인 「띠」 · Banner 를 그대로 쓴다.)
 //
 // [무엇을 하나 — 초급 개발자용 설명]
 //   1차는 상대 신호가 끊기면 양쪽 모두 화면 전체를 반투명 덮개(NetworkLagOverlayUI)로 막았다. 그런데 Client 가 일부러
@@ -20,7 +22,10 @@
 //   규칙 2(대역 밖 값은 문서 갱신)에 따라 테스트 후 문서에 반영한다(메인 세션 보고 사항).
 //
 // [씬 배치] Game.unity `[UI]/SafeAreaContainer` 아래의 `NetworkLagBanner` 오브젝트. 1회성 에디터 메뉴
-//   `Hexiege/Setup/Network Lag Banner - Place In Game Scene`(Assets/Editor/Tools/NetworkLagOverlaySetup.cs)가 만든다.
+//   `Hexiege/Setup/Network Lag Banner - Place In Game Scene`(Assets/Editor/Tools/NetworkLagOverlaySetup.cs)가 만들었다.
+//   크기 · 자리 · 둥근 바탕 그림은 그 뒤 씬에서 직접 고쳤다(2026-12-26). 이 스크립트는 모양을 바꾸지 않는다.
+//   🔴 위 메뉴를 다시 실행하면 지금 알림이 지워지고 옛 「화면 폭 전체 띠」로 돌아간다. 다시 실행하지 않는다.
+//   폭은 지금 문구 길이에 맞춘 값이다. 문구(BannerMessage)를 바꾸면 씬의 폭도 다시 정한다.
 //   🔴 띠가 씬에 없어도 게임은 예외 없이 돈다 — 띠는 조작을 막지 않으므로 안내만 안 보일 뿐이다(감시기가 경고 1줄).
 //
 // task: Assets/_Project/Docs/_Tasks/2026-11-26/10_31_ingame-leave-judgment/Plan.md 「2차 수정」 절 ② · ⑤
@@ -28,6 +33,7 @@
 // ============================================================================
 
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -164,12 +170,38 @@ namespace Hexiege.Presentation
             ApplyVisible(true);
 
             // LagBannerShow — 띠가 실제로 화면에 떴다(DiagRev=3). Reason 은 띠를 고른 이유(PeerSide · PendingProbe · Rtt).
+            // Notice* 는 알림이 놓인 자리다(DiagRev=9). 왼쪽 위 정보 줄을 가리지 않는지 숫자로 확인하는 데 쓴다.
             GameLog.Dev.Info(LogSystem, nameof(NetworkLagBannerUI), DisconnectDiag.MessagePrefix + " LagBannerShow",
                 DisconnectDiag.Keys("LagBannerShow",
                     "Reason=" + NetworkLinkState.BlockReason + ", Phase=" + NetworkLinkState.Phase
                     + ", BlocksInput=" + (NetworkLinkState.BlocksPlayerCommands ? "True" : "False")
-                    + ", HasText=" + (_messageText != null ? "True" : "False")));
+                    + ", HasText=" + (_messageText != null ? "True" : "False")
+                    + ", " + NoticeRectText()));
         }
+
+        /// <summary>
+        /// 알림이 놓인 자리를 로그용 글자로 만든다. 단위는 화면 폭을 1080 으로 본 UI 기준 값(CanvasScaler 기준)이고,
+        /// 부모(SafeAreaContainer)의 왼쪽 위 모서리를 0 으로 잰다. 즉 오른쪽 · 아래로 갈수록 값이 커진다.
+        /// </summary>
+        private string NoticeRectText()
+        {
+            RectTransform self = transform as RectTransform;
+            RectTransform parent = transform.parent as RectTransform;
+            if (self == null || parent == null) return "NoticeXMin=-, NoticeXMax=-, NoticeTop=-, NoticeHeight=-";
+
+            // self.rect 는 「내 피벗」을 원점으로 한 네모다. localPosition(부모 원점 → 내 피벗)을 더하면 부모 기준 좌표가 된다.
+            // 이 알림은 회전 · 확대가 없어서(씬 값 회전 0, 크기 1) 더하기만으로 충분하다.
+            Rect r = self.rect;
+            Vector3 pos = self.localPosition;
+            float xMin = pos.x + r.xMin - parent.rect.xMin;
+            float xMax = pos.x + r.xMax - parent.rect.xMin;
+            float top = parent.rect.yMax - (pos.y + r.yMax); // UI 의 y 는 위로 갈수록 크므로 위쪽 끝에서 뺀다
+            return "NoticeXMin=" + Px(xMin) + ", NoticeXMax=" + Px(xMax)
+                + ", NoticeTop=" + Px(top) + ", NoticeHeight=" + Px(r.height);
+        }
+
+        /// <summary>자리 값을 소수점 없는 글자로 바꾼다(기기 언어와 상관없이 같은 모양이 되도록 InvariantCulture 를 쓴다).</summary>
+        private static string Px(float value) => value.ToString("F0", CultureInfo.InvariantCulture);
 
         /// <summary>띠를 내린다.</summary>
         private void Hide()

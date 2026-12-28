@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.UIColorConfig
   normalTextColor: {r: 1, g: 1, b: 1, a: 1}
   goldInsufficientColor: {r: 1, g: 0, b: 0, a: 1}
-  populationFullColor: {r: 1, g: 0, b: 0, a: 1}
+  populationFullColor: {r: 1, g: 0.84, b: 0.25, a: 1}
   winColor: {r: 0.3, g: 0.5, b: 0.9, a: 1}
   loseColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
   demolishRefundColor: {r: 0, g: 1, b: 0, a: 1}

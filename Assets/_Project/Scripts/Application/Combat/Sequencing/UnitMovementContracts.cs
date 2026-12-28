@@ -2034,6 +2034,15 @@ namespace Hexiege.Application.Combat.Sequencing
     /// <summary>
     /// Root가 한 프레임에 지나간 타일 표본을 실제 인접 타일 전이로 압축한다.
     /// 경로 checkpoint 소비와 무관한 순수 정책이며, 호출자가 제공한 버퍼만 사용한다.
+    ///
+    /// [접촉 한 칸 차이 — 2026-12-28]
+    ///   유닛이 건물에 붙어 싸울 때 실제 위치(Root)는 건물 칸 안으로 조금 들어가지만,
+    ///   그 칸은 걸을 수 없으므로 논리 위치(committedTile)는 바로 앞 칸에 남는다.
+    ///   즉 "Root 칸과 논리 칸이 이웃한 한 칸 차이"는 고장이 아니라 정상 접촉의 결과다.
+    ///   예전에는 다음 프레임의 첫 표본(건물 칸)이 논리 칸과 다르다는 이유만으로
+    ///   InvalidInput(치명 오류)을 돌려줘 유닛이 영원히 멈췄다. 이제 이웃 한 칸 차이는
+    ///   "가만히 있기 / 접촉 유지 / 논리 칸 쪽으로 돌아 나오기"만 골라서 허용한다.
+    ///   두 칸 이상 벌어진 경우는 진짜 이상이므로 계속 InvalidInput이다.
     /// </summary>
     public static class UnitSpatialTransitionPolicy
     {
@@ -2051,24 +2060,46 @@ namespace Hexiege.Application.Combat.Sequencing
             if (sampledTiles == null
                 || sampleCount <= 0
                 || sampleCount > sampledTiles.Count
-                || transitionBuffer == null
-                || sampledTiles[0] != committedTile)
+                || transitionBuffer == null)
             {
                 return UnitSpatialTransitionPlanStatus.InvalidInput;
             }
 
+            // Root가 이미 서 있는 칸. 보통은 논리 칸과 같고, 건물 접촉 뒤에는 한 칸 다를 수 있다.
+            HexCoord rootTile = sampledTiles[0];
+            bool rootOffset = rootTile != committedTile;
+            if (rootOffset && HexCoord.Distance(committedTile, rootTile) != 1)
+                return UnitSpatialTransitionPlanStatus.InvalidInput;
+
             int logicalPathIndex = -1;
+            bool continuingContact = false;
             if (logicalPath != null)
             {
                 if (logicalPath.Count == 0)
                     return UnitSpatialTransitionPlanStatus.InvalidInput;
 
-                for (int index = 0; index < logicalPath.Count; index++)
+                if (rootOffset)
                 {
-                    if (logicalPath[index] == committedTile)
+                    // 한 칸 차이에서 인정하는 경로 모양은 두 가지뿐이다.
+                    //   (1) [.., 논리 칸, 건물 칸] : 지금 붙어 있는 건물이 그대로 목적지 → 접촉 유지.
+                    //   (2) [건물 칸, 이웃 칸, ..] : 건물 칸에서 걸어 나오는 경로 → index 0부터 진행.
+                    int last = logicalPath.Count - 1;
+                    continuingContact = hasNonWalkableTerminalContact
+                        && last >= 1
+                        && logicalPath[last] == rootTile
+                        && logicalPath[last - 1] == committedTile;
+                    if (continuingContact) logicalPathIndex = last;
+                    else if (logicalPath[0] == rootTile) logicalPathIndex = 0;
+                }
+                else
+                {
+                    for (int index = 0; index < logicalPath.Count; index++)
                     {
-                        logicalPathIndex = index;
-                        break;
+                        if (logicalPath[index] == committedTile)
+                        {
+                            logicalPathIndex = index;
+                            break;
+                        }
                     }
                 }
 
@@ -2084,8 +2115,11 @@ namespace Hexiege.Application.Combat.Sequencing
                 return UnitSpatialTransitionPlanStatus.InvalidInput;
             }
 
-            HexCoord previousDistinctTile = committedTile;
-            bool terminalReached = false;
+            HexCoord previousDistinctTile = rootTile;
+            // 접촉을 유지하는 중이면 이미 마지막 칸에 닿은 상태다(더 나아가는 후보는 거부).
+            bool terminalReached = continuingContact;
+            // 건물 칸에서 처음 빠져나온 칸은 논리 칸과 비교해야 한다. 아직 못 나왔으면 true.
+            bool leavingContact = rootOffset && !continuingContact;
             for (int sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++)
             {
                 HexCoord sampledTile = sampledTiles[sampleIndex];
@@ -2110,6 +2144,23 @@ namespace Hexiege.Application.Combat.Sequencing
                     }
 
                     logicalPathIndex = forwardIndex;
+                }
+
+                if (leavingContact)
+                {
+                    leavingContact = false;
+                    if (sampledTile == committedTile)
+                    {
+                        // 논리 칸으로 돌아왔을 뿐이므로 옮길 논리 위치가 없다.
+                        previousDistinctTile = sampledTile;
+                        continue;
+                    }
+                    // 다른 칸으로 나왔다면 논리 위치도 이웃 칸으로만 옮길 수 있다(건너뛰기 금지).
+                    if (HexCoord.Distance(committedTile, sampledTile) != 1)
+                    {
+                        transitionCount = 0;
+                        return UnitSpatialTransitionPlanStatus.NonAdjacentSample;
+                    }
                 }
 
                 previousDistinctTile = sampledTile;

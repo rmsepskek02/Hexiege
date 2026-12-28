@@ -539,11 +539,13 @@ namespace Hexiege.Infrastructure
                     _matchTimer.Advance(delta);
                     // [2-2] 10분 체크포인트 — 먼저 확정된 판정(성 파괴·포기·이탈)이 있으면
                     //   위 조건에서 이미 걸러지므로, 동시 발생 시 먼저 도착한 판정이 유효하다.
-                    if (!_checkpointJudged && _matchTimer.ElapsedSec >= MatchTimeJudgment.CheckpointSec)
+                    // [2026-12-27] 붙잡아 둔 결과가 있으면(IsMatchResultHeld) 시계만 계속 가고 새 판정은 하지 않는다.
+                    if (!NetworkLinkState.IsMatchResultHeld
+                        && !_checkpointJudged && _matchTimer.ElapsedSec >= MatchTimeJudgment.CheckpointSec)
                         JudgeCheckpoint();
                     // [2-4] 12분 강제 판정. 체크포인트에서 승자가 정해졌으면 _announced 가
                     //   서 있어 여기서 다시 판정하지 않는다(먼저 확정된 판정 우선).
-                    if (!_announced && _checkpointJudged && !_forcedJudged
+                    if (!_announced && !NetworkLinkState.IsMatchResultHeld && _checkpointJudged && !_forcedJudged
                         && _matchTimer.ElapsedSec >= MatchTimeJudgment.ForcedSec)
                         JudgeForced();
                 }
@@ -567,7 +569,7 @@ namespace Hexiege.Infrastructure
         /// <summary>
         /// [2026-12-17 판정 2단계 2-2] 10분 체크포인트 판정(Host 전용).
         /// 타일 점유율 70% 이상인 쪽이 이기고, 양쪽 모두 미만이면 서든데스로 들어간다.
-        /// 점유율 분모는 중립 타일을 포함한 맵 전체 타일 수다.
+        /// 점유율 분모는 점령할 수 있는 타일 수다(중립 포함, 막힌 타일 제외 — HexGrid.CountCapturableTiles).
         /// 승자 발표는 성 파괴·포기와 같은 확정 경로(OnGameEnd → AnnounceWinner)를 탄다.
         /// </summary>
         private void JudgeCheckpoint()
@@ -598,7 +600,9 @@ namespace Hexiege.Infrastructure
             }
 
             // Host 에서 OnGameEnd 를 발행하면 OnGameEndServer 가 AnnounceWinner 로 전파한다.
-            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+            // 발행은 결과 확인 관문이 상대의 새 신호를 확인한 뒤에 한다(NetworkLinkState.SubmitMatchResult).
+            NetworkLinkState.SubmitMatchResult(MatchResultSource.Checkpoint, winner,
+                () => { GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner)); });
         }
 
         /// <summary>
@@ -636,6 +640,7 @@ namespace Hexiege.Infrastructure
         {
             if (!IsServer || !_inSuddenDeath) return;
             if (_announced || _localConclusionDone || NetworkLinkState.IsMatchResultDecided) return;
+            if (NetworkLinkState.IsMatchResultHeld) return; // [2026-12-27] 이미 결과 하나를 붙잡아 두었다
             if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)) return;
 
             TeamId winner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, totalTiles);
@@ -645,7 +650,8 @@ namespace Hexiege.Infrastructure
                 "서든데스 70% 달성 판정",
                 $"BlueTiles={blueTiles}, RedTiles={redTiles}, TotalTiles={totalTiles}, " +
                 $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Winner={winner}");
-            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+            NetworkLinkState.SubmitMatchResult(MatchResultSource.SuddenDeath, winner,
+                () => { GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner)); });
         }
 
         /// <summary>
@@ -656,12 +662,6 @@ namespace Hexiege.Infrastructure
         /// </summary>
         private void JudgeForced()
         {
-            // [2026-12-22 이전] 타일을 못 읽어도(0:0 동률) 그대로 판정해, 성 체력 → 골드 → 킬로 승패가 정해졌다.
-            //   그러면 타일이 더 많은 쪽이 질 수 있다(뮤즈 발견 7-A). 아래 새 순서로 바꾸며 옛 두 줄은 비활성화한다.
-            //   사용자 테스트 통과 뒤 지운다(WORKFLOW [4]).
-            // _forcedJudged = true;
-            // TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles);
-
             // 1) 타일 수를 먼저 읽는다. 못 읽으면 판정하지 않고 다음 프레임에 다시 부른다
             //    (_forcedJudged 를 세우지 않으면 Update 가 매 프레임 이 메서드를 다시 부른다).
             if (!TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles))
@@ -673,9 +673,6 @@ namespace Hexiege.Infrastructure
                     GameLog.Dev.Warn("Network", nameof(NetworkGameEndController),
                         "12분 강제 판정 보류 — 그리드를 읽지 못해 다음 프레임에 다시 읽는다",
                         $"ElapsedSec={elapsed:F1}");
-                    // 진단 로그(임시 — 사용자 테스트 통과 뒤 삭제). Plan 「테스트 항목 ↔ 진단 로그」 T7.
-                    GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "[MUSE-1222] ForcedJudgeReadFail",
-                        $"Retry=true, ElapsedSec={elapsed:F1}");
                 }
 
                 if (elapsed - _forcedReadFailSinceSec < ForcedJudgeReadRetrySec)
@@ -690,10 +687,7 @@ namespace Hexiege.Infrastructure
                     "Network", nameof(NetworkGameEndController),
                     "12분 강제 판정 불가 — 그리드를 끝내 읽지 못해 무승부로 끝낸다",
                     $"ElapsedSec={elapsed:F1}, RetrySec={ForcedJudgeReadRetrySec:F1}");
-                GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "[MUSE-1222] ForcedJudgeReadFail",
-                    $"GiveUp=true, Winner={TeamId.Neutral}, ElapsedSec={elapsed:F1}");
-                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
-                GameEvents.OnGameEnd.OnNext(new GameEndEvent(TeamId.Neutral));
+                SubmitForcedResult(TeamId.Neutral);
                 return;
             }
 
@@ -714,9 +708,22 @@ namespace Hexiege.Infrastructure
                 $"BlueKills={blue.Kills}, RedKills={red.Kills}, " +
                 $"ElapsedSec={_matchTimer.ElapsedSec:F1}, Criterion={criterion}, Winner={winner}");
 
-            if (winner == TeamId.Neutral)
-                NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
-            GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+            SubmitForcedResult(winner);
+        }
+
+        /// <summary>
+        /// [2026-12-27] 12분 강제 판정의 결과를 결과 확인 관문에 맡긴다.
+        /// 무승부 사유는 실제로 발표할 때 적는다 — 붙잡은 동안 「끊긴 쪽 패배」로 바뀌면 무승부 사유가 남으면 안 되기 때문이다.
+        /// </summary>
+        /// <param name="winner">승자. 무승부면 Neutral.</param>
+        private static void SubmitForcedResult(TeamId winner)
+        {
+            NetworkLinkState.SubmitMatchResult(MatchResultSource.Forced, winner, () =>
+            {
+                if (winner == TeamId.Neutral)
+                    NetworkLinkState.SetMatchEndCause(MatchEndCause.Draw);
+                GameEvents.OnGameEnd.OnNext(new GameEndEvent(winner));
+            });
         }
 
         /// <summary>그 팀 본기지(Castle)의 현재 체력. 찾지 못하면 0으로 본다.</summary>
@@ -750,7 +757,7 @@ namespace Hexiege.Infrastructure
             else if (e.Unit.Team == TeamId.Red) _blueKills++;
         }
 
-        /// <summary>Host 그리드에서 팀별 보유 타일 수와 전체 타일 수(중립 포함)를 읽는다.</summary>
+        /// <summary>Host 그리드에서 팀별 보유 타일 수와 점령할 수 있는 타일 수(중립 포함, 막힌 타일 제외)를 읽는다.</summary>
         private bool TryGetTileCounts(out int blueTiles, out int redTiles, out int totalTiles)
         {
             blueTiles = 0;
@@ -760,7 +767,7 @@ namespace Hexiege.Infrastructure
             if (grid == null) return false;
             blueTiles = grid.CountTilesOwnedBy(TeamId.Blue);
             redTiles = grid.CountTilesOwnedBy(TeamId.Red);
-            totalTiles = grid.Tiles.Count;
+            totalTiles = grid.CountCapturableTiles();
             return totalTiles > 0;
         }
 
@@ -1215,10 +1222,21 @@ namespace Hexiege.Infrastructure
             TeamId forfeitTeam = LocalPlayerTeam.TeamOfClientOnHost(forfeiterId, NetworkManager.LocalClientId);
             TeamId winnerTeam = LocalPlayerTeam.OpponentOf(forfeitTeam);
 
-            _announced = true;
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController),
                 "포기 처리",
                 $"ForfeiterClientId={forfeiterId}, ForfeitTeam={forfeitTeam}, WinnerTeam={winnerTeam}");
+
+            // [2026-12-27] 포기도 결과 확인 관문을 지난다. 상대가 끊긴 채 돌아오지 않으면 「끊긴 쪽 패배」가 우선이다.
+            NetworkLinkState.SubmitMatchResult(MatchResultSource.Forfeit, winnerTeam, () => { PublishForfeit(winnerTeam); });
+        }
+
+        /// <summary>[서버] 포기 결과를 실제로 발표한다. 결과 확인 관문이 통과시켰을 때 한 번 불린다.</summary>
+        /// <param name="winnerTeam">승리 팀(포기한 쪽의 반대 팀).</param>
+        private void PublishForfeit(TeamId winnerTeam)
+        {
+            // 붙잡혀 있는 동안 다른 길로 결과가 났으면 두 번 발표하지 않는다.
+            if (_announced || NetworkLinkState.IsMatchResultDecided) return;
+            _announced = true;
 
             // ----------------------------------------------------------------
             // [버그 수정 2026-05-27] 호스트 측 GameEndUI 미표시 문제 해결
@@ -1235,10 +1253,14 @@ namespace Hexiege.Infrastructure
             //   - 호스트(서버):       !IsServer == false → OnGameEnd 미발행 → GameEndUI 미표시 (버그)
             //
             // 따라서 포기 흐름에서는 서버 측에서도 OnGameEnd를 명시적으로 발행해야 한다.
+            // (이 발표 부분은 2026-12-27 에 ForfeitServerRpc 에서 이 메서드로 옮겼다. 내용은 그대로다.)
             // OnGameEndServer는 위에서 _announced=true로 설정되었기 때문에
             // 이 발행을 다시 받아도 그 메서드 앞머리의 _announced 가드에 걸려 즉시 return → 중복 처리 없음.
             // ----------------------------------------------------------------
             GameEvents.OnGameEnd.OnNext(new GameEndEvent(winnerTeam));
+
+            // 연결이 이미 내려갔으면 상대에게 보낼 수 없다(RPC 를 부르면 예외가 난다). 이 기기의 결과는 위에서 이미 냈다.
+            if (!IsSpawned || !IsServer) return;
 
             // 포기에 의한 정상 종료 — 재경기 신청은 가능하도록 isRandomMatch=false 전달.
             // (랜덤 매칭이라도 isRandomMatch는 NetworkGameManager에서 별도로 판단되지만,
@@ -1854,6 +1876,11 @@ namespace Hexiege.Infrastructure
         {
             GameLog.Dev.Info("Network", nameof(NetworkGameEndController), "NotifyRematchStartingClientRpc 수신 — 재경기 로딩 표시 신호 발행");
             GameEvents.OnNetworkRematchStarting.OnNext(Unit.Default);
+
+            // [2026-12-27] 새 경기가 시작될 때까지 상대가 있는지 지켜본다(방장 · 참가자 공통).
+            //   상대가 사라지면 안내와 함께 로비로 돌아간다. 이것이 없으면 「재경기 준비 중...」 화면에 갇힌다.
+            var ngm = ResolveNetworkGameManager();
+            if (ngm != null) ngm.BeginRematchStartWait();
         }
 
         // ====================================================================

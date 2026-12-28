@@ -6,6 +6,9 @@
 
 - [Shared layout and profile preview contracts](ui-system.md#shared-layout-and-profile-preview-contracts) — common panel inset/layout, content-sized ranking previews, strict guest nickname ownership and scoped user acceptance.
 
+- [Match-start watch and result gate](network-infra.md#match-start-watch-and-result-gate-2026-12-27) — peer lost while a match or rematch loads → Lobby; every Host match result goes through `SubmitMatchResult` (2026-12-27; replaced the "open defect: rematch trap" line, fixed).
+- [70 % base = capturable tiles](hex-grid.md#capturable-tile-count-2026-12-27) — `HexGrid.CountCapturableTiles()`, never `Tiles.Count`.
+- [Text on the battlefield](ui-system.md#battlefield-text-outline-2026-12-27) — outline values live in two scripts, population-full color in three places.
 - [Anonymous credentials and matchmaking attempt ownership](network-infra.md#anonymous-credentials-and-matchmaking-attempt-ownership) — guest logout/session boundaries, attempt cleanup, pre-scene deadline and scoped user-accepted recovery; retain separate unobserved auth/race boundaries.
 
 - **Global settings owned by a scene object (2026-12-25, `GameBootstrapper` screen-awake, `_Tasks/2026-12-25/18_52_match-screen-awake/`):** a rematch reloads the Game scene, and the order of the old `OnDestroy` and the new `Awake` is unverified. When a scene object sets an app-wide value such as `Screen.sleepTimeout`, keep a static "last owner" and restore only if `this` is still the owner (`ReferenceEquals`), so either order is safe.

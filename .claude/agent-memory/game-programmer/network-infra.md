@@ -19,15 +19,38 @@ type: project
   - The server keeps only the **last** recorded match id, so it can reject only one repeat. Remove each item from storage right after it is applied, and keep the upload order.
   - After an `await`, re-read the stored queue and remove only that match (`RemoveStoredRecord`). Writing back the list read before the `await` erases results that arrived meanwhile.
   - The phone's saved file can lag behind the log: after a force-quit it still held an item the log had counted as removed. The last-id check is what skipped it, so do not drop that check.
-  - Upload runs at login, at each win/loss conclusion, and once when a restricted Lobby opens up. An app that was online at launch and lost the connection only during a match does **not** upload on returning to the Lobby. Seen on a phone 2026-12-26: the loss stayed queued (`Pending=1`) in the Lobby with internet back and went up at the next app launch. This is by design (`LobbyLoginGate.FlushRecordsIfOwed` runs only after a restricted Lobby). The overwrite risk its comment gives as the reason is already fixed by the per-item save, so uploading on every Lobby return is an open proposal, not decided by the user. Upload by the next match's conclusion is code reading only.
+  - Upload runs at login, at each win/loss conclusion, and **every time a logged-in Lobby opens** (`LobbyLoginGate.Initialize` → `FlushRecords()`), also when a restricted Lobby opens up. So a result that could not be sent during a cut goes up on returning to the Lobby, once, without an app restart (two phones, 2026-12-27, 4 times). *(2026-12-27 updated — was: not uploaded on Lobby return, only after a restricted Lobby via `FlushRecordsIfOwed`)*
   - The old suspicion here (a Client win lost when NGO goes down before the leave verdict) was reproduced and fixed on 2026-12-26; see the next item.
 
 - **Conclusion watch (2026-12-26, `MatchRecordService.OpenConclusionWatch`; in main 2026-12-26; final code PASS on two phones, dev build):**
   - Cause: after a disconnect callback the Client awaits an internet check before it publishes `OnGameEnd`. The controller despawned during that await and dropped its record subscription. The result screen still showed the win, but the in-progress mark stayed: it became a loss at the next launch, or was overwritten by the next match.
   - **Lesson: a subscription tied to a network object's lifetime misses a conclusion that comes after the connection ends.** Put it on an owner that outlives the despawn, and give it its own explicit end.
   - Contract: `NetworkGameEndController.OnNetworkSpawn` only opens the watch; do not close it in `OnNetworkDespawn`. It closes on the first `OnGameEnd` (records), on unload of that match's Game scene, or when a new watch opens (neither records). Compare the scene by `handle`, not name, because a rematch reloads a scene with the same name. The scene close is what keeps the next single-player result out of the record.
-  - **Open suspicion, code reading only, not reproduced or fixed:** if a match leaves the Game scene without a conclusion and the next match starts in the same run, `BeginMatch` overwrites the in-progress mark. `TryConvertStaleInProgress` skips it because the id equals `_activeMatchId`, so that loss may go missing.
+  - **Suspicion from code reading; two-phone tries on 2026-12-27 did not reproduce it and found no path to it (code unchanged):** if a match leaves the Game scene without a conclusion and the next match starts in the same run, `BeginMatch` overwrites the in-progress mark. `TryConvertStaleInProgress` skips it because the id equals `_activeMatchId`, so that loss may go missing.
   - Record: `Assets/_Project/Docs/_Tasks/2026-12-26/13_31_won-match-record-loss/Plan.md` §8 (two phones: 8-4).
+
+<a id="match-start-watch-and-result-gate-2026-12-27"></a>
+
+- **Match-start watch covers the rematch too (fixed 2026-12-27, two phones PASS; `NetworkGameManager`):**
+  - First match and rematch share one watch: `BeginMatchStartWait(source)` → `UpdateMatchStart` → `AbortBeforeMatchStart(reason, scene)` / `EndMatchStartWait` (names were `FirstMatch…`). `NotifyRematchStartingClientRpc` turns it on for both sides through `BeginRematchStartWait()`.
+  - A rematch still has the old match registered, so the watch remembers the old `GameServicesLocator.Current` and counts only a **different** one as started.
+  - If this device's Game-scene load has not started, leave from the old scene (`Scene=Old`); if it has, wait for the new scene (`Scene=New`). Restore `Time.timeScale` before going to the Lobby: the result screen had set it to 0.
+  - Seen on phones: Host killed → Client `NetworkStopped`, `Scene=Old`; Client killed → Host `PeerLeft`, `Scene=New`. Both take about 60 s (transport timeout).
+- **Result gate (`NetworkLinkState.SubmitMatchResult` → `InGameLinkWatch.OnMatchResultSubmitted`, Host only, 2026-12-27):**
+  - Callers: `GameEndUseCase` (castle) and `NetworkGameEndController` (checkpoint, sudden death, forced, forfeit). The registration is `SetMatchResultGate` (replaced `SetCastleDestroyedHandler` / `TryHandleCastleDestroyed`).
+  - Passes at once when there is no watcher, it has ended, or no peer signal has come yet, because nothing would release it. If a fault episode is already open, the disconnected side loses at once, without holding.
+  - Released by a new signal (original result), an opening fault episode (`SelfFault` / `PeerFault`), a leave or app-pause verdict (`Verdict`), or the watch stopping (`WatchStopped`: original result, but dropped on scene unload or when the next match started).
+  - Side effects of a result (draw cause, forfeit follow-up) belong in the publish callback, not at submit time. Time verdicts must not be re-evaluated while `IsMatchResultHeld`.
+  - Causes `SelfFaultCastleVoided` / `PeerFaultCastle` keep their names but are used for every result now.
+  - Forfeit under the overlay, during judging or without a connection skips the gate (`GetOfflineForfeitReason`).
+  - Logs: `ResultHoldBegin` (`Source`, `Winner`, `SilenceSec`), `ResultHoldEnd` (`EndBy`, `HeldMs`, `IgnoredCount`). Normal `HeldMs` is under about 500.
+  - Record: `Assets/_Project/Docs/_Tasks/2026-12-27/02_21_rematch-verdict-cleanup/Plan.md` 1, 2, 7-3.
+- **Why the rematch used to trap the survivor (found 2026-12-27, fixed the same day by the watch above):**
+  - If the peer app died right after rematch loading started, the survivor stayed on 「재경기 준비 중…」 forever. Peer = Client: the Host gets `LinkVerdict Invalid` after 60 s and closes the connection, but no `ResultShown`. Peer = Host: the Client only gets the disconnect notice, no verdict; **that cause is not checked in code**.
+  - Cause for the Host side: the loading cover is turned off only at the end of `LoadMap`, and `GameEndUI.Initialize()` (its `OnGameEnd` subscription) also runs inside `LoadMap`. `NetworkGameFlow` starts `LoadMap` only when both ready signals arrive, so a published result has no screen to show it.
+  - Only the first match had a start watch then; the rematch was excluded on purpose.
+  - **Lesson: any conclusion published before `LoadMap` finishes is invisible.** Record: `Assets/_Project/Docs/_Tasks/2026-12-26/21_35_two-phone-remaining-tests/Testcase.md` 5-1.
+- **Lag notice layout lives in `Game.unity`, not in code (2026-12-26):** do not re-run the menu `Hexiege/Setup/Network Lag Banner - Place In Game Scene`; it restores the old full-width band. The width fits the current text, so changing the text means setting the width again. `SuddenDeathHudUI` colors and outline width are also scene values: change the scene and the code default together.
 
 - Later UI follow-up user acceptance confirms saved guest nickname persistence across restart, not explicit-logout new-name behavior or every profile statistic. Use strict profile reads for first-name creation; distinguish missing/explicitly empty from null response/item or parse failure, and require current successful bridge plus owner/lifetime checks. Keep default load behavior and nonblocking valid-owner failure progression. Detailed implementation/evidence remains in the existing UI audit Task and [UI topic](ui-system.md#shared-layout-and-profile-preview-contracts).
 
@@ -107,7 +130,7 @@ type: project
   🔴 **인게임 이탈 판정 1단계(2026-11-26~12-07, 맨 끝 절): `InGameLinkWatch`/`InGameLinkMonitor`/
   `InGameLinkProbeSchedule`/`NetworkLinkState` 구조 · 값(신호 0.5 · 지연 1 · 판정 15 · 확인 반복 4 · 구간 3.0 ·
   정지 2/13초) · 문제 쪽만 차단 · 끊긴 쪽 패배 · 미룬 연결 종료 · 혼자 진행 차단 · 구독 누적 수정 · 조작 도장 ·
-  `DiagRev=7` 로그 이름 · Host 정지를 보류한 시계 혼용 이유 · 측정 사실 · 🔴 검증 수준(정적 QA·시뮬레이션만, 실기 미실행).**
+  `DiagRev=7` 로그 이름 · Host 정지를 보류한 시계 혼용 이유 · 측정 사실 · 검증 수준(폰 2대 실기 통과 2026-12-27).**
   **네트워크 작업은 여기부터 읽는다.**
 
 ## Phase 1 — UGS + NGO 기본 설정
@@ -1379,7 +1402,7 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
 
 ## 인게임 이탈 판정 1단계 — 끊긴 쪽 패배, 역할 무관 (2026-11-26 1차 ~ 2026-12-07 3차 + BUG 수정)
 
-- **상태(2026-12-07):** 사용자 승인으로 **1단계 완료 처리**. 단 🔴 **검증 수준은 「정적 QA + Python 시뮬레이션」뿐이다** —
+- **상태(2026-12-07):** 사용자 승인으로 **1단계 완료 처리**. 당시 검증은 정적 QA + Python 시뮬레이션뿐이었고, **폰 2대 실기는 2026-12-26~27에 통과했다**(공용 `.claude/MEMORY.md` 맨 위 항목). 아래는 2026-12-07 당시의 범위다 —
   3차 변경분과 BUG-1·2 수정분은 **Unity 컴파일도, 실기도 돌리지 않았다**(qa-tester 정적 재QA = CONDITIONAL PASS,
   사용자 지시 「코드상으로 qa 시켜서 검증하고 넘어가」). 실기로 확인된 것은 1차 빌드의 1회차 S1~S4 와 1회차 S5(3차 원인이 된 판) 뿐.
   「완료」를 「실기 PASS」로 옮겨 적지 마라.
@@ -1393,7 +1416,7 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
 |---|---|---|
 | `Application/Services/InGameLinkMonitor.cs` | Application(순수 C#) | 상대 신호·RTT·앱 정지로 `InGameLinkPhase`(Inactive/Waiting/Normal/Delayed/Judging/Ended) 전이. 값 상수 전부 여기 |
 | `Application/Services/InGameLinkProbeSchedule.cs` | Application | 인터넷 확인(`InternetReachabilityProbe`) 일정·결과 누적(`AnyFailed`, `SelfPauseMarked`, `SelfCauseRecorded = AnyFailed ‖ SelfPauseMarked`) + 같은 파일의 `InGameLinkBlockPolicy.Decide` (차단 방식 결정) |
-| `Application/NetworkLinkState.cs` | Application 정적 홀더 | 화면·입구가 읽는 현재 상태(`BlocksPlayerCommands`, `ShowsLagOverlay/Banner`, `IsMatchResultDecided`; 입구용 `TryBlockPlayerCommand` 는 `InGameLinkWatch` 의 public static), enum `InGameLinkBlockMode`(None/Banner/Overlay)·`InGameLinkBlockReason`·`MatchEndCause`(0 Normal · 1 OpponentLeft · 2 SelfDisconnected · 3 SelfPauseDefeat · 4 OfflineForfeit · 5 SelfFaultCastleVoided · 6 PeerFaultCastle), 성 파괴 창구 `SetCastleDestroyedHandler`/`TryHandleCastleDestroyed`(의존성 역전 — `GameEndUseCase` 가 Infrastructure 를 모른 채 부른다) |
+| `Application/NetworkLinkState.cs` | Application 정적 홀더 | 화면·입구가 읽는 현재 상태(`BlocksPlayerCommands`, `ShowsLagOverlay/Banner`, `IsMatchResultDecided`; 입구용 `TryBlockPlayerCommand` 는 `InGameLinkWatch` 의 public static), enum `InGameLinkBlockMode`(None/Banner/Overlay)·`InGameLinkBlockReason`·`MatchEndCause`(0 Normal · 1 OpponentLeft · 2 SelfDisconnected · 3 SelfPauseDefeat · 4 OfflineForfeit · 5 SelfFaultCastleVoided · 6 PeerFaultCastle), 결과 공통 창구 `SetMatchResultGate`/`SubmitMatchResult`(의존성 역전 — `GameEndUseCase` 가 Infrastructure 를 모른 채 부른다. 2026-12-27, 종전 성 파괴 전용 창구 — [결과 관문](#match-start-watch-and-result-gate-2026-12-27)) |
 | `Infrastructure/Network/InGameLinkWatch.cs` (2013행) | Infrastructure MonoBehaviour | 하트비트 송수신·앱 정지 감지(`CheckFreeze`)·확인 펌프(`PumpProbes`)·결론(`Conclude`)·문제 구간(`UpdateFaultEpisodes`)·미룬 연결 종료(`RunDeferredShutdown`). 파일 하단에 `internal static class NetworkContextResetDeferral` |
 | 보조 | — | `NetworkGameEndController`(`ConcludeMatchLocally`/`PublishLocalConclusion`(`deferShutdown`)·`ShutdownForLocalConclusion`·`GetOfflineForfeitReason`·`CommandStampServerRpc`), `NetworkGameManager`(`Attach/DetachDisconnectHandler`), `GameEndUI`, `NetworkLagOverlayUI`(정렬 210)·`NetworkLagBannerUI`(205), `DisconnectDiag`(`[DISC-DIAG]`, `DiagRevision`) |
 
@@ -1421,7 +1444,7 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
   · 4 Client(Host 신호 끊김)→오버레이(`HostLost`) · 5 Host 결과 전→🔴 **표시 없음**(`Mode=None Reason=PendingProbe`, 3차 —
   종전 띠가 0.05초 깜빡여 「상대 탓」 오안내) · 5-보완 2초 초과→오버레이(`ProbeTimeout`) · 6 Host 확인 성공→띠(`PeerSide`).
   조작 차단(월드 입력 `isWorldInputBlocked` 3곳 + 조작 입구 12곳 `TryBlockPlayerCommand`)은 **오버레이일 때만**. 막힌 조작은 버리고 재전송 안 함.
-- **끊긴 쪽 패배(3차, Host 기기에서만 판단):** 문제 구간 중 성이 무너지면 **누구 성이든 끊긴 쪽 패배** —
+- **끊긴 쪽 패배(3차, Host 기기에서만 판단. 2026-12-27부터 시간 판정·연결된 포기에도 적용):** 문제 구간 중 성이 무너지면 **누구 성이든 끊긴 쪽 패배** —
   Host 자기 문제(`SelfProbeFailed`/`ProbeTimeout`) → Host 패배 `SelfFaultCastleVoided`, Client 쪽 문제(`PeerSide`) → Host 승리 `PeerFaultCastle`.
   구간은 무응답 3.0초부터 연다(예외: 정지 기록이 있는 Host 자기 구간은 3초를 기다리지 않음 — 실제로는 Judging 진입 뒤에만 작동).
   Client 기기에는 성 파괴 처리 코드가 없다(`!_isServer` 면 return) — Client 는 15초 판정으로 수렴.
@@ -1447,7 +1470,7 @@ Rule source: `GameSystemRules_RandomMap.md` **규칙 18**(사유에 따라 문�
 
 ### 진단 로그 — `[DISC-DIAG]`, `Diag=Disconnect, DiagRev=7` (2026-12-07 BUG 수정분; 3차=6, 2차=3)
 
-- 이번 회차만 보려면 `DiagRev=7`. 옛 값 이력은 `DisconnectDiag.cs` 의 날짜 주석 한 줄씩만 남아 있다 *(2026-12-08 — 「옛 줄: DiagRevision = N」 주석은 삭제)*.
+- 현재 값은 `DiagRev=10`(2026-12-27). 이 절의 2026-12-07 회차만 보려면 `DiagRev=7`. 옛 값 이력은 `DisconnectDiag.cs` 의 날짜 주석 한 줄씩만 남아 있다 *(2026-12-08 — 「옛 줄: DiagRevision = N」 주석은 삭제)*.
 - 이벤트: `LinkWatchStart`(+`FaultCastleRuleMinSilenceSec=3.0`·`SelfPauseRule=SelfCause`·`SelfFaultCastleRule=Voided`·`PeerFaultCastleRule=PeerLoses`·`PendingProbeBannerMaxSec`) ·
   `LinkWatchStop` · `LinkBlockMode` · `LinkProbe` · `LinkVerdict`(+`SelfPause`·`SelfPauseSec`) · `LinkVerdictSkipped` · `LocalConclusion` ·
   `SelfFaultEpisode`/`PeerFaultEpisode`(`Op=Begin‖End`, `EndBy=Recovered‖Verdict‖CastleVerdict‖PeerSideConfirmed‖SelfFaultDetected‖MatchEnd‖StopWatching`, +`MinSilenceSec`) ·

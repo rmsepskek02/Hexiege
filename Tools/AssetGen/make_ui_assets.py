@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-make_ui_assets.py — 2026-12-20 「빈 UI 그림 + 서든데스 · 원소 공명 그림」 18장을 코드로 그린다(Claude 코드 제작 경로).
+make_ui_assets.py — 2026-12-20 「빈 UI 그림 + 서든데스 · 원소 공명 그림」 18장 + 2026-12-27 무승부 배너 1장 = 19장을 코드로 그린다(Claude 코드 제작 경로).
   근거 · 결정: Assets/_Project/Docs/_Tasks/2026-12-20/11_26_ui-art-and-suddendeath-assets/ (Research.md · Plan.md)
 
 그리는 그림(이름 = 저장 파일 이름 · Unity 스프라이트 이름)과 들어가는 폴더(Assets/_Project/Sprites/UI/…):
@@ -8,7 +8,7 @@ make_ui_assets.py — 2026-12-20 「빈 UI 그림 + 서든데스 · 원소 공�
   Bars/        ui_slider_track · ui_slider_fill      볼륨 슬라이더 홈 · 채움(채움은 흰색 — 코드가 초록/빨강을 입힘), 9-slice 300
   Icons/       ui_slider_handle                     슬라이더 손잡이(금색 육각)
   Icons/       ui_icon_research_attack · _defense · _movespeed · _regen   연구소 강화 아이콘(칼 · 투구 · 부츠 · 하트)
-  Decorations/ ui_banner_victory · ui_banner_defeat  결과 화면 배너(글자는 TMP 가 씀)
+  Decorations/ ui_banner_victory · ui_banner_defeat · ui_banner_draw  결과 화면 배너(승리 · 패배 · 무승부, 글자는 TMP 가 씀)
   Icons/       ui_icon_skill_elementalresonance     원소 공명(보류 스킬) — 같은 모양 결정 3개 + 울림 물결, 배지 없음
   (서든데스 — 기능이 없어 아직 연결 안 함)
   Bars/        ui_gauge_tile_frame · ui_gauge_tile_fill   타일 점유율 게이지 테두리(가운데 투명) · 채움(흰색), 9-slice 300
@@ -17,12 +17,12 @@ make_ui_assets.py — 2026-12-20 「빈 UI 그림 + 서든데스 · 원소 공�
   Decorations/ ui_banner_warning                    「서든데스 30초 전!」 경고 띠, 9-slice 가로 330 · 세로 230
   Icons/       ui_icon_suddendeath                  불타는 모래시계
 
-실행(Windows 는 python): python -B Tools/AssetGen/make_ui_assets.py --out D:/tmp/ui            → 18장 모두
+실행(Windows 는 python): python -B Tools/AssetGen/make_ui_assets.py --out D:/tmp/ui            → 19장 모두
                          python -B Tools/AssetGen/make_ui_assets.py --out D:/tmp/ui ui_slider_handle → 고른 것만
   기본 출력은 현재 폴더의 ./assetgen_out/ — Assets/ 에 바로 쓰지 않는다(이미 있는 그림의 .meta 를 지키려고).
   다시 만들 때는 같은 이름으로 덮어써서 .meta(GUID)를 유지한다(씬 · 스킬 자산 연결이 GUID 로 걸려 있음).
 의존성: Python 3.9+ · Pillow · numpy. 같은 폴더의 uiassetlib.py · iconlib.py 를 불러 쓴다(iconlib 는 고치지 않음).
-재현성: 난수 없음. 2026-12-20 Python 3.13 · Pillow 13.0.0 · numpy 2.5.3(Linux)에서 저장소 PNG 와 바이트까지 같은지 확인.
+재현성: 난수 없음. 2026-12-20 Python 3.13 · Pillow 13.0.0 · numpy 2.5.3(Linux)에서 저장소 PNG 와 바이트까지 같은지 확인(처음 18장).
 """
 import argparse, math
 from pathlib import Path
@@ -167,7 +167,7 @@ def slider_handle():
     return finish(c, grad=False)
 
 
-# ═════════ 결과 배너 2장 ═════════
+# ═════════ 결과 배너 3장 ═════════
 def _ribbon(c, face, face_sh, face_hi, tail, tail_sh, yc=560, h=230):
     """가운데 띠 + 양쪽 접힌 꼬리(V자 홈). 글자는 TMP 가 띠 위에 쓴다."""
     y0, y1 = yc - h / 2, yc + h / 2
@@ -232,6 +232,28 @@ def banner_defeat():
     cel(c, shield, '#6E7682', '#474D57', '#9AA2AD', sh=(26, 26), hl=(-20, -20))
     cel(c, boss, '#565D68', '#3E434B', None, sh=(-14, -14), inner=0)
     c.paint(crack, hexc('#1C1F24'))
+    paint_ribbon(c, band, tails, cols)
+    return finish(c, grad=False)
+
+@asset('ui_banner_draw')
+def banner_draw():
+    """무승부(2026-12-27): 보라 띠 + 위에 온전한 방패(왼쪽 파랑 · 오른쪽 빨강 = 두 팀) + 똑같은 칼 두 자루. 어느 쪽도 부러지지 않아 패배 배너와 구별된다."""
+    c = Canvas()
+    band, tails, cols = _ribbon(c, '#8A63D2', '#5E3FA0', '#B59AF0', '#6C4AB8', '#47307F')
+    outer = poly_mask([(372, 215), (652, 215)] + catmull_rom([(652, 215), (646, 340), (600, 420), (512, 478)], 10)[1:] + catmull_rom([(512, 478), (424, 420), (378, 340), (372, 215)], 10)[1:])
+    face = poly_mask([(404, 245), (620, 245)] + catmull_rom([(620, 245), (614, 340), (575, 405), (512, 445)], 10)[1:] + catmull_rom([(512, 445), (449, 405), (410, 340), (404, 245)], 10)[1:])
+    left = inter(face, poly_mask([(0, 0), (512, 0), (512, 1024), (0, 1024)]))
+    right = inter(face, poly_mask([(512, 0), (1024, 0), (1024, 1024), (512, 1024)]))
+    seam = inter(face, poly_mask([(504, 0), (520, 0), (520, 1024), (504, 1024)]))
+    swordL = poly_mask(rot([(-18, -180), (18, -180), (18, 120), (0, 160), (-18, 120)], -50, 380, 380))
+    swordR = poly_mask(rot([(-18, -180), (18, -180), (18, 120), (0, 160), (-18, 120)], 50, 644, 380))
+    c.outline(union(outer, swordL, swordR), OUT_W)
+    cel(c, swordL, '#D7DEE8', '#8F9AA8', '#F4F7FB')
+    cel(c, swordR, '#D7DEE8', '#8F9AA8', '#F4F7FB')
+    cel(c, outer, '#F2B90F', '#B87A08', '#FFE27A', sh=(22, 22), hl=(-18, -18))
+    cel(c, left, '#2F6BD6', '#1D4699', '#6E9BF0', sh=(18, 18), hl=(-14, -14), inner=10)
+    cel(c, right, '#D6453A', '#982C24', '#F0847A', sh=(18, 18), hl=(-14, -14), inner=10)
+    c.paint(seam, hexc('#1C1F24'))
     paint_ribbon(c, band, tails, cols)
     return finish(c, grad=False)
 

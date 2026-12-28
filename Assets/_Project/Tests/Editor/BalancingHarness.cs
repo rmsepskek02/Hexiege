@@ -828,22 +828,9 @@ namespace Hexiege.Tests
                     checkpointDone = true;
                     int blueTiles = grid.CountTilesOwnedBy(TeamId.Blue);
                     int redTiles = grid.CountTilesOwnedBy(TeamId.Red);
-                    int total = grid.Tiles.Count;
+                    int total = grid.CountCapturableTiles();
                     record.CheckpointTilesBlue = blueTiles;
                     record.CheckpointTilesRed = redTiles;
-                    // [D-4 2026-12-21] 옛 하네스 자체 판정 — 비활성화(주석). 사용자 테스트 통과 후 삭제
-                    //   (WORKFLOW [4] 기존 로직 제거 규칙). 아래 MatchTimeJudgment.EvaluateCheckpoint 가
-                    //   같은 규칙(Blue 먼저 검사 → Red, 보유×10 >= 전체×7)이라 결과가 같다.
-                    // if (HasTileWinRatio(blueTiles, total))
-                    // {
-                    //     EndByHarness(record, "Blue", "Checkpoint70", elapsed);
-                    //     break;
-                    // }
-                    // if (HasTileWinRatio(redTiles, total))
-                    // {
-                    //     EndByHarness(record, "Red", "Checkpoint70", elapsed);
-                    //     break;
-                    // }
                     TeamId checkpointWinner = MatchTimeJudgment.EvaluateCheckpoint(blueTiles, redTiles, total);
                     if (checkpointWinner != TeamId.Neutral)
                     {
@@ -854,18 +841,7 @@ namespace Hexiege.Tests
                 }
                 else if (grid != null && suddenDeath && elapsed < s_forcedSec)
                 {
-                    int total = grid.Tiles.Count;
-                    // [D-4 2026-12-21] 옛 하네스 자체 판정 — 비활성화(주석). 사용자 테스트 통과 후 삭제.
-                    // if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Blue), total))
-                    // {
-                    //     EndByHarness(record, "Blue", "SuddenDeath70", elapsed);
-                    //     break;
-                    // }
-                    // if (HasTileWinRatio(grid.CountTilesOwnedBy(TeamId.Red), total))
-                    // {
-                    //     EndByHarness(record, "Red", "SuddenDeath70", elapsed);
-                    //     break;
-                    // }
+                    int total = grid.CountCapturableTiles();
                     // 서든데스도 「70% 를 먼저 넘은 쪽」이라 체크포인트와 같은 판정 함수(Blue 먼저)를 쓴다.
                     TeamId suddenWinner = MatchTimeJudgment.EvaluateCheckpoint(
                         grid.CountTilesOwnedBy(TeamId.Blue), grid.CountTilesOwnedBy(TeamId.Red), total);
@@ -899,15 +875,6 @@ namespace Hexiege.Tests
             TakeFinalSnapshot(record);
             s_collector.End();
         }
-
-        // [D-4 2026-12-21] 옛 하네스 자체 70% 판정 함수 — 비활성화(주석). 사용자 테스트 통과 후 삭제.
-        //   대체: MatchTimeJudgment.HasTileWinRatio / EvaluateCheckpoint (분모·경계 동일 — 보유×10 >= 전체×7).
-        // /// <summary>전체 타일(중립 포함)의 70% 이상인가. 정확히 70%도 승리.</summary>
-        // private static bool HasTileWinRatio(int ownedTiles, int totalTiles)
-        // {
-        //     if (totalTiles <= 0 || ownedTiles < 0) return false;
-        //     return ownedTiles * 10 >= totalTiles * 7;
-        // }
 
         /// <summary>판정 함수가 돌려준 팀을 기록용 문자열로(Blue / Red / 그 밖 = Draw).</summary>
         private static string TeamName(TeamId team)
@@ -1045,7 +1012,9 @@ namespace Hexiege.Tests
         {
             var services = GameServicesLocator.Current;
             var grid = services?.GetGrid();
-            record.TotalTiles = grid != null ? grid.Tiles.Count : 0;
+            // [2026-12-27] TotalTiles 의 뜻이 「맵 전체」에서 「점령할 수 있는 타일 수」로 바뀌었다(70% 판정 분모와 같은 값).
+            //   그래서 FinalTilesBlue + Red + Neutral 의 합은 막힌 타일 수만큼 TotalTiles 보다 클 수 있다(중립 수에는 막힌 타일이 들어 있다).
+            record.TotalTiles = grid != null ? grid.CountCapturableTiles() : 0;
             record.FinalTilesBlue = grid != null ? grid.CountTilesOwnedBy(TeamId.Blue) : 0;
             record.FinalTilesRed = grid != null ? grid.CountTilesOwnedBy(TeamId.Red) : 0;
             record.FinalTilesNeutral = grid != null ? grid.CountTilesOwnedBy(TeamId.Neutral) : 0;

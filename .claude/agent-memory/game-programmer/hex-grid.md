@@ -1215,3 +1215,11 @@ Plan: `_Tasks/2026-09-08/17_29_random-map-phase3-multiplayer/Plan.md` §7-C · �
 - Why it favoured Red: on the 11×21 map, 6 tiles have no 180° partner, are always blocked, and all sit behind the Red castle. A Red building at (5,0) claimed (4,0) and (6,0) = +2 permanent tiles; Blue has no equivalent spot. Tiles owned = population cap, and decide the 12-minute judgment.
 - Side effects: buildings next to blocked tiles give less population; a mining post can no longer be placed where the only friendly neighbour was a claimed blocked tile. Start tiles stay 12/12. Host and Client share the path.
 - How it was isolated: per-source tile counters plus a harness-only switch that disabled just this claim; the gap vanished with the switch on. All diagnostics were removed with the fix. Task: `_Tasks/2026-12-22/10_24_balancing-red-bias-diag/` (Research §7, Plan §11). Device and multiplayer unverified.
+
+<a id="capturable-tile-count-2026-12-27"></a>
+## Capturable tile count (2026-12-27)
+
+- The 70 % verdict, the sudden-death gauge and the balancing harness all divide by `HexGrid.CountCapturableTiles()` (`HexTile.AcceptsCapture`: neutral tiles in, blocked tiles out). It was `Tiles.Count`, which included blocked tiles. Never go back to `Tiles.Count`: the gauge pin and the verdict would disagree.
+- It is counted on every call on purpose. Terrain is projected after the grid is created, so a value cached at creation is wrong. If it is ever cached, recount when terrain changes.
+- `BalancingHarness` `TotalTiles` now means capturable tiles, but the neutral count still includes blocked tiles, so Blue + Red + Neutral can exceed `TotalTiles`.
+- Checked on two phones: 231 tiles, 60 blocked, 171 capturable, win at 120. Record: `Assets/_Project/Docs/_Tasks/2026-12-27/02_21_rematch-verdict-cleanup/Plan.md` 3, 7-3.

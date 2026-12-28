@@ -37,6 +37,7 @@
 //                     나올 수 있고, LinkWatchStart 에 ProbeFailureRecordHoldSec · ClockBasis · LinkGapEpisode 에 CarriedFailed 키가 생겼다.
 //                     판정 시각은 단조 시계(MonotonicSecNow)로 통일됐다(UtcMs 는 증거 보조).
 //                     이후 같은 단계 항목의 로그 변경도 이 번호에 함께 기록한다.)
+//                    (2026-12-26 8→9: LagBannerShow 에 알림 자리 키 NoticeXMin · NoticeXMax · NoticeTop · NoticeHeight 를 더했다.)
 //   Event=…          무슨 일이 일어났는지(MatchStart, PeerDisconnected …). 한 번 정하면 바꾸지 않는다.
 //   Role=Host|Client 이 기기의 역할. 경기 시작(MatchStart) 때 정해 둔 값. 경기 밖이면 `-`.
 //   UtcMs            기기 시계(1970-01-01 UTC 기준 ms). 🔴 두 기기를 비교할 때는 이 값의 차를 쓴다.
@@ -88,7 +89,12 @@ namespace Hexiege.Infrastructure
         //   LinkVerdict Verdict=SelfLeft 가 AnyFailed=False 로도 나올 수 있다(앱 정지 복귀 기록). 기존 키 이름은 그대로다.
         // [2026-12-17 판정 1단계] 7 → 8 — Host 복구 중 자기 문제 구간(SelfFaultEpisode Begin Reason=Recovering) 등
         //   1단계 구멍 수정의 로그 뜻 변경을 이 번호로 가른다(세부는 각 항목 커밋의 머리말).
-        public const int DiagRevision = 8;
+        // [2026-12-26 알림 모양 변경] 8 → 9 — LagBannerShow 에 알림 자리 키(NoticeXMin · NoticeXMax · NoticeTop · NoticeHeight)를 더했다.
+        //   「상대 연결 지연」이 화면 폭 전체 띠에서 가운데 작은 알림으로 바뀐 빌드인지 가르는 값이기도 하다. 기존 키는 그대로다.
+        // [2026-12-27 재경기 감시 · 결과 확인 관문] 9 → 10 — ResultHoldBegin · ResultHoldEnd 추가, PreStartWaitBegin 에 Source=Rematch,
+        //   PreStartAbort 에 Scene 키, CastleDestroyedDuring* 에 Source · Winner 키를 더했다. 뜻 변경: CastleDestroyedDuring* 와
+        //   Cause=SelfFaultCastleVoided · PeerFaultCastle 이 성 파괴뿐 아니라 시간 판정 · 포기에도 나온다(Source 로 가른다).
+        public const int DiagRevision = 10;
 
         /// <summary>자유 문장 값(DisconnectReason)을 자르는 최대 글자 수(Plan 2절 「값 표기」).</summary>
         private const int ReasonMaxLength = 120;

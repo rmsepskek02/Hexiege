@@ -6,6 +6,7 @@ vine_mesh.py — 가시 덩굴 정적 모델 3종(A · B · C)과 색 텍스처�
   A 내리꽂기  : 굵고 끝이 갈고리처럼 굽은 줄기 (삼각형 234개)
   B 움켜쥐기  : 가는 줄기 두 가닥이 꼬인 초승달 모양 (삼각형 375개)
   C 채찍 연타 : 가늘고 S자로 휜 줄기 + 잎 5장 (삼각형 286개)
+  D 잔가시    : 짧고 살짝 휜 가시 1개 (삼각형 40개) — 덩굴 탑 기본 공격용. build_small_thorns.py 가 쓴다
 
 초보자를 위한 기본 개념:
   - 줄기 = 「중심선(curve)을 따라 원을 늘어놓고 이어 붙인 관(tube)」이다. 위로 갈수록 원이 작아져 끝이 뾰족해진다.
@@ -23,6 +24,7 @@ STYLE = {  # 줄기 아래색(lo) · 위색(hi) · 가시색 · 잎색 (0~255). 
     'A': dict(lo=(92, 66, 38), hi=(104, 142, 52), thorn=(206, 178, 122), leaf=(120, 160, 60)),
     'B': dict(lo=(98, 64, 40), hi=(122, 118, 54), thorn=(236, 188, 120), leaf=(96, 120, 48)),
     'C': dict(lo=(84, 80, 36), hi=(122, 178, 58), thorn=(196, 160, 98), leaf=(140, 196, 70)),
+    'D': dict(lo=(92, 74, 36), hi=(196, 208, 104), thorn=(226, 206, 150), leaf=(120, 160, 60)),
 }
 
 
@@ -115,9 +117,20 @@ def leaf(m, p, d, up, size):
     m.add([p, l, mid, r, tip], [(.8, .1), (.76, .5), (.87, .5), (.98, .5), (.87, .95)], fr + [q[::-1] for q in fr], False)
 
 
+def spike(m, base, lean, h, r, bend, sides=5, n=5):
+    """휘어진 가시 하나. lean = 기우는 수평 방향(x, z), h = 높이, r = 밑동 반지름, bend = 끝이 옆으로 밀리는 거리"""
+    t = np.linspace(0, 1, n)
+    L = np.array([lean[0], 0, lean[1]], float)
+    P = np.array(base) + np.stack([0 * t, h * t, 0 * t], -1) + (bend * t ** 1.8)[:, None] * L
+    tube(m, P, r * (1 - t) ** .85 + .004, sides, ridge=.06)
+
+
 def build(kind):
-    """kind('A' · 'B' · 'C') 모델 하나를 만들어 돌려준다."""
+    """kind('A' · 'B' · 'C' · 'D') 모델 하나를 만들어 돌려준다."""
     m = Mesh()
+    if kind == 'D':
+        spike(m, (0, 0, 0), (0, 1), 1, .17, .34)
+        return m
     rng = np.random.default_rng({'A': 3, 'B': 5, 'C': 8}[kind])
     n = {'A': 13, 'B': 15, 'C': 16}[kind]
     t = np.linspace(0, 1, n)

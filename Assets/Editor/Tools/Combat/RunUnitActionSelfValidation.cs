@@ -1010,6 +1010,7 @@ namespace Hexiege.Editor.Combat
             ValidateB3TrajectoryCorridorResolver();
             ValidateSoloPursuitCheckpointProgress();
             ValidateSoloSpatialRecoveryBoundary();
+            ValidateBlockedContactRecovery();           // [2026-12-28] 건물 접촉 한 칸 차이 회복
             ValidateSoloTimingAuthority();
             ValidateB3ContinuousLocomotionPlanner();
             ValidateB3FiniteRepathGuard();

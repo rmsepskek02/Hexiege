@@ -541,7 +541,7 @@ Host는 맵 생성 시도를 시작하기 전에 다음 값을 **경기당 한 �
 
 **규칙 19. 씬 재로드 중 이탈 — 이번 설계의 범위 밖 (근거와 함께 기록한다)**
 
-경기 운영 원본: [GameSystemRules_MatchFlow.md](GameSystemRules_MatchFlow.md#무작위-맵-생성-규칙). 기존 제목·번호는 이전 참조를 위한 안내다.
+*(2026-12-27 개정 — 지금은 범위 밖이 아니라 로비로 돌아간다. 아래 원본 참조)* 경기 운영 원본: [GameSystemRules_MatchFlow.md](GameSystemRules_MatchFlow.md#무작위-맵-생성-규칙). 기존 제목·번호는 이전 참조를 위한 안내다.
 ## 7장. 용어 정의 (Domain Language)
 
 맵 관련 문서에서 같은 개념을 같은 이름으로 쓰기 위한 용어집이다.

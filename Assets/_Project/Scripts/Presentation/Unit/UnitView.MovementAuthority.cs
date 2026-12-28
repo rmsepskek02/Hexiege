@@ -390,6 +390,9 @@ namespace Hexiege.Presentation
             if (_rootRotationOwnership.ActionOwnsRoot)
                 return MovementWriteOutcome.Held;
 
+            // 붙어 있던 건물이 사라졌다면 아래 공간 검사 전에 논리 위치부터 실제 칸에 맞춘다.
+            ReconcileClearedContactTile();
+
             bool reducerAuthoritative = _lockedMovementPipelineMode
                 == UnitMovementPipelineMode.ReducerAuthoritative;
             if (!reducerAuthoritative)
@@ -1157,6 +1160,82 @@ namespace Hexiege.Presentation
             }
 #endif
         }
+
+        /// <summary>
+        /// 실제 위치(Root)가 논리 칸(UnitData.Position)의 바로 옆 칸에 있는지 확인한다.
+        ///
+        /// 언제 생기는가: 건물에 붙어 싸우면 몸은 건물 칸에 들어가지만, 걸을 수 없는 칸은
+        /// 점유할 수 없으므로 논리 위치는 앞 칸에 남는다. 이 한 칸 차이만 true다.
+        /// 두 칸 이상 벌어진 것은 접촉으로 설명되지 않는 진짜 이상이라 false로 두고,
+        /// 기존 치명 오류 검사가 그대로 잡게 한다.
+        ///
+        /// 멀티 Legacy rollback은 타일 중심에 도착해야 논리 위치를 바꾸므로 이동 중 한 칸
+        /// 차이가 정상이다. 그 방식과 섞이지 않게 제외한다. 클라이언트도 위치를 쓰지 않으므로 제외한다.
+        /// </summary>
+        private bool TryGetContactOffset(out HexCoord rootTile)
+        {
+            rootTile = default;
+            if (_unitData == null || !_unitData.IsAlive || _movementUseCase == null
+                || !IsFiniteXZ(transform.position))
+                return false;
+            if (NetworkContext.IsNetworkActive
+                && (!NetworkContext.IsNetworkServer
+                    || _lockedMovementPipelineMode
+                        != UnitMovementPipelineMode.ReducerAuthoritative))
+                return false;
+
+            rootTile = HexMetrics.WorldToHex(ViewConverter.FromView(transform.position));
+            return HexCoord.Distance(_unitData.Position, rootTile) == 1;
+        }
+
+        /// <summary>몸이 아직 서 있는 건물(걸을 수 없는 칸) 안에 붙어 있는 상태인지 확인한다.</summary>
+        private bool IsInBlockedContact(out HexCoord rootTile)
+            => TryGetContactOffset(out rootTile) && !_movementUseCase.IsWalkable(rootTile);
+
+        /// <summary>
+        /// 붙어 있던 건물이 파괴되어 그 칸을 걸을 수 있게 되면, 논리 위치를 실제로 서 있는
+        /// 칸으로 한 칸 옮긴다. 몸(Transform)은 전혀 움직이지 않으므로 순간이동이 아니며,
+        /// 평소 타일 경계를 넘을 때와 똑같은 사전검사·커밋 API를 사용한다.
+        /// 건물이 아직 서 있으면 아무 일도 하지 않는다(걸을 수 없는 칸은 점유하지 않는다).
+        /// </summary>
+        private void ReconcileClearedContactTile()
+        {
+            if (!TryGetContactOffset(out HexCoord rootTile)
+                || !_movementUseCase.IsWalkable(rootTile))
+                return;
+
+            _spatialTransitionBuffer[0] = rootTile;
+            if (!_movementUseCase.PreflightSpatialTransitions(
+                    _unitData, _spatialTransitionBuffer, 1).IsSuccess)
+                return;
+
+            HexCoord before = _unitData.Position;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (NetworkContext.IsNetworkActive)
+                UnitMovementAuthorityObserver.ObserveSpatialCommitAttempt(_unitData.Id, 1, before);
+#endif
+            _movementUseCase.CommitPreflightedSpatialTransitionsPreservingFacing(
+                _unitData, _spatialTransitionBuffer, 1);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (NetworkContext.IsNetworkActive)
+                UnitMovementAuthorityObserver.ObserveSpatialCommit(
+                    _unitData.Id, 1, before, _unitData.Position, succeeded: true);
+#endif
+            // 정상 경계 전이와 같은 규칙: A* 이동 중일 때만 혼잡도에 새 칸 진입을 알린다.
+            if (_isAStarMoving)
+                GameEvents.OnUnitEnteredTile.OnNext(
+                    new UnitEnteredTileEvent(_unitData.Id, rootTile));
+        }
+
+        /// <summary>
+        /// 새로 받은 경로를 "지금 실제로 서 있는 칸"에서 출발하도록 맞춘다. 모든 경로 공급 지점
+        /// (이동 명령, 재탐색, 전투 추격)이 같은 규칙을 쓰도록 한 곳에 모았다.
+        /// 접촉 상태가 아니면 받은 경로를 그대로 돌려준다.
+        /// </summary>
+        private List<HexCoord> AttachContactStart(HexCoord target, List<HexCoord> path)
+            => IsInBlockedContact(out HexCoord rootTile)
+                ? _movementUseCase.AttachBlockedContactStart(_unitData, rootTile, target, path)
+                : path;
 
         /// <summary>
         /// 서버 Root 후보 선분을 bounded 간격으로 표본화하고 실제 인접 타일 전이를 사전검증한다.

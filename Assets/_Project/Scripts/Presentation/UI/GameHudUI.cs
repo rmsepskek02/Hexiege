@@ -93,18 +93,20 @@ namespace Hexiege.Presentation
         private int _lastBlueTiles = -1;
         private int _lastRedTiles = -1;
 
-        // [2026-12-17 판정 2단계 2-1] 경기 타이머 표시.
-        //   씬에 타이머 텍스트 자리가 없어, 골드 텍스트의 글꼴·크기를 본떠
-        //   StatsPanel 아래에 런타임으로 한 줄 만든다(씬 수정 없음).
-        //   값은 MatchClockState(Host 기준 전파값)에서 읽기만 한다.
-        private TextMeshProUGUI _timerText;
-        private int _lastTimerSecond = -1;
-        private bool _lastTimerVisible;
-
         // 인구 텍스트 색상 변경 상태 캐시.
         // 매 프레임 Color 객체 비교/할당이 일어나지 않도록, "이번에 가득 찼었나?"만 기억해
         // 상태 전이가 있을 때만 색을 바꾼다. 초기값 null로 두어 최초 1회는 반드시 갱신되도록 함.
         private bool? _lastPopFull;
+
+        // ── [2026-12-27] 골드 · 인구 글자 외곽선 ────────────────────────────────
+        //   [초급자용] 골드와 인구 글자는 배경 판 없이 전장 위에 바로 놓여 있다. 땅은 점령에 따라 파랑·빨강으로 바뀌므로,
+        //   외곽선이 없으면 흰 글자도 노란 글자(인구 가득)도 땅 색에 묻힌다. 그래서 시간 판정 HUD(SuddenDeathHudUI)와
+        //   똑같은 진한 외곽선을 두른다. 글자 색 자체는 바꾸지 않는다.
+        //   🔴 두께·색은 SuddenDeathHudUI 의 _outlineWidth · _outlineColor 기본값과 같은 값이다. 한쪽을 바꾸면 함께 바꾼다.
+        private const float ResourceOutlineWidth = 0.35f;
+        private static readonly Color ResourceOutlineColor = new Color(0.08f, 0.04f, 0.04f, 1f);
+        private bool _goldOutlineDone;         // 골드 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
+        private bool _populationOutlineDone;   // 인구 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
 
         // 멀티플레이 모드 캐시 — Initialize() 에서 한 번 읽어 둔 값.
         // ⚠️ 2026-10-05 실측 — 이 값의 출처는 Application 레이어 정적 홀더의 단순 bool 프로퍼티라
@@ -174,8 +176,6 @@ namespace Hexiege.Presentation
             _lastMaxPop = -1;
             _lastBlueTiles = -1;
             _lastRedTiles = -1;
-            _lastTimerSecond = -1;
-            _lastTimerVisible = false;
             // null로 초기화 → 다음 UpdateDisplay()에서 isFull과 비교 시
             // 반드시 색상 갱신이 1회 강제 발생하도록 한다.
             _lastPopFull = null;
@@ -221,6 +221,8 @@ namespace Hexiege.Presentation
                     _lastGold = gold;
                     _goldText.text = gold.ToString();
                 }
+
+                ApplyOutlineOnce(_goldText, ref _goldOutlineDone, "Gold");
             }
 
             // ── 자신 팀 인구 ──
@@ -235,7 +237,7 @@ namespace Hexiege.Presentation
                     _populationText.text = $"{used} / {max}";
                 }
 
-                // 인구 가득 참 상태 시각화 — used >= max일 때 강조 색상(보통 빨강).
+                // 인구 가득 참 상태 시각화 — used >= max일 때 강조 색상(노란색 — 빨간 땅에서 빨간 글자는 덜 띄기 때문).
                 // 상태가 바뀐 프레임에만 Color 할당이 일어나 GC 부담을 최소화.
                 bool isFull = used >= max;
                 if (_lastPopFull != isFull)
@@ -246,8 +248,10 @@ namespace Hexiege.Presentation
                     if (_colorConfig != null)
                         _populationText.color = isFull ? _colorConfig.populationFullColor : _colorConfig.normalTextColor;
                     else
-                        _populationText.color = isFull ? Color.red : Color.white;
+                        _populationText.color = isFull ? new Color(1f, 0.84f, 0.25f, 1f) : Color.white;
                 }
+
+                ApplyOutlineOnce(_populationText, ref _populationOutlineDone, "Population");
             }
 
             // ── 블루 팀 보유 타일 수 ──
@@ -271,67 +275,32 @@ namespace Hexiege.Presentation
                     _redTileCountText.text = redTiles.ToString();
                 }
             }
-
-            // [2026-12-20 SDHUD-1220] 경기 시간 표시는 SuddenDeathHudUI 의 왼쪽 위 「남은 시간 줄」(골드 줄 위)로 옮겼다.
-            //   이 HUD 가 StatsPanel 아래에 런타임으로 만들던 「서든 09:58」 글자는 더 만들지 않는다.
-            //   아래 UpdateMatchTimerDisplay · EnsureTimerText 는 사용자 테스트 통과 뒤 삭제할 옛 코드로 남겨 둔다.
-            //   task: Assets/_Project/Docs/_Tasks/2026-12-20/14_12_suddendeath-hud-hookup/Plan.md
-            // UpdateMatchTimerDisplay();
         }
 
         /// <summary>
-        /// [2026-12-17 판정 2단계 2-1] 경기 경과 시간을 "분:초"로 표시한다.
-        /// 멀티 경기 타이머가 돌 때만 보이고, 싱글플레이·경기 밖에서는 숨긴다.
-        /// 초 단위가 바뀔 때만 텍스트를 다시 쓴다(매 프레임 문자열 할당 방지).
+        /// 골드 · 인구 글자에 진한 외곽선을 한 번만 두른다. 아직 꺼져 있으면 다음 프레임에 다시 본다.
+        /// <para>
+        /// [초급자용] 왜 Awake 에서 바로 넣지 않나 — 한 번도 켜진 적 없는 TMP 글자는 자기 재질을 아직 준비하지 못해,
+        /// 그때 outlineWidth 를 바꾸면 TMP 안에서 오류가 난다. 그래서 실제로 켜진 뒤에 넣는다.
+        /// TMP 는 이 값을 바꾸면 그 글자만 쓰는 재질 사본을 만든다 — 공용 글꼴 파일은 바뀌지 않는다.
+        /// </para>
         /// </summary>
-        private void UpdateMatchTimerDisplay()
+        /// <param name="label">외곽선을 두를 글자.</param>
+        /// <param name="done">그 글자에 이미 넣었는가. 넣으면 true 로 바뀐다.</param>
+        /// <param name="logName">진단 로그 Text= 값(Gold / Population).</param>
+        private static void ApplyOutlineOnce(TextMeshProUGUI label, ref bool done, string logName)
         {
-            bool visible = MatchClockState.IsRunning;
-            if (visible && _timerText == null)
-                EnsureTimerText();
-            if (_timerText == null) return;
+            if (done || !label.isActiveAndEnabled) return;
 
-            if (visible != _lastTimerVisible)
-            {
-                _lastTimerVisible = visible;
-                _timerText.gameObject.SetActive(visible);
-                _lastTimerSecond = -1;
-            }
-            if (!visible) return;
+            // 먼저 끝난 것으로 표시한다 — 혹시 아래에서 오류가 나도 매 프레임 되풀이되지 않게.
+            done = true;
+            label.outlineWidth = ResourceOutlineWidth;
+            label.outlineColor = ResourceOutlineColor;
 
-            // 서든데스 구간에서는 짧은 표시를 앞에 붙인다. 캐시 키에도 구간을 섞어
-            // 구간이 바뀌는 순간 같은 초라도 다시 그리게 한다.
-            int second = (int)MatchClockState.ElapsedSec
-                + (MatchClockState.IsSuddenDeath ? 100000 : 0);
-            if (second == _lastTimerSecond) return;
-            _lastTimerSecond = second;
-            _timerText.text = (MatchClockState.IsSuddenDeath ? "서든 " : string.Empty)
-                + MatchTimeJudgment.FormatElapsed(MatchClockState.ElapsedSec);
-        }
-
-        /// <summary>
-        /// 타이머 텍스트를 StatsPanel(골드 행의 부모) 아래에 한 줄 만든다.
-        /// 글꼴·크기·색은 골드 텍스트를 본뜨고, 입력은 받지 않는다.
-        /// 만들 자리가 없으면 조용히 포기한다(표시만 없을 뿐 판정에는 영향 없음).
-        /// </summary>
-        private void EnsureTimerText()
-        {
-            if (_goldText == null) return;
-            Transform statsPanel = _goldText.transform.parent != null
-                ? _goldText.transform.parent.parent
-                : null;
-            if (statsPanel == null) return;
-
-            var go = new GameObject("MatchTimerText", typeof(RectTransform));
-            go.transform.SetParent(statsPanel, false);
-            _timerText = go.AddComponent<TextMeshProUGUI>();
-            _timerText.font = _goldText.font;
-            _timerText.fontSize = _goldText.fontSize;
-            _timerText.color = _goldText.color;
-            _timerText.alignment = TextAlignmentOptions.Center;
-            _timerText.raycastTarget = false;
-            _timerText.text = MatchTimeJudgment.FormatElapsed(0d);
-            _lastTimerVisible = false;
+            // [개발] 외곽선을 넣은 순간 1줄(씬마다 한 번). 읽히는지는 화면으로만 판단한다.
+            GameLog.Dev.Info("UI", nameof(GameHudUI), "[SDHUD-1220] 글자 외곽선 적용",
+                $"Event=Outline Text={logName} Width={ResourceOutlineWidth:F2} " +
+                $"FaceColor=#{ColorUtility.ToHtmlStringRGB(label.color)}");
         }
     }
 }
