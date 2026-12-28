@@ -856,6 +856,9 @@ namespace Hexiege.Application.Combat.Sequencing
         public static int CompletedBundleTransportFailures { get; private set; }
         private static readonly HashSet<AttackResultKey> PresentedKeys = new();
         private static double _lastCoordinatorTime;
+        private static double _lastCoordinatorLocalTime;
+        private static bool UsesLocalExpiryClock => UsesAuthoritativeEmitter
+            && NetworkContext.IsNetworkActive && !NetworkContext.IsNetworkServer;
         private static readonly UnitAttackResultPresentationShadowScheduler Scheduler =
             new UnitAttackResultPresentationShadowScheduler();
         private static readonly Dictionary<int, AttackPresentationAuditEligibility>
@@ -942,6 +945,7 @@ namespace Hexiege.Application.Combat.Sequencing
             PresentedKeys.Clear();
             Coordinator.RequireCompleteBundle = UsesAuthoritativeEmitter;
             _lastCoordinatorTime = synchronizedServerTime;
+            _lastCoordinatorLocalTime = double.NaN;
             AuditEligibilityByUnitId.Clear();
             IsActive = active;
             WasAuthoritativeEmitter = active
@@ -972,7 +976,7 @@ namespace Hexiege.Application.Combat.Sequencing
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                 TraceClock(AttackClockHistoryStage.EndEnter);
 #endif
-                Coordinator.Complete(_lastCoordinatorTime);
+                Coordinator.Complete(_lastCoordinatorTime, _lastCoordinatorLocalTime);
                 Scheduler.FlushPendingAsUnmatched();
                 while (Scheduler.TryDequeueClassification(
                     out PresentationShadowClassification pending))
@@ -1082,13 +1086,15 @@ namespace Hexiege.Application.Combat.Sequencing
                 _clockAnchorServerTime = synchronizedServerTime;
                 _clockAnchorLocalTime = localMonotonicTime;
                 _lastCoordinatorTime = synchronizedServerTime;
+                _lastCoordinatorLocalTime = UsesLocalExpiryClock ? localMonotonicTime : double.NaN;
                 _hasClockAnchor = true;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                 _clockAnchorRevision++;
                 _clockAnchorSource = "completed-bundle";
 #endif
             }
-            Coordinator.ObserveCompletedBundle(results, synchronizedServerTime);
+            Coordinator.ObserveCompletedBundle(results, synchronizedServerTime,
+                UsesLocalExpiryClock ? localMonotonicTime : double.NaN);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             TraceBundle(AttackClockHistoryStage.BundleAfter, results, synchronizedServerTime, localMonotonicTime);
 #endif
@@ -1278,7 +1284,8 @@ namespace Hexiege.Application.Combat.Sequencing
             TraceClock(AttackClockHistoryStage.TickEnter, server: synchronizedServerTime, local: localMonotonicTime);
 #endif
             _lastCoordinatorTime = synchronizedServerTime;
-            try { Coordinator.Tick(synchronizedServerTime); }
+            _lastCoordinatorLocalTime = UsesLocalExpiryClock ? localMonotonicTime : double.NaN;
+            try { Coordinator.Tick(synchronizedServerTime, _lastCoordinatorLocalTime); }
             finally
             {
 #if DEVELOPMENT_BUILD || UNITY_EDITOR

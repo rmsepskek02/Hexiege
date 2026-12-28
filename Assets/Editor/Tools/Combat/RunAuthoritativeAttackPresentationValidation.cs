@@ -28,6 +28,7 @@ namespace Hexiege.Editor.Combat
             ValidateRetirement();
             ValidateTimingBoundaries();
             ValidateExpiryDiagnosticWindow();
+            ValidateClientExpiryArrivalClock();
             ValidateMissingSchedule();
             ValidateCapacityAndReset();
             ValidateDamageWriterBundleContract();
@@ -67,6 +68,51 @@ namespace Hexiege.Editor.Combat
                 out publishLate, out receiveLate, out decisionLate);
             Require(!publishLate && !receiveLate && decisionLate,
                 "Expiry diagnostic must distinguish a post-receive decision.");
+        }
+
+        private static void ValidateClientExpiryArrivalClock()
+        {
+            const double impact = 365.225083d;
+            const double receivedServer = 365.416175d;
+            const double receivedLocal = 516.061564d;
+            const double correctedServer = 365.983349d;
+            const double decisionLocal = receivedLocal + .300919d;
+            var result = Result(impact: impact);
+            var bundle = new[] { result };
+            var coordinator = New(out var decisions);
+            coordinator.RequireCompleteBundle = true;
+            Require(coordinator.ObserveCompletedBundle(bundle, receivedServer, receivedLocal) == AuthoritativePresentationStatus.Accepted,
+                "The device reproduction must accept the original result bundle.");
+            coordinator.Tick(364.983270d, receivedLocal + .003870d);
+            coordinator.ObserveSchedule(Schedule(impact));
+            coordinator.Tick(365.249907d, 516.326398d);
+            Require(decisions.Count == 0, "Raw synchronized time still owns the due gate.");
+            Require(coordinator.ObserveCompletedBundle(bundle, correctedServer, decisionLocal) == AuthoritativePresentationStatus.Duplicate,
+                "A duplicate bundle must not replace the original ingress anchor.");
+            coordinator.Tick(correctedServer, decisionLocal);
+            coordinator.Tick(correctedServer + 1d, decisionLocal + 1d);
+            Require(decisions.Count == 1 && decisions[0].Status == AuthoritativePresentationStatus.Ready
+                    && coordinator.ReleasedBundleCount == 1,
+                "The measured NGO correction must preserve exactly one ready result.");
+
+            VerifyTerminal(receivedServer, receivedLocal, correctedServer, decisionLocal + .5d, AuthoritativePresentationStatus.Expired);
+            VerifyTerminal(correctedServer, receivedLocal, correctedServer, receivedLocal, AuthoritativePresentationStatus.Expired);
+            double limit = impact + AuthoritativeAttackPresentationCoordinator.PresentationDelaySeconds
+                + AuthoritativeAttackPresentationCoordinator.CatchUpSeconds;
+            VerifyTerminal(limit, receivedLocal, correctedServer, receivedLocal, AuthoritativePresentationStatus.Ready);
+            VerifyTerminal(receivedServer, double.NaN, correctedServer, double.NaN, AuthoritativePresentationStatus.Expired);
+            Debug.Log("[UAS-AUTH-PRESENT] Client arrival clock PASS: device jump, duplicate, real stall/late arrival and legacy.");
+
+            void VerifyTerminal(double ingressServer, double ingressLocal, double now, double localNow, AuthoritativePresentationStatus expected)
+            {
+                var independent = New(out var observed);
+                independent.RequireCompleteBundle = true;
+                independent.ObserveSchedule(Schedule(impact));
+                independent.ObserveCompletedBundle(bundle, ingressServer, ingressLocal);
+                independent.Complete(now, localNow);
+                Require(observed.Count == 1 && observed[0].Status == expected,
+                    $"Arrival clock expected {expected} with ingress {ingressServer:G17} and sample {now:G17}.");
+            }
         }
 
         private static void ValidateReorderAndExactlyOnce()

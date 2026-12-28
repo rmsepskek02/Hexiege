@@ -2312,9 +2312,9 @@ namespace Hexiege.Infrastructure
             // Host는 위 서버 발행 경계에서 이미 같은 묶음을 관찰했다. Host의 ClientRpc
             // 재수신까지 처리하면 같은 사건을 두 번 계측하므로 순수 Client만 수락한다.
             if (IsServer || NetworkManager == null || !NetworkManager.IsListening) return;
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
             double receiveLocalTime = UnityEngine.Time.realtimeSinceStartupAsDouble;
             double receiveServerTime = NetworkManager.ServerTime.Time;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
             int receiveFrame = UnityEngine.Time.frameCount;
             // 이 RPC 호출 자체의 entry ticket이다. accepted decode 뒤에만 실제 key와
             // 연결하며 이전/현재 공격 context로 누락된 identity를 추측하지 않는다.
@@ -2346,8 +2346,8 @@ namespace Hexiege.Infrastructure
 #endif
             UnitAttackResultPresentationShadowBridge.ObserveCompletedBundle(
                 results,
-                NetworkManager.ServerTime.Time,
-                UnityEngine.Time.realtimeSinceStartupAsDouble);
+                receiveServerTime,
+                receiveLocalTime);
         }
 
         /// <summary>

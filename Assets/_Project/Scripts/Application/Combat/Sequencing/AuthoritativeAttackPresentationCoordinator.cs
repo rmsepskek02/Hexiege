@@ -71,6 +71,7 @@ namespace Hexiege.Application.Combat.Sequencing
         {
             public AttackResultPresentationInput Input;
             public double ReceivedAt;
+            public double ReceivedLocalTime;
         }
         private readonly int _capacity;
         private readonly Dictionary<AttackPresentationScope, AttackPresentationSchedule> _schedules = new();
@@ -114,7 +115,8 @@ namespace Hexiege.Application.Combat.Sequencing
             return AuthoritativePresentationStatus.Accepted;
         }
 
-        public AuthoritativePresentationStatus ObserveResult(AttackResultPresentationInput result, double now)
+        public AuthoritativePresentationStatus ObserveResult(AttackResultPresentationInput result, double now,
+            double receivedLocalTime = double.NaN)
         {
             if (!result.IsValid || !ValidTime(now)
                 || !Enum.IsDefined(typeof(AttackDeliveryKind), result.Delivery)
@@ -126,7 +128,7 @@ namespace Hexiege.Application.Combat.Sequencing
                 && !ContainsResultKey(completedBundle, result.Key))
                 return Fail(AuthoritativePresentationStatus.Conflict);
             if (_results.Count >= _capacity) return Fail(AuthoritativePresentationStatus.CapacityExceeded);
-            _results.Add(result.Key, new ResultState { Input = result, ReceivedAt = now });
+            _results.Add(result.Key, new ResultState { Input = result, ReceivedAt = now, ReceivedLocalTime = receivedLocalTime });
             var scope = AttackPresentationScope.FromResultKey(result.Key);
             if (!_resultKeysByScope.TryGetValue(scope, out var scopedKeys))
             { scopedKeys = new List<AttackResultKey>(); _resultKeysByScope.Add(scope, scopedKeys); }
@@ -141,7 +143,8 @@ namespace Hexiege.Application.Combat.Sequencing
         /// 첫 결과나 ordinal 최댓값으로 완료를 추측하지 않으며, 전체를 검증한 다음 복사한다.
         /// 기존 C2 결과가 먼저 도착한 경우 같은 값은 유지하고 수신 중복으로 다시 집계하지 않는다.
         /// </summary>
-        public AuthoritativePresentationStatus ObserveCompletedBundle(AttackResultPresentationInput[] results, double now)
+        public AuthoritativePresentationStatus ObserveCompletedBundle(AttackResultPresentationInput[] results, double now,
+            double receivedLocalTime = double.NaN)
         {
             if (results == null || results.Length == 0 || results.Length > MaximumResultsPerBundle || !ValidTime(now))
                 return Fail(AuthoritativePresentationStatus.Invalid);
@@ -183,7 +186,7 @@ namespace Hexiege.Application.Combat.Sequencing
             _bundles.Add(scope, copy);
             _pendingBundles.Add(scope);
             foreach (var result in copy)
-                if (!_results.ContainsKey(result.Key)) ObserveResult(result, now);
+                if (!_results.ContainsKey(result.Key)) ObserveResult(result, now, receivedLocalTime);
             return AuthoritativePresentationStatus.Accepted;
         }
 
@@ -193,7 +196,7 @@ namespace Hexiege.Application.Combat.Sequencing
                 if (results[index].Key.Equals(key)) return true;
             return false;
         }
-        public void Tick(double now)
+        public void Tick(double now, double localMonotonicTime = double.NaN)
         {
             if (!ValidTime(now)) { Fail(AuthoritativePresentationStatus.Invalid); return; }
             _completed.Clear();
@@ -219,8 +222,13 @@ namespace Hexiege.Application.Combat.Sequencing
                 else
                 {
                     if (now < due) continue;
-                    // A stall or genuinely late packet is explicit, never replayed against a later marker.
-                    status = now > due + CatchUpSeconds
+                    // Due stays on the synchronized clock. Only expiry uses the packet's immutable arrival
+                    // estimate advanced by real local elapsed time, so later NGO jumps do not consume its budget.
+                    double expiryNow = now;
+                    if (ValidTime(state.ReceivedLocalTime) && ValidTime(localMonotonicTime)
+                        && localMonotonicTime >= state.ReceivedLocalTime)
+                        expiryNow = state.ReceivedAt + (localMonotonicTime - state.ReceivedLocalTime);
+                    status = expiryNow > due + CatchUpSeconds
                         ? AuthoritativePresentationStatus.Expired : AuthoritativePresentationStatus.Ready;
                 }
                 _completed.Add(key);
@@ -291,9 +299,9 @@ namespace Hexiege.Application.Combat.Sequencing
             _retired.Add(instance);
             // Intentionally retain pending and future-arriving confirmed C2 results.
         }
-        public void Complete(double now)
+        public void Complete(double now, double localMonotonicTime = double.NaN)
         {
-            Tick(now);
+            Tick(now, localMonotonicTime);
             foreach (var key in _pending)
             {
                 FailureCount++;

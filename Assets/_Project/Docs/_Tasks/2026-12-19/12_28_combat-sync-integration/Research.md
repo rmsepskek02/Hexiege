@@ -96,3 +96,7 @@ Codex Cloud에서 격리한 Host와 Client 두 인스턴스로 실제 연결을 
 최종 네이티브 종료 진단 전체 회귀가 통과했다. native-completion-verified.log.gz 압축 해제 기준 47091행 Bloom, 2124923행 투사체, 2125710행 파도 종료(리비전 7, 수락 5, 실제 변화 3, 변화 없음 1, 적용 미관측 1, 표현 순번 3), 2126171행 TorrentSpirit, 2131105행 C2 PASS, 2131141행 Unity 정상 종료. 배치 종료 코드 0. 실제 Host·Client 전투와 전체 권위 이행은 남아 있다.
 
 모드 4 최종 후보의 Unity 전체 회귀가 통과했다. committed-native-publish-final.log.gz 압축 해제 기준 2125046행 투사체, 2126392행 TorrentSpirit, 2127366행 Legacy, 2127378행 모드 협상과 스케줄러, 2131326행 C2 PASS, 2131362행 Unity 정상 종료. 종료 코드 0. 모드 4 후보는 기존 SimulationRoot 액추에이터를 사용한다. 시간 기반 표현은 C3가, 네이티브 경로는 각 경로의 발행자가 한 번씩 방출한다. Game 씬 기본값은 모드 2다. 실제 Host·Client 검증 뒤 기존 경로 제거를 검토한다. hexiege-committed-route-834644c51.patch 적용 검사 통과.
+
+3ff8ba121 모드 4 실기에서 클라이언트 표현 만료를 확인했다. 나머지 경고의 결함 여부는 미확인이다. 로컬 수정은 최초 RPC 진입의 서버·로컬 시각 쌍과 이후 로컬 경과 시간으로 표현 만료를 판정한다. 서버 권위 타격 예약 시각은 유지한다. 실제 로그 재현·실제 지연·프레임 정지·반복 입력의 전체 배치 검증은 통과했고 모드 4·2 기기 재검증은 남아 있다.
+
+client-expiry-clock-full.log.gz 압축 해제 기준 2127188행 수신 시각 PASS, 2131092행 표현 전체 PASS, 2131173행 Unity 정상 종료. 종료 코드 0. hexiege-client-expiry-3ff8ba121.patch 적용 확인. 기기 재검증은 남아 있다.
