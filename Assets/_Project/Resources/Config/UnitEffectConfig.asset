@@ -273,12 +273,12 @@ MonoBehaviour:
   - unitType: 7
     radius: 0.40547904
     height: 0.5301163
-    footOffset: {x: 0.000107474625, y: -0.2677598, z: -0.000078231096}
+    footOffset: {x: 0.000107474625, y: -0.0999598, z: -0.000078231096}
     manualScale: 0
   - unitType: 6
     radius: 0.41331026
     height: 0.5212989
-    footOffset: {x: -0.00036100298, y: -0.2586546, z: 0.0007262379}
+    footOffset: {x: -0.00036100298, y: -0.0999546, z: 0.0007262379}
     manualScale: 0
   - unitType: 10
     radius: 0.17927007
