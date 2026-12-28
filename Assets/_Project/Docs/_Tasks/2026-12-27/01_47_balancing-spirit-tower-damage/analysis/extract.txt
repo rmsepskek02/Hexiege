@@ -1,0 +1,3 @@
+UC 128 발사 2263 설치 209 종족 {'Transcendence', 'Spirit'} offset최대편차 0.001 offset없는 판(발사있음) 0
+UT 128 발사 2198 설치 216 종족 {'Transcendence', 'Spirit'} offset최대편차 0.001 offset없는 판(발사있음) 0
+UN 128 발사 254 설치 178 종족 {'Transcendence', 'Spirit'} offset최대편차 0.001 offset없는 판(발사있음) 86
