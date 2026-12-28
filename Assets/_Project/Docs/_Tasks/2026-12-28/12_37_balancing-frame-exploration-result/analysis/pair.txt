@@ -1,0 +1,20 @@
+팔 | 길이 중앙 | 240·300·420·480·600초까지 간 판 | 굳은 채 흐른 몫 중앙
+A 373 [22, 21, 10, 7, 5] 45 126 Counter({'CastleDestroyed': 19, 'ForcedTiles': 5})
+B 216 [8, 6, 3, 2, 2] 37 115 Counter({'CastleDestroyed': 24})
+C 305 [23, 13, 6, 5, 3] 60 223 Counter({'CastleDestroyed': 21, 'ForcedTiles': 2, 'ForcedCastleHp': 1})
+D 367 [22, 17, 9, 8, 5] 47 175 Counter({'CastleDestroyed': 22, 'ForcedTiles': 2})
+B→C 같은 경기 24쌍: 길어진 판 21 · 차이 중앙 102초 | 굳은 몫이 는 판 21/24 · 차이 중앙 12%p | 승자가 바뀐 판 4
+B→D 같은 경기 24쌍: 길어진 판 23 · 차이 중앙 127초 | 굳은 몫이 는 판 17/24 · 차이 중앙 8%p | 승자가 바뀐 판 5
+C→D 같은 경기 24쌍: 길어진 판 13 · 차이 중앙 2초 | 굳은 몫이 는 판 10/24 · 차이 중앙 -2%p | 승자가 바뀐 판 3
+C+D 48판: 300초 미만 18 길이 중앙 330 굳은 몫 중앙 58
+타워를 지은 팀 / 48 · 그중 이긴 팀 · 지은 수
+A 8 5 14 {'Human-TowerEconomy': 4, 'Spirit-TowerElite': 4}
+B 8 5 16 {'Human-TowerEconomy': 4, 'Spirit-TowerElite': 4}
+C 12 5 20 {'Trans-RegenHold': 4, 'Human-TowerEconomy': 4, 'Spirit-TowerElite': 4}
+D 12 8 20 {'Trans-RegenHold': 4, 'Human-TowerEconomy': 4, 'Spirit-TowerElite': 4}
+광산 5~6개 맵 10분 남은 골드(팀마다)
+A [78, 88, 172, 205, 289, 294] 중앙 188.5
+B [80, 152, 3596, 4626] 중앙 1874.0
+C [206, 335, 802, 4228] 중앙 568.5
+D [85, 135, 271, 1009, 2730, 3064] 중앙 640.0
+8분까지 간 D 의 끝 [(492, 'CastleDestroyed'), (581, 'CastleDestroyed'), (720, 'ForcedTiles'), (701, 'CastleDestroyed'), (638, 'CastleDestroyed'), (572, 'CastleDestroyed'), (720, 'ForcedTiles'), (665, 'CastleDestroyed')]

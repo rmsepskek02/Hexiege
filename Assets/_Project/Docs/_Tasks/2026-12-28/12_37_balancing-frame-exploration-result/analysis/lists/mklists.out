@@ -1,0 +1,8 @@
+맵 30개 모두 다름 · 쓴 시드 228 개와 겹침 0 · 앞 표본표와 같은 맵 0
+탐색 24판: 광산 수마다 4판, 묶음마다 광산 1~6 하나씩 · 여섯 방향 하나씩, 전략 12개가 4번씩, 전략 짝 12개가 좌우를 바꿔 2번씩
+  맵 종류 {'Canyon': 4, 'FullyOpen': 7, 'ObstacleOpen': 5, 'Outer': 3, 'ThreeLane': 5} 
+  종류 × 광산 {'ObstacleOpen-1': 1, 'ThreeLane-1': 1, 'FullyOpen-1': 1, 'Canyon-1': 1, 'ThreeLane-2': 1, 'FullyOpen-2': 1, 'Canyon-2': 1, 'Outer-2': 1, 'ThreeLane-3': 1, 'FullyOpen-3': 1, 'Canyon-3': 1, 'ObstacleOpen-3': 1, 'ObstacleOpen-4': 1, 'Canyon-4': 1, 'Outer-4': 1, 'FullyOpen-4': 1, 'ThreeLane-5': 1, 'FullyOpen-5': 2, 'ObstacleOpen-5': 1, 'FullyOpen-6': 1, 'ObstacleOpen-6': 1, 'Outer-6': 1, 'ThreeLane-6': 1}
+  종족 짝 × 광산 {'Hu-Sp/1': 2, 'Hu-Sp/2': 1, 'Hu-Sp/3': 1, 'Hu-Sp/4': 1, 'Hu-Sp/5': 2, 'Hu-Sp/6': 1, 'Hu-Tr/1': 2, 'Hu-Tr/2': 1, 'Hu-Tr/3': 1, 'Hu-Tr/4': 1, 'Hu-Tr/5': 2, 'Hu-Tr/6': 1, 'Sp-Tr/2': 2, 'Sp-Tr/3': 2, 'Sp-Tr/4': 2, 'Sp-Tr/6': 2}
+점검 4판: [('Human,Spirit,12930,0,2', 'Canyon', 1), ('Transcendence,Human,12147,3,2', 'FullyOpen', 6), ('Spirit,Transcendence,12431,1,0', 'ThreeLane', 3), ('Human,Transcendence,12249,3,1', 'Outer', 4)]
+확인용 2판: [('Spirit,Human,12646,0,3', 'ObstacleOpen', 5), ('Transcendence,Spirit,12516,2,3', 'Outer', 2)]
+검사 모두 통과

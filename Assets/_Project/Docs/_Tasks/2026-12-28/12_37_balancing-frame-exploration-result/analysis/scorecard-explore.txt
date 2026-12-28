@@ -1,0 +1,39 @@
+판 수: A 24 · B 24 · C 24 · D 24
+① 팀의 첫 유닛까지(중앙, 초) | A 17.5 통과 [48팀] | B 17.2 통과 [48팀] | C 17.2 통과 [48팀] | D 17.2 통과 [48팀]
+① 생산이 쉰 비율(4 ~ 10분, %) | A 88.0 어김 [건물 288분] | B 23.8 통과 [건물 102분] | C 28.6 통과 [건물 243분] | D 26.9 통과 [건물 305분]
+①   까닭: 골드 / 인구 / 나올 자리 / AI가 주문 안 함 / 줄 없음(%) | A 52.5 / 0.0 / 0.0 / 35.3 / 0.2 [] | B 10.6 / 0.0 / 1.5 / 11.5 / 0.2 [] | C 14.1 / 0.0 / 3.2 / 11.1 / 0.2 [] | D 12.5 / 0.0 / 3.3 / 11.1 / 0.1 []
+① 팀 생존 유닛 4분 | A 3.1 어김 [44팀] | B 7.2 어김(방향만) [16팀] | C 11.0 통과 [46팀] | D 9.8 어김 [44팀]
+① 팀 생존 유닛 7분 | A 2.5 어김 [20팀] | B 6.2 어김(방향만) [6팀] | C 8.8 어김(방향만) [12팀] | D 7.1 어김(방향만) [18팀]
+① 성장: 7분 ÷ 1분 | A 1.6 어김 [20팀] | B 1.4 어김(방향만) [6팀] | C 1.8 어김(방향만) [12팀] | D 1.6 어김(방향만) [18팀]
+① 7분 뒤 가장 큰 싸움의 총 유닛(중앙 / 상위 10%) | A 3 / 5 어김 [86순간] | B 11 / 26 어김(방향만) [37순간] | C 12 / 25 통과(방향만) [124순간] | D 12 / 22 통과(방향만) [167순간]
+② 7분 생존: 광산 5 ~ 6개 ÷ 1 ~ 2개 | A 1.80 통과(방향만) [12 · 6팀] | B - 자료 없음 [6 · 0팀] | C 0.62 어김(방향만) [8 · 2팀] | D 2.36 통과(방향만) [12 · 2팀]
+② 광산 1 ~ 2개 맵의 7분 생존 | A 1.7 어김(방향만) [6팀] | B - 자료 없음 [0팀] | C 12.0 통과(방향만) [2팀] | D 3.0 어김(방향만) [2팀]
+③ 3종 이상 뽑은 팀(%) | A 42 어김 [48팀] | B 62 어김 [48팀] | C 81 통과 [48팀] | D 83 통과 [48팀]
+③ 비중 2% 이상인 유닛 종류 | A 10 (나온 종류 20) 어김 [561기] | B 7 (나온 종류 24) 어김 [1543기] | C 8 (나온 종류 24) 어김 [2261기] | D 10 (나온 종류 25) 어김 [2489기]
+③ 3단계 유닛이 나온 팀(%) | A 6 어김 [48팀] | B 17 어김 [48팀] | C 40 통과 [48팀] | D 40 통과 [48팀]
+③ 전략별 승률 25 ~ 75% 밖 | A 0개 통과(방향만) [전략당 4 ~ 4판] | B 1개 어김(방향만) [전략당 4 ~ 4판] | C 3개 어김(방향만) [전략당 4 ~ 4판] | D 1개 어김(방향만) [전략당 4 ~ 4판]
+③   전략별 승률(%)
+     A: Human-MassRush:75 Human-RangedFire:25 Human-SiegeTech:75 Human-TowerEconomy:50 Spirit-ElementalRush:25 Spirit-TowerElite:75 Spirit-AreaAttrition:50 Spirit-Expansion:50 Trans-MobilityAssassin:50 Trans-RegenHold:50 Trans-RangedHarass:50 Trans-ForestExpansion:25 
+     B: Human-MassRush:100 Human-RangedFire:25 Human-SiegeTech:50 Human-TowerEconomy:50 Spirit-ElementalRush:50 Spirit-TowerElite:75 Spirit-AreaAttrition:25 Spirit-Expansion:75 Trans-MobilityAssassin:50 Trans-RegenHold:25 Trans-RangedHarass:25 Trans-ForestExpansion:50 
+     C: Human-MassRush:75 Human-RangedFire:0 Human-SiegeTech:25 Human-TowerEconomy:50 Spirit-ElementalRush:75 Spirit-TowerElite:75 Spirit-AreaAttrition:50 Spirit-Expansion:100 Trans-MobilityAssassin:50 Trans-RegenHold:0 Trans-RangedHarass:50 Trans-ForestExpansion:50 
+     D: Human-MassRush:25 Human-RangedFire:0 Human-SiegeTech:25 Human-TowerEconomy:50 Spirit-ElementalRush:75 Spirit-TowerElite:75 Spirit-AreaAttrition:50 Spirit-Expansion:75 Trans-MobilityAssassin:50 Trans-RegenHold:75 Trans-RangedHarass:50 Trans-ForestExpansion:50 
+③   범위 공격이 한 번에 맞힌 수(평균, 최대)
+     A: MushroomBomber:3.7(6) QuakeSpirit:1.0(1) 24번
+     B: BattleAxe:1.2(7) MushroomBomber:2.9(22) QuakeSpirit:2.8(8) TorrentSpirit:1.9(5) 732번
+     C: BattleAxe:1.8(10) MushroomBomber:2.6(29) QuakeSpirit:3.2(10) 1271번
+     D: BattleAxe:1.4(5) MushroomBomber:2.6(28) QuakeSpirit:3.1(14) TorrentSpirit:1.3(4) 2932번
+④ 경기 길이 중앙(초) | A 373 어김 [24판] | B 216 어김 [24판] | C 305 어김 [24판] | D 367 어김 [24판]
+④ 300초 미만 / 12분 강제 판정(%) | A 12 / 21 어김(방향만) [24판] | B 75 / 0 어김(방향만) [24판] | C 46 / 12 어김(방향만) [24판] | D 29 / 8 어김(방향만) [24판]
+④ 역전(%) | A 42 통과(방향만) [24판] | B 17 어김(방향만) [24판] | C 25 통과(방향만) [24판] | D 33 통과(방향만) [24판]
+④ 결과가 안 뒤집힌 채 흐른 시간(중앙, 경기의 %) | A 45 (126초) 어김 [24판] | B 37 (115초) 어김 [24판] | C 60 (223초) 어김 [24판] | D 47 (175초) 어김 [24판]
+⑤ 종족 승률 인간 / 정령 / 초월(%) | A 56 / 50 / 44 어김(방향만) [종족당 16판] | B 56 / 56 / 38 어김(방향만) [종족당 16판] | C 38 / 75 / 38 어김(방향만) [종족당 16판] | D 25 / 69 / 56 어김(방향만) [종족당 16판]
+참고 광산 5 ~ 6개 맵의 10분에 남은 골드 중앙(500 넘으면 따로 승인) | A 188 [6팀] | B 1874 [4팀] | C 568 [4팀] | D 640 [6팀]
+참고 7분에 남은 골드 중앙(전체) | A 82 [20팀] | B 857 [6팀] | C 122 [12팀] | D 164 [18팀]
+참고 인구 상한에 걸려 있던 시간(경기 전체, 팀 시간의 %) | A 0.0 [] | B 0.0 [] | C 0.0 [] | D 0.0 []
+참고 나올 자리가 없어 멈춘 생산(경기 전체, 건물 시간의 %) | A 0.02 [] | B 1.02 [] | C 2.30 [] | D 2.57 []
+참고 화면 전체 유닛의 최대(60초 표본) | A 13 [] | B 31 [] | C 55 [] | D 51 []
+참고 생존 1 / 4 / 7 / 10분 | A 1.9 / 3.1 / 2.5 / 2.3 [] | B 5.6 / 7.2 / 6.2 / 11.2 [] | C 5.6 / 11.0 / 8.8 / 9.0 [] | D 5.7 / 9.8 / 7.1 / 8.7 []
+참고   광산 1 ~ 2개 맵: 생존 4 / 7 / 10분 | A 2.9 / 1.7 / 0.5 [8판] | B 4.5 / - / - [8판] | C 10.7 / 12.0 / - [8판] | D 10.9 / 3.0 / 5.5 [8판]
+참고   광산 3 ~ 4개 맵: 생존 4 / 7 / 10분 | A 3.9 / 1.5 / 3.0 [8판] | B 9.8 / - / - [8판] | C 12.8 / 11.0 / 9.5 [8판] | D 10.1 / 9.2 / 8.5 [8판]
+참고   광산 5 ~ 6개 맵: 생존 4 / 7 / 10분 | A 2.6 / 3.0 / 2.7 [8판] | B 6.5 / 6.2 / 11.2 [8판] | C 9.4 / 7.5 / 8.8 [8판] | D 8.4 / 7.1 / 9.8 [8판]
+멈춤 조건(① 통과선의 절반) — B: 2/4 넘음 (못 넘음 생존7분, 성장) · C: 4/4 넘음 · D: 4/4 넘음 → 멈춤 조건 아님

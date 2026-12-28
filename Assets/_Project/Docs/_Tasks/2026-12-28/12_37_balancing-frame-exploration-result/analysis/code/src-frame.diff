@@ -1,0 +1,877 @@
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/Services/AIOpponentController.Frame.cs framerun/src-frame/Assets/_Project/Scripts/Application/Services/AIOpponentController.Frame.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/Services/AIOpponentController.Frame.cs	1970-01-01 00:00:00.000000000 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/Services/AIOpponentController.Frame.cs	2026-12-28 11:03:42.745586845 +0000
+@@ -0,0 +1,29 @@
++// ============================================================================
++// AIOpponentController.Frame.cs
++// [측정용] 「생산이 왜 쉬었나」를 가르려고 AI의 생산 줄을 읽기만 하는 부분.
++// 값을 바꾸지 않는다. 밸런싱 하네스의 [FRAME] Idle 줄만 쓴다.
++//
++// Application 레이어.
++// ============================================================================
++
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    public partial class AIOpponentController
++    {
++        /// <summary>이 생산 건물에 정해진 유닛 순서 가운데 가장 싼 유닛의 값. 순서가 아직 없으면 -1.</summary>
++        /// <param name="barracksId">생산 건물 번호.</param>
++        public int FrameLineMinCost(int barracksId)
++        {
++            if (!_lineProduction.TryGetValue(barracksId, out LineProduction line) || line == null) return -1;
++            int min = int.MaxValue;
++            for (int i = 0; i < line.Count; i++)
++            {
++                int cost = UnitProductionStats.GetGoldCost(line.PeekAt(i));
++                if (cost < min) min = cost;
++            }
++            return min == int.MaxValue ? -1 : min;
++        }
++    }
++}
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/Services/FrameTrial.cs framerun/src-frame/Assets/_Project/Scripts/Application/Services/FrameTrial.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/Services/FrameTrial.cs	1970-01-01 00:00:00.000000000 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/Services/FrameTrial.cs	2026-12-28 11:03:42.744261224 +0000
+@@ -0,0 +1,200 @@
++// ============================================================================
++// FrameTrial.cs
++// [측정용] 「전체 틀 밸런싱」 시험의 두 가지 일을 맡는 정적 클래스.
++//
++// 1. 서든데스 약안 스위치
++//    - 명령줄 -frameSudden 480:1.25 를 주면 480초부터 유닛의 공격 · 이동 · 생산 속도에 1.25를 곱한다.
++//    - 인자가 없으면 배율(Mul)은 경기 내내 1이다. 곱하는 쪽 코드는 모두 「1이면 옛 계산 그대로」 갈래를 탄다.
++//    - 켜고 끄는 것은 밸런싱 하네스만 한다(TurnOn · ResetMatch). 게임 스스로는 켜지 않는다.
++//
++// 2. 기록용 셈
++//    - 채굴 수입, 유닛 값, 생산 시간, 범위 공격이 맞힌 수를 「이미 일어난 일」에서 세기만 한다.
++//    - 게임 상태 · 난수 · 이벤트를 건드리지 않는다. Counting 이 false 이면 세지도 않는다.
++//
++// Application 레이어 — Domain에만 의존.
++// ============================================================================
++
++using System;
++using System.Collections.Generic;
++using System.Globalization;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    /// <summary>전체 틀 밸런싱 시험의 서든데스 배율과 기록용 셈.</summary>
++    public static class FrameTrial
++    {
++        /// <summary>명령줄 인자 이름. 값은 「시작 초:배율」(예: 480:1.25).</summary>
++        public const string SuddenArg = "-frameSudden";
++
++        // ── 1. 서든데스 ─────────────────────────────────────────────────────
++
++        /// <summary>켜는 시각(초). 인자가 없으면 -1(이 시험에서는 켜지 않음).</summary>
++        public static double SuddenStartSec { get; private set; } = -1d;
++
++        /// <summary>켰을 때 곱할 배율. 인자가 없으면 1.</summary>
++        public static float SuddenMul { get; private set; } = 1f;
++
++        /// <summary>지금 곱하는 배율. 켜기 전과 끈 뒤에는 정확히 1이다.</summary>
++        public static float Mul { get; private set; } = 1f;
++
++        /// <summary>인자로 서든데스를 켜기로 한 실행인가.</summary>
++        public static bool SuddenConfigured => SuddenStartSec >= 0d;
++
++        /// <summary>기록 한 줄을 받을 곳(줄 이름, 나머지 글자). 하네스가 아니면 null.</summary>
++        public static Action<string, string> SuddenLog { get; set; }
++
++        // 켠 뒤 「처음 한 번」만 적기 위한 표시. 1 = 첫 공격, 2 = 첫 이동, 4 = 첫 독 · 화상, 8 = 첫 치유
++        private static int _sampled;
++
++        /// <summary>명령줄에서 서든데스 값을 읽는다. 인자가 없으면 「끔」으로 성공한다.</summary>
++        /// <param name="args">실행 인자 전체.</param>
++        /// <param name="error">값이 잘못됐을 때의 설명. 정상이면 null.</param>
++        /// <returns>인자가 없거나 올바르면 true.</returns>
++        public static bool TryConfigure(string[] args, out string error)
++        {
++            SuddenStartSec = -1d;
++            SuddenMul = 1f;
++            Mul = 1f;
++            error = null;
++            for (int i = 0; i < args.Length; i++)
++            {
++                if (args[i] != SuddenArg) continue;
++                string[] p = (i + 1 < args.Length ? args[i + 1] : "").Split(':');
++                if (p.Length != 2
++                    || !double.TryParse(p[0], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double sec)
++                    || !float.TryParse(p[1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float mul)
++                    || sec <= 0d || mul <= 1f || mul > 3f)
++                {
++                    error = SuddenArg + " 값이 잘못됐다. 「시작 초:배율」이 필요하다(예: 480:1.25).";
++                    return false;
++                }
++                SuddenStartSec = sec;
++                SuddenMul = mul;
++            }
++            return true;
++        }
++
++        /// <summary>서든데스를 켠다. 이미 싸우러 나간 유닛에도 다음 계산부터 바로 걸린다.</summary>
++        public static void TurnOn()
++        {
++            if (SuddenConfigured) Mul = SuddenMul;
++        }
++
++        /// <summary>경기마다 처음 상태로 되돌린다(배율 1, 모든 셈 0).</summary>
++        public static void ResetMatch()
++        {
++            Mul = 1f;
++            _sampled = 0;
++            Array.Clear(Income, 0, 2);
++            Pays.Clear();
++            Prods.Clear();
++            ProdSamples.Clear();
++            Areas.Clear();
++        }
++
++        /// <summary>켜진 뒤 처음 적용된 계산을 한 번만 적는다(첫 공격 · 이동 · 독과 화상 · 치유).</summary>
++        /// <param name="bit">1 = 공격, 2 = 이동, 4 = 독 · 화상, 8 = 치유.</param>
++        public static void Sample(int bit, UnitData unit, double before, double after)
++        {
++            if ((_sampled & bit) != 0 || SuddenLog == null) return;
++            _sampled |= bit;
++            string name = bit == 1 ? "FirstHit" : bit == 2 ? "FirstMove" : bit == 4 ? "Dot" : "Heal";
++            SuddenLog(name, FormattableString.Invariant(
++                $" Team={unit?.Team} Type={unit?.Type} Before={before:0.####} After={after:0.####} Mul={Mul:0.###}"));
++        }
++
++        // ── 2. 기록용 셈 ────────────────────────────────────────────────────
++
++        /// <summary>셀 것인가. 하네스가 경기를 기록하는 동안만 true 다.</summary>
++        public static bool Counting { get; set; }
++
++        private static int Side(TeamId team) => team == TeamId.Blue ? 0 : 1;
++
++        /// <summary>채굴소가 실제로 넣어 준 골드의 합(0 = Blue, 1 = Red).</summary>
++        public static readonly long[] Income = new long[2];
++
++        /// <summary>채굴 수입으로 골드가 실제로 늘었을 때 부른다.</summary>
++        public static void NoteIncome(TeamId team, int gold)
++        {
++            if (Counting) Income[Side(team)] += gold;
++        }
++
++        /// <summary>유닛 한 종류를 사며 실제로 줄어든 골드의 모음.</summary>
++        public sealed class PayStat { public int Count; public int Min = int.MaxValue; public int Max; }
++
++        /// <summary>(팀, 유닛)마다 낸 값.</summary>
++        public static readonly SortedDictionary<(int side, UnitType type), PayStat> Pays =
++            new SortedDictionary<(int side, UnitType type), PayStat>();
++
++        /// <summary>유닛 값을 낸 직후에 부른다. paid 는 「내기 전 골드 − 낸 뒤 골드」로 잰 실제 값이다.</summary>
++        public static void NoteUnitPaid(TeamId team, UnitType type, int paid)
++        {
++            if (!Counting) return;
++            var key = (Side(team), type);
++            if (!Pays.TryGetValue(key, out PayStat s)) Pays[key] = s = new PayStat();
++            s.Count++;
++            if (paid < s.Min) s.Min = paid;
++            if (paid > s.Max) s.Max = paid;
++        }
++
++        /// <summary>생산 건물 하나가 지금 만드는 유닛의 시계.</summary>
++        private sealed class ProdClock { public double Sec; public double ReadySec; public float MinMul; public float MaxMul; }
++
++        /// <summary>다 만든 유닛 한 건. 하네스가 유닛 종류마다 처음 것만 적는다.</summary>
++        public struct ProdSample
++        {
++            public TeamId Team; public UnitType Type; public float Required;
++            public double ReadySec, WaitSec; public float MinMul, MaxMul; public bool Sudden;
++        }
++
++        private static readonly Dictionary<int, ProdClock> Prods = new Dictionary<int, ProdClock>();
++
++        /// <summary>아직 하네스가 가져가지 않은 완료 기록.</summary>
++        public static readonly List<ProdSample> ProdSamples = new List<ProdSample>();
++
++        /// <summary>생산이 한 프레임 나아간 뒤에 부른다. 실제로 흐른 게임 시간을 잰다.</summary>
++        /// <param name="before">이번 프레임 전의 진행(0이면 새 유닛을 시작한 것).</param>
++        /// <param name="ready">진행이 다 찼는가.</param>
++        public static void NoteProdTick(int barracksId, float before, float dt, float mul, bool ready)
++        {
++            if (!Counting) return;
++            if (!Prods.TryGetValue(barracksId, out ProdClock c)) Prods[barracksId] = c = new ProdClock();
++            if (before <= 0f) { c.Sec = 0d; c.ReadySec = -1d; c.MinMul = c.MaxMul = mul; }
++            c.Sec += dt;
++            if (c.ReadySec >= 0d) return; // 다 만들고 나올 자리를 기다리는 중
++            if (mul < c.MinMul) c.MinMul = mul;
++            if (mul > c.MaxMul) c.MaxMul = mul;
++            if (ready) c.ReadySec = c.Sec;
++        }
++
++        /// <summary>유닛이 실제로 나온 직후에 부른다.</summary>
++        public static void NoteProdDone(int barracksId, TeamId team, UnitType type, float required)
++        {
++            if (!Counting || !Prods.TryGetValue(barracksId, out ProdClock c)) return;
++            ProdSamples.Add(new ProdSample
++            {
++                Team = team, Type = type, Required = required, ReadySec = c.ReadySec,
++                WaitSec = c.Sec - c.ReadySec, MinMul = c.MinMul, MaxMul = c.MaxMul, Sudden = Mul != 1f,
++            });
++        }
++
++        /// <summary>범위 공격 한 종류의 모음.</summary>
++        public sealed class AreaStat { public int Attacks; public int Hits; public int Max; }
++
++        /// <summary>(팀, 유닛)마다 범위 공격 횟수와 맞힌 수. 하네스가 60초마다 읽고 비운다.</summary>
++        public static readonly SortedDictionary<(int side, UnitType type), AreaStat> Areas =
++            new SortedDictionary<(int side, UnitType type), AreaStat>();
++
++        /// <summary>범위 공격 한 번이 끝났을 때 부른다. hits 는 맞은 적의 수(주 표적 포함, 유닛과 건물).</summary>
++        public static void NoteArea(UnitData attacker, int hits)
++        {
++            if (!Counting || attacker == null) return;
++            var key = (Side(attacker.Team), attacker.Type);
++            if (!Areas.TryGetValue(key, out AreaStat s)) Areas[key] = s = new AreaStat();
++            s.Attacks++;
++            s.Hits += hits;
++            if (hits > s.Max) s.Max = hits;
++        }
++    }
++}
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/ResourceUseCase.cs framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/ResourceUseCase.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/ResourceUseCase.cs	2026-12-26 02:37:27.676867719 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/ResourceUseCase.cs	2026-12-28 11:05:16.455632149 +0000
+@@ -180,8 +180,10 @@
+ 
+             // 소수점 누적 후 정수 골드 반영
+             _incomeAccumulator[team] += miningCount * goldPerSecond * deltaTime * multiplier;
++            int frameGoldBefore = _gold[team]; // [측정용] 채굴로 실제 늘어난 골드를 세기 위한 앞 값
+ 
+             FlushWholeGold(_incomeAccumulator, team);
++            Hexiege.Application.Services.FrameTrial.NoteIncome(team, _gold[team] - frameGoldBefore); // [측정용] 읽기만 한다
+         }
+     }
+ }
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs	2026-12-26 02:37:27.677196363 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs	2026-12-28 11:05:16.464971441 +0000
+@@ -691,21 +691,34 @@
+                 : attacker.AttackPower;
+ 
+             // [스킬] 상태 공격 배율 합성(버프 m>1 / 디버프 m<1). 무상태면 1 → baseAttack 그대로.
+-            if (_statusSystem == null) return baseAttack;
++            // [측정용] 서든데스 배율도 같은 자리에서 곱하고 반올림은 마지막에 한 번 한다. 1이면 옛 계산 그대로다.
++            float suddenMul = Hexiege.Application.Services.FrameTrial.Mul;
++            if (_statusSystem == null)
++                return suddenMul == 1f ? baseAttack : Mathf.Max(0, Mathf.RoundToInt(baseAttack * suddenMul));
+             float statusMul = _statusSystem.GetAttackMultiplier(attacker.Id);
+ 
+             // [2026-11-10 강화 스킬 진단 L3 · L5-b] 버프 대상의 첫 공격 표본 1줄을 남기려고 반환 값을 한 번 변수에 담는다.
+             //   계산식은 그대로다(진단 호출은 에디터 · 개발 빌드에서만 남는다).
+-            if (statusMul == 1f) // 무변경 보장(부동소수 개입 없음).
++            if (statusMul == 1f && suddenMul == 1f) // 무변경 보장(부동소수 개입 없음).
+             {
+                 DiagSampleSkillBuffAttack(attacker, baseAttack, statusMul, baseAttack);
+                 return baseAttack;
+             }
+-            int effectiveAttack = Mathf.Max(0, Mathf.RoundToInt(baseAttack * statusMul));
++            int effectiveAttack = Mathf.Max(0, Mathf.RoundToInt(baseAttack * statusMul * suddenMul));
++            if (suddenMul != 1f) Hexiege.Application.Services.FrameTrial.Sample(1, attacker, baseAttack * statusMul, effectiveAttack);
+             DiagSampleSkillBuffAttack(attacker, baseAttack, statusMul, effectiveAttack);
+             return effectiveAttack;
+         }
+ 
++        /// <summary>[측정용] 유닛이 거는 독 · 화상의 초당 피해에 서든데스 배율을 곱한다. 꺼져 있으면 그대로 돌려준다.</summary>
++        private static float FrameSuddenDot(UnitData source, float perSecond)
++        {
++            float mul = Hexiege.Application.Services.FrameTrial.Mul;
++            if (mul == 1f) return perSecond;
++            Hexiege.Application.Services.FrameTrial.Sample(4, source, perSecond, perSecond * mul);
++            return perSecond * mul;
++        }
++
+         /// <summary>
+         /// 유닛의 이동속도 배율 = 팀 이동 연구 배율 × 상태 이동 배율(곱연산 — 확정 9-4·9-5).
+         /// Presentation(UnitView)이 실제 이동 속도 산출에 곱한다. 빙결(Freeze) 상태면 상태 배율이 0 → 완전 정지.
+@@ -739,6 +752,13 @@
+                 // [진단 L5 · L6 · L9] 구역 안 첫 조회 · 걸어 나간 뒤 첫 조회 표본(에디터 · 개발 빌드 전용).
+                 DiagSampleZoneMove(unit, zoneMoveMul, mul);
+             }
++            // [측정용] 서든데스 배율. 빙결(0)은 곱해도 0이고, 꺼져 있으면(1) 곱하지 않는다.
++            float suddenMul = Hexiege.Application.Services.FrameTrial.Mul;
++            if (suddenMul != 1f)
++            {
++                Hexiege.Application.Services.FrameTrial.Sample(2, unit, mul, mul * suddenMul);
++                mul *= suddenMul;
++            }
+             return mul;
+         }
+ 
+@@ -2437,29 +2457,39 @@
+             //   - 물정령(ReplacesPrimaryAttack=true): 주 타깃 피해를 건너뛴 뒤 파도만 실행.
+             if (special != null)
+             {
++                // [측정용] 범위 공격 한 번이 맞힌 적의 수. 세기만 하고 피해 호출은 그대로 넘긴다.
++                int frameAreaHits = 0;
++                bool framePrimaryCounted = false;
+                 var ctx = new SpecialAttackContext(
+                     attacker, target, _unitSpawn.Units,
+-                    ApplyDamageToVictim, ResolveWorldPosition, SpawnWave,
++                    (source, victim) => { frameAreaHits++; ApplyDamageToVictim(source, victim); }, ResolveWorldPosition, SpawnWave,
+                     _sweepReach, _sweepArcHalfAngle,
+                     _waveWidth, _waveLength, _waveTravelTime, _waveHeal,
+                     // [반격] 지속 피해를 「거는 순간」은 맞은 것이다. 그래서 거는 자리에서 표시하고, 1초마다의 틱에서는 표시하지 않는다.
+                     (source, victim) =>
+                     {
+                         bool refreshed = RetHasTimedDamage(victim);
+-                        ApplyDamageOverTime(source, victim, _blastDotPerSecond, _blastDotDuration, BlastDotTickInterval, TimedDamageVisual.Poison, damageOrigin);
++                        frameAreaHits++; // [측정용] 이 폭발이 맞힌 수
++                        if (ReferenceEquals(victim, target)) framePrimaryCounted = true;
++                        ApplyDamageOverTime(source, victim, FrameSuddenDot(source, _blastDotPerSecond), _blastDotDuration, BlastDotTickInterval, TimedDamageVisual.Poison, damageOrigin);
+                         RetNoteDotApplied(source, victim, refreshed);
+                     }, _blastRadius,
+                     (source, victim) =>
+                     {
+                         bool refreshed = RetHasTimedDamage(victim);
+-                        ApplyDamageOverTime(source, victim, _infernoDotPerSecond, _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin);
++                        ApplyDamageOverTime(source, victim, FrameSuddenDot(source, _infernoDotPerSecond), _infernoDotDuration, BlastDotTickInterval, TimedDamageVisual.Burn, damageOrigin);
+                         RetNoteDotApplied(source, victim, refreshed);
+                     },
+-                    _buildingPlacement.Buildings, _quakeRadius, ApplyQuakeSplash,
++                    _buildingPlacement.Buildings, _quakeRadius,
++                    (source, victim) => { frameAreaHits++; ApplyQuakeSplash(source, victim); },
+                     // [2026-10-20 서버 권위 투사체 — Q3] 발사된 투사체의 착탄이면 공격자가 이미 죽었어도
+                     //   범위 피해·DoT를 진행하라는 표시. 다른 공격에서는 false라 핸들러 동작이 예전과 같다.
+                     attackerMayBeInactive: ProjectileImpactInProgress);
+                 special.Apply(ctx);
++                // [측정용] 주 표적은 위의 단일 피해로 이미 맞았으므로 하나 더한다(폭발이 주 표적도 셌으면 더하지 않는다).
++                // 파도(TorrentSpirit)는 시간이 걸리므로 파도가 끝날 때 TickWaves 에서 따로 센다. 화상(InfernoSpirit)은 한 명짜리라 뺀다.
++                if (attacker.Type == UnitType.BattleAxe || attacker.Type == UnitType.MushroomBomber || attacker.Type == UnitType.QuakeSpirit)
++                    Hexiege.Application.Services.FrameTrial.NoteArea(attacker, frameAreaHits + (framePrimaryCounted ? 0 : 1));
+             }
+             // [MushroomBomber 착탄 화면] 이 메서드는 MushroomBomber에게 "서버 착탄 순간"에만 불린다(발사 예약 → 비행 → 착탄).
+             //   그 착탄의 화면 표현(포자 비행 · 착탄 이펙트 · 숫자)은 서버 발사/착탄 기록 경로
+@@ -2824,6 +2854,14 @@
+             int healAmount = _upgrade != null
+                 ? _upgrade.ScaleByGroupAttack(healer.Team, UpgradeGroup.TransPlant, _bloomHealAmount)
+                 : _bloomHealAmount;
++            // [측정용] 서든데스가 켜졌으면 이번에 거는 회복 총량에 배율을 곱한다. 꺼져 있으면 그대로다.
++            float suddenHealMul = Hexiege.Application.Services.FrameTrial.Mul;
++            if (suddenHealMul != 1f)
++            {
++                int healBefore = healAmount;
++                healAmount = Mathf.RoundToInt(healAmount * suddenHealMul);
++                Hexiege.Application.Services.FrameTrial.Sample(8, healer, healBefore, healAmount);
++            }
+ 
+             // 진단 key만 기존 upsert에 붙인다. 총량·지속·diff 틱·HP writer는 동일하다.
+             AddOrRefreshTimedEffect(healer, target, TimedEffectKind.Heal, healAmount,
+@@ -3932,7 +3970,10 @@
+                     if (unit.Team == wave.AttackerTeam)
+                         _waveHealBuffer.Add(unit);   // 아군 → 힐
+                     else
++                    {
+                         _waveDamageBuffer.Add(unit); // 적 → 피해
++                        wave.FrameHits++;            // [측정용] 이 파도가 맞힌 적의 수
++                    }
+                 }
+ 
+                 // 적 건물도 파도 경로에 들어오면 피해 대상(BUG-002 — special-only 공성 가능).
+@@ -3984,6 +4025,7 @@
+                     wave.HitBuildings.Add(building.Id);
+                     WaveDiagnostic(wave, 7, "Building", building, true, buildingWorld, pB, lateralB);
+                     _waveBuildingBuffer.Add(building);
++                    wave.FrameHits++; // [측정용]
+                 }
+ 
+                 // 2) 적용 — 피해는 파도 전용 즉시 연출(immediatePresentation=true)로 방출.
+@@ -4047,6 +4089,7 @@
+                 if (wave.FrontDistance >= wave.Length && wave.Elapsed >= wave.TravelTime)
+                 {
+                     WaveDiagnosticEnd(wave);
++                    Hexiege.Application.Services.FrameTrial.NoteArea(wave.Caster, wave.FrameHits); // [측정용]
+                     _activeWaves.RemoveAt(w);
+                 }
+             }
+@@ -4115,6 +4158,7 @@
+         /// </summary>
+         private sealed class ActiveWave
+         {
++            public int FrameHits; // [측정용] 이 파도가 맞힌 적(유닛 · 건물)의 수
+             public WaveDeliveryKey Key;
+             public double SpawnTime;
+             public int ContactOrdinal;
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Queue.cs framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Queue.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Queue.cs	2026-12-26 02:37:27.677952118 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Queue.cs	2026-12-28 11:05:16.456646479 +0000
+@@ -401,7 +401,9 @@
+                 if (!_resource.CanAfford(state.Team, cost)) break;
+                 if (!_population.HasPopulation(state.Team, popCost)) break;
+ 
++                int framePayBefore = _resource.GetGold(state.Team); // [측정용]
+                 _resource.SpendGold(state.Team, cost);
++                Hexiege.Application.Services.FrameTrial.NoteUnitPaid(state.Team, s.Type, framePayBefore - _resource.GetGold(state.Team));
+                 s.IsCharged = true;
+                 state.PendingQueue[i] = s;
+             }
+@@ -543,7 +545,9 @@
+             int popCost = UnitProductionStats.GetPopulationCost(type);
+             if (!_population.HasPopulation(state.Team, popCost)) return false;
+ 
++            int framePayBefore = _resource.GetGold(state.Team); // [측정용] 실제로 줄어든 골드를 잰다
+             _resource.SpendGold(state.Team, cost);
++            Hexiege.Application.Services.FrameTrial.NoteUnitPaid(state.Team, type, framePayBefore - _resource.GetGold(state.Team));
+             return true;
+         }
+ 
+diff -ruN stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.cs framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.cs
+--- stallrun/src-tower/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.cs	2026-12-26 02:37:27.677694905 +0000
++++ framerun/src-frame/Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.cs	2026-12-28 11:05:16.456331135 +0000
+@@ -157,7 +157,10 @@
+         // 서버 · 싱글의 지금 팀 생산 배율(창구 없으면 1).
+         private float GetAuthoritativeSpeedMultiplier(TeamId team)
+         {
+-            return _speedSource != null ? _speedSource.GetProductionSpeedMultiplier(team) : 1f;
++            // [측정용] 서든데스 배율. 켜지 않은 경기에서는 정확히 1이라 옛 값이 그대로 돌아간다.
++            float skillMul = _speedSource != null ? _speedSource.GetProductionSpeedMultiplier(team) : 1f;
++            float suddenMul = Hexiege.Application.Services.FrameTrial.Mul;
++            return suddenMul == 1f ? skillMul : skillMul * suddenMul;
+         }
+ 
+         public UnitProductionUseCase(
+@@ -444,7 +447,9 @@
+                         return;
+                     }
+ 
++                    int framePayBefore = _resource.GetGold(state.Team); // [측정용]
+                     _resource.SpendGold(state.Team, cost);
++                    Hexiege.Application.Services.FrameTrial.NoteUnitPaid(state.Team, slot.Type, framePayBefore - _resource.GetGold(state.Team));
+                     slot.IsCharged = true;
+                 }
+ 
+@@ -512,7 +517,9 @@
+                     return;
+                 }
+ 
++                int framePayBefore = _resource.GetGold(state.Team); // [측정용]
+                 _resource.SpendGold(state.Team, cost);
++                Hexiege.Application.Services.FrameTrial.NoteUnitPaid(state.Team, type, framePayBefore - _resource.GetGold(state.Team));
+                 state.AutoCycleIndex = (idx + 1) % count;
+ 
+ #if DEVELOPMENT_BUILD || UNITY_EDITOR
+@@ -545,10 +552,13 @@
+             //   팀 생산 배율이 없으면(1) 곱하지 않는다 → 종전과 같다. 필요 시간(RequiredTime)은 바꾸지 않는다.
+             float speedMul = GetAuthoritativeSpeedMultiplier(state.Team);
+             DiagProductionTickBegin(state);
++            float frameBefore = state.ElapsedTime; // [측정용] 0이면 새 유닛을 시작한 것
+             state.ElapsedTime += speedMul != 1f ? deltaTime * speedMul : deltaTime;
+             DiagProductionTickEnd(state, deltaTime, speedMul);
+             if (state.ElapsedTime > state.RequiredTime)
+                 state.ElapsedTime = state.RequiredTime;
++            Hexiege.Application.Services.FrameTrial.NoteProdTick(state.BarracksId, frameBefore, deltaTime, speedMul,
++                state.ElapsedTime >= state.RequiredTime); // [측정용] 걸린 시간만 잰다
+ 
+             if (state.ElapsedTime >= state.RequiredTime)
+             {
+@@ -601,6 +611,7 @@
+ #endif
+                 // [2026-11-16 진단 [SKILL-PROD] ProdCompleteSample] 생산 1건 완료 표본(효과 중 · 효과 직후만 — 개발 빌드 전용).
+                 DiagProductionCompleted(state, type);
++                Hexiege.Application.Services.FrameTrial.NoteProdDone(state.BarracksId, state.Team, type, state.RequiredTime); // [측정용]
+                 // 생산 상태 초기화
+                 state.CurrentProducing = null;
+                 state.CurrentIsAuto = false;
+diff -ruN stallrun/src-tower/Assets/_Project/Tests/Editor/BalancingFrameLog.cs framerun/src-frame/Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+--- stallrun/src-tower/Assets/_Project/Tests/Editor/BalancingFrameLog.cs	1970-01-01 00:00:00.000000000 +0000
++++ framerun/src-frame/Assets/_Project/Tests/Editor/BalancingFrameLog.cs	2026-12-28 11:13:14.117180720 +0000
+@@ -0,0 +1,293 @@
++// ============================================================================
++// BalancingFrameLog.cs
++// [밸런싱] 「전체 틀 밸런싱」 시험의 [FRAME] 기록기.
++//
++// 하는 일(모두 읽기만 한다. 게임 값 · 난수 · 이벤트를 바꾸지 않는다):
++//   경기 시작  Values — 게임 안에서 실제로 읽힌 값(채굴 수입, 유닛 값, 성 체력 …)
++//   60초마다   Income · Alive · Idle · Gold · Area
++//   10초마다   State  — 두 팀의 성 체력 · 땅 · 유닛 · 인구 · 골드
++//   처음 완료  Prod   — 유닛 종류마다 처음 다 만든 것의 걸린 시간(가속 전과 뒤를 따로)
++//   경기 끝    Pay    — 유닛마다 낸 값의 횟수 · 최솟값 · 최댓값, 그리고 마지막 토막(Last=1)의 위 줄들
++//
++// 매 프레임 하는 일은 「살아 있는 건물을 한 번 훑으며 시간을 더하는 것」뿐이고,
++// 글자를 만드는 것은 10초 · 60초에 한 번이라 배속을 떨어뜨리지 않는다.
++// ============================================================================
++
++using System;
++using System.Collections.Generic;
++using System.Globalization;
++using System.Reflection;
++using System.Text;
++using Hexiege.Application;
++using Hexiege.Application.Services;
++using Hexiege.Bootstrap;
++using Hexiege.Domain;
++using Hexiege.Infrastructure;
++using Hexiege.Presentation;
++using UnityEngine;
++
++namespace Hexiege.Tests
++{
++    /// <summary>[FRAME] 줄을 만드는 기록기. -frameArm 을 준 실행에서만 만들어진다.</summary>
++    public sealed class BalancingFrameLog
++    {
++        private const double WindowSec = 60d;
++        private const double StateSec = 10d;
++        private static readonly TeamId[] Teams = { TeamId.Blue, TeamId.Red };
++
++        /// <summary>한 팀의 60초 동안의 합.</summary>
++        private sealed class Window
++        {
++            public double Sec;         // 흐른 게임 시간
++            public double MineSec;     // 살아 있는 채굴소 수 × 시간
++            public double BuildingSec; // 살아 있는 생산 건물 수 × 시간
++            public double Busy;        // 그중 유닛을 만들고 있던 시간
++            public double Gold;        // 쉼: 줄에 든 가장 싼 유닛도 살 골드가 없다
++            public double Pop;         // 쉼: 골드는 있는데 인구가 찼다
++            public double Space;       // 쉼: 다 만들었는데 나올 자리가 없다
++            public double Ai;          // 쉼: 살 수 있는데 AI가 주문하지 않았다
++            public double NoLine;      // 쉼: AI가 이 건물에 만들 유닛을 아직 정하지 않았다
++            public double PopCap;      // 인구 상한에 걸려 있던 시간(건물 수와 무관)
++            public long IncomeStart;   // 이 토막이 시작할 때까지 들어온 채굴 골드
++
++            public void Clear(long income)
++            {
++                Sec = MineSec = BuildingSec = Busy = Gold = Pop = Space = Ai = NoLine = PopCap = 0d;
++                IncomeStart = income;
++            }
++        }
++
++        private readonly string _arm;
++        private readonly double _checkpointSec, _forcedSec;
++        private readonly Window[] _w = { new Window(), new Window() };
++        private readonly HashSet<string> _prodLogged = new HashSet<string>();
++        private readonly AIOpponentController[] _ai = new AIOpponentController[2];
++        private string _match;
++        private double _nextWindow, _nextState, _lastElapsed;
++        private bool _failed;
++
++        /// <summary>기록기를 만든다.</summary>
++        /// <param name="arm">로그에 적을 팔 이름.</param>
++        public BalancingFrameLog(string arm, double checkpointSec, double forcedSec)
++        {
++            _arm = arm;
++            _checkpointSec = checkpointSec;
++            _forcedSec = forcedSec;
++        }
++
++        /// <summary>경기가 시작된 프레임에 한 번 부른다.</summary>
++        public void Begin(BalancingMatchRecord record)
++        {
++            Guarded(() =>
++            {
++                _match = record.MatchKey;
++                _nextWindow = WindowSec;
++                _nextState = 0d;
++                _lastElapsed = 0d;
++                _prodLogged.Clear();
++                foreach (Window w in _w) w.Clear(0);
++                FrameTrial.Counting = true;
++                FrameTrial.SuddenLog = (name, rest) =>
++                    Debug.Log($"[SUDDEN] {name} Match={_match}{rest}");
++                var boot = UnityEngine.Object.FindFirstObjectByType<GameBootstrapper>();
++                _ai[0] = boot.GetAiForDiagnostics(TeamId.Blue);
++                _ai[1] = boot.GetAiForDiagnostics(TeamId.Red);
++                WriteValues(record);
++            });
++        }
++
++        /// <summary>하네스 반복마다 한 번. 하네스의 반복은 게임 프레임보다 자주(약 3배) 돈다. 그래서 프레임 시간(Time.deltaTime)을
++        /// 더하면 같은 프레임을 여러 번 세게 된다. 반드시 「지난번부터 실제로 흐른 게임 시간」을 더한다. 게임의 생산과 수입이 이미 돈 뒤의 상태를 읽는다.</summary>
++        public void Tick(double elapsed)
++        {
++            Guarded(() =>
++            {
++                double dt = elapsed - _lastElapsed;
++                _lastElapsed = elapsed;
++                if (dt > 0d) Accumulate(dt);
++                foreach (FrameTrial.ProdSample p in FrameTrial.ProdSamples) WriteProd(p, elapsed);
++                FrameTrial.ProdSamples.Clear();
++                while (elapsed >= _nextState)
++                {
++                    WriteState(_nextState, false);
++                    _nextState += StateSec;
++                }
++                while (elapsed >= _nextWindow)
++                {
++                    WriteWindow(_nextWindow, false);
++                    _nextWindow += WindowSec;
++                }
++            });
++        }
++
++        /// <summary>경기가 끝난 뒤 한 번. 마지막 토막과 낸 값의 모음을 적는다.</summary>
++        public void End(double elapsed)
++        {
++            Guarded(() =>
++            {
++                WriteState(elapsed, true);
++                WriteWindow(elapsed, true);
++                foreach (var kv in FrameTrial.Pays)
++                    Line("Pay", elapsed, $" Team={Teams[kv.Key.side]} Type={kv.Key.type} Count={kv.Value.Count} " +
++                                         $"Min={kv.Value.Min} Max={kv.Value.Max}");
++            });
++            FrameTrial.Counting = false;
++        }
++
++        // ── 매 프레임 ───────────────────────────────────────────────────────
++
++        private void Accumulate(double dt)
++        {
++            IGameServices services = GameServicesLocator.Current;
++            UnitProductionUseCase production = services.GetUnitProduction();
++            PopulationUseCase population = services.GetPopulation();
++            ResourceUseCase resource = services.GetResource();
++            foreach (var kv in services.GetBuildingPlacement().Buildings)
++            {
++                BuildingData b = kv.Value;
++                if (!b.IsAlive || (b.Team != TeamId.Blue && b.Team != TeamId.Red)) continue;
++                int side = b.Team == TeamId.Blue ? 0 : 1;
++                Window w = _w[side];
++                if (b.Type == BuildingType.MiningPost) { w.MineSec += dt; continue; }
++                if (!BuildingTypeHelper.IsProductionBuilding(b.Type)) continue;
++
++                w.BuildingSec += dt;
++                ProductionState state = production.GetState(b.Id);
++                if (state != null && state.CurrentProducing.HasValue)
++                {
++                    // 진행이 다 찼는데 아직 들고 있으면 나올 자리를 기다리는 것이다.
++                    if (state.ElapsedTime >= state.RequiredTime) w.Space += dt; else w.Busy += dt;
++                    continue;
++                }
++                if (state != null && state.PendingQueue.Count > 0) { w.Busy += dt; continue; } // 다음 프레임에 시작한다
++                int minCost = _ai[side] != null ? _ai[side].FrameLineMinCost(b.Id) : -1;
++                if (minCost < 0) w.NoLine += dt;
++                else if (resource.GetGold(b.Team) < minCost) w.Gold += dt;
++                else if (!population.HasPopulation(b.Team, 1)) w.Pop += dt;
++                else w.Ai += dt;
++            }
++            for (int i = 0; i < 2; i++)
++            {
++                _w[i].Sec += dt;
++                if (!population.HasPopulation(Teams[i], 1)) _w[i].PopCap += dt;
++            }
++        }
++
++        // ── 줄 쓰기 ─────────────────────────────────────────────────────────
++
++        private void WriteValues(BalancingMatchRecord record)
++        {
++            // 채굴 수입은 「수입을 실제로 넣는 부품」이 들고 있는 설정에서 읽는다. 파일을 따로 읽으면 다른 값을 볼 수 있다.
++            var ticker = UnityEngine.Object.FindFirstObjectByType<ProductionTicker>();
++            var config = (GameConfig)typeof(ProductionTicker)
++                .GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ticker);
++            var costs = new StringBuilder();
++            var times = new StringBuilder();
++            foreach (UnitType type in Enum.GetValues(typeof(UnitType)))
++            {
++                string sep = costs.Length > 0 ? "," : "";
++                costs.Append(sep).Append(type).Append(':').Append(UnitProductionStats.GetGoldCost(type));
++                times.Append(sep).Append(type).Append(':').Append(N(UnitProductionStats.GetProductionTime(type)));
++            }
++            Castle(TeamId.Blue, out int blueHp, out int blueMax);
++            Castle(TeamId.Red, out int redHp, out int redMax);
++            string sudden = FrameTrial.SuddenConfigured ? N(FrameTrial.SuddenStartSec) + ":" + N(FrameTrial.SuddenMul) : "off";
++            Line("Values", 0d, $" Arm={_arm} Mining={N(config.MiningGoldPerSecond)} BaseIncome={N(config.BaseGoldPerSecond)} " +
++                $"Mines={record.NeutralMineCount} MapGold={record.InitialGold} StartGold={record.StartingGoldUsed} " +
++                $"CastleBlue={blueHp}/{blueMax} CastleRed={redHp}/{redMax} Sudden={sudden} MulNow={N(FrameTrial.Mul)} " +
++                $"Checkpoint={N(_checkpointSec)} Forced={N(_forcedSec)} TimeScale={N(Time.timeScale)} " +
++                $"Cart={UnitStats.GetAttackPower(UnitType.CannonCart)} " +
++                $"SpiritTower={BuildingStats.GetAttackPower(BuildingType.AutoTower, RaceId.Spirit)}:{N(BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Spirit))} " +
++                $"Costs={costs} Times={times}");
++        }
++
++        private void WriteProd(FrameTrial.ProdSample p, double t)
++        {
++            // 도중에 배율이 바뀐 것은 「설정 시간 ÷ 배율」과 견줄 수 없어 뺀다.
++            if (p.MinMul != p.MaxMul || p.ReadySec < 0d) return;
++            if (!_prodLogged.Add(p.Type + "/" + N(p.MaxMul))) return;
++            Line("Prod", t, $" Team={p.Team} Type={p.Type} Set={N(p.Required)} Mul={N(p.MaxMul)} Took={N(p.ReadySec)} " +
++                            $"Wait={N(p.WaitSec)} Sudden={(p.Sudden ? 1 : 0)}");
++        }
++
++        private void WriteState(double t, bool last)
++        {
++            IGameServices services = GameServicesLocator.Current;
++            var units = new int[2];
++            foreach (var kv in services.GetUnitSpawn().Units)
++                if (kv.Value.IsAlive) units[kv.Value.Team == TeamId.Blue ? 0 : 1]++;
++            var sb = new StringBuilder();
++            for (int i = 0; i < 2; i++)
++            {
++                TeamId team = Teams[i];
++                Castle(team, out int hp, out _);
++                sb.Append($" {team}Hp={hp} {team}Tiles={services.GetGrid().CountTilesOwnedBy(team)} {team}Units={units[i]} " +
++                          $"{team}Pop={services.GetPopulation().GetUsedPopulation(team)}/{services.GetPopulation().GetMaxPopulation(team)}");
++            }
++            Line("State", t, sb + LastText(last));
++        }
++
++        private void WriteWindow(double t, bool last)
++        {
++            IGameServices services = GameServicesLocator.Current;
++            for (int i = 0; i < 2; i++)
++            {
++                Window w = _w[i];
++                TeamId team = Teams[i];
++                int mines = 0, barracks = 0, towers = 0;
++                foreach (var kv in services.GetBuildingPlacement().Buildings)
++                {
++                    BuildingData b = kv.Value;
++                    if (b.Team != team || !b.IsAlive) continue;
++                    if (b.Type == BuildingType.MiningPost) mines++;
++                    else if (b.Type == BuildingType.AutoTower) towers++;
++                    else if (BuildingTypeHelper.IsProductionBuilding(b.Type)) barracks++;
++                }
++                string tail = LastText(last);
++                Line("Income", t, $" Team={team} Sec={N(w.Sec)} Gold={FrameTrial.Income[i] - w.IncomeStart} MineSec={N(w.MineSec)}{tail}");
++                Line("Alive", t, $" Team={team} Barracks={barracks} Mines={mines} Towers={towers}{tail}");
++                Line("Idle", t, $" Team={team} Sec={N(w.Sec)} BuildingSec={N(w.BuildingSec)} Busy={N(w.Busy)} Gold={N(w.Gold)} " +
++                    $"Pop={N(w.Pop)} Space={N(w.Space)} Ai={N(w.Ai)} NoLine={N(w.NoLine)} PopCap={N(w.PopCap)}{tail}");
++                Line("Gold", t, $" Team={team} Gold={services.GetResource().GetGold(team)}{tail}");
++                w.Clear(FrameTrial.Income[i]);
++            }
++            foreach (var kv in FrameTrial.Areas)
++                Line("Area", t, $" Team={Teams[kv.Key.side]} Type={kv.Key.type} Attacks={kv.Value.Attacks} " +
++                                $"Hits={kv.Value.Hits} Max={kv.Value.Max}{LastText(last)}");
++            FrameTrial.Areas.Clear();
++        }
++
++        private static string LastText(bool last) => last ? " Last=1" : "";
++
++        private void Line(string name, double t, string rest)
++        {
++            Debug.Log($"[FRAME] {name} Match={_match} T={N(t)}{rest}");
++        }
++
++        private static void Castle(TeamId team, out int hp, out int maxHp)
++        {
++            hp = maxHp = 0;
++            foreach (var kv in GameServicesLocator.Current.GetBuildingPlacement().Buildings)
++            {
++                if (kv.Value.Type != BuildingType.Castle || kv.Value.Team != team) continue;
++                hp = kv.Value.Hp;
++                maxHp = kv.Value.MaxHp;
++                return;
++            }
++        }
++
++        private static string N(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
++
++        /// <summary>기록이 실패해도 경기를 멈추지 않는다. 대신 실행 검사가 잡도록 오류 줄을 한 번 남긴다.</summary>
++        private void Guarded(Action work)
++        {
++            if (_failed) return;
++            try { work(); }
++            catch (Exception e)
++            {
++                _failed = true;
++                Debug.LogError("[Balancing] HARNESS ERROR frame log " + e);
++            }
++        }
++    }
++}
+diff -ruN stallrun/src-tower/Assets/_Project/Tests/Editor/BalancingHarness.cs framerun/src-frame/Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- stallrun/src-tower/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-26 12:34:36.988136431 +0000
++++ framerun/src-frame/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-28 11:13:14.118060708 +0000
+@@ -546,6 +546,10 @@
+         /// <summary>유닛 자리를 적는 간격(게임 초). null = 꺼짐.</summary>
+         private static double? s_unitLogSec;
+ 
++        // [측정용] 「전체 틀 밸런싱」의 [FRAME] 기록. -frameArm <이름> 을 준 실행에서만 만든다.
++        private const string FrameArmArg = "-frameArm";
++        private static BalancingFrameLog s_frameLog;
++
+         public static void Run()
+         {
+             s_runStartEditorSec = EditorApplication.timeSinceStartup;
+@@ -587,6 +591,14 @@
+             }
+             RetaliationSwitch.Enabled = retaliation;
+ 
++            // 서든데스 약안(-frameSudden 480:1.25). 값이 잘못됐으면 측정을 시작하지 않는다.
++            if (!FrameTrial.TryConfigure(Environment.GetCommandLineArgs(), out string suddenError))
++            {
++                Debug.LogError("[Balancing] " + suddenError);
++                EditorApplication.Exit(2);
++                return;
++            }
++
+             ParseArgs();
+             if (s_specs.Count == 0)
+             {
+@@ -607,6 +619,11 @@
+             if (s_unitLogSec.HasValue)
+                 s_collector.UnitLog = new BalancingUnitLog(s_unitLogSec.Value);
+ 
++            string[] frameArgs = Environment.GetCommandLineArgs();
++            int frameAt = Array.IndexOf(frameArgs, FrameArmArg);
++            if (frameAt >= 0 && frameAt + 1 < frameArgs.Length)
++                s_frameLog = new BalancingFrameLog(frameArgs[frameAt + 1], s_checkpointSec, s_forcedSec);
++
+             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Game.unity", OpenSceneMode.Single);
+ 
+             s_deadline = EditorApplication.timeSinceStartup + s_watchdogSec;
+@@ -914,6 +931,8 @@
+ 
+         private static void ApplyOverride(BalancingMatchSpec spec, int matchIndex)
+         {
++            FrameTrial.ResetMatch(); // 앞 경기의 서든데스 배율과 셈이 다음 경기에 남지 않게 한다
++
+             // Unity Random 시드는 경기 조건에서 파생해 재실행 시 같은 순서를 보장한다.
+             int unitySeed = unchecked((int)(spec.MapSeed * 2654435761UL)
+                 ^ (spec.BlueScenarioIndex * 97 + spec.RedScenarioIndex * 389)
+@@ -988,6 +1007,9 @@
+                 EditorSettings.enterPlayModeOptionsEnabled = s_prevOptionsEnabled;
+                 EditorSettings.enterPlayModeOptions = s_prevOptions;
+                 BalancingMatchOverride.Disable();
++                FrameTrial.ResetMatch();
++                FrameTrial.Counting = false;
++                FrameTrial.SuddenLog = null;
+                 AIRuleSwitch.Diagnostics = null;
+                 RetaliationSwitch.Log = null;
+                 Time.timeScale = 1f;
+@@ -1115,6 +1137,8 @@
+             s_collector.UnitLog?.Begin(record); // 유닛 이동 기록(켰을 때만): 0초 표본도 위와 같은 프레임에 적는다
+             // [2026-12-21] 샘플 간격을 인자로(기본 60초 = 종전과 같음).
+             // double nextSampleAt = 60d;   // 종전: 60초 고정
++            s_frameLog?.Begin(record); // [FRAME] 기록(켰을 때만)
++
+             double nextSampleAt = s_metrics.SampleSec;
+             int nextProbeIndex = 0; // s_probeTimes 중 아직 재지 않은 첫 시각의 번호
+             bool checkpointDone = false;
+@@ -1148,6 +1172,7 @@
+                 // [2026-12-23] 유닛 이동 기록(켰을 때만). 위 표본과 같은 프레임에 적어야
+                 //   60초마다의 유닛 수가 두 파일에서 서로 맞는지 대조할 수 있다. 이 줄의 자리를 옮기지 말 것.
+                 s_collector.UnitLog?.Tick(elapsed);
++                s_frameLog?.Tick(elapsed);
+ 
+                 // [2026-12-21] 정해진 시각(진영 격차 시각·역전 후보 A 의 T) 타일 측정.
+                 while (nextProbeIndex < s_probeTimes.Count && elapsed >= s_probeTimes[nextProbeIndex])
+@@ -1223,6 +1248,14 @@
+                     }
+                 }
+ 
++                // [측정용] 서든데스 약안: 정한 시각이 지난 첫 프레임에 한 번 켠다. 같은 시각의 땅 70% 승리가 먼저다.
++                if (FrameTrial.SuddenConfigured && FrameTrial.Mul == 1f
++                    && elapsed >= FrameTrial.SuddenStartSec && elapsed < s_forcedSec)
++                {
++                    FrameTrial.TurnOn();
++                    Debug.Log(FormattableString.Invariant($"[SUDDEN] On Match={record.MatchKey} T={elapsed:F3} Mul={FrameTrial.Mul:0.###}"));
++                }
++
+                 if (elapsed >= s_forcedSec)
+                 {
+                     EvaluateForced(record, elapsed);
+@@ -1238,6 +1271,7 @@
+                 }
+             }
+ 
++            s_frameLog?.End(record.DurationGameSec > 0d ? record.DurationGameSec : s_collector.ElapsedGameSec());
+             record.Frames = frames;
+             record.AvgDeltaTime = frames > 0 ? deltaSum / frames : 0d;
+             record.DurationRealSec = s_collector.ElapsedRealSec();

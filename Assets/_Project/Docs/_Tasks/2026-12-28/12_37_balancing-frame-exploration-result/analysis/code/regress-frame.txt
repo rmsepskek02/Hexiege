@@ -1,0 +1,8 @@
+[m1] 비교 644개 bad=0 고정본 a690e62b0dc2
+[m2] 비교 644개 bad=0 고정본 a690e62b0dc2
+import-frame-A exit=0 errorCS=0 PASS=0 FAIL=0 11:13:51
+regression-frame-A exit=0 errorCS=0 PASS=24 FAIL=0 11:14:28
+끝 frame-A
+import-frame-D exit=0 errorCS=0 PASS=0 FAIL=0 11:14:42
+regression-frame-D exit=0 errorCS=0 PASS=24 FAIL=0 11:15:19
+끝 frame-D

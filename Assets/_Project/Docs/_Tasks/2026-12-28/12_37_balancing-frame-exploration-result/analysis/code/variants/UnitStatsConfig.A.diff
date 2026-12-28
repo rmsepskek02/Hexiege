@@ -1,0 +1,11 @@
+--- orig/UnitStatsConfig.asset	2026-12-28 11:05:35.701344903 +0000
++++ UnitStatsConfig.A.asset	2026-12-28 11:05:35.692849538 +0000
+@@ -114,7 +114,7 @@
+     isHealer: 0
+   - unitType: 7
+     maxHp: 620
+-    attackPower: 186
++    attackPower: 124
+     attackRange: 3
+     detectRange: 4
+     moveSpeed: 1

@@ -1,0 +1,15 @@
+--- orig/BuildingStatsConfig.asset	2026-12-28 11:05:35.702487808 +0000
++++ BuildingStatsConfig.C.asset	2026-12-28 11:05:35.693068522 +0000
+@@ -14,9 +14,9 @@
+   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.BuildingStatsConfig
+   _stats:
+   - buildingType: 0
+-    humanMaxHp: 24000
+-    spiritMaxHp: 24000
+-    transcendenceMaxHp: 24000
++    humanMaxHp: 72000
++    spiritMaxHp: 72000
++    transcendenceMaxHp: 72000
+     humanGoldCost: 0
+     spiritGoldCost: 0
+     transcendenceGoldCost: 0
