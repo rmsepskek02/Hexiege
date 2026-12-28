@@ -1,0 +1,8 @@
+[m1] 비교 647개 bad=0 고정본 a64ab9f8c8db
+[m2] 비교 647개 bad=0 고정본 a64ab9f8c8db
+import-home-P0 exit=0 errorCS=0 PASS=0 FAIL=0 13:27:08
+import-home-P3 exit=0 errorCS=0 PASS=0 FAIL=0 13:27:28
+regression-home-P0 exit=0 errorCS=0 PASS=24 FAIL=0 13:28:06
+끝 home-P0
+regression-home-P3 exit=0 errorCS=0 PASS=24 FAIL=0 13:28:29
+끝 home-P3

@@ -1,0 +1,16 @@
+P0 home-x-1
+P1 home-x-1
+P3 home-x-2
+P2 home-x-2
+P0 home-x-3
+P2 home-x-3
+P1 home-x-4
+P3 home-x-4
+P0 home-x-5
+P3 home-x-5
+P2 home-x-6
+P1 home-x-6
+P1 home-x-7
+P0 home-x-7
+P2 home-x-8
+P3 home-x-8

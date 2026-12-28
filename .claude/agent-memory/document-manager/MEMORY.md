@@ -1,5 +1,7 @@
 # document-manager 누적 지식
 
+- **Reporting a trial stopped by its own rule (2026-12-28, `_Tasks/2026-12-28/14_29_balancing-home-defense-result/`):** arms end with unequal counts, so lead with paired differences and say which matches one arm lacks. When arms change match length, recheck a "share of time" metric in seconds and over a fixed first window before saying it fell. Lifetime of destroyed towers leaves out the survivors. A condition quoted from "the plan" may exist only in the scratchpad draft: grep the pushed doc first.
+
 - **When a finer analysis changes a pushed claim (2026-12-28, `_Tasks/2026-12-28/12_43_balancing-home-defense/`):** "tips at about 2 min" was really the first castle damage, and "loses mines so production drops" described the state after the tip. Name the event a time refers to, and keep before/after apart. Correct the pushed doc in place with date, old wording and reason, then sweep status docs and memory. A gap between two arms (17 vs 43 % recovered) was chance: check whether the arms already differ in rules at that moment.
 
 - **Reporting an exploration trial (2026-12-28, `_Tasks/2026-12-28/12_37_balancing-frame-exploration-result/`):** look for two arms whose rules are identical for part of the match; their gap shows how much is chance. Back a median comparison with same-match pairs. Winner/loser tables are split by outcome, so say they do not prove the cause. Copy only `final/` records (units gzipped, 1–2 MB), never `arm/*.log.gz`.

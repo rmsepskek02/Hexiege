@@ -1,0 +1,15 @@
+--- C
++++ P3
+@@ -48,9 +48,9 @@
+     transcendenceAttackRange: 0
+     upgradeCost: 0
+   - buildingType: 2
+-    humanMaxHp: 1050
+-    spiritMaxHp: 1050
+-    transcendenceMaxHp: 1050
++    humanMaxHp: 3150
++    spiritMaxHp: 3150
++    transcendenceMaxHp: 3150
+     humanGoldCost: 200
+     spiritGoldCost: 300
+     transcendenceGoldCost: 225

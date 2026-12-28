@@ -1,0 +1,4 @@
+P2 home-chk-1
+P3 home-chk-1
+P0 home-chk-2
+P1 home-chk-2
