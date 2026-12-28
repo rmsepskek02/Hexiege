@@ -130,6 +130,7 @@ namespace Hexiege.Presentation
         {
             if (!_bloomAcquirePending) return;
             _bloomAcquirePending = false;
+            ReleaseStatusBody(); // [2026-12-28] 몸에 덧그린 재질을 뗀다
             _active = false; _bloomLoop = false; _bloomStopped = false;
             foreach (var ps in _bloomSystems) if (ps != null) ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             // [2026-10-26 폭 맞춤] 거부된 재생이 바꾼 방출 범위·개수가 있으면 되돌린다(힐 프리셋은 옵션이 꺼져 있어 보통 아무 일도 없다).
@@ -202,6 +203,7 @@ namespace Hexiege.Presentation
             // [2026-10-26 폭 맞춤] FollowBloomPose가 크기(localScale)를 정한 뒤, Play 전에 1번만 적용한다(refresh는 다시 하지 않는다).
             //   힐 프리셋은 옵션이 꺼져 있으므로(사용자 결정 D1) null — 아무것도 바꾸지 않아 예전과 같다.
             string widthFit = ApplyWidthFit(_bloomSystems, preset, fit);
+            string ringFit = ApplyRingFit(_bloomSystems, preset, fit); // [2026-12-28 둘레 맞춤] 옵션이 꺼져 있으면 null
             foreach (var ps in _bloomSystems)
             {
                 ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -215,7 +217,8 @@ namespace Hexiege.Presentation
             //   폭 맞춤 기록은 옵션이 켜진 경우에만 덧붙는다 → 옵션이 꺼진 힐 로그는 예전과 같다.
             ObserveBloom("Play", "RecursivePS=" + _bloomSystems.Length + ", FitScale=" + _bloomFitScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                 + (widthFit != null ? ", WidthFit=" + widthFit : string.Empty)
-                + (viewPull != null ? ", ViewPull=" + viewPull : string.Empty)); // 옵션이 꺼진 힐 로그는 예전과 같다
+                + (viewPull != null ? ", ViewPull=" + viewPull : string.Empty) // 옵션이 꺼진 힐 로그는 예전과 같다
+                + (ringFit != null ? ", RingFit=" + ringFit : string.Empty));
             _bloomAcquirePending = false;
             return _bloomLease;
         }
@@ -242,6 +245,7 @@ namespace Hexiege.Presentation
         {
             if (!BloomLoopActive || lease != _bloomLease) return false;
             _bloomStopped = true;
+            ReleaseStatusBody(); // [2026-12-28] 힐이 끝난 순간 몸 빛 · 테두리를 뗀다. 남은 파티클은 자연스럽게 사라진다.
             // 마지막 유효 world pose를 유지한다. 더 이상 target을 조회/추종하지 않는다.
             foreach (var ps in _bloomSystems) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
             ObserveBloom("StopEmitting", "RecursivePS=" + _bloomSystems.Length + ", Reason=" + reason);
@@ -621,6 +625,7 @@ namespace Hexiege.Presentation
             if (_bloomLoop)
                 foreach (var ps in _bloomSystems) if (ps != null && ps.IsAlive(false)) return;
             if (_bloomLoop) ObserveBloom("Return", "RecursivePS=" + _bloomSystems.Length);
+            ReleaseStatusBody(); // [2026-12-28] 보통은 효과 종료 때 이미 뗐다(이중 안전장치)
             _bloomLoop = false; _bloomStopped = false;
             _bloomFitScale = 1f; // 다음 재사용에 이전 대상의 맞춤 배율이 남지 않게 한다.
             // [2026-10-26 D7 후속] 자연 반환 — 카메라 쪽 당김도 비운다(화상·독·힐 모두 이 Return을 거친다).
@@ -648,6 +653,7 @@ namespace Hexiege.Presentation
         public void ForceReturnForRestart()
         {
             if (!_active) return;
+            ReleaseStatusBody(); // [2026-12-28] 재시작 뒤 유닛 몸에 재질이 남지 않게 한다
             _bloomLoop = false; _bloomStopped = false;
             _damageLoop = false; _damageChannel = null;
             if (_ps != null) _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

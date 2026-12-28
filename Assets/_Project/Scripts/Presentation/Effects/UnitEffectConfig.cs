@@ -200,11 +200,21 @@ namespace Hexiege.Presentation
         /// <summary>상태 이펙트(화상·독·힐) 프리팹을 만들 때 기준으로 삼은 유닛 키(미터). 이 키면 배율 1.</summary>
         public const float RecipientReferenceHeight = 1.0f;
         /// <summary>
-        /// 상태 이펙트 프리팹 제작 기준 반경(미터). 프리팹을 만들 때의 기준값으로만 남아 있다.
-        /// 배율 계산(키 기준 균등)에도, 2026-10-26 폭 맞춤에도 쓰지 않는다 —
+        /// 상태 이펙트 프리팹 제작 기준 반경(미터).
+        /// 배율 계산(키 기준 균등)과 2026-10-26 폭 맞춤에는 쓰지 않는다 —
         /// 폭 맞춤은 크기 표의 radius(실측 월드 미터)를 그대로 쓰므로 기준 반경으로 나눌 필요가 없다.
+        /// 2026-12-28 둘레 맞춤(EffectPreset 「Recipient Ring Fit」)은 이 값으로 "프리팹 반지름이 몸통의 몇 배인지"를 구한다.
         /// </summary>
         public const float RecipientReferenceRadius = 0.25f;
+
+        // [2026-12-28 상태 이펙트 다듬기] 테두리 선만 따로 끄는 스위치. 끄면 유닛 하나당 덧그리기가 2번에서 1번으로 준다.
+        [Header("상태 이펙트 테두리 (화상·독·힐)")]
+        [Tooltip("켜면 상태 이펙트에 걸린 유닛의 몸 테두리에 빛나는 선을 그린다. 휴대폰에서 무거우면 끈다. "
+            + "꺼도 몸 위 빛 · 그을음과 파티클은 그대로 나온다. 다음에 시작하는 이펙트부터 적용된다.")]
+        [SerializeField] private bool _statusOutlineEnabled = true;
+
+        /// <summary>상태 이펙트의 몸 테두리 선을 그릴지. 옛 에셋에 이 칸이 없으면 켜짐이다.</summary>
+        public bool StatusOutlineEnabled => _statusOutlineEnabled;
 
         [Header("상태 이펙트 크기 맞춤 (화상·독·힐)")]
         [Tooltip("유닛 종류별 몸 크기 표. 메뉴 Hexiege/Effects/Measure Unit Recipient Fit 이 채우고, 이후 직접 조정 가능. "

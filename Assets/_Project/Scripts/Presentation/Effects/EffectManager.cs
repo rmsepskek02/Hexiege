@@ -405,7 +405,11 @@ namespace Hexiege.Presentation
             var item = GetOrCreateVfx(preset.VfxPrefab);
             // 크기 맞춤은 재생 시작 때 1번만 표에서 읽는다(매 프레임 렌더러 크기를 재지 않음 — D-1).
             RecipientFit fit = ResolveRecipientFit(recipientType);
-            try { item.PlayTimedDamage(state, pose, preset, channel, fit); }
+            try
+            {
+                item.PlayTimedDamage(state, pose, preset, channel, fit);
+                item.AttachStatusBody(pose, preset, _unitConfig.StatusOutlineEnabled); // [2026-12-28] 몸 빛 · 그을음 · 테두리
+            }
             catch { item.RejectTimedDamageAcquire(); throw; }
             // Sound15: recipient poison/burn SFX is not authored; no invented sound fallback.
             return item;
@@ -473,6 +477,7 @@ namespace Hexiege.Presentation
                 , diagnostics
 #endif
                     ) == 0) { item.RejectBloomAcquire(); return null; }
+                item.AttachStatusBody(pose, preset, _unitConfig.StatusOutlineEnabled); // [2026-12-28] 몸 빛 · 테두리
             }
             catch { item.RejectBloomAcquire(); throw; } // 최종 운영 예외 기록은 presenter 경계에서 수행한다.
             // Sound15: Bloom heal SFX는 미제작이다. current/refresh 복구에서 임의 사운드를 만들지 않는다.

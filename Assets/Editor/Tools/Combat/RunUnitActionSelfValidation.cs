@@ -1428,7 +1428,8 @@ namespace Hexiege.Editor.Combat
             config.Initialize();
             var preset = config.GetHeal(UnitType.BloomFairy);
             Require(preset != null && config.GetAttack(UnitType.BloomFairy) == null, "Bloom heal slot is independent; attack remains null.");
-            Require(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(preset.VfxPrefab)) == "ff068a5e9b80f3043a0517ebb1cfb00f", "Authored Bloom GUID must match.");
+            Require(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(preset.VfxPrefab)) == "135bea2117c7a077c2be6d571606a398", // [2026-12-28] vfx_bloomfairy_heal_v2
+                "Authored Bloom GUID must match.");
             var authored = preset.VfxPrefab.GetComponentsInChildren<ParticleSystem>(true);
             // 개수는 "실제 프리팹에서 센 값(1개 이상)"으로 바꾸고, 아래 시스템별 계약 단언은 그대로 둔다(검증 강도 유지).
             Require(authored.Length >= 1 && preset.VfxPrefab.GetComponent<ParticleSystem>() != null,
@@ -1534,13 +1535,13 @@ namespace Hexiege.Editor.Combat
                 Require(returns == 1 && proof.Ended && proof.PendingTails == 0 && item.BloomSnapshot.Equals(terminal), "All authored PS drain/return once retains terminal key.");
                 Require(item.BeginBloomAcquire(), "Returned item can be checked out again.");
                 // [C] 재사용 lease는 크기 맞춤(배율 2, 발밑 보정)으로 재생해 배율·위치·refresh 유지·반환 복원을 확인한다.
-                // [2026-10-26 폭 맞춤] 넓은 몸통 반경(0.4m)을 함께 넘긴다. 실제 힐 프리셋은 폭 맞춤이 꺼져 있으므로(사용자 결정 D1)
-                //   파티클 모듈 값(Shape 범위·초당 방출 수·최대 입자 수)이 하나도 바뀌지 않아야 한다 — 아래 Require.
+                // [2026-10-26 폭 맞춤] 넓은 몸통 반경(0.4m)을 함께 넘긴다. 실제 힐 프리셋은 폭 맞춤이 꺼져 있다(사용자 결정 D1).
+                // [2026-12-28 둘레 맞춤] 힐 v2는 둘레 맞춤이 켜져 있어 "나오는 자리의 반지름"만 바뀌고 나머지 값은 그대로여야 한다 — 아래 Require.
                 var bloomWidthAuthored = SnapshotWidthFitModules(systems);
                 var bloomFit = new Hexiege.Presentation.RecipientFit(2f, new Vector3(0.1f, 0.05f, -0.2f), 0.4f);
                 ulong lease2 = item.PlayBloomLoop(next, pose.transform, preset, bloomFit, new BloomHealEffectDiagnostics());
-                Require(!preset.WidthFitEnabled && SameWidthFitModules(SnapshotWidthFitModules(systems), bloomWidthAuthored),
-                    "Width-fit-off Bloom keeps every authored particle module even on a wide recipient.");
+                Require(!preset.WidthFitEnabled, "Bloom keeps width fit off.");
+                RequireRingFitOnly(SnapshotWidthFitModules(systems), bloomWidthAuthored, preset, 0.4f, itemGo.transform, "Bloom v2 on a wide recipient");
                 Vector3 fittedBloomScale = Vector3.Scale(authoredScale, preset.ScaleMultiplier) * 2f;
                 Require(VfxApprox(item.transform.localScale, fittedBloomScale)
                     && VfxApprox(item.transform.position, pose.transform.position
