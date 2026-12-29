@@ -13,13 +13,14 @@ import bisect,gzip,json,re,sys
 if __name__=='__main__': sys.stdout.reconfigure(line_buffering=True)
 LONG=.334
 EPS=.0012      # T 는 셋째 자리에서 반올림되므로 같은 프레임의 두 값이 이만큼까지 다를 수 있다
-CLOCK=re.compile(r'(?<![A-Za-z])(?:LocalNow|Now)=(\d+\.?\d*)'); NUM=re.compile(r'(?<![A-Za-z])[Ff]rame=(\d+)')
+STAMP=re.compile(r'^\[(\d\d):(\d\d):(\d\d\.\d{3})\]'); CLOCK=re.compile(r'(?<![A-Za-z])(?:LocalNow|Now)=(\d+\.?\d*)'); NUM=re.compile(r'(?<![A-Za-z])[Ff]rame=(\d+)')
 LINE=re.compile(r'^\[(?:Balancing|FRAME|HOMEDEF|EXTRA|HOMEMINE|SUDDEN)\] (\S+)'); MATCH=re.compile(r' Match=(\S+)'); TIME=re.compile(r' T=(\d+(?:\.\d+)?)(?= |$)')
 FINE=re.compile(r'^\[(?:HOMEDEF|EXTRA|HOMEMINE|SUDDEN)\] |^\[FRAME\] (?:Prod|Pay) |^\[Balancing\] RET(?:HIT|DEATH) ')      # T 를 셋째 자리까지, 그 프레임의 시계로 적는 줄. State · Income 의 T 는 정각(목표 시각)이라 뺀다
 class Frames:
     """한 경기의 시계. t = 경기 시각으로 바꾼 시계 값들, one[i] = t[i-1] → t[i] 가 프레임 하나로 확인됐는가"""
     def __init__(s,ev,dur):
-        # ev = [('N',시계) | ('T',경기 시각) | ('F',번호)] 기록된 차례대로
+        # ev = [('N',시계) | ('T',경기 시각) | ('F',번호) | ('R',바로 앞 시계 줄의 실제 시각 도장, 초)] 기록된 차례대로
+        s.most=[]; s.real=[]      # 시계마다: 바로 앞 시계부터 여기까지 들어갈 수 있는 프레임 수의 최대(모르면 None), 그 시계 줄에 찍힌 실제 시각의 (처음, 마지막)
         lo,hi,last,wait=[],[],None,[]
         for k,v in ev:
             if k=='N':
@@ -39,22 +40,36 @@ class Frames:
             if k=='F':
                 top=v if top is None else max(top,v)
                 low.append((len(P),v)); continue
+            if k=='R':
+                if P: P[-1][3]=min(P[-1][3],v); P[-1][4]=max(P[-1][4],v)
+                continue
             x=v-s.off if k=='N' else v
             if P and x<=P[-1][0]+EPS:      # 같은 프레임의 다른 줄
                 if k=='N' and not P[-1][1]: P[-1][0]=max(x,P[-2][0] if len(P)>1 else x); P[-1][1]=True      # 반올림 안 된 값으로 바꾼다
                 P[-1][2]=top; continue
-            P.append([x,k=='N',top])
+            P.append([x,k=='N',top,1e9,-1e9])
         # low = 번호와 그것을 볼 때까지 나온 시계 수
         nxt=[None]*(len(P)+1); m=None; j=len(low)-1
         for i in range(len(P),0,-1):      # 시계 i-1 이 처음 나온 뒤에 본 가장 작은 번호(그 프레임의 번호 이상)
             while j>=0 and low[j][0]>=i: m=low[j][1] if m is None else min(m,low[j][1]); j-=1
             nxt[i-1]=m
+        # 시계가 바뀌면 프레임도 바뀐 것이라 번호가 적어도 1 커진다. 그래서 번호를 못 본 시계도 앞뒤의 번호와 시계 수로 번호의 범위(L ~ U)가 정해진다
+        L=[p[2] for p in P]; U=nxt[:len(P)]
+        for i in range(1,len(P)):
+            if L[i-1] is not None: L[i]=L[i-1]+1 if L[i] is None else max(L[i],L[i-1]+1)
+        for i in range(len(P)-2,-1,-1):
+            if U[i+1] is not None: U[i]=U[i+1]-1 if U[i] is None else min(U[i],U[i+1]-1)
         for i,p in enumerate(P):
             if p[0]<-EPS or p[0]>dur+.002: continue
-            s.t.append(p[0]); s.one.append(bool(s.t[1:]) and P[i-1][2] is not None and nxt[i] is not None and nxt[i]-P[i-1][2]==1)
+            s.most.append(U[i]-L[i-1] if i and U[i] is not None and L[i-1] is not None else None); s.real.append((p[3],p[4])); s.t.append(p[0]); s.one.append(bool(s.t[1:]) and P[i-1][2] is not None and nxt[i] is not None and nxt[i]-P[i-1][2]==1)
     def at(s,T,tol=.0025):
         """경기 시각 T 에 끝난 프레임의 확인된 길이. 확인 못 하면 0"""
         i=bisect.bisect_left(s.t,T-tol); return s.t[i]-s.t[i-1] if 0<i<len(s.t) and s.t[i]<=T+tol and s.one[i] else 0.
+    def gap(s,T,tol=.0025):
+        """경기 시각 T 에 끝난 「프레임 하나로 확인 안 된 틈」: (바로 앞 시계, 길이, 들어갈 수 있는 프레임 수의 최대, 앞 시계의 프레임이 적어도 이만큼은 실제로 돌았다는 초). 그런 틈이 아니면 None"""
+        i=bisect.bisect_left(s.t,T-tol)
+        if not(0<i<len(s.t) and s.t[i]<=T+tol) or s.one[i] or s.most[i] is None: return None
+        a,b=s.real[i-1]; return s.t[i-1],s.t[i]-s.t[i-1],s.most[i],max(0.,b-a-.001)      # 도장은 1/1000초 단위라 그만큼 뺀다
     def within(s,a,b):
         """[a, b] 와 겹치는 확인된 프레임들의 길이, 긴 것부터"""
         i=max(1,bisect.bisect_left(s.t,a)); o=[]
@@ -83,6 +98,8 @@ def read(path,durs):
             if n: cur.append(('N',float(n[1])))
             if f and f[1]!='0': cur.append(('F',int(f[1])))      # 0 = 플레이를 끝내는 정리 때의 값(프레임이 아님)
             if n and f: cur.append(('N',float(n[1])))      # 한 줄에 둘 다 있으면 같은 프레임이다: 번호를 시계로 감싼다
+            r=STAMP.match(l) if n else None
+            if r: cur.append(('R',3600*int(r[1])+60*int(r[2])+float(r[3])))
     return {k:Frames(E.get(k,[]),d) for k,d in durs.items()}
 def text(k,f):
     x=f.stat(); return f"[긴 프레임] {k} 경기 {x['dur']:.1f}초 · 0.334초 넘음 {x['n334']} · 0.7초 넘음 {x['n700']} · 1초 넘음 {x['n1000']} · 그 시간 {x['sec']:.3f}초 · 최대 {x['max']:.4f} · 확인 안 된 긴 틈 {x['unkn']}곳 {x['unk']:.3f}초"+(f' · 못 잼: {f.err}' if f.err else '')

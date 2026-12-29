@@ -43,7 +43,7 @@ ba4214cdb5b9e9793b0ca08235b1ce1f  variants/orig/BuildingStatsConfig.asset
 7ac741cb58e720cc30662cfacadd83c2  variants/orig/GameConfig.asset
 b6f6a2ae55b928bf4a2967b9b4d523d6  variants/orig/UnitStatsConfig.asset
 754cac750008d7198063afec7c5f5770  check_src_mine.sh
-974f1602a20dd5e3760042f32b3ebf19  collect.sh
+1ed9f4b507df116ba449542ba896d8f5  collect.sh
 d14e0d9b05bf5cffedb6e7b631630e3c  deploy_mine.sh
 5cb0349b1cbbfaf1313fac0ab57eb0c5  freeze.sh
 82338b86670ff44a328a0d8873a7a456  mine_lib.sh
@@ -58,9 +58,10 @@ d15e9c5cb9e888e35ce027df0f163794  run_arm_mine.sh
 ad9c4969ed1b29fee02acfaa0441b875  stop_check.sh
 7cf98c97e4bec131428eb7c1410f812a  wait_mine.sh
 c8c7e04af94f4cd27c58848619054032  apply_mine.py
-e25658a70ab97886ab41e9f744ba17da  check_run_mine.py
+e25658a70ab97886ab41e9f744ba17da  check_run_mine.before-wait.py
+ad39b0ef6a499d4a65ae9c35b80d08b4  check_run_mine.py
 6b00d82acd39608457d8d4f7dbee12a4  cmp_score.py
-ce73cb41879bb0c2d480f459f10f610d  framelog.py
+4ffaa5031b054f9455f6eaf09fb7cc1b  framelog.py
 192e65ba3b709340cd14fb2d85655fce  minelib.py
 e0eb4511a763f319a75df38560b6b2f8  minescore.py
 f9d6f6edd86feedf4e941283b791a99a  mklists.py

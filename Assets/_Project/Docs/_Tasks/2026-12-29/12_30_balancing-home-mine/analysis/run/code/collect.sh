@@ -23,7 +23,7 @@ done
 python3 -I - $W <<'PY' || die "비밀 값 무늬가 있거나 정해 둔 이름이 아닌 파일이 있음(위 목록). 대상 폴더는 그대로 둠"
 import gzip,os,re,sys
 W=sys.argv[1]; bad=0; n=0
-NAME=re.compile(r'code/([\w-]+\.(sh|py|md|md5|diff)|sched-[\w-]+\.txt|regress-mine\.txt|timescale|lists/mine-[\w-]+\.txt|maps/seeds\d+\.csv|mapgen/(Program\.cs|mapgen\.csproj)|variants/[\w.-]+\.(py|md|txt))|records/[\w-]+/(arm-runs-mine\.txt|STOP-[\w-]+|final/[BH]15-mine-[\w-]+(\.jsonl|-units\.jsonl\.gz|-summary\.txt|\.key\.log\.gz|\.exit|\.pay|\.assets|\.done)|arm/[BH]15-mine-[\w-]+\.check\.txt)')
+NAME=re.compile(r'code/([\w-]+(\.before-[\w-]+)?\.(sh|py|md|md5|diff)|sched-[\w-]+\.txt|regress-mine\.txt|timescale|lists/mine-[\w-]+\.txt|maps/seeds\d+\.csv|mapgen/(Program\.cs|mapgen\.csproj)|variants/[\w.-]+\.(py|md|txt))|records/[\w-]+/(arm-runs-mine\.txt|STOP-[\w-]+|final/[BH]15-mine-[\w-]+(\.jsonl|-units\.jsonl\.gz|-summary\.txt|\.key\.log\.gz|\.exit|\.pay|\.assets|\.done)|arm/[BH]15-mine-[\w-]+\.check\.txt)')
 PAT={'이메일':r'[\w.+-]+@[\w-]+\.[A-Za-z]{2,}','비밀번호 · 비밀 값':r'(?i)(pass(?:word|wd)?|secret|credential|api[_-]?key|private[_-]?key)["\']?\s*[=:]\s*["\']?[^\s"\'(){}\[\];,]{4,}','토큰 값':r'(?i)\b[\w-]*token["\']?\s*[=:]\s*["\']?[\w.\-]{12,}','Bearer':r'(?i)\bbearer\s+[\w.\-]{12,}','JWT':r'\beyJ[\w-]{10,}\.[\w-]{10,}','키 앞글자':r'\b(?:sk-[A-Za-z0-9-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abpr]-[\w-]{10,})','PEM':r'-----BEGIN [A-Z ]*PRIV'+'ATE KEY','환경 변수 목록':r'(?m)^(?:PATH|HOME|SHELL|HOSTNAME)=/'}
 C={k:re.compile(v) for k,v in PAT.items()}
 for d,_,fs in os.walk(W):

@@ -34,6 +34,23 @@ def prod_bad(late,fr=()):
     if late and stats.median(late)>.05: o.append(f'생산이 늦은 정도의 중앙값 {stats.median(late):.4f}')
     if len(far)>max(1,.05*len(late)): o.append(f'0.15초 넘게 늦은 생산이 {len(far)}/{len(late)}')
     return o
+def prod_frames(S,scale):
+    """생산 표본 [(경기, Prod 줄, 늦은 초, 잰 프레임들)] → (표본마다 그 늦음을 설명하는 프레임 길이, 따로 남길 글자들)
+    [2026-12-29 고침] Prod 줄은 유닛이 「나온」 때(T) 적힌다. 나올 자리를 기다렸으면(Wait>0) 다 만들어진 것은 그 전이다. 늦음은 다 만들어진 프레임에서 생기므로 T 가 아니라 T-Wait 에 끝난 프레임을 본다.
+    그 프레임이 번호로 확인되지 않은 틈(앞 시계 → 다 만들어진 시계)이면 아래를 모두 지킬 때만 틈을 프레임 하나로 보고, 반드시 이름을 적어 남긴다. 봐주는 폭(FRAME)은 그대로다"""
+    # 가정: 게임은 그 프레임에 흐른 시간을 더한 바로 그 자리에서 다 됐는지 본다(TickProduction). 그래서 맞게 돌면 늦음은 다 만들어진 프레임보다 길 수 없다
+    fr=[fm.at(d['T']-d['Wait']) for _,d,_,fm in S]; note=[]; known=[(x,f) for (_,_,x,_),f in zip(S,fr) if f]; broke=[x for x,f in known if x>f+FEPS]
+    for i,((k,d,x,fm),f) in enumerate(zip(S,fr)):
+        if f or x<=FRAME: continue
+        P=d['T']-d['Wait']; g=fm.gap(P)
+        if not g: continue
+        a,size,most,ran=g; hidden=ran*scale
+        # ① 앞 시계에서는 아직 다 안 됐어야 한다: 늦음 ≤ 틈   ② 번호와 시계 수로 세어 틈에 프레임이 최대 2개
+        # ③ 2개일 수 있으면, 숨은 첫 프레임은 앞 시계의 프레임이 실제로 돈 시간 × 배속보다 짧을 수 없다. 그만큼 흐르면 이미 다 됐어야 하는데 거기서 안 됐으니 숨은 프레임은 없었다
+        # ④ 그 말의 바탕(다 된 프레임에서 바로 알아챈다)이 이 묶음의 프레임을 잰 표본에서 하나도 어긋나지 않았다(잰 표본이 있어야 한다. 한 묶음에 몇 개뿐이라 57묶음을 모아 보니 75개 가운데 0개 어긋남)
+        if not(x<=size+FEPS and most<=2 and (most==1 or hidden>size-x+FEPS) and known and not broke): continue
+        fr[i]=size; note.append(f"[늦은 생산] {k} {d['Team']} {d['Type']} 다 만들어진 때 {P:.4f}(나온 때 {d['T']:.4f}) 늦음 {x:.4f} · 앞 시계 {a:.4f} 부터의 틈 {size:.4f} · 번호로는 프레임 최대 {most}개 · 숨은 프레임이 있었다면 {hidden:.3f}초 이상인데 {size-x:.4f}초면 다 됐어야 함 · 프레임을 잰 표본 {len(known)}개 가운데 어긋난 것 0")
+    return fr,note
 def last_gap(d,alive,income,f=0.):
     """기록 도구는 경기가 끝나는 마지막 프레임을 채굴 시간(MineSec)에 넣지 못한다. 게임은 그 프레임의 수입을 이미 주었다.
     마지막 줄(Last=1)에서만: 빠진 초 = 끝난 시각 - 그 팀의 모든 수입 줄에 적힌 시간(Sec)의 합. 1분 표본은 정각이 아니라 정각을 넘긴 첫 프레임에 끊기므로(예: 480.17초) 「60초로 나눈 나머지」로 세면 안 된다.
@@ -170,7 +187,7 @@ r_gold=lambda d: d['Reason']=='Gold'
 zero=lambda: dict(early=0,late=0,pop=0,queue=0,ready=[],on=0,act=0,strat=0,spot=0,check=0,walk=0,out=0,short=0,rel={},put=[],hold=[])
 def pairs(t): return {k:float(v) for k,v in(x.split(':') for x in t.split(','))}
 def check(root,arm,lst):
-    bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); fr=[]
+    bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); PS=[]
     lg=f'{root}/arm/{arm}-{lst}.log.gz'; FM=framelog.read(lg,{g['m']['matchKey']:g['m']['durationGameSec'] for g in G}) if arm in NEW or os.path.exists(lg) else {}      # 경기마다 잰 프레임
     B=lambda g,x: bad.append(f"{g['m']['matchKey']}: {x}")
     for g in G:
@@ -204,7 +221,7 @@ def check(root,arm,lst):
             n['pay']+=d['Count']
             if not d['Min']==d['Max']==C[d['Type']]: B(g,f"낸 값 {d['Type']} {d['Min']:g} ~ {d['Max']:g} (기대 {C[d['Type']]})")
         for d in F.get('Prod',[]):
-            n['prod']+=1; late.append(d['Took']-d['Set']/d['Mul']); fr.append(fm.at(d['T']))
+            n['prod']+=1; late.append(d['Took']-d['Set']/d['Mul']); PS.append((m['matchKey'],d,late[-1],fm))
             if d['Set']!=T[d['Type']]: B(g,f"생산 시간 설정 {d['Type']} {d['Set']:g}")
             if d['Sudden']==1: n['sud']+=1
         on=[d for k,d in g['S'] if k=='On']
@@ -228,12 +245,13 @@ def check(root,arm,lst):
         sp=dur/m['durationRealSec']; acc.append(sp)
         # 가정: 컴퓨터가 버거우면 배속이 떨어진다. 목표의 98.75% 아래면 프레임이 밀린 것이다
         if sp<TS*7.9/8: B(g,f'실제 배속 {sp:.2f}')
+    fr,odd=prod_frames(PS,TS); note+=odd
     bad+=prod_bad(late,fr)+inc_bad(ie)
     # 전체 로그는 저장소에 올리지 않으므로 지난 기록을 다시 볼 때는 없다. 이번 시험의 팔은 반드시 있어야 한다
     e=play_errors(lg) if arm in NEW or os.path.exists(lg) else (0,0)
     if e!=(0,0): bad.append(f'첫 경기 시작 뒤 새 예외 {e[0]} · 새 [ERROR] 줄 {e[1]}')
     note+=[framelog.text(k,FM[k]) for k in FM]
-    return bad,f"배속 최저 {min(acc,default=0):.2f} · 수입 줄 {n['inc']} · 유닛 지불 {n['pay']:g} · 생산 표본 {n['prod']}(늦음 중앙 {stats.median(late) if late else 0:.3f} 최대 {max(late,default=0):.3f}) · 범위 줄 {n['area']} · 8분을 넘긴 판 {hs.get('sud',0)}(가속 뒤 생산 {n['sud']}) · 켜짐 {hs['on']} · 타워(행동/전략) {hs['act']}/{hs['strat']} · 풀기 {hs['rel']} 묶음 {hs['put']} · 묶음 유닛 나옴 {hs['out']} · 돈은 있는데 덜 넣음 {hs['short']} · 더 지음 {xs['build']}(첫 주문 실패 {xs['nofirst']}) · 올림 {xs['up']} · 그 건물이 뽑은 유닛 {xs['units']}(하나도 못 뽑은 건물 {xs['none']}, 나올 자리를 기다린 건물 {xs['space']})"+(f" · Gold 풀기 일찍/모두 빈 뒤 {hs['early']}/{hs['late']} · 준비된 뒤 푼 데까지 최대 {max(hs['ready'],default=0):.3f}초 · 거절 인구/큐 {hs['pop']}/{hs['queue']} · 밀림(2기 이상)에서 지음/올림 {xs['pushb']}/{xs['pushu']} · 버티기에서 지음/올림 {xs['holdb']}/{xs['holdu']}" if arm in NEW else '')+(f" · 시작 채굴소 잃음 {ms['lost']} 다시 섬(이 규칙/확장) {ms['Home']}/{ms['Track']} · 시도 {ms['try']}(지음 {ms['Built']} 땅 없음 {ms['NoTile']} 골드 없음 {ms['NoGold']} 상대 채굴소 {ms['EnemyPost']}) · 없던 초 {ms['GoneSec']:.0f} 그중 땅 됨 {ms['LandSec']:.0f} 골드까지 됨 {ms['PaySec']:.0f} 상대 채굴소 {ms['EnemySec']:.0f}" if arm in MINELOG else ''),note
+    return bad,(f'확인 안 된 틈으로 설명한 늦은 생산 {len(odd)} · ' if odd else '')+f"배속 최저 {min(acc,default=0):.2f} · 수입 줄 {n['inc']} · 유닛 지불 {n['pay']:g} · 생산 표본 {n['prod']}(늦음 중앙 {stats.median(late) if late else 0:.3f} 최대 {max(late,default=0):.3f}) · 범위 줄 {n['area']} · 8분을 넘긴 판 {hs.get('sud',0)}(가속 뒤 생산 {n['sud']}) · 켜짐 {hs['on']} · 타워(행동/전략) {hs['act']}/{hs['strat']} · 풀기 {hs['rel']} 묶음 {hs['put']} · 묶음 유닛 나옴 {hs['out']} · 돈은 있는데 덜 넣음 {hs['short']} · 더 지음 {xs['build']}(첫 주문 실패 {xs['nofirst']}) · 올림 {xs['up']} · 그 건물이 뽑은 유닛 {xs['units']}(하나도 못 뽑은 건물 {xs['none']}, 나올 자리를 기다린 건물 {xs['space']})"+(f" · Gold 풀기 일찍/모두 빈 뒤 {hs['early']}/{hs['late']} · 준비된 뒤 푼 데까지 최대 {max(hs['ready'],default=0):.3f}초 · 거절 인구/큐 {hs['pop']}/{hs['queue']} · 밀림(2기 이상)에서 지음/올림 {xs['pushb']}/{xs['pushu']} · 버티기에서 지음/올림 {xs['holdb']}/{xs['holdu']}" if arm in NEW else '')+(f" · 시작 채굴소 잃음 {ms['lost']} 다시 섬(이 규칙/확장) {ms['Home']}/{ms['Track']} · 시도 {ms['try']}(지음 {ms['Built']} 땅 없음 {ms['NoTile']} 골드 없음 {ms['NoGold']} 상대 채굴소 {ms['EnemyPost']}) · 없던 초 {ms['GoneSec']:.0f} 그중 땅 됨 {ms['LandSec']:.0f} 골드까지 됨 {ms['PaySec']:.0f} 상대 채굴소 {ms['EnemySec']:.0f}" if arm in MINELOG else ''),note
 def extra_bad(arm,m,E,R,u,xs,fm=NONE):
     """[EXTRA] 기록 → 이상 글자들(design.md 5-1 의 언제나 참이어야 하는 것). E = 이 경기의 기록, R = 모으는 때 · 지출까지 섞인 순서, u = 유닛 기록. xs 에 수를 더한다"""
     o=[]; K=lambda k,t=None: [d for x,d in E if x==k and t in(None,d['Team'])]
@@ -392,6 +410,20 @@ def test():
     assert not inc_bad([i]*20+[(8.,1.7,15,600,.6917)]) and inc_bad([i]*20+[(8.,1.7,15,600,0.)]) and inc_bad([i]*20+[(12.,1.7,15,600,.6917)])
     rb=lambda s,f,fm,T=100.7117: ready_bad(dict(T=T,ReadySec=s,ReadyFrame=f),fm)
     assert not rb(.8,.6917,one) and rb(.8,.6917,many) and rb(.8,.6917,NONE) and rb(.8,.6917,one,103.) and rb(.95,.6917,one) and rb(.8,.8,one) and not rb(.5,.6917,NONE)
+    # 자리를 기다린 생산(Wait>0): T 가 아니라 다 만들어진 때(T-Wait)의 프레임을 본다
+    pd=lambda T,W_=0.,**k: dict(dict(Team='Blue',Type='X',T=T,Wait=W_),**k); pf=lambda T,W_,x,fm,n=12: (lambda S_: (prod_bad([.005]*40+[q[2] for q in S_],[0.]*40+prod_frames(S_,8)[0]),prod_frames(S_,8)[1]))([('m',pd(100.02),.01,GOOD)]*n+[('m',pd(T,W_),x,fm)])
+    GOOD=FMK([100.,100.02,100.04],[10,11,12]); two7=FMK([100.,100.02,100.7117,100.73,108.,108.02],[10,11,12,13,20,21])
+    assert pf(108.02,7.3083,.6,two7)==([],[]) and pf(100.7117,0.,.6,two7)==([],[]) and pf(100.73,0.,.6,two7)[0]      # 다 만들어진 때의 긴 프레임이 설명함
+    onlyT=FMK([100.,100.02,100.04,107.,107.6917,107.71],[10,11,12,20,21,22]); assert pf(107.6917,7.6517,.6,onlyT)[0] and not pf(107.6917,0.,.6,onlyT)[0]      # 나온 때에만 긴 프레임 → 잡음
+    def GP(n_after,t1=100.5315,ran=.037,bn=10):      # 번호 10 을 본 시계 100(실제로 ran 초 돎) → 번호 없는 시계 100.5315 → 100.55, 여기서 번호 n_after
+        ev=[('N',50.),('T',0.),('N',50.),('N',150.),('F',bn),('N',150.),('R',1000.),('T',100.),('N',150.),('R',1000.+ran),('N',50.+t1),('R',1001.),('T',t1),('N',50.+t1),('N',150.55),('F',n_after),('N',150.55),('T',100.55),('N',150.55)]
+        return Frames(ev,100.55)
+    assert GP(13).gap(100.5315)[2]==2 and GP(12).gap(100.5315)[2]==1 and GP(14).gap(100.5315)[2]==3 and GP(13).at(100.5315)==0,(GP(13).t,GP(13).most)
+    r_=pf(107.,6.4685,.5089,GP(13)); assert not r_[0] and len(r_[1])==1 and '늦음 0.5089' in r_[1][0],r_
+    assert not pf(107.,6.4685,.5089,GP(12))[0]
+    for a_ in((107.,6.4685,.5089,GP(14)),(107.,6.4685,.56,GP(13)),(107.,6.4685,.5089,GP(13,ran=.002)),(107.,6.4685,.4,GP(13,ran=.01)),(107.,0.,.5089,GP(13)),(107.,6.4685,.5089,NONE)): assert pf(*a_)[0] and not pf(*a_)[1],a_[:3]      # 3개 가능 · 앞 시계에서 이미 다 됐어야 함 · 숨은 프레임을 못 배제함(둘) · 다른 때 · 기록 없음
+    assert pf(107.,6.4685,.5089,GP(13),0)[0]      # 견줄 표본이 없음
+    S_=[('m',pd(100.02),.01,GOOD)]*12+[('m',pd(100.02),.03,GOOD),('m',pd(107.,6.4685),.5089,GP(13))]; assert not prod_frames(S_,8)[1]      # 잰 표본이 하나라도 어긋나면 설명하지 않음
     al=[dict(Team='Blue',Mines=3.,Last=1.),dict(Team='Blue',Mines=2.)]; dl=dict(Team='Blue',T=221.4382,Sec=41.095,Last=1.)
     W=lambda d,s0=180.: [dict(Team='Blue',Sec=s0),dict(Team='Red',Sec=999.),d]      # 앞 줄들에 적힌 시간의 합 s0
     assert abs(last_gap(dl,al,W(dl))-3*.3432)<1e-6 and last_gap(dict(dl,Last=0.),al,W(dl))==0 and abs(last_gap(dict(dl,Sec=30.),al,W(dict(dl,Sec=30.)))-3*(FRAME+.02))<1e-6
