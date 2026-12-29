@@ -1,0 +1,16 @@
+B15 mine-x-1
+H15 mine-x-2
+B15 mine-x-3
+H15 mine-x-4
+B15 mine-x-5
+H15 mine-x-6
+B15 mine-x-7
+H15 mine-x-8
+B15 mine-x-9
+H15 mine-x-10
+B15 mine-x-11
+H15 mine-x-12
+B15 mine-x-13
+H15 mine-x-14
+B15 mine-x-15
+H15 mine-x-16

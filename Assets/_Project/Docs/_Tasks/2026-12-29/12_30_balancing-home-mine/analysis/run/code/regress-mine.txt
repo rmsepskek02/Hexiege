@@ -1,0 +1,8 @@
+[m2] 비교 653개 bad=0 고정본 0bd4b4696ccb
+[m1] 비교 653개 bad=0 고정본 0bd4b4696ccb
+import-mine-H15 exit=0 errorCS=0 PASS=0 FAIL=0 15:01:06
+import-mine-B15 exit=0 errorCS=0 PASS=0 FAIL=0 15:01:06
+regression-mine-H15 exit=0 errorCS=0 PASS=24 FAIL=0 15:02:05
+끝 mine-H15
+regression-mine-B15 exit=0 errorCS=0 PASS=24 FAIL=0 15:02:24
+끝 mine-B15

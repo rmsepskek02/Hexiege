@@ -1,0 +1,2 @@
+B15 mine-chk-1
+H15 mine-chk-2
