@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+# 「밀린 쪽 골드 쓰기」 시험의 채점기. 지표와 통과선은 앞 시험(barscore.py) 그대로이고, 더한 지표([밀린 쪽])는 모두 보고만 한다. 첫 경기 전에 지문(ready.md5)으로 고정한다.
+#   python3 -I goldscore.py score   <결과 폴더>   지표 + 짝지은 차이(N15-F15. 지난 기록을 넣으면 그 팔의 짝도) + 광산 수별 표 + 막힌 까닭 + 다섯 단계 성적표
+#   python3 -I goldscore.py release <결과 폴더>   점검용: 켜짐 → 타워 → 버티기 → 풀기의 분포와 묶음 크기(승패 · 성적은 내지 않음)
+#   python3 -I goldscore.py builds  <결과 폴더>   점검용: 판마다 더 지은 시각 · 기준 · 막힌 까닭
+#   python3 -I goldscore.py stop    <결과 폴더>   팔별 멈춤 조건. 걸린 팔마다 「멈춤 <팔> …」 한 줄
+#   python3 -I goldscore.py exist   <결과 폴더 …> 점검용: 켠 팔에서 두 규칙이 한 번이라도 켜졌나(존재 확인)
+#   python3 -I goldscore.py test                 가짜 자료
+# 뜻
+#   기움   = 10초 표본(State)에서 상대 유닛이 2배 이상이고 4기 이상 많은 것이 두 번 이어진 첫 때. 밀린 쪽 = 그때 적은 쪽
+#   되찾음 = 기운 뒤 밀린 쪽 유닛 수가 상대(0보다 큼) 이상인 것이 10초 표본 3번 이어짐
+#   쉰 비율 = 살아 있는 생산 건물의 시간 가운데. 「모으는 시간 제외」는 일부러 모으느라 쉰 시간(Hold)을 분자와 분모에서 모두 뺀 것
+#   풀기 뒤 = 주문을 1기 이상 넣은 풀기만. 60 · 120초 뒤까지 간 것만 셈(2초 표본의 살아 있는 유닛 수, 힐러 포함)
+#   초반 타워 = 처음 240초 안에 지은 모든 타워(전략 것 포함). 잡은 유닛의 값 > 그 팔의 타워 값
+#   후반 타워 = 지은 지 10초가 넘은 뒤 상대 3단계 유닛이 그 타워 4칸 안에 처음 들어온 타워. 3단계 = 앞 시험의 여섯 종(사자 기사를 더한 일곱 종도 따로 적음)
+#   큰 싸움 = 420초 뒤 2초 표본마다 「4칸 안에 적이 있는 유닛」의 양 팀 합. 그 판의 최댓값
+#   추가 건물 = 「골드가 남으면 생산 건물 더 짓기」가 지은 것([EXTRA] Build). 생산 건물 수는 전략 것까지 합친 살아 있는 수(60초 표본)
+#   채굴소를 더 가진 쪽 = 240초 표본에서 채굴소가 많은 팀. 같으면 뺀다. 무승부는 0.5
+#   짝지은 차이에서 이름이 4분 · 7분 · 10분으로 시작하는 지표는 「짝의 두 판이 모두 그 시각까지 간 것」만으로도 한 번 더 낸다
+#   처음 밀린 팀의 4분 = 기움이 있고 4분까지 간 판에서 밀린 쪽의 240초 표본. 짝지은 차이는 두 팔 모두 그런 짝만 쓴다
+#   밀리는 동안 지은 수 = 더 짓기 · 올리기([EXTRA] Build · Upgrade) 가운데 버티는 중이거나 상대 유닛이 2기 이상 많을 때 한 것
+#   일찍 푼 풀기 = 까닭이 Gold 인데 빈 줄이 전체 줄보다 적은 것(끈 팔은 늘 0). 기다린 시간 = 풀 때의 ReadySec(골드 >= Full 이고 넣을 칸이 있는 상태가 이어진 게임 시간, 버티기에서만)
+#   멈춤   = 땅 차가 3칸 안에서만 움직이고 두 성 체력이 그대로인 가장 긴 구간
+import os,sys,glob,random,statistics as st
+from collections import Counter,defaultdict
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from goldlib import load,tcost,tiledist,ARMS,ON,T3,T3G
+import scorecard as sc
+T={'B':'Blue','R':'Red'}; O={'B':'R','R':'B'}; nan=float('nan')
+TS=(240,420,600)
+mean=lambda v: st.mean(v) if v else nan; med=lambda v: st.median(v) if v else nan; rate=lambda v: 100*mean([bool(x) for x in v])
+state=lambda g: sorted(g['F'].get('State',[]),key=lambda d:d['T'])
+def tilt(s,ratio=2,diff=4):
+    for a,b in zip(s,s[1:]):
+        for c in 'BR':
+            f=lambda x: x[T[O[c]]+'Units']>=ratio*max(1,x[T[c]+'Units']) and x[T[O[c]]+'Units']-x[T[c]+'Units']>=diff
+            if f(a) and f(b): return a['T'],c
+def longest_stall(s):
+    best=0; i=0
+    for j in range(len(s)):
+        while True:
+            q=s[i:j+1]; d=[x['BlueTiles']-x['RedTiles'] for x in q]
+            if max(d)-min(d)<=3 and q[0]['BlueHp']==q[-1]['BlueHp'] and q[0]['RedHp']==q[-1]['RedHp']: break
+            i+=1
+        best=max(best,s[j]['T']-s[i]['T'])
+    return best
+def late_towers(g,kinds):
+    """3단계가 오기 전부터 서 있다가 만난 타워 [(부서졌나, 동시에 가장 많이 온 수)]"""
+    u=g['u']; U={x[0]:x for x in u['units']}; o=[]
+    for k,d in g['H']:
+        if k not in('Lost','Alive') or d['Dist']>3 and 'Tile' not in d: continue
+        me=d['Team'][0]; at=sc.CU[int(d['Tile'])] if 'Tile' in d else sc.CU[u['castles'][0 if me=='B' else 1]]; t0=d['T']-d['LiveSec']; seen=[]
+        for t,al in u['samples']:
+            if t0<=t<=d['T']+2:
+                n=sum(U[i][1]!=me and U[i][2] in kinds and max(abs(a-b) for a,b in zip(at,sc.CU[p]))<=4 for i,p in al)
+                if n: seen.append((t,n))
+        if seen and seen[0][0]-t0>10: o.append((k=='Lost',max(n for _,n in seen)))
+    return o
+def fight(u):
+    """420초 뒤 가장 큰 싸움에 든 유닛 수. 유닛을 칸으로 묶어 센다"""
+    who={x[0]:x[1] for x in u['units']}; best=0
+    for t,al in u['samples']:
+        if t<420: continue
+        c={'B':Counter(),'R':Counter()}
+        for i,p in al: c[who[i]][p]+=1
+        if len(al)<=best: continue
+        best=max(best,sum(n for k in 'BR' for p,n in c[k].items() if any(tiledist(p,q)<=4 for q in c[O[k]])))
+    return best
+def one(g,arm):
+    """한 판의 값들. 해당이 없으면 None 또는 빈 목록"""
+    m=g['m']; s=state(g); u=g['u']; U={x[0]:x for x in u['units']}; dead={x[1]:x[0] for x in u['deaths']}; dur=m['durationGameSec']; H=g.get('H',[]); K=lambda *n:[d for k,d in H if k in n]
+    r=dict(forced=m['endReason'].startswith('Forced'),stall=longest_stall(s),dur=dur,mines=m['neutralMineCount'],tilt=None,back=None,turn=None,H=H)
+    al={t:Counter(U[i][1] for i,_ in a) for t,a in u['samples']}
+    r['both6']=100*mean([min(c['B'],c['R'])>=6 for c in al.values()])
+    w=m['winner'][0]; t=tilt(s)
+    if t:
+        t,L=t; W=O[L]; r['tilt']=(t,T[L]); r['turn']=w==L
+        ok=[x['T']>t and x[T[L]+'Units']>=x[T[W]+'Units']>0 for x in s]; r['back']=any(all(ok[k:k+3]) and len(ok[k:k+3])==3 for k in range(len(ok)))
+    r['idle']=sc.idle([g],0,720); r['mid']=sc.idle([g])
+    rel=K('Release'); r['rel']=rel; r['hold']=sum(d['TowerSec']+d['HoldSec'] for d in K('Release','Close'))
+    r['after']=[]      # 풀기마다 (60초 뒤 나, 상대, 120초 뒤 나, 상대, 땅 변화). 그때까지 안 갔으면 None
+    tiles={x['T']:x for x in s}
+    for d in rel:
+        if not d['Put']: continue
+        c=d['Team'][0]; f=lambda sec: al.get(2*round((d['T']+sec)/2)) if d['T']+sec<=dur else None; a,b=f(60),f(120); g0,g1=tiles.get(10.*round(d['T']/10)),tiles.get(10.*round((d['T']+120)/10))
+        r['after'].append((a and a[c],a and a[O[c]],b and b[c],b and b[O[c]],g1[T[c]+'Tiles']-g0[T[c]+'Tiles'] if b and g0 and g1 else None))
+    out=[int(d['Id']) for d in K('Out') if d['Batch'] and int(d['Id']) in U]
+    r['young']=[i in dead and dead[i]-U[i][4]<15 for i in out if i in dead or dur-U[i][4]>=15]
+    r['a4']=[x['units'+T[c]] for x in m['samples'] if x['t']==240 and dur>=240 for c in 'BR']; r['a7']=[x['units'+T[c]] for x in m['samples'] if x['t']==420 and dur>=420 for c in 'BR']
+    r['kinds']=[len(m['producedByType'+T[c]])>=3 for c in 'BR']
+    C=tcost(arm); r['early']=[d['KillGold']>C[m[d['Team'].lower()+'Race']] for d in K('Lost','Alive') if d['T']-d['LiveSec']<=240]
+    r['late']=late_towers(g,T3); r['lateG']=late_towers(g,T3G)
+    r['towers']=sum(max([d['Towers'] for d in g['F'].get('Alive',[]) if d['Team']==T[c]] or [0]) for c in 'BR')
+    # ── 이 시험에서 더한 보고 지표
+    E=g.get('E',[]); X=lambda k,c=None:[d for x,d in E if x==k and c in(None,d['Team'][0])]; A_=[d for d in g['F'].get('Alive',[]) if d.get('Last')!=1]; Gd=[d for d in g['F'].get('Gold',[]) if d.get('Last')!=1]
+    r['bar']={t:[d['Barracks'] for d in A_ if d['T']==t] for t in TS}; r['gold']={t:[d['Gold'] for d in Gd if d['T']==t] for t in TS}; r['unit']={t:[x['units'+T[c]] for x in m['samples'] if x['t']==t and dur>=t for c in 'BR'] for t in TS}
+    r['built']=[len(X('Build',c)) for c in 'BR']; r['up']=len(X('Upgrade')); r['builds']=[(d['T'],d['Team'],d) for d in X('Build')]; r['block']=X('Block')
+    r['xunits']=sum(d['Units'] for d in X('Lost')+X('Alive')); r['units']=sum(x[6] for x in u['units']); r['fight']=fight(u) if dur>=420 else None
+    n=[len(a) for _,a in u['samples']]; r['max']=max(n,default=0); r['over60']=2*sum(x>60 for x in n); r['speed']=dur/m['durationRealSec'] if m.get('durationRealSec') else nan
+    r['notile']=sum(d.get('Reason')=='NoTile' for d in rel); q={d['Team'][0]:d.get('Mines',0) for d in A_ if d['T']==240}
+    r['more']=None if len(q)<2 or q['B']==q['R'] else .5 if w=='D' else float((q['B']>q['R'])==(w=='B'))
+    r['mlost']=len([d for d in K('Mine') if d['What']=='Lost']); r['win']=[(m[T[c].lower()+'Scenario'],1. if w==c else .5 if w=='D' else 0.) for c in 'BR']
+    # ── 밀린 쪽 골드 쓰기에서 더한 보고 지표
+    L=r['tilt'][1][0] if r['tilt'] else None; q=lambda F_,k: next((d[k] for d in F_ if d['T']==240 and d['Team'][0]==L),None)
+    r['lose4']=(q(A_,'Barracks'),q(Gd,'Gold'),next((x['units'+T[L]] for x in m['samples'] if x['t']==240),None)) if L and dur>=240 else None
+    if r['lose4'] and None in r['lose4']: r['lose4']=None
+    pr=lambda d: d['State']=='Hold' or d['Enemies']-d['Allies']>=2
+    r['press']=[(k,d['Enemies']-d['Allies']>=2,d['State']=='Hold',d['Team'][0]==L) for k,d in E if k in('Build','Upgrade') and pr(d)]      # (무엇, 2기 이상 밀림, 버티는 중, 처음 밀린 팀인가)
+    lines={(d['Team'],d['Line']) for d in X('Build') if pr(d)}; r['punits']=sum(d['Units'] for d in X('Lost')+X('Alive') if (d['Team'],d['Line']) in lines)
+    r['early_rel']=[d['Put'] for d in rel if d['Reason']=='Gold' and d['EmptyLines']<d['Lines']]; r['nrel']=len(rel); r['holdsec']=sum(d['HoldSec'] for d in K('Release','Close')); r['homeidle']=sum(d['IdleSec'] for d in K('Release','Close'))
+    r['ready']=[d['ReadySec'] for d in rel if d['From']=='Hold' and 'ReadySec' in d]; r['new']=any('ReadySec' in d for d in rel)
+    return r
+some=lambda R,k: [r[k] for r in R if r[k] is not None]; flat=lambda R,k: [x for r in R for x in r[k]]
+def share(R,k,f):
+    c=Counter()
+    for r in R: c.update(r[k])
+    return f(c) if c['BuildingSec'] else nan
+net=lambda c: max(1e-9,c['BuildingSec']-c['Hold'])
+def shorter(R): return rate([r['dur']<300 for r in R])
+good=lambda R: [a>=.8*b for _,_,a,b,_ in flat(R,'after') if a is not None]
+# (묶음, 지표, 셈, 통과(None = 보고만), 분모)
+M=[('역전 기회','30초 이상 되찾음(%)',lambda R:rate(some(R,'back')),lambda x:x>=35,lambda R:len(some(R,'back'))),
+   ('역전 기회','처음 밀린 팀이 끝내 이김(%)',lambda R:rate(some(R,'turn')),lambda x:20<=x<=45,lambda R:len(some(R,'turn'))),
+   ('생산','골드 부족으로 쉰 비율, 모으는 시간 제외(경기 전체, %)',lambda R:share(R,'idle',lambda c:100*c['Gold']/net(c)),lambda x:x<=10,lambda R:len(R)),
+   ('생산','생산이 쉰 비율, 모으는 시간 제외(4 ~ 10분, %)',lambda R:share(R,'mid',lambda c:100*(1-c['Busy']/net(c))),lambda x:x<=25,lambda R:len(R)),
+   ('생산','일부러 모은 시간(두 팀 합, 판당 초)',lambda R:mean([r['hold'] for r in R]),None,lambda R:len(R)),
+   ('생산','일부러 모으느라 쉰 건물 시간(경기 전체, %)',lambda R:share(R,'idle',lambda c:100*c['Hold']/c['BuildingSec']),None,lambda R:len(R)),
+   ('풀기 뒤','120초 뒤 내 생존 ≥ 상대의 0.8배인 풀기(%)',lambda R:rate(good(R)),lambda x:x>=50,lambda R:len(good(R))),
+   ('풀기 뒤','60초 뒤 생존: 나(평균)',lambda R:mean([a for a,*_ in flat(R,'after') if a is not None]),None,lambda R:len([1 for a,*_ in flat(R,'after') if a is not None])),
+   ('풀기 뒤','60초 뒤 생존: 상대(평균)',lambda R:mean([x[1] for x in flat(R,'after') if x[1] is not None]),None,lambda R:len([1 for a,*_ in flat(R,'after') if a is not None])),
+   ('풀기 뒤','120초 뒤 생존: 나(평균)',lambda R:mean([x[2] for x in flat(R,'after') if x[2] is not None]),None,lambda R:len(good(R))),
+   ('풀기 뒤','120초 뒤 생존: 상대(평균)',lambda R:mean([x[3] for x in flat(R,'after') if x[3] is not None]),None,lambda R:len(good(R))),
+   ('풀기 뒤','풀어낸 유닛이 15초 안에 죽은 몫(%)',lambda R:rate(flat(R,'young')),lambda x:x<=30,lambda R:len(flat(R,'young'))),
+   ('많은 유닛','양 팀이 모두 6기 이상인 시간(판 평균, %)',lambda R:mean([r['both6'] for r in R]),lambda x:x>=25,lambda R:len(R)),
+   ('많은 유닛','4분 팀 생존',lambda R:mean(flat(R,'a4')),lambda x:x>=10,lambda R:len(flat(R,'a4'))),
+   ('많은 유닛','7분 팀 생존',lambda R:mean(flat(R,'a7')),lambda x:x>=13,lambda R:len(flat(R,'a7'))),
+   ('많은 유닛','3종 이상 뽑은 팀(%)',lambda R:rate(flat(R,'kinds')),lambda x:x>=70,lambda R:len(flat(R,'kinds'))),
+   ('타워 초반','처음 4분에 지은 타워 중 잡은 값 > 쓴 골드(%)',lambda R:rate(flat(R,'early')),lambda x:x>=70,lambda R:len(flat(R,'early'))),
+   ('타워 후반','3단계를 만난 앞선 타워가 끝까지 부서진 비율(%)',lambda R:rate([a for a,_ in flat(R,'late')]),lambda x:x>=60,lambda R:len(flat(R,'late'))),
+   ('타워 후반','  그중 3단계 2기 이상을 함께 만난 것(%)',lambda R:rate([a for a,n in flat(R,'late') if n>=2]),None,lambda R:len([1 for _,n in flat(R,'late') if n>=2])),
+   ('타워 후반','  사자 기사도 3단계로 치면(%)',lambda R:rate([a for a,_ in flat(R,'lateG')]),None,lambda R:len(flat(R,'lateG'))),
+   ('길이','경기 길이 중앙(초)',lambda R:med([r['dur'] for r in R]),lambda x:420<=x<=540,lambda R:len(R)),
+   ('길이','5분 미만(%)',shorter,lambda x:x<=15,lambda R:len(R)),
+   ('길이','12분 강제 판정(%)',lambda R:rate([r['forced'] for r in R]),lambda x:x<=15,lambda R:len(R)),
+   ('길이','90초 넘게 전선이 멈춘 판(%)',lambda R:rate([r['stall']>90 for r in R]),None,lambda R:len(R)),
+   ('보조','판마다 타워 수(두 팀 합, 60초 표본 최대)',lambda R:mean([r['towers'] for r in R]),None,lambda R:len(R))]
+at=lambda R,k,t:[x for r in R for x in r[k][t]]; N=len(M)      # 앞의 N 개가 앞 시험과 같은 지표
+for t_,s_ in zip(TS,('4분','7분','10분')):
+    M+=[('건물',s_+' 생산 건물 수(팀 평균)',lambda R,t=t_:mean(at(R,'bar',t)),None,lambda R,t=t_:len(at(R,'bar',t))),('골드',s_+' 남은 골드(팀 중앙)',lambda R,t=t_:med(at(R,'gold',t)),None,lambda R,t=t_:len(at(R,'gold',t)))]
+M+=[('많은 유닛','10분 팀 생존',lambda R:mean(at(R,'unit',600)),None,lambda R:len(at(R,'unit',600))),
+   ('건물','추가 건물을 지은 팀(%)',lambda R:rate(flat(R,'built')),None,lambda R:len(flat(R,'built'))),
+   ('건물','추가 건물을 지은 판(%)',lambda R:rate([sum(r['built']) for r in R]),None,lambda R:len(R)),
+   ('건물','추가 건물 수(두 팀 합, 판당)',lambda R:mean([sum(r['built']) for r in R]),None,lambda R:len(R)),
+   ('건물','추가 건물이 뽑은 유닛(두 팀 합, 판당)',lambda R:mean([r['xunits'] for r in R]),None,lambda R:len(R)),
+   ('건물','추가 건물이 뽑은 유닛의 몫(%)',lambda R:100*sum(r['xunits'] for r in R)/max(1,sum(r['units'] for r in R)),None,lambda R:len(R)),
+   ('큰 싸움','7분 뒤 가장 큰 싸움에 든 유닛(양 팀 합, 판 중앙)',lambda R:med(some(R,'fight')),None,lambda R:len(some(R,'fight'))),
+   ('화면','화면 전체 유닛의 최대(판 평균)',lambda R:mean([r['max'] for r in R]),None,lambda R:len(R)),
+   ('화면','화면 전체 유닛의 최대(모든 판 가운데)',lambda R:float(max(r['max'] for r in R)),None,lambda R:len(R)),
+   ('화면','양 팀 합 60기를 넘은 시간(판당 초)',lambda R:mean([r['over60'] for r in R]),None,lambda R:len(R)),
+   ('화면','양 팀 합 60기를 넘은 적이 있는 판(%)',lambda R:rate([r['over60'] for r in R]),None,lambda R:len(R)),
+   ('막힘','인구 상한으로 쉰 건물 시간(경기 전체, %)',lambda R:share(R,'idle',lambda c:100*c['Pop']/c['BuildingSec']),None,lambda R:len(R)),
+   ('막힘','나올 자리가 없어 쉰 건물 시간(경기 전체, %)',lambda R:share(R,'idle',lambda c:100*c['Space']/c['BuildingSec']),None,lambda R:len(R)),
+   ('막힘','타워 지을 자리가 없어 푼 횟수(두 팀 합, 판당)',lambda R:mean([r['notile'] for r in R]),None,lambda R:len(R)),
+   ('광산','4분에 채굴소를 더 가진 쪽이 이김(%)',lambda R:100*mean(some(R,'more')),None,lambda R:len(some(R,'more'))),
+   ('배속','실제 배속의 최저(8이 목표)',lambda R:min(r['speed'] for r in R),None,lambda R:len(R))]
+OLDN=len(M)      # 여기까지가 앞 시험(barscore.py)과 같은 지표
+lose=lambda R,i:[r['lose4'][i] for r in R if r['lose4']]; press=lambda r,w=None,f=lambda x:True: sum((w is None or x[0]==w) and f(x) for x in r['press']); LOSE='처음 밀린 팀의 4분 '
+M+=[('밀린 쪽',LOSE+'유닛(평균)',lambda R:mean(lose(R,2)),None,lambda R:len(lose(R,2))),
+   ('밀린 쪽',LOSE+'생산 건물(평균)',lambda R:mean(lose(R,0)),None,lambda R:len(lose(R,0))),
+   ('밀린 쪽',LOSE+'남은 골드(중앙)',lambda R:med(lose(R,1)),None,lambda R:len(lose(R,1))),
+   ('밀린 쪽','밀리는 동안 짓거나 올린 수(두 팀 합, 판당)',lambda R:mean([press(r) for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','  그중 지은 것(판당)',lambda R:mean([press(r,'Build') for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','  그중 처음 밀린 팀의 것(판당)',lambda R:mean([press(r,None,lambda x:x[3]) for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','  그중 버티는 중에 한 것(판당)',lambda R:mean([press(r,None,lambda x:x[2]) for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','밀리는 동안 짓거나 올린 적이 있는 판(%)',lambda R:rate([press(r) for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','밀리는 동안 지은 적이 있는 판(%)',lambda R:rate([press(r,'Build') for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','밀리는 동안 지은 건물이 뽑은 유닛(판당)',lambda R:mean([r['punits'] for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','일찍 푼 풀기(판당)',lambda R:mean([len(r['early_rel']) for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','일찍 푼 풀기에 넣은 유닛 수(평균)',lambda R:mean(flat(R,'early_rel')),None,lambda R:len(flat(R,'early_rel'))),
+   ('밀린 쪽','골드가 다 모인 뒤 풀 때까지 기다린 시간(풀기 평균, 초)',lambda R:mean(flat(R,'ready')),None,lambda R:len(flat(R,'ready'))),
+   ('밀린 쪽','골드가 다 모인 뒤 기다린 시간(판당 합, 초)',lambda R:mean([sum(r['ready']) for r in R if r['new'] or not r['rel']]) if any(r['new'] for r in R) else nan,None,lambda R:sum(r['new'] for r in R)),
+   ('밀린 쪽','풀기 횟수(두 팀 합, 판당)',lambda R:mean([r['nrel'] for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','버티기 상태로 있던 시간(두 팀 합, 판당 초)',lambda R:mean([r['holdsec'] for r in R]),None,lambda R:len(R)),
+   ('밀린 쪽','모으는 동안 쉰 건물 시간(두 팀 합, 판당 건물·초)',lambda R:mean([r['homeidle'] for r in R]),None,lambda R:len(R)),
+   ('길이','경기 길이 평균(초)',lambda R:mean([r['dur'] for r in R]),None,lambda R:len(R))]
+PAIR=(('F15','N15'),('M10','M15'),('M15','M20'),('M20','M25'),('M10','M20'),('M10','M25'),('L15','M15'))
+f1=lambda v,d=1: '-' if v!=v else f'{v:.{d}f}'
+def strat(R):
+    q=defaultdict(list)
+    for r in R:
+        for n,x in r['win']: q[n].append(x)
+    return q
+def boot(X,Y,f,n=4000):
+    """같은 경기끼리 짝지은 차이(Y - X)와 경기를 짝째 다시 뽑았을 때의 95% 폭. X · Y = {경기: 한 판의 값}"""
+    K=sorted(set(X)&set(Y)); rnd=random.Random(7); d=[]
+    for _ in range(n):
+        k=rnd.choices(K,k=len(K)); a,b=f([X[i] for i in k]),f([Y[i] for i in k])
+        if a==a and b==b: d.append(b-a)
+    d.sort(); a,b=f([X[i] for i in K]),f([Y[i] for i in K])
+    return (b-a,d[int(.025*len(d))],d[int(.975*len(d))-1],len(K)) if d else (nan,nan,nan,len(K))
+def show(A,out=print):
+    """A = {팔: {경기: 한 판의 값}}"""
+    P=list(A); R={p:list(A[p].values()) for p in P}; out('판 수 '+' · '.join(f'{p} {len(R[p])}' for p in P)); V={}
+    for grp,name,f,ok,n in M:
+        c=[]
+        for p in P:
+            x=V[name,p]=f(R[p]); k=n(R[p]); mark='' if ok is None or x!=x else ' 미룸(30개 미만)' if name.startswith('3단계를') and k<30 else ' 통과' if ok(x) else ' 어김'
+            c.append(f'{p} {f1(x)} [{k}]{mark}')
+        out(f'[{grp}] {name} | '+' | '.join(c))
+    for s in('Spirit-TowerElite','Human-TowerEconomy'):
+        q={p:strat(R[p]).get(s,[]) for p in P}; out(f'[참고] 타워 전략 승률 {s} | '+' | '.join(f"{p} {f1(100*mean(q[p]),0)}% [{len(q[p])}]" for p in P))
+    release(A,out); blocks(A,out); mines(A,out)
+    for a,b in PAIR:
+        if a in A and b in A:
+            out(f'── {b} - {a}: 같은 경기끼리의 차이 [우연의 95% 폭]')
+            rows=[]
+            for grp,name,f,_,_n in M:
+                if name.startswith(LOSE):      # 두 팔 모두 처음 밀린 팀이 있고 4분까지 간 짝만
+                    ok={k for k in A[a] if k in A[b] and A[a][k]['lose4'] and A[b][k]['lose4']}; rows.append((name,f,{k:A[a][k] for k in ok},{k:A[b][k] for k in ok})); continue
+                rows.append((name,f,A[a],A[b])); h=name.split('분 ')[0]
+                if h in('4','7','10'): ok={k for k in A[a] if k in A[b] and min(A[a][k]['dur'],A[b][k]['dur'])>=60*int(h)}; rows.append((f'  두 판 모두 {h}분까지 간 짝만',f,{k:A[a][k] for k in ok},{k:A[b][k] for k in ok}))
+            for name,f,XA,XB in rows:
+                d,lo,hi,n=boot(XA,XB,f) if XA else (nan,nan,nan,0); out(f"   {name}: {d:+.1f} [{lo:+.1f} ~ {hi:+.1f}] {'폭 밖' if lo>0 or hi<0 else '우연과 가를 수 없음'} ({n}짝)" if d==d else f'   {name}: 자료 없음 ({n}짝)')
+    return V
+q3=lambda v,d=0: '-' if not v else f"{f1(sc.pct(v,.25),d)} / {f1(med(v),d)} / {f1(sc.pct(v,.75),d)}"
+def release(A,out=print):
+    """행동이 말이 되게 움직였나. 승패는 보지 않는다"""
+    for p in A:
+        R=list(A[p].values()); H=flat(R,'H'); on=[d for k,d in H if k=='On']; hold=[d for k,d in H if k=='Hold']; rel=flat(R,'rel'); T_=[d for d in rel if d['From']=='Tower']; W=[d for d in rel if d['From']=='Hold']
+        out(f"[행동] {p}: 켜짐 {len(on)}번(판당 {f1(len(on)/max(1,len(R)))}, 바로 버티기 {sum(d['To']=='Hold' for d in on)}) → 타워 지음 {len(hold)}(지을 때까지 초 {q3([d['TowerSec'] for d in hold])}) → 풀기 {len(rel)} · 켠 채 경기 끝 {sum(k=='Close' for k,_ in H)}")
+        out(f"   까닭: 타워 상태에서 {dict(Counter(d['Reason'] for d in T_).most_common())} · 버티기에서 {dict(Counter(d['Reason'] for d in W).most_common())}")
+        out(f"   묶음 크기 {dict(sorted(Counter(int(d['Put']) for d in rel).items()))} · 까닭별 평균 "+' '.join(f"{r}:{f1(mean([d['Put'] for d in rel if d['Reason']==r]))}" for r in sorted({d['Reason'] for d in rel}))+f" · 한꺼번에 낸 골드(하위25/중앙/상위25) {q3([d['Spent'] for d in rel])} · 풀기 전 골드 {q3([float(d['Gold'].split('->')[0]) for d in rel])}")
+        e=[d for d in W if d['Reason']=='Gold' and d['EmptyLines']<d['Lines']]; z=[d['ReadySec'] for d in W if 'ReadySec' in d]; ref=Counter(x.split(':')[2] for d in rel if d.get('Refused','-')!='-' for x in d['Refused'].split(','))
+        if p in ('F15','N15'): out(f"   Gold 풀기 {sum(d['Reason']=='Gold' for d in W)}번 가운데 일찍 {len(e)}번(넣은 수 {dict(sorted(Counter(int(d['Put']) for d in e).items()))}) · 골드가 다 모인 뒤 풀 때까지 초 {q3(z,2)} 최대 {f1(max(z,default=0),3)} · 거절 {dict(ref)}")
+        out(f"   버틴 초 {q3([d['HoldSec'] for d in W],1)} · 풀 때 못 채운 칸이 있던 풀기 {sum(d['Put']<d['Want'] for d in rel)} · 풀 때 생산 건물 {f1(mean([d['Barracks'] for d in rel]))}채 가운데 빈 칸 있는 것 {f1(mean([d['OpenLines'] for d in rel]))}채")
+def bundle(A,out=print):
+    """고친 뒤의 점검 통과선(첫 경기 전에 고정). 0 ~ 1기 비율은 수입 0 · 생산 건물 0 으로 푼 것을 뺀다"""
+    H=[x for g in A.values() for r in g.values() for x in r['H']]; rel=[d for k,d in H if k=='Release']; v=[d['Put'] for d in rel]; s=[d['Put']<=1 for d in rel if d['Reason'] not in('NoIncome','NoBarracks')]
+    z=Counter(d['Reason'] for d in rel if d['Put']==0); bad={k:n for k,n in z.items() if k not in('NoIncome','NoBarracks','Enemy3','Time45')}; ok=[med(v)>=3,rate(s)<=25,not bad]
+    out(f"묶음 크기 중앙 {f1(med(v))}(3 이상) {'통과' if ok[0] else '어김'} · 0 ~ 1기 풀기 {f1(rate(s),0)}% [{len(s)}](25 이하) {'통과' if ok[1] else '어김'} · 0기 풀기의 까닭 {dict(z)} {'통과' if ok[2] else '어김'}")
+    a,b=sum(k=='Spot' for k,_ in H),sum(k=='SpotNone' for k,_ in H); out(f"빈 곳 고르기 {a}/{a+b}(절반 이상이면 충족, 아니어도 막지 않음) {'충족' if a+b and 2*a>=a+b else '못 미침'}"); return all(ok)
+BL=dict(Hold='밀려서 모으는 중',Behind='유닛 2기 이상 밀림',Lines='줄이 안 참',Recovery='재건 · 복구',Gap='3초 간격',Cap='상한 8채',Gold='골드 모자람',Tile='자리 없음',Steady='3초 확인 중')
+def blocks(A,out=print):
+    """더 짓기가 막혀 있던 까닭(살펴본 시간의 %), 위에서부터 먼저 걸린 것 하나에만 셈"""
+    for p in A:
+        R=list(A[p].values()); z=flat(R,'block'); w=sum(d['Watch'] for d in z)
+        if not w: continue
+        share_=rate([sum(r['built']) for r in R]); T_=[t for r in R for t,_,_ in r['builds']]; F_=[min(t for t,_,_ in r['builds']) for r in R if r['builds']]
+        out(f"[더 짓기] {p}: 지은 판 {share_:.0f}%{' → 효과를 잴 수 없었다(30% 미만)' if share_<30 else ''} · 지음 {sum(sum(r['built']) for r in R)} · 올림 {sum(r['up'] for r in R)} · 지은 시각(하위25/중앙/상위25) {q3(T_)} · 판의 첫 건설 {q3(F_)}")
+        out('   막힌 까닭(살펴본 시간의 %): '+' · '.join(f"{n} {100*sum(d[k] for d in z)/w:.1f}" for k,n in BL.items())+f" · 줄이 안 찼지만 골드는 충분했던 시간 {100*sum(d['LinesRich'] for d in z)/w:.1f} · 상한에 걸린 팀 {rate([d['Cap']>0 for d in z]):.0f}%, 팀당 {mean([d['Cap'] for d in z]):.1f}초")
+def mines(A,out=print):
+    """광산 1~2 · 3~4 · 5~6 개 맵으로 나눈 표"""
+    by=lambda R,lo:[r for r in R if lo<=r['mines']<=lo+1]; pick=[('생산 건물 수 4 / 7 / 10분(팀 평균)',lambda R:' / '.join(f1(mean(at(R,'bar',t))) for t in TS)),('유닛 4 / 7분(팀 평균)',lambda R:' / '.join(f1(mean(at(R,'unit',t))) for t in TS[:2])),
+        ('남은 골드 4 / 7 / 10분(팀 중앙)',lambda R:' / '.join(f1(med(at(R,'gold',t)),0) for t in TS)),('길이 중앙(초) · 7분까지 간 판',lambda R:f"{f1(med([r['dur'] for r in R]),0)} · {sum(r['dur']>=420 for r in R)}"),('추가 건물 판당',lambda R:f1(mean([sum(r['built']) for r in R]))),
+        ('4분에 채굴소를 더 가진 쪽이 이김(%)',lambda R:f"{f1(100*mean(some(R,'more')),0)} [{len(some(R,'more'))}]")]
+    for lo in(1,3,5):
+        for n,f in pick: out(f'[광산 {lo}~{lo+1}개] {n} | '+' | '.join(f"{p} {f(by(A[p].values(),lo))} ({len(by(A[p].values(),lo))}판)" for p in A))
+def builds(A,out=print):
+    """점검용: 판마다 더 지은 시각과 그때의 값, 막힌 까닭"""
+    for p in A:
+        for k,r in A[p].items():
+            out(f"{p} {k} 광산 {r['mines']} {r['dur']:.0f}초 배속 {r['speed']:.2f}: 지음 {sum(r['built'])} 올림 {r['up']} 그 유닛 {r['xunits']:.0f}/{r['units']} 화면 최대 {r['max']} 싸움 {r['fight']}")
+            for t,c,d in r['builds']: out(f"     {t:.0f}초 {c} {d['Type']} 줄 {d['Line']:.0f}(원본 {d['Source']:.0f}) 골드 {d['Gold']} 기준 {d['Need']:.0f}(건물 {d['Cost']:.0f} 유닛 {d['Unit']:.0f} 전략 {d['Step']:.0f} 채굴소 {d['Mine']:.0f} 남길 묶음 {d.get('Reserve',0):.0f}) {d['State']} 성에서 {d['Dist']:.0f}칸 유닛 {d['Allies']:.0f}:{d['Enemies']:.0f} 건물 {d['Barracks']:.0f}채 채굴소 {d['Mines']:.0f}")
+            for d in r['block']: out(f"     막힘 {d['Team']}: "+' '.join(f"{n} {d[x]:.0f}" for x,n in BL.items() if d[x])+f" / {d['Watch']:.0f}초, 줄 안 찼지만 골드 충분 {d['LinesRich']:.0f}")
+def read(roots):
+    A=defaultdict(dict)
+    for r in roots:
+        for f in sorted(glob.glob(r+'/final/*.done')):
+            n=os.path.basename(f)[:-5]; p=n.split('-')[0]
+            for g in load(r,n): assert g['m']['matchKey'] not in A[p]; A[p][g['m']['matchKey']]=one(g,p)
+    return {p:A[p] for p in sorted(A,key=lambda p:(ARMS.index(p) if p in ARMS else 9,p))}
+def stop(A):
+    """팔별 멈춤 조건. ({걸린 팔: 까닭}, 한 줄 글자)"""
+    o=[];hit={}
+    for p,g in A.items():
+        n=len(g)
+        if n<24: o.append(f'{p} {n}판(아직)'); continue
+        a,b=rate([r['forced'] for r in g.values()]),rate([r['stall']>90 for r in g.values()])
+        if a>=50 or b>=25: hit[p]=f'{n}판에서 강제 {a:.0f}% · 90초 멈춤 {b:.0f}%'
+        o.append(f'{p} {n}판 '+('걸림' if p in hit else '이상 없음'))
+    return hit,' · '.join(o) or '완주한 묶음 없음'
+def exist(A,out=print):
+    """점검용 존재 확인(design.md 5절): 켠 팔에 「일찍 푼 풀기」와 「상대 - 나 >= 2 에서의 건설」이 각각 1번 이상 있었나. 횟수 · 효과에는 선이 없다"""
+    R=[r for p in A if p in ON for r in A[p].values()]; e=sum(len(r['early_rel']) for r in R); b=sum(x[1] for r in R for x in r['press'] if x[0]=='Build'); u=sum(x[1] for r in R for x in r['press'] if x[0]=='Upgrade'); h=sum(x[2] for r in R for x in r['press'])
+    ok=e>=1 and b>=1; out(f"존재 확인 켠 팔 {len(R)}판: 일찍 푼 풀기 {e}번 · 상대가 2기 이상 많을 때 지음 {b} · 올림 {u} · 버티는 중에 한 것 {h}(0이 정상일 수 있음) → {'확인됨' if ok else '안 나옴: N15 를 4판 더(resume_gold.sh add add1)'}"); return ok
+def test():
+    L_=dict(Team='Blue'); st_=lambda rows:[dict(T=float(t),BlueUnits=b,RedUnits=r,BlueTiles=x,RedTiles=10,BlueHp=h,RedHp=9) for t,b,r,x,h in rows]
+    def fake(k,rows,w,units,deaths,samples,end='CastleDestroyed',H=(),idle=()):
+        return dict(m=dict(matchKey=k,winner=w,endReason=end,durationGameSec=float(rows[-1][0]),neutralMineCount=2,blueScenario='Human-TowerEconomy',redScenario='Spirit-TowerElite',blueRace='Human',redRace='Spirit',producedByTypeBlue=dict(a=1,b=1,c=1),producedByTypeRed=dict(a=1),samples=[dict(t=240,unitsBlue=9,unitsRed=11)],durationRealSec=float(rows[-1][0])/8),
+            u=dict(units=units,deaths=deaths,samples=samples,castles=[0,300]),F=dict(State=st_(rows),Gold=[dict(T=240.,Team=c,Gold=v) for c,v in(('Blue',100.),('Red',300.))],Alive=[dict(T=240.,Team='Blue',Towers=1,Barracks=4.,Mines=3.),dict(T=240.,Team='Red',Towers=0,Barracks=2.,Mines=2.),dict(T=250.,Last=1.,Team='Red',Towers=0,Barracks=9.,Mines=9.)],Idle=list(idle)),S=[],H=list(H))
+    un=[[i,'B' if i<7 else 'R','Sniper' if i==13 else 'X',0,30.,0,1] for i in range(14)]
+    I=dict(T=300.,Sec=60.,BuildingSec=100.,Busy=50.,Hold=20.,Gold=8.,Pop=0.,Space=2.,Ai=20.,NoLine=0.,PopCap=0.)
+    rel=dict(Team='Blue',T=40.,From='Hold',Reason='Gold',Batch=1.,Put=2.,Want=2.,Spent=80.,Gold='90->10',TowerSec=5.,HoldSec=10.,Barracks=1.,OpenLines=1.,Lines=1.,EmptyLines=1.,IdleSec=3.,ReadySec=.2,Refused='-')
+    a=fake('a',[(t,2 if t<80 else 5 if t<100 else 9,8,10+(t//10)%2*9,9) for t in range(20,250,10)],'Blue',un,[[40.,0,1],[150.,1,1]],[[t,[[i,0 if i<13 else 3] for i in range(14)]] for t in range(0,250,2)],
+        H=[('On',dict(Team='Blue',To='Tower')),('Hold',dict(TowerSec=5.)),('Release',rel),('Out',dict(Id=0.,Batch=1.)),('Out',dict(Id=1.,Batch=1.)),('Out',dict(Id=2.,Batch=0.)),('Lost',dict(Team='Blue',T=200.,LiveSec=230.,Dist=1.,Tile=0.,KillGold=131.)),('Alive',dict(Team='Blue',T=240.,LiveSec=235.,Dist=1.,Tile=600.,KillGold=130.)),('Mine',dict(What='Lost'))],idle=[I])
+    x=one(a,'A2'); assert x['tilt']==(20.,'Blue') and x['back'] and x['turn'] and x['both6']==100 and x['young']==[True,False] and x['early']==[True,False] and x['late']==[(True,1)] and x['mlost']==1 and x['hold']==15 and x['after'][0][:4]==(7,7,7,7) and x['kinds']==[True,False] and x['a4']==[9,11],x
+    assert one(a,'A1')['early']==[False,False]
+    b=fake('b',[(t,5,5,10,9) for t in range(0,110,10)],'Draw',un,[],[[0,[]]],'ForcedTiles',idle=[I]); y=one(b,'A2'); assert y['tilt'] is None and y['stall']==100 and y['forced'] and y['both6']==0,y
+    v=lambda n,R: next(f(R) for _,m,f,*_ in M if n in m); assert abs(v('골드 부족',[x,y])-10)<1e-9 and abs(v('(4 ~ 10분',[x])-37.5)<1e-9 and abs(v('쉰 건물 시간',[x])-20)<1e-9 and v('0.8배',[x])==100 and v('15초 안에',[x])==50
+    A={p:{'a':x,'b':y} for p in ARMS}; Z=[]; show(A,Z.append); assert sum(l.startswith('── ') for l in Z)==7 and any('되찾음' in l and '100.0' in l for l in Z) and boot(A['M10'],A['M15'],M[0][2])[:3]==(0,0,0)
+    c={str(i):dict(x,both6=x['both6']+20+i%3) for i in range(30)}; F=next(m[2] for m in M if '6기' in m[1]); d=boot({str(i):x for i in range(30)},c,F); assert abs(d[0]-21)<1e-9 and 20<d[1]<d[0]<d[2]<22
+    ok={str(i):x for i in range(24)}; no={str(i):y if i<6 else x for i in range(24)}; assert not stop({'A1':ok,'A2':ok})[0] and list(stop({'A1':ok,'A2':no})[0])==['A2'] and not stop({'A2':dict(list(no.items())[:23])})[0]
+    f=dict(y,stall=0); assert not stop({'A1':{str(i):f if i<11 else x for i in range(24)}})[0] and stop({'A1':{str(i):f if i<12 else x for i in range(24)}})[0]
+    # 더한 지표: 건물 4 · 2채, 골드 100 · 300, 채굴소 많은 Blue 가 이김, 배속 8
+    assert v('4분 생산 건물 수',[x])==3 and v('4분 남은 골드',[x])==200 and v('더 가진 쪽',[x])==100 and v('더 가진 쪽',[dict(x,more=0.),x])==50 and v('배속의 최저',[x])==8 and x['max']==14 and x['fight'] is None
+    e=[('Build',dict(Team='Blue',T=130.,Line=100.,State='Normal',Enemies=9.,Allies=7.)),('Upgrade',dict(Team='Blue',T=150.,Line=100.,State='Normal',Enemies=8.,Allies=7.)),('Lost',dict(Team='Blue',Line=100.,Units=2.)),('Alive',dict(Team='Blue',Line=101.,Units=1.))]+[('Block',dict(dict.fromkeys(BL,0.),Team=c,Watch=100.,Cap=n,LinesRich=0.)) for c,n in(('Blue',30.),('Red',0.))]
+    u2=[[i,'B' if i<40 else 'R','X',0,30.,0,1] for i in range(70)]; far=[[i,0 if i<40 else (4 if i<50 else 300)] for i in range(70)]      # 칸 0 의 40기, 4칸 떨어진 10기, 먼 20기 → 싸움 50
+    c=dict(fake('c',[(t,5,5,10,9) for t in range(0,440,10)],'Red',u2,[],[[418,[[i,0] for i in range(70)]],[420,far],[422,far[:10]+far[40:]]],idle=[I]),E=e); z=one(c,'M20')
+    assert z['fight']==50 and z['max']==70 and z['over60']==4 and z['built']==[1,0] and z['up']==1 and z['xunits']==3 and z['units']==70 and z['more']==0.,z
+    assert v('추가 건물을 지은 팀',[z])==50 and v('지은 판',[z,x])==50 and abs(v('유닛의 몫',[z])-300/70)<1e-9 and v('60기를 넘은 시간',[z,x])==2 and v('큰 싸움',[z,x])==50 and v('모든 판',[z,x])==70
+    # 밀린 쪽 지표: 처음 밀린 Blue 의 4분 = 건물 4 · 골드 100 · 유닛 9, c 판의 밀리는 동안 지은 것 1(2기 차이), 그 건물의 유닛 2기, 올린 것은 1기 차이라 안 셈
+    assert x['lose4']==(4.,100.,9) and v(LOSE+'유닛',[x,z])==9 and v(LOSE+'생산',[x])==4 and v(LOSE+'남은',[x])==100 and z['lose4'] is None
+    assert z['press']==[('Build',True,False,False)] and z['punits']==2 and v('짓거나 올린 적',[z,x])==50 and v('뽑은 유닛(판당)',[z])==2 and v('일찍 푼 풀기(판당)',[x])==0 and v('풀기 평균',[x])==.2 and v('버티기 상태로',[x])==10 and v('모으는 동안 쉰',[x])==3
+    a['H'][2]=('Release',dict(rel,EmptyLines=0.)); y2=one(a,'N15'); assert y2['early_rel']==[2.] and v('넣은 유닛 수',[y2])==2 and exist({'N15':{'a':dict(y2,press=z['press'])}},lambda *_:0) and not exist({'N15':{'a':y2}},lambda *_:0) and not exist({'F15':{'a':dict(y2,press=z['press'])}},lambda *_:0)
+    Z=[]; show({'F15':{'a':x,'c':z},'N15':{'a':x,'c':z}},Z.append); assert any(LOSE+'유닛' in l and '(1짝)' in l for l in Z),Z[-30:]
+    Z=[]; blocks({'M20':{'c':z}},Z.append); assert '상한 8채 15.0' in Z[1] and '상한에 걸린 팀 50%' in Z[1],Z
+    # 광산으로 나누기와 「그 시각까지 간 짝」
+    Z=[]; show({'M10':{'a':x,'c':z},'M15':{'a':x,'c':dict(z,dur=700.)}},Z.append); assert any(l.startswith('[광산 1~2개]') and '(2판)' in l for l in Z) and any('두 판 모두 7분까지' in l and '(1짝)' in l for l in Z) and any('두 판 모두 10분까지' in l and '(0짝)' in l for l in Z)
+    print('가짜 자료 확인 모두 맞음')
+if __name__=='__main__':
+    c=sys.argv[1]; r=[os.path.abspath(x) for x in sys.argv[2:]]
+    if c=='test': test()
+    elif c=='exist': sys.exit(not exist(read(r)))
+    elif c=='stop':
+        h,t=stop(read(r)); print(t); [print('멈춤',p,w) for p,w in h.items()]
+    elif c=='release': A=read(r); release(A); blocks(A)
+    elif c=='builds': builds(read(r))
+    elif c=='score': show(read(r)); print('\n===== 다섯 단계 성적표'); sc.show(sc.read(r))
+    elif c=='bundle': sys.exit(not bundle(read(r)))
+    else: sys.exit('score · release · builds · stop · exist · test')

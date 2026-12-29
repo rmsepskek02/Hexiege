@@ -1,0 +1,362 @@
+diff -ruN -x '*.meta' barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.HomeDefense.cs goldrun/src-gold/Assets/_Project/Scripts/Application/Services/AIOpponentController.HomeDefense.cs
+--- barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.HomeDefense.cs
++++ goldrun/src-gold/Assets/_Project/Scripts/Application/Services/AIOpponentController.HomeDefense.cs
+@@ -14,6 +14,7 @@
+ //        그리고 상대 3단계 유닛이 없고, 앞의 풀기에서 30초가 지났고, 생산 건물이 있고, 타워 값을 마련할 길이 있다.
+ // 풀기   아래 가운데 하나라도 맞으면(괄호는 기록에 적는 까닭 이름)
+ //        다 모음   모든 생산 건물의 줄이 비었고 골드가 「건물마다 다음 2기」 값 이상(Gold)
++//                  → -loserGold on 이면 「모든 줄이 빔」을 기다리지 않는다. 빈 칸이 하나라도 있고 골드가 그 값 이상이면 바로 푼다
+ //        급함      타워가 부서져 하나도 안 남음(TowerLost) · 성 2칸 안에 적인데 타워 없음(CastleNear, 버티기에서만) · 성 체력 10% 잃음(CastleHp)
+ //                  → 급해도 「건물마다 1기」를 넣을 돈과 칸이 될 때까지는 더 모은다. 한 기도 못 넣고 푸는 일을 없애려는 것이다
+ //        바로      45초 버팀(Time45) · 수입 0(NoIncome) · 상대 3단계 유닛(Enemy3) · 생산 건물 0(NoBarracks)
+@@ -95,6 +96,11 @@
+ 
+         // [기록용] 모으는 동안 쉰 생산 건물의 시간(건물 수 × 초), 묶음 번호, 마지막에 적은 「못 지은 까닭」
+         private float _homeIdleSec;
++        // 버티는 동안 「골드는 이미 충분하고(Full 이상) 넣을 칸도 있는」 상태가 끊기지 않고 이어진 게임 시간(초). -1 = 지금은 그런 상태가 아니다.
++        // 풀 때 이 값이 크면 그만큼 돈을 쥐고 기다린 것이다. -loserGold 를 끈 경기에서도 똑같이 재서 두 쪽을 견준다.
++        private float _homeReadySec = -1f;
++        // 위 시간 안에 있던 가장 긴 프레임(초). 게임은 프레임 단위로만 나아가므로, 늦은 까닭이 긴 프레임 하나였는지 이 값으로 가린다.
++        private float _homeReadyFrame;
+         private int _homeBatch;
+         private string _homeSkip;
+         private string _homeWait;         // 급한데 최소 묶음이 안 돼 기다리기 시작한 까닭
+@@ -122,6 +128,7 @@
+             if (_homeState == HomeState.Tower) _homeTowerSec += deltaTime;
+             if (_homeState == HomeState.Hold) _homeHoldSec += deltaTime;
+             if (HomeDefenseHoldsGold()) _homeIdleSec += deltaTime * CountIdleLines();
++            NoteHomeReady(deltaTime);
+             if (_homeCooldown > 0f) _homeCooldown -= deltaTime;
+             TickEmptySpot(deltaTime);
+ 
+@@ -161,6 +168,8 @@
+         {
+             _homeState = view.Towers >= HomeMaxTowers ? HomeState.Hold : HomeState.Tower;
+             _homeClearTimer = _homeTowerSec = _homeHoldSec = _homeIdleSec = 0f;
++            _homeReadySec = -1f;
++            _homeReadyFrame = 0f;
+             _homeTowers = view.Towers;
+             _homeTowerFell = false;
+             _homeWait = null;
+@@ -306,9 +315,13 @@
+             string stop = FindStopBeforeBuilding(view);
+             if (stop != null) return stop;
+ 
+-            // 줄이 모두 비어야 건물마다 2기를 한꺼번에 넣을 수 있다. 한 칸이 비었다고 1기씩 사면 모으는 뜻이 없다.
++            // 꺼짐(원래 규칙): 줄이 모두 비어야 건물마다 2기를 한꺼번에 넣을 수 있다. 한 칸이 비었다고 1기씩 사면 모으는 뜻이 없다.
++            // 켜짐(-loserGold on): 만들던 유닛이 끝나기를 기다리지 않는다. 넣을 칸이 하나라도 있으면 바로 푼다.
++            //   모으는 양(Full = 건물마다 다음 2기의 값)은 두 규칙이 같다. 바뀌는 것은 「언제 푸는가」뿐이다.
++            //   모든 줄이 꽉 찼으면(OpenLines 가 0) 넣을 곳이 없으므로 칸이 날 때까지 그대로 둔다.
+             HomeBundle bundle = MeasureBundle();
+-            if (bundle.Lines > 0 && bundle.EmptyLines == bundle.Lines && _resource.GetGold(AiTeam) >= bundle.Full) return "Gold";
++            bool roomToOrder = _loserGold ? bundle.OpenLines > 0 : bundle.EmptyLines == bundle.Lines;
++            if (bundle.Lines > 0 && roomToOrder && _resource.GetGold(AiTeam) >= bundle.Full) return "Gold";
+             if (view.DangerEnemies > 0 && view.Towers < 1 && MinBundleReady("CastleNear")) return "CastleNear";
+ 
+             stop = FindDangerReason(view, castle);
+@@ -366,14 +379,15 @@
+             _homeState = HomeState.Normal;
+             _homeCooldown = HomeCooldownSec;
+             _homeBatch++;
+-            int put = OrderBundle(lines, out string units, out int spent);
++            int put = OrderBundle(lines, out string units, out int spent, out string refused);
+ 
+             HomeLog("Release", $" From={from} Reason={reason} Batch={_homeBatch} Gold={before}->{_resource.GetGold(AiTeam)} " +
+                 $"Full={bundle.Full} Min={bundle.Min} Value={value} Want={want} Put={put} Spent={spent} Barracks={view.Barracks} " +
+                 $"Lines={bundle.Lines} EmptyLines={bundle.EmptyLines} OpenLines={bundle.OpenLines} Wait={_homeWait ?? "-"} " +
+                 $"TowerSec={HomeN(_homeTowerSec)} HoldSec={HomeN(_homeHoldSec)} IdleSec={HomeN(_homeIdleSec)} ClearSec={HomeN(_homeClearTimer)} " +
+                 $"CastleLoss={_homeCastleHp - castle.Hp} Enemies={view.Enemies} Allies={view.Allies} Near={view.NearEnemies} " +
+-                $"Danger={view.DangerEnemies} Towers={view.Towers} Units={units}");
++                $"Danger={view.DangerEnemies} Towers={view.Towers} Units={units} " +
++                $"ReadySec={HomeN4(Mathf.Max(0f, _homeReadySec))} ReadyFrame={HomeN4(_homeReadyFrame)} Refused={refused}");
+             if (put > 0) StartEmptySpot(put, castle.Position);
+         }
+ 
+@@ -381,9 +395,14 @@
+         /// 건물을 돌아가며 1기씩 넣는다. 한 바퀴를 돌고도 돈이 남으면 두 번째 바퀴를 돈다.
+         /// 「비싼 유닛은 모아서 산다」 판정은 거치지 않는다. 다음 유닛을 못 사는 건물은 그 자리에서 빠지고 더 기다리지 않는다.
+         /// </summary>
+-        private int OrderBundle(List<HomeLine> lines, out string units, out int spent)
++        /// <param name="lines">빈 칸이 있는 건물들.</param>
++        /// <param name="units">[기록용] 넣은 유닛들. 「건물 번호:유닛」을 쉼표로 잇고, 없으면 -.</param>
++        /// <param name="spent">[기록용] 실제로 빠진 골드.</param>
++        /// <param name="refused">[기록용] 넣지 못한 주문들. 「건물 번호:유닛:까닭」을 쉼표로 잇고, 없으면 -.</param>
++        private int OrderBundle(List<HomeLine> lines, out string units, out int spent, out string refused)
+         {
+             var names = new StringBuilder();
++            var refusals = new StringBuilder();
+             int put = 0;
+             spent = 0;
+             var closed = new HashSet<int>();
+@@ -393,7 +412,13 @@
+                     if (closed.Contains(line.BarracksId) || line.Queued + round >= HomeOrdersPerBarracks) continue;
+                     UnitType type = line.Pattern.Peek();
+                     int gold = _resource.GetGold(AiTeam);
+-                    if (!_unitProduction.EnqueueUnit(line.BarracksId, type)) { closed.Add(line.BarracksId); continue; }
++                    if (!_unitProduction.EnqueueUnit(line.BarracksId, type))
++                    {
++                        closed.Add(line.BarracksId);
++                        refusals.Append(refusals.Length > 0 ? "," : "").Append(line.BarracksId).Append(':').Append(type)
++                            .Append(':').Append(RefusalReason(type));
++                        continue;
++                    }
+                     spent += gold - _resource.GetGold(AiTeam);
+                     NoteUnitEnqueued(type);
+                     line.Pattern.Advance();
+@@ -403,9 +428,20 @@
+                     put++;
+                 }
+             units = names.Length > 0 ? names.ToString() : "-";
++            refused = refusals.Length > 0 ? refusals.ToString() : "-";
+             return put;
+         }
+ 
++        /// <summary>
++        /// [기록용] 방금 거절된 주문의 까닭. 주문 함수가 보는 것을 그대로 다시 물어본다(읽기만 한다).
++        /// Gold = 골드 부족, Pop = 인구가 참, Queue = 대기 줄이 참(또는 그 건물의 줄이 없음).
++        /// </summary>
++        private string RefusalReason(UnitType type)
++        {
++            if (_resource.GetGold(AiTeam) < UnitProductionStats.GetGoldCost(type)) return "Gold";
++            return _unitProduction.HasPopulationFor(AiTeam, type) ? "Queue" : "Pop";
++        }
++
+         /// <summary>모든 생산 건물을 놓고 묶음의 값과 자리를 센다.</summary>
+         private HomeBundle MeasureBundle()
+         {
+@@ -529,6 +565,27 @@
+         // 기록 — 게임 동작은 아래를 읽지 않는다
+         // ====================================================================
+ 
++        /// <summary>
++        /// [기록용] 버티는 동안 「풀 수 있는 준비」가 얼마나 이어졌는지 프레임마다 잰다. 게임의 판단은 이 값을 읽지 않는다.
++        /// 준비 = 생산 건물이 있고, 넣을 칸이 하나라도 있고, 골드가 Full 이상.
++        /// 처음 준비된 프레임을 0초로 세고 다음 프레임부터 흐른 시간을 더한다. 한 번이라도 어긋나면 처음부터 다시 센다.
++        /// 푸는 판단(FindReleaseReason)과 같은 프레임, 같은 값을 보므로 -loserGold on 에서는
++        /// 「살펴보는 간격 0.25초 + 프레임 한 번」을 넘을 수 없다.
++        /// </summary>
++        private void NoteHomeReady(float deltaTime)
++        {
++            HomeBundle bundle = _homeState == HomeState.Hold ? MeasureBundle() : default;
++            if (bundle.Lines < 1 || bundle.OpenLines < 1 || _resource.GetGold(AiTeam) < bundle.Full)
++            {
++                _homeReadySec = -1f;
++                _homeReadyFrame = 0f;
++                return;
++            }
++            if (_homeReadySec < 0f) { _homeReadySec = 0f; return; }
++            _homeReadySec += deltaTime;
++            _homeReadyFrame = Mathf.Max(_homeReadyFrame, deltaTime);
++        }
++
+         /// <summary>[기록용] 이 건물에 방금 넣은 주문이 몇 번 묶음인지 적는다. 앞에 있던 보통 주문은 0으로 채운다.</summary>
+         private void NoteBatchOrder(int barracksId, int ahead)
+         {
+@@ -574,6 +631,9 @@
+         /// <summary>칸을 숫자 하나로 적는다(행 × 맵 너비 + 열). 유닛 이동 기록(-units.jsonl)과 같은 번호다.</summary>
+         private int HomeTile(HexCoord coord) => HomeDefenseTrial.TileIndex(_grid, coord);
+ 
++        /// <summary>[기록용] 프레임 하나를 가려야 하는 시간은 소수 넷째 자리까지 적는다.</summary>
++        private static string HomeN4(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
++
+         private static string HomeN(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+     }
+ }
+diff -ruN -x '*.meta' barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs goldrun/src-gold/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs
+--- barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs
++++ goldrun/src-gold/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs
+@@ -16,6 +16,13 @@
+ //   5. 이 규칙이 마지막으로 돈을 쓴 지 3초가 지났다
+ //   6. 골드 ≥ 이번에 쓸 값 + 첫 유닛 값 + 전략의 다음 단계 값 + 채굴소 값(점령을 시도하는 중일 때만)
+ //
++// -loserGold on 이면 위 조건이 이렇게 바뀐다(밀린 쪽도 「남는 골드」로는 짓게 하려는 것. 끄면 위 그대로다)
++//   1. 타워를 지으려고 모으는 중일 때만 막는다. 버티는 중에는 막지 않는다(타워 값이 먼저이기 때문)
++//   2. 보지 않는다(밀려도 짓는다)
++//   6. 버티는 중이면 「다음 묶음 값(Full = 건물마다 다음 2기)」을 더 남긴다. 유닛에 쓸 돈을 건물이 가로채지 않게 한다
++//   자리: 밀리거나 버티는 중에는 성에서 4칸 이상만 쓴다. 3칸으로 봐주지 않는다(타워 자리를 막지 않으려고)
++//   3번(모든 줄이 참)은 그대로다. 건물이 늘어 수입이 못 따라가면 줄이 안 차고, 그러면 더 안 짓는다. 악순환을 막는 문이다
++//
+ // 무엇을(첫 번째로 맞는 것 하나만)
+ //   가. 이 규칙이 지은 건물의 단계가 원본보다 낮으면 → 한 단계 올린다. 값이 모자라면 모일 때까지 새로 짓지 않는다
+ //   나. 생산 건물이 모두 합쳐 8채(MaxBarracks)보다 적으면 → 원본과 같은 계열의 1단계 건물을 하나 짓고, 그 프레임에 첫 유닛을 주문한다
+@@ -64,7 +71,8 @@
+             public LineState Source;    // 원본 줄. null 이면 할 일이 없다
+             public LineProduction Pattern; // 새 건물이 뽑을 목록(새로 지을 때만)
+             public int Cost, Unit, Step, Mine; // 이번 값 · 첫 유닛 값 · 전략의 다음 단계 값 · 채굴소 값
+-            public int Need => Cost + Unit + Step + Mine;
++            public int Reserve; // 버티는 중일 때 남겨 두는 다음 묶음의 값(-loserGold on 에서만, 그 밖에는 0)
++            public int Need => Cost + Unit + Step + Mine + Reserve;
+         }
+ 
+         // 막힌 까닭. 기록 줄([EXTRA] Block)의 이름과 순서다. 위에서부터 먼저 걸린 것 하나에만 시간을 더한다.
+@@ -72,6 +80,8 @@
+ 
+         // 경기 시작 때 한 번 읽는다. 거짓이면 아래 값은 모두 처음 그대로다.
+         private readonly bool _moreBarracksEnabled = MoreBarracksTrial.Enabled;
++        // 밀린 쪽 골드 쓰기(-loserGold on). 푸는 조건(HomeDefense.cs)과 짓는 조건(이 파일)이 함께 읽는다.
++        private readonly bool _loserGold = LoserGoldTrial.Enabled;
+ 
+         private readonly List<ExtraLine> _extraLines = new List<ExtraLine>();
+         private int _extraNextLine = ExtraFirstLine;
+@@ -135,8 +145,10 @@
+         {
+             job = default;
+             rich = false;
+-            if (HomeDefenseHoldsGold()) return ExtraBlock.Hold;
+-            if (view.Enemies - view.Allies >= ExtraUnitLead) return ExtraBlock.Behind;
++            // 켜짐: 타워 값을 모으는 중에만 막는다. 꺼짐: 타워든 버티기든 모으는 중이면 막는다.
++            if (_loserGold ? _homeState == HomeState.Tower : HomeDefenseHoldsGold()) return ExtraBlock.Hold;
++            // 꺼짐일 때만 「밀리면 짓지 않는다」를 지킨다.
++            if (!_loserGold && view.Enemies - view.Allies >= ExtraUnitLead) return ExtraBlock.Behind;
+             if (!AllLinesFull())
+             {
+                 ExtraJob would = PlanExtraJob(view);
+@@ -176,7 +188,12 @@
+         /// <summary>올릴 건물이 있으면 그것, 없으면 새 건물. 둘 다 아니면 Source 가 null 이다.</summary>
+         private ExtraJob PlanExtraJob(HomeView view)
+         {
+-            var job = new ExtraJob { Step = NextPaidStepCost(), Mine = MineTrackCost() };
++            var job = new ExtraJob
++            {
++                Step = NextPaidStepCost(), Mine = MineTrackCost(),
++                // 버티는 중이면 다음에 한꺼번에 풀 유닛 값을 남긴다. 「유닛 먼저, 건물은 남는 골드로」를 지키는 자리다.
++                Reserve = _loserGold && _homeState == HomeState.Hold ? MeasureBundle().Full : 0
++            };
+             foreach (ExtraLine extra in _extraLines) // 먼저 지은 것부터 들어 있다
+             {
+                 BuildingData own = _buildingPlacement.GetBuilding(extra.State.BarracksId);
+@@ -260,7 +277,12 @@
+         /// <returns>자리가 없어 못 지었으면 false. 이때 10초 뒤에 다시 찾는다.</returns>
+         private bool BuildExtra(ExtraJob job, HomeView view, HexCoord castle)
+         {
+-            HexCoord? tile = FindPlacementTile(true, ExtraCastleGap) ?? FindPlacementTile(true, ExtraCastleGapMin);
++            HexCoord? tile = FindPlacementTile(true, ExtraCastleGap);
++            // 밀리거나 버티는 중에는 3칸으로 봐주지 않는다. 3칸 건물의 옆 칸은 타워 자리(성에서 1 ~ 2칸)를 막기 때문이다.
++            // 꺼져 있으면 그런 때에는 여기까지 오지 않으므로 옛 동작과 같다.
++            bool pressed = _homeState == HomeState.Hold || view.Enemies - view.Allies >= ExtraUnitLead;
++            if (!tile.HasValue && !(_loserGold && pressed)) tile = FindPlacementTile(true, ExtraCastleGapMin);
++            string lines = LinesText(); // [기록용] 짓기 직전의 줄 모습
+             BuildingData placed = null;
+             int before = _resource.GetGold(AiTeam);
+             if (tile.HasValue)
+@@ -299,7 +321,7 @@
+ 
+             _extraBuilds++;
+             ExtraLog("Build", $" Id={placed.Id} Line={state.Line} Source={job.Source.Line} Type={placed.Type} Tile={HomeTile(tile.Value)} " +
+-                $"Dist={HexCoord.Distance(tile.Value, castle)} {SpendText(job, view, before, after)} First={(ordered ? 1 : 0)} FirstType={unit} " +
++                $"Dist={HexCoord.Distance(tile.Value, castle)} {SpendText(job, view, before, after)} {lines} First={(ordered ? 1 : 0)} FirstType={unit} " +
+                 $"FirstSet={HomeN(UnitProductionStats.GetProductionTime(unit))} Room={(_unitProduction.HasPopulationFor(AiTeam, unit) ? 1 : 0)} " +
+                 $"Barracks={view.Barracks + 1} Mines={CountOwnMines()}");
+             NoteExtraSpent();
+@@ -311,6 +333,7 @@
+         {
+             LineState state = job.Upgrade.State;
+             BuildingData old = _buildingPlacement.GetBuilding(state.BarracksId);
++            string lines = LinesText(); // [기록용] 올리기 직전의 줄 모습
+             int before = _resource.GetGold(AiTeam);
+             AIRuleSwitch.Diagnostics?.OnRecoveryUpgradePaying(AiTeam, old.Type); // 값이 실제로 빠지는지 하네스가 확인한다
+             if (!_resource.SpendGold(AiTeam, job.Cost)) return;
+@@ -331,7 +354,7 @@
+ 
+             _extraUpgrades++;
+             ExtraLog("Upgrade", $" Old={old.Id} Id={upgraded.Id} Line={state.Line} Source={job.Source.Line} Type={upgraded.Type} " +
+-                $"Stage={BuildingTypeHelper.GetStage(upgraded.Type)} SourceStage={job.Source.ReachedStage} {SpendText(job, view, before, after)} " +
++                $"Stage={BuildingTypeHelper.GetStage(upgraded.Type)} SourceStage={job.Source.ReachedStage} {SpendText(job, view, before, after)} {lines} " +
+                 $"Barracks={view.Barracks}");
+             NoteExtraSpent();
+         }
+@@ -411,10 +434,20 @@
+ 
+         /// <summary>[기록용] 짓기와 올리기가 함께 쓰는 부분: 골드 전후, 기준을 이룬 값들, 그때의 유닛 수, 간격, 이어진 시간.</summary>
+         private string SpendText(ExtraJob job, HomeView view, int before, int after) =>
+-            $"Gold={before}->{after} Cost={job.Cost} Unit={job.Unit} Step={job.Step} Mine={job.Mine} Need={job.Need} " +
++            $"Gold={before}->{after} Cost={job.Cost} Unit={job.Unit} Step={job.Step} Mine={job.Mine} Reserve={job.Reserve} Need={job.Need} " +
+             $"Allies={view.Allies} Enemies={view.Enemies} State={_homeState} " +
+             $"Gap={(_extraSinceSpend < float.MaxValue ? HomeN(_extraSinceSpend) : "-")} Steady={HomeN(_extraSteadySec)}";
+ 
++        /// <summary>
++        /// [기록용] 돈을 쓰기 직전의 줄 모습. EmptyLines = 아무것도 없는 건물 수, OpenLines = 1기라도 더 넣을 칸이 있는 건물 수,
++        /// Full = 건물마다 다음 2기의 값의 합. 규칙대로면 앞의 둘은 늘 0이고, 버티는 중의 Reserve 는 Full 과 같다.
++        /// </summary>
++        private string LinesText()
++        {
++            HomeBundle bundle = MeasureBundle();
++            return $"EmptyLines={bundle.EmptyLines} OpenLines={bundle.OpenLines} Full={bundle.Full}";
++        }
++
+         private int CountOwnMines()
+         {
+             int count = 0;
+diff -ruN -x '*.meta' barrun/src-bar/Assets/_Project/Scripts/Application/Services/LoserGoldTrial.cs goldrun/src-gold/Assets/_Project/Scripts/Application/Services/LoserGoldTrial.cs
+--- barrun/src-bar/Assets/_Project/Scripts/Application/Services/LoserGoldTrial.cs
++++ goldrun/src-gold/Assets/_Project/Scripts/Application/Services/LoserGoldTrial.cs
+@@ -0,0 +1,38 @@
++// ============================================================================
++// LoserGoldTrial.cs
++// [측정용] 「밀린 쪽이 모은 골드를 제대로 쓰게 하기」 시험의 스위치를 맡는 정적 클래스.
++//
++// 켜면 AI의 규칙 두 가지가 바뀐다(시험용 사본에서만 쓴다)
++//   1. 버티며 골드를 모을 때, 충분히 모이면 만들던 유닛이 끝나기를 기다리지 않고 바로 뽑는다
++//      → AIOpponentController.HomeDefense.cs 의 FindReleaseReason
++//   2. 버티거나 밀리는 동안에도 「남는」 골드로는 생산 건물을 더 짓는다
++//      → AIOpponentController.MoreBarracks.cs 의 FindExtraBlock · PlanExtraJob · BuildExtra
++//
++// 스위치
++//   명령줄 -loserGold on 을 준 실행에서만 켜진다. 인자가 없으면 꺼짐(off)이고 옛 동작 그대로다.
++//   바뀌는 규칙이 「밀리면 타워로 버티기」와 「생산 건물 더 짓기」 안에 있으므로
++//   -homeDefense on 과 -moreBarracks on 을 함께 주어야 한다(하네스가 검사한다).
++//
++// 숫자는 없다. 두 규칙은 이미 있는 숫자(Full, 4칸, 3초 등)를 그대로 쓴다.
++//
++// Application 레이어 — Domain에도 기대지 않는다.
++// ============================================================================
++
++using System;
++
++namespace Hexiege.Application.Services
++{
++    /// <summary>밀린 쪽 골드 쓰기 시험의 스위치.</summary>
++    public static class LoserGoldTrial
++    {
++        /// <summary>명령줄 인자 이름. 값은 on 또는 off.</summary>
++        public const string ArgName = "-loserGold";
++
++        /// <summary>
++        /// 켰는가. AI 컨트롤러는 만들어질 때 한 번 읽어 그 경기 끝까지 쓴다.
++        /// 값이 잘못됐으면 꺼짐이다(하네스가 따로 검사해 측정을 시작하지 않는다).
++        /// </summary>
++        public static bool Enabled { get; set; } =
++            HomeDefenseTrial.TryRead(Environment.GetCommandLineArgs(), ArgName, out bool on, out _) && on;
++    }
++}
+diff -ruN -x '*.meta' barrun/src-bar/Assets/_Project/Tests/Editor/BalancingFrameLog.cs goldrun/src-gold/Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+--- barrun/src-bar/Assets/_Project/Tests/Editor/BalancingFrameLog.cs
++++ goldrun/src-gold/Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+@@ -202,6 +202,7 @@
+                 $"SpiritTower={BuildingStats.GetAttackPower(BuildingType.AutoTower, RaceId.Spirit)}:{N(BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Spirit))} " +
+                 $"HomeDef={(HomeDefenseTrial.Enabled ? "on" : "off")} EmptySpot={(HomeDefenseTrial.EmptySpot ? "on" : "off")} Towers={TowerValues()} " +
+                 $"MoreBarracks={(MoreBarracksTrial.Enabled ? "on" : "off")} ExtraCap={MoreBarracksTrial.MaxBarracks} ExtraGap={N(MoreBarracksTrial.GapSec)} ExtraSteady={N(MoreBarracksTrial.SteadySec)} " +
++                $"LoserGold={(LoserGoldTrial.Enabled ? "on" : "off")} " +
+                 $"Costs={costs} Times={times}");
+         }
+ 
+diff -ruN -x '*.meta' barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHarness.cs goldrun/src-gold/Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHarness.cs
++++ goldrun/src-gold/Assets/_Project/Tests/Editor/BalancingHarness.cs
+@@ -625,6 +625,16 @@
+                 EditorApplication.Exit(2);
+                 return;
+             }
++            // 밀린 쪽 골드 쓰기(-loserGold on|off). 인자가 없으면 off. 바꾸는 규칙 둘이 모두 위 두 행동 안에 있어서 그 둘이 켜져 있어야 한다.
++            if (!HomeDefenseTrial.TryRead(trialArgs, LoserGoldTrial.ArgName, out bool loserGold, out string loserError)
++                || (loserGold && !(homeDefense && moreBarracks)))
++            {
++                Debug.LogError("[Balancing] " + (loserError ?? LoserGoldTrial.ArgName + " on 은 " + HomeDefenseTrial.ArgName + " on · " +
++                    MoreBarracksTrial.ArgName + " on 과 함께만 쓸 수 있다."));
++                EditorApplication.Exit(2);
++                return;
++            }
++            LoserGoldTrial.Enabled = loserGold;
+             MoreBarracksTrial.Enabled = moreBarracks;
+             HomeDefenseTrial.Enabled = homeDefense;
+             HomeDefenseTrial.EmptySpot = emptySpot;

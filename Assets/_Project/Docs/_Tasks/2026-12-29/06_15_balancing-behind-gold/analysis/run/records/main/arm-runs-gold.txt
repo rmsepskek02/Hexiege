@@ -1,0 +1,4 @@
+[시작 · 재개 x] 배속 8 2026-12-29T09:24:13Z
+[m1 F15-gold-x-1] 시작 팔=F15 규칙=FU 반격=off 배속=8 -homeDefense on -emptySpot off -moreBarracks on -loserGold off -frameSudden 480:1.25 -balancingCheckpointSec 480 판=6 디스크=27979564K 2026-12-29T09:24:15Z
+[m1 F15-gold-x-1] relay 자리 잡음(켠 뒤 30초) → 잠금 풂 2026-12-29T09:25:00Z
+[m2 N15-gold-x-1] 시작 팔=N15 규칙=FU 반격=off 배속=8 -homeDefense on -emptySpot off -moreBarracks on -loserGold on -frameSudden 480:1.25 -balancingCheckpointSec 480 판=6 디스크=27946628K 2026-12-29T09:25:03Z

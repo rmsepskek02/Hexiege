@@ -1,0 +1,1 @@
+Human,Spirit,13365,0,2;Spirit,Human,13293,2,3;Spirit,Transcendence,13911,3,0;Transcendence,Spirit,13684,2,2;Transcendence,Human,13315,2,2;Human,Transcendence,13573,1,1

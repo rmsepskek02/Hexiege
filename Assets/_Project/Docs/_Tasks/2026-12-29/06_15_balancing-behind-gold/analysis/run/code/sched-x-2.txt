@@ -1,0 +1,16 @@
+N15 gold-x-1
+F15 gold-x-2
+N15 gold-x-3
+F15 gold-x-4
+N15 gold-x-5
+F15 gold-x-6
+N15 gold-x-7
+F15 gold-x-8
+N15 gold-x-9
+F15 gold-x-10
+N15 gold-x-11
+F15 gold-x-12
+N15 gold-x-13
+F15 gold-x-14
+N15 gold-x-15
+F15 gold-x-16

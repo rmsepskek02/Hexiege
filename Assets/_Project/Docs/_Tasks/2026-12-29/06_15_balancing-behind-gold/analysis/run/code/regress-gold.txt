@@ -1,0 +1,8 @@
+[m1] 비교 651개 bad=0 고정본 5ff650c11933
+[m2] 비교 651개 bad=0 고정본 5ff650c11933
+import-gold-F15 exit=0 errorCS=0 PASS=0 FAIL=0 09:12:17
+import-gold-N15 exit=0 errorCS=0 PASS=0 FAIL=0 09:12:36
+regression-gold-F15 exit=0 errorCS=0 PASS=24 FAIL=0 09:16:13
+끝 gold-F15
+regression-gold-N15 exit=0 errorCS=0 PASS=24 FAIL=0 09:16:16
+끝 gold-N15
