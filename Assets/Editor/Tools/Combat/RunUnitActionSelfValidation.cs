@@ -1010,6 +1010,7 @@ namespace Hexiege.Editor.Combat
             ValidateB3TrajectoryCorridorResolver();
             ValidateSoloPursuitCheckpointProgress();
             ValidateSoloSpatialRecoveryBoundary();
+            ValidateBlockedContactRecovery();           // [2026-12-28] 건물 접촉 한 칸 차이 회복
             ValidateSoloTimingAuthority();
             ValidateB3ContinuousLocomotionPlanner();
             ValidateB3FiniteRepathGuard();
@@ -1060,6 +1061,7 @@ namespace Hexiege.Editor.Combat
             ValidateAirStrikeAimInput(); // [2026-11-17 지원 스킬 2-L 공습 L-3 · L-4(조준 입력 떼는 순서 · 터치 Id · 뷰 변환 방향) — LS-T13 · P-10]
             ValidateMeteorSkill(); // [2026-11-18 지원 스킬 2-D 메테오(타입 A 착탄 화상 · 착탄 예약 연출 · 자산 켜기) — M-T1~M-T10]
             ValidateSmokeBombSkill(); // [2026-11-23 지원 스킬 연막탄 S-1 · S-2(아군 구역 · 회피 확률 · 결정적 해시 · Hitscan 회피 · C2 Evaded) — E-T1~E-T4 · E-T6 · E-T10 · E-T12(자산 계약은 Z-T9)]
+            ValidateSkillLoadoutAvailability(); // [2026-12-21 회귀 고정 수치 정리 — 로드아웃 모든 칸 사용 가능(스킬 규칙 7), 옛 「셋업 기대 수 15」 6곳 대체 — SL-T1]
             ValidateFoxMagicianProductionTimeline();
             ValidateFoxMagicianProductionTimelineDiagnostics();
             ValidateFoxMagicianPrimaryPresentation();
@@ -1146,9 +1148,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.FlameSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == expected.Length,
-                    "FlameSpirit config must retain its 3s fallback and six impacts.");
+                    "FlameSpirit config must keep a usable (finite > 0) fallback cooldown and six impacts (cooldown " + entry.attackCooldown + ").");
                 for (int index = 0; index < expected.Length; index++)
                     Require(Mathf.Abs(entry.hitFrameTimes[index] - expected[index]) < 0.0001f,
                         "FlameSpirit config impact offsets must match the Attack markers.");
@@ -1262,10 +1264,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BoulderSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 4f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1.3333333f) < 0.0001f,
-                    "BoulderSpirit config must retain cooldown 4s and one fallback impact at 40/30s.");
+                    "BoulderSpirit config must keep a usable (finite > 0) cooldown and one fallback impact at 40/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BoulderSpirit must have exactly one production stats row.");
 
@@ -1367,10 +1369,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.TideSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1.5f) < 0.0001f,
-                    "TideSpirit config must retain cooldown 3s and one fallback impact at 1.5s.");
+                    "TideSpirit config must keep a usable (finite > 0) cooldown and one fallback impact at 1.5s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "TideSpirit must have exactly one production stats row.");
 
@@ -1434,7 +1436,8 @@ namespace Hexiege.Editor.Combat
             config.Initialize();
             var preset = config.GetHeal(UnitType.BloomFairy);
             Require(preset != null && config.GetAttack(UnitType.BloomFairy) == null, "Bloom heal slot is independent; attack remains null.");
-            Require(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(preset.VfxPrefab)) == "ff068a5e9b80f3043a0517ebb1cfb00f", "Authored Bloom GUID must match.");
+            Require(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(preset.VfxPrefab)) == "135bea2117c7a077c2be6d571606a398", // [2026-12-28] vfx_bloomfairy_heal_v2
+                "Authored Bloom GUID must match.");
             var authored = preset.VfxPrefab.GetComponentsInChildren<ParticleSystem>(true);
             // 개수는 "실제 프리팹에서 센 값(1개 이상)"으로 바꾸고, 아래 시스템별 계약 단언은 그대로 둔다(검증 강도 유지).
             Require(authored.Length >= 1 && preset.VfxPrefab.GetComponent<ParticleSystem>() != null,
@@ -1540,13 +1543,13 @@ namespace Hexiege.Editor.Combat
                 Require(returns == 1 && proof.Ended && proof.PendingTails == 0 && item.BloomSnapshot.Equals(terminal), "All authored PS drain/return once retains terminal key.");
                 Require(item.BeginBloomAcquire(), "Returned item can be checked out again.");
                 // [C] 재사용 lease는 크기 맞춤(배율 2, 발밑 보정)으로 재생해 배율·위치·refresh 유지·반환 복원을 확인한다.
-                // [2026-10-26 폭 맞춤] 넓은 몸통 반경(0.4m)을 함께 넘긴다. 실제 힐 프리셋은 폭 맞춤이 꺼져 있으므로(사용자 결정 D1)
-                //   파티클 모듈 값(Shape 범위·초당 방출 수·최대 입자 수)이 하나도 바뀌지 않아야 한다 — 아래 Require.
+                // [2026-10-26 폭 맞춤] 넓은 몸통 반경(0.4m)을 함께 넘긴다. 실제 힐 프리셋은 폭 맞춤이 꺼져 있다(사용자 결정 D1).
+                // [2026-12-28 둘레 맞춤] 힐 v2는 둘레 맞춤이 켜져 있어 "나오는 자리의 반지름"만 바뀌고 나머지 값은 그대로여야 한다 — 아래 Require.
                 var bloomWidthAuthored = SnapshotWidthFitModules(systems);
                 var bloomFit = new Hexiege.Presentation.RecipientFit(2f, new Vector3(0.1f, 0.05f, -0.2f), 0.4f);
                 ulong lease2 = item.PlayBloomLoop(next, pose.transform, preset, bloomFit, new BloomHealEffectDiagnostics());
-                Require(!preset.WidthFitEnabled && SameWidthFitModules(SnapshotWidthFitModules(systems), bloomWidthAuthored),
-                    "Width-fit-off Bloom keeps every authored particle module even on a wide recipient.");
+                Require(!preset.WidthFitEnabled, "Bloom keeps width fit off.");
+                RequireRingFitOnly(SnapshotWidthFitModules(systems), bloomWidthAuthored, preset, 0.4f, itemGo.transform, "Bloom v2 on a wide recipient");
                 Vector3 fittedBloomScale = Vector3.Scale(authoredScale, preset.ScaleMultiplier) * 2f;
                 Require(VfxApprox(item.transform.localScale, fittedBloomScale)
                     && VfxApprox(item.transform.position, pose.transform.position
@@ -2009,10 +2012,11 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BloomFairy) continue;
                 statRows++;
-                Require(entry.isHealer && Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(entry.isHealer && UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 1f) < 0.0001f,
-                    "BloomFairy must retain healer=true, 1s preparation and 3s post-cast cooldown.");
+                    // [2026-12-21 회귀 고정 수치 정리] 힐러는 설정 쿨다운이 실제 시전 뒤 쿨다운이라 밸런싱 대상이다 → 고정 3초 대신 「유한 · 0보다 큼」.
+                    "BloomFairy must retain healer=true, 1s preparation and a usable (finite > 0) post-cast cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BloomFairy must have exactly one production stats row.");
             Require(UnitAttackShadowProfileResolver.TryResolve(UnitType.BloomFairy, out var profile)
@@ -2115,10 +2119,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Pistoleer) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 24f / 30f) < 0.0001f,
-                    "Pistoleer config must retain cooldown 2s and one fallback impact at 24/30s.");
+                    "Pistoleer config must keep a usable (finite > 0) cooldown and one fallback impact at 24/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Pistoleer must have exactly one production stats row.");
             foreach (GameObject prefab in new[] { blue, red })
@@ -2204,9 +2208,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Sniper) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f && entry.hitFrameTimes != null
+                Require(UnitConfigCooldownUsable(entry.attackCooldown) && entry.hitFrameTimes != null
                     && entry.hitFrameTimes.Length == 1 && Mathf.Abs(entry.hitFrameTimes[0] - 52f / 30f) < 0.0001f,
-                    "Sniper fallback hit must be 1:22; existing fallback cooldown must remain unchanged.");
+                    "Sniper fallback hit must be 1:22; the fallback cooldown must be usable (finite > 0, cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Sniper must have exactly one stats row.");
             foreach (var prefab in new[] { blue, red })
@@ -2316,9 +2320,9 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.Assault) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 0.2f) < 0.0001f && entry.hitFrameTimes != null
+                Require(UnitConfigCooldownUsable(entry.attackCooldown) && entry.hitFrameTimes != null
                     && entry.hitFrameTimes.Length == 1 && Mathf.Abs(entry.hitFrameTimes[0] - 5f / 30f) < 0.0001f,
-                    "Assault fallback hit must be 0:05; existing fallback cooldown must remain unchanged.");
+                    "Assault fallback hit must be 0:05; the fallback cooldown must be usable (finite > 0, cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "Assault must have exactly one stats row.");
             foreach (var prefab in new[] { blue, red })
@@ -2438,10 +2442,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.BearGuard) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 1.2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - 13f / 30f) < 0.0001f,
-                    "BearGuard config must retain cooldown 1.2s and one fallback impact at 13/30s.");
+                    "BearGuard config must keep a usable (finite > 0) cooldown and one fallback impact at 13/30s (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "BearGuard must have exactly one production stats row.");
 
@@ -2556,12 +2560,12 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.LionKnight) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 2
                         && entry.hitFrameTimes[0] < entry.hitFrameTimes[1]
                         && Mathf.Abs(entry.hitFrameTimes[0] - firstHit) < 0.0001f
                         && Mathf.Abs(entry.hitFrameTimes[1] - secondHit) < 0.0001f,
-                    "LionKnight config must retain cooldown 3s and ordered fallback impacts at frames 18 and 43.");
+                    "LionKnight config must keep a usable (finite > 0) cooldown and ordered fallback impacts at frames 18 and 43 (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "LionKnight must have exactly one production stats row.");
 
@@ -2671,10 +2675,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.SpearMan) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - hitTime) < 0.0001f,
-                    "SpearMan config must retain cooldown 2s and one fallback impact at frame 25.");
+                    "SpearMan config must keep a usable (finite > 0) cooldown and one fallback impact at frame 25 (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "SpearMan must have exactly one production stats row.");
 
@@ -2779,10 +2783,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.EmberSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2.2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "EmberSpirit config must retain its 2.2s fallback cooldown and one 1s impact.");
+                    "EmberSpirit config must keep a usable (finite > 0) fallback cooldown and one 1s impact (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "EmberSpirit must have exactly one production stats row.");
 
@@ -2882,10 +2886,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.DustSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 3f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "DustSpirit configured fallback must agree with the production Attack timeline.");
+                    "DustSpirit configured fallback must agree with the production Attack timeline and keep a usable (finite > 0) cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "DustSpirit must have exactly one production stats row.");
 
@@ -2996,10 +3000,10 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.RabbitTrickster) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 2f) < 0.0001f
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < 0.0001f,
-                    "RabbitTrickster configured fallback must agree with the production Attack timeline.");
+                    "RabbitTrickster configured fallback must agree with the production Attack timeline and keep a usable (finite > 0) cooldown (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "RabbitTrickster must have exactly one production stats row.");
 
@@ -3716,14 +3720,26 @@ namespace Hexiege.Editor.Combat
             foreach (HexTile tile in grid.Tiles.Values)
                 tile.HasBuilding = true;
 
+            // [2026-12-21 동률 기준 갱신] 이 fixture는 "막힌 칸에서 빠져나갈 때 같은 길이의 길이 둘이면 어느 쪽을 고르나"를 본다.
+            //   57268087(진영 대칭화) 전에는 좌표가 작은 쪽(Q 먼저, 같으면 R)을 골랐다. 그 규칙은 맵이 180도 회전 대칭인데도
+            //   북쪽으로 가는 쪽(Blue)과 남쪽으로 가는 쪽(Red)에 서로 다른 결과를 줘서 진영 편향이 생겼다.
+            //   지금 규칙(UnitMovementUseCase.TryBuildBlockedStartEgressPath)은 "목적지 방향 기준 방향 순위"
+            //   (HexDirectionExtensions.DirectionRankToward)가 작은 쪽을 고른다.
+            //     - 목적지가 북쪽(R 작음)이거나 같은 줄의 동쪽이면 순서는 NE → E → SE → SW → W → NW
+            //     - 목적지가 남쪽(R 큼)이거나 같은 줄의 서쪽이면 순서는 SW → W → NW → NE → E → SE (위 순서를 180도 돌린 것)
+            //   아래 배치: 출발 (1,0)은 건물로 막혀 있고 목적지 (2,1)은 남쪽(R 0 → 1)이다.
+            //     - (0,1) = 출발의 SW 이웃. 순위는 0(가장 앞)이지만 목적지까지 한 칸 더 돌아가야 해서 "더 짧은 길" 규칙에서 진다.
+            //     - (1,1) = 출발의 SE 이웃. 남쪽행 순서에서 순위 5.
+            //     - (2,0) = 출발의 E 이웃.  남쪽행 순서에서 순위 4 → 동률 중 이쪽이 이긴다(기대값).
+            //   (옛 Q→R 규칙이었다면 Q가 작은 (1,1)을 골랐다 — 그래서 옛 기대값이 (1,1)이었다.)
             var start = new HexCoord(1, 0);
-            var longerRouteNeighbor = new HexCoord(0, 1);
-            var alternateNeighbor = new HexCoord(1, 1);
-            var southboundPreferredNeighbor = new HexCoord(2, 0);
+            var longerRankFirst = new HexCoord(0, 1);
+            var tiedSouthEast = new HexCoord(1, 1);
+            var tiedEast = new HexCoord(2, 0);
             var destination = new HexCoord(2, 1);
-            grid.GetTile(longerRouteNeighbor).HasBuilding = false;
-            grid.GetTile(alternateNeighbor).HasBuilding = false;
-            grid.GetTile(southboundPreferredNeighbor).HasBuilding = false;
+            grid.GetTile(longerRankFirst).HasBuilding = false;
+            grid.GetTile(tiedSouthEast).HasBuilding = false;
+            grid.GetTile(tiedEast).HasBuilding = false;
             grid.GetTile(destination).HasBuilding = false;
 
             var flowFields = new FlowFieldService();
@@ -3753,9 +3769,11 @@ namespace Hexiege.Editor.Combat
                 Require(egress != null
                         && egress.Count == 3
                         && egress[0] == start
-                        && egress[1] == southboundPreferredNeighbor
+                        && egress[1] == tiedEast
                         && egress[2] == destination,
-                    "A blocked authoritative start must prefer the shortest southbound route in goal-relative direction order.");
+                    "A blocked authoritative start must egress through the shortest route, breaking equal-length ties by the "
+                    + "destination-relative direction rank (southbound: E rank 4 beats SE rank 5), not by smaller Q→R coordinates "
+                    + "(got " + DescribeB3Path(egress) + ").");
                 Require(HexCoord.Distance(egress[0], egress[1]) == 1,
                     "Blocked-start egress must preserve an adjacent first spatial edge.");
                 for (int index = 1; index < egress.Count - 1; index++)
@@ -3767,29 +3785,68 @@ namespace Hexiege.Editor.Combat
 
                 List<HexCoord> repeated = movement.RequestMove(
                     authoritativeUnit, destination);
+                // 같은 입력을 다시 넣으면 같은 길이 나와야 한다(결정성 — 서버 · 재실행 간 결과가 흔들리지 않아야 한다).
                 Require(PathsEqual(egress, repeated),
-                    "Equal-length blocked-start egress routes must use goal-relative direction order deterministically.");
+                    "Equal-length blocked-start egress routes must choose the same direction-rank winner deterministically.");
 
                 Require(movement.RequestMove(authoritativeUnit, start) == null,
                     "A blocked authoritative start already at its destination must remain no movement.");
 
-                grid.GetTile(southboundPreferredNeighbor).HasBuilding = true;
+                // [2026-12-21 진영 대칭 짝 검사] 위 배치를 180도 돌린 배치에서도 "돌린 자리"를 골라야 한다.
+                //   180도 회전은 점 p를 (3,1) - p로 옮기는 것이다(회전 중심 (1.5, 0.5) — 모든 칸이 5×5 그리드 안에 남도록 고른 중심).
+                //   방향도 함께 반대가 되므로(E ↔ W, SE ↔ NW, SW ↔ NE) 위의 "남쪽행 · 동쪽(E) 선택"은
+                //   여기서 "북쪽행 · 서쪽(W) 선택"이 되어야 한다. 이것이 진영 대칭(Blue는 북쪽, Red는 남쪽으로 진군)의 보장이다.
+                //   옛 Q→R 규칙은 두 배치 모두 "Q가 작은 칸"을 골라서, 한쪽 결과를 돌려도 다른 쪽 결과와 겹치지 않았다(검출 대상).
+                //     돌린 출발 (2,1)(막힘) · 돌린 목적지 (1,0)(북쪽 — R 1 → 0, 순서 NE → E → SE → SW → W → NW)
+                //     - (3,0) = 출발의 NE 이웃. 순위 0이지만 한 칸 더 돌아가서 진다(위 (0,1)을 돌린 자리).
+                //     - (2,0) = 출발의 NW 이웃. 순위 5(위 (1,1)을 돌린 자리).
+                //     - (1,1) = 출발의 W 이웃.  순위 4 → 이긴다(위 (2,0)을 돌린 자리).
+                HexCoord RotateB3(HexCoord p) => new HexCoord(3 - p.Q, 1 - p.R);
+                HexCoord rotatedStart = RotateB3(start);
+                HexCoord rotatedDestination = RotateB3(destination);
+                foreach (HexTile tile in grid.Tiles.Values)
+                    tile.HasBuilding = true;
+                grid.GetTile(RotateB3(longerRankFirst)).HasBuilding = false;
+                grid.GetTile(RotateB3(tiedSouthEast)).HasBuilding = false;
+                grid.GetTile(RotateB3(tiedEast)).HasBuilding = false;
+                grid.GetTile(rotatedDestination).HasBuilding = false;
+                authoritativeUnit.Position = rotatedStart;
                 flowFields.InvalidateAll();
-                List<HexCoord> alternateEgress = movement.RequestMove(authoritativeUnit, destination);
-                Require(alternateEgress != null && alternateEgress.Count == 3
-                        && alternateEgress[1] == alternateNeighbor,
-                    "Blocking the preferred egress must select the remaining shortest route.");
+                List<HexCoord> rotatedEgress = movement.RequestMove(
+                    authoritativeUnit, rotatedDestination);
+                Require(rotatedEgress != null
+                        && rotatedEgress.Count == 3
+                        && rotatedEgress[0] == rotatedStart
+                        && rotatedEgress[1] == RotateB3(egress[1])
+                        && rotatedEgress[1] == new HexCoord(1, 1)
+                        && rotatedEgress[2] == rotatedDestination,
+                    "The 180°-rotated blocked-start egress must pick the rotated tie winner (northbound: W rank 4 beats NW rank 5) "
+                    + "so both teams get mirrored results (original " + DescribeB3Path(egress)
+                    + ", rotated " + DescribeB3Path(rotatedEgress) + ").");
+                Require(PathsEqual(rotatedEgress, movement.RequestMove(authoritativeUnit, rotatedDestination)),
+                    "The rotated blocked-start egress must also be deterministic for the same input.");
 
-                grid.GetTile(alternateNeighbor).HasBuilding = true;
-                grid.GetTile(longerRouteNeighbor).HasBuilding = true;
+                // 짝 검사 전 상태(원래 배치 · 원래 출발)로 되돌린다. 아래 검사들은 이 상태를 전제로 한다.
+                foreach (HexTile tile in grid.Tiles.Values)
+                    tile.HasBuilding = true;
+                grid.GetTile(longerRankFirst).HasBuilding = false;
+                grid.GetTile(tiedSouthEast).HasBuilding = false;
+                grid.GetTile(tiedEast).HasBuilding = false;
+                grid.GetTile(destination).HasBuilding = false;
+                authoritativeUnit.Position = start;
+                flowFields.InvalidateAll();
+
+                grid.GetTile(tiedSouthEast).HasBuilding = true;
+                grid.GetTile(tiedEast).HasBuilding = true;
+                grid.GetTile(longerRankFirst).HasBuilding = true;
                 flowFields.InvalidateAll();
                 Require(movement.RequestMove(authoritativeUnit, destination) == null,
                     "A blocked authoritative start without a reachable walkable neighbor must fail closed.");
 
                 grid.GetTile(start).HasBuilding = false;
-                grid.GetTile(longerRouteNeighbor).HasBuilding = false;
-                grid.GetTile(alternateNeighbor).HasBuilding = false;
-                grid.GetTile(southboundPreferredNeighbor).HasBuilding = false;
+                grid.GetTile(longerRankFirst).HasBuilding = false;
+                grid.GetTile(tiedSouthEast).HasBuilding = false;
+                grid.GetTile(tiedEast).HasBuilding = false;
                 flowFields.InvalidateAll();
                 List<HexCoord> expectedNormal = flowFields
                     .GetOrCompute(destination)
@@ -3801,6 +3858,10 @@ namespace Hexiege.Editor.Combat
                 Require(movement.RequestMoveFrom(start, start) == null,
                     "An already-at-destination request must retain the existing no-movement result.");
 
+                // [2026-12-21 동률 기준 갱신] 이 배치는 원래 "Q가 같으면 R이 작은 쪽" 규칙을 보던 검사다.
+                //   목적지 (3,0)은 출발 (1,1)보다 북쪽(R 1 → 0)이라 순서가 NE → E → …이고,
+                //   (2,0) = NE 이웃(순위 0), (2,1) = E 이웃(순위 1)이므로 지금 규칙에서도 (2,0)이 이긴다.
+                //   기대값은 그대로 두고 실패 문구만 방향 순위 규칙으로 고쳤다(변수 이름 smallerR/largerR은 좌표 설명으로만 남는다).
                 foreach (HexTile tile in grid.Tiles.Values)
                     tile.HasBuilding = true;
                 var equalQStart = new HexCoord(1, 1);
@@ -3820,7 +3881,8 @@ namespace Hexiege.Editor.Combat
                         && equalQEgress[0] == equalQStart
                         && equalQEgress[1] == northEastNeighbor
                         && equalQEgress[2] == equalQDestination,
-                    "Equal-length northbound egress routes must prefer north-east to east, even when Q is equal.");
+                    "Equal-length northbound blocked-start egress routes must choose the better destination-relative direction rank "
+                    + "(NE rank 0 beats E rank 1; got " + DescribeB3Path(equalQEgress) + ").");
 
                 // 건물 배치 이벤트에서 eager repath가 cache 구독보다 먼저 실행되는 순서를
                 // 재현한다. 호출자가 관측한 newer revision이 오래된 field를 강제 폐기해야
@@ -3894,6 +3956,22 @@ namespace Hexiege.Editor.Combat
             {
                 flowFields.Dispose();
             }
+        }
+
+        /// <summary>
+        /// B3 실패 문구용 — 경로를 "(q,r)→(q,r)…" 글자로 바꾼다. null이면 "null".
+        /// 실패했을 때 실제로 어느 칸을 골랐는지 로그에서 바로 보이게 하려는 용도다.
+        /// </summary>
+        private static string DescribeB3Path(IReadOnlyList<HexCoord> path)
+        {
+            if (path == null) return "null";
+            var text = new System.Text.StringBuilder();
+            for (int index = 0; index < path.Count; index++)
+            {
+                if (index > 0) text.Append("→");
+                text.Append('(').Append(path[index].Q).Append(',').Append(path[index].R).Append(')');
+            }
+            return text.ToString();
         }
 
         private static bool PathsEqual(
@@ -7547,12 +7625,12 @@ namespace Hexiege.Editor.Combat
             {
                 if (entry.unitType != UnitType.TorrentSpirit) continue;
                 statRows++;
-                Require(Mathf.Abs(entry.attackCooldown - 4f) < tolerance
+                Require(UnitConfigCooldownUsable(entry.attackCooldown)
                         && entry.hitFrameTimes != null
                         && entry.hitFrameTimes.Length == 1
                         && Mathf.Abs(entry.hitFrameTimes[0] - launchTime) < tolerance
                         && Mathf.Abs(entry.hitFrameTimes[0] - markers[0]) < tolerance,
-                    "TorrentSpirit config must retain its 4s cycle and match the 2:10 launch marker.");
+                    "TorrentSpirit config must keep a usable (finite > 0) cooldown and match the 2:10 launch marker (cooldown " + entry.attackCooldown + ").");
             }
             Require(statRows == 1, "TorrentSpirit must have exactly one production stats row.");
 
@@ -8645,10 +8723,14 @@ namespace Hexiege.Editor.Combat
             Require(effectRows == 1, "UnitEffectConfig must contain exactly one InfernoSpirit row.");
 
             SpecialAttackConfig specialConfig = AssetDatabase.LoadAssetAtPath<SpecialAttackConfig>(specialConfigPath);
+            // [2026-12-21 회귀 고정 수치 정리] 옛 검사는 화상 DoT를 고정값(초당 50 · 3초)과 비교했다. 목적은 "값이 설정 파일에
+            //   명시적으로 들어 있다(0 = 화상 없음이 아니다)"였는데, 밸런싱으로 값만 바꿔도 실패했다. 지금은 같은 목적을
+            //   「두 값이 유한하고 0보다 큼(= 실제로 화상을 건다)」으로 확인한다. 정확한 값 자체는 이제 보지 않는다.
             Require(specialConfig != null
-                && Mathf.Abs(specialConfig.InfernoDotPerSecond - 50f) <= tolerance
-                && Mathf.Abs(specialConfig.InfernoDotDuration - 3f) <= tolerance,
-                "InfernoSpirit production DoT must remain explicitly serialized as 50 per second for 3 seconds.");
+                && IsFinitePositive(specialConfig.InfernoDotPerSecond)
+                && IsFinitePositive(specialConfig.InfernoDotDuration),
+                "InfernoSpirit production DoT must stay serialized with a finite positive damage per second and duration (got "
+                + (specialConfig != null ? specialConfig.InfernoDotPerSecond + " per s for " + specialConfig.InfernoDotDuration + " s" : "no config") + ").");
 
             Require(UnitAttackShadowProfileResolver.TryResolve(
                     UnitType.InfernoSpirit, out UnitAttackShadowProfile inferno)
@@ -11475,6 +11557,23 @@ namespace Hexiege.Editor.Combat
             private static bool Finite(float f) => !float.IsNaN(f) && !float.IsInfinity(f);
             private static void Check(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }
         }
+
+        /// <summary>
+        /// [2026-12-21 회귀 고정 수치 정리] 값이 「유한한 수(NaN · 무한대가 아님)이면서 0보다 큰가」를 돌려준다.
+        /// 밸런스 수치(공격 쿨다운 · 화상 DoT · 투사체 속도 등)를 정확한 값 대신 "동작할 수 있는 값인가"로 볼 때 쓴다.
+        /// </summary>
+        /// <param name="value">검사할 값.</param>
+        private static bool IsFinitePositive(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && value > 0f;
+
+        /// <summary>
+        /// [2026-12-21 회귀 고정 수치 정리] 생산 타임라인 검사들이 UnitStatsConfig의 attackCooldown을 볼 때 쓴다.
+        /// 예전에는 유닛마다 고정값(예: FlameSpirit 3초, Assault 0.2초)과 비교해 밸런싱으로 쿨다운만 바꿔도 실패했다.
+        /// 힐러가 아닌 유닛은 실행 중 쿨다운을 Attack 클립 길이로 덮어쓰므로(UnitFactory.ApplyAttackClipCooldown)
+        /// 설정값은 「클립이 없을 때 쓰는 대체값」일 뿐이다. 그래서 "유한하고 0보다 큰가"만 본다(0이면 연속 공격, NaN이면 계산이 깨진다).
+        /// 타격 시각(hitFrameTimes)과 클립 마커 대조는 애니메이션 계약이라 각 검사에서 그대로 정확히 본다.
+        /// </summary>
+        /// <param name="cooldown">설정 파일의 attackCooldown 값.</param>
+        private static bool UnitConfigCooldownUsable(float cooldown) => IsFinitePositive(cooldown);
 
         private static void Require(bool condition, string message)
         {

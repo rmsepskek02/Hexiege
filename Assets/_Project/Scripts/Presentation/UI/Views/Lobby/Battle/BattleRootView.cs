@@ -71,6 +71,16 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
+        /// 로그인 잠금 상태를 전투 메인 화면(커스텀 · 랜덤 버튼)에 전달한다. Bind() 뒤에 부른다.
+        /// [2026-12-23 Play 게임즈 전용 로그인]
+        /// </summary>
+        /// <param name="gate">로비의 로그인 문지기.</param>
+        public void SetLoginGate(LobbyLoginGate gate)
+        {
+            if (_battleMainView != null) _battleMainView.SetLoginGate(gate);
+        }
+
+        /// <summary>
         /// 모든 서브뷰의 구독 해제.
         /// </summary>
         public void Unbind()

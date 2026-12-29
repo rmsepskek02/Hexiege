@@ -1349,7 +1349,33 @@ namespace Hexiege.Infrastructure
 
             MapReadyServerRpc(nonce, true, payload.Length, clientHash, (int)MapTransferErrorCode.None);
 
+            // 최초 경기라면 여기서부터는 Host 의 씬 로딩을 기다리는 시간이다. 재경기에는 준비 제한 시간이 없다.
+            if (_clientRoundKind == MapTransferRoundKind.First)
+            {
+                NotifyLoadingWaitBegin();
+            }
+
             ResetSession();
+        }
+
+        /// <summary>
+        /// [Client] 세션 매니저에 「맵 확인이 끝났으니 로딩 대기 시간을 새로 재라」고 알린다.
+        /// 매니저를 찾는 방식은 <see cref="MapPreparationFailedClientRpc"/> 와 같다.
+        /// 랜덤 매칭인지, 이미 알렸는지는 매니저가 판단한다.
+        /// </summary>
+        private void NotifyLoadingWaitBegin()
+        {
+            NetworkGameManager manager = FindFirstObjectByType<NetworkGameManager>();
+            if (manager == null)
+            {
+                // 못 알려도 맵 응답은 이미 나갔다. 제한 시간을 새로 재지 못할 뿐이라 계속 진행한다.
+                GameLog.Dev.Warn(TransferLogSystem, nameof(NetworkMapTransfer),
+                                 "NetworkGameManager 를 찾지 못해 로딩 대기 시작을 전달하지 못했다",
+                                 "Role=Client");
+                return;
+            }
+
+            manager.BeginRandomMatchLoadingWait();
         }
 
         /// <summary>

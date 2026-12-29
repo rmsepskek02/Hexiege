@@ -131,47 +131,38 @@ namespace Hexiege.Application
 
         /// <summary>
         /// UGS 세션이 하나도 없어 익명 로그인으로 폴백했다.
-        /// 릴리스 빌드에서 이 키가 올라오면 Login 씬이 만든 OIDC 세션이 유실됐다는 뜻이고,
+        /// 에디터에서만 일어난다(폰 빌드에서는 익명 로그인을 하지 않는다). Login 씬이 만든 세션이 없다는 뜻이고,
         /// 그 결과 PlayerId 가 통째로 바뀌어 멀티플레이 정체성이 달라진다.
         /// 게임은 계속 진행되며 플레이어에게는 아무 통지도 가지 않는다.
         /// 발생 지점: Infrastructure/Network/UnityServicesInitializer.cs
         /// </summary>
         UgsSessionMissingAnonymousFallback,
 
-        // ── LoginUseCase (4단계 3/8) ──────────────────────────────────
-        /// <summary>UGS 브릿지에서 BridgeToUGSAsync 가 삼키지 못한 예외가 올라온 경우.</summary>
+        // ── PlayGamesLoginUseCase · AccountDeletionUseCase ────────────
+        /// <summary>로그인 도중 단계별 처리에서 걸러지지 않은 예외가 올라온 경우.</summary>
         UgsBridgeUnhandledException,
 
         /// <summary>UGS SignOut 실패. 이전 계정 세션이 남아 다음 로그인에서 계정이 뒤바뀔 수 있다.</summary>
         UgsSignOutFailed,
 
-        /// <summary>BridgeToUGSAsync 호출 계약 위반 — firebaseUID 가 비어 있다.</summary>
-        UgsBridgeMissingFirebaseUid,
-
-        /// <summary>UGS 브릿지 실패. 로그인은 성공 처리되어 플레이어는 통지받지 못한다.</summary>
+        /// <summary>UGS 연결 단계 실패(초기화 · 로그인 등). 화면에는 안내 문구만 나온다.</summary>
         UgsBridgeFailed,
 
         // ── LoginBootstrapper (2026-12-17 로그인 인터넷 없음 안내 Task 12절) ──────
         /// <summary>
-        /// 자동 로그인 분기(앱 첫 실행 또는 네트워크 오류 팝업 뒤 다시 시도) 진행 중 예상하지 못한 예외가 올라왔다.
-        /// 화면에는 「로그인 중 문제가 생겼어요」 팝업만 뜨고 예외 원문은 보이지 않으므로,
+        /// 자동 로그인 또는 「로그인 다시 시도」 진행 중 예상하지 못한 예외가 올라왔다.
+        /// 화면에는 안내 문구만 나오고 예외 원문은 보이지 않으므로,
         /// 이 키가 실제 원인을 알 수 있는 유일한 기록이다.
-        /// UgsBridgeUnhandledException(브릿지에서 새어 나온 예외)과는 발생 범위가 달라 섞지 않는다.
-        /// 발생 지점: Bootstrap/LoginBootstrapper.cs — RunAutoLoginDispatchAsync
+        /// UgsBridgeUnhandledException(로그인 UseCase 안의 예외)과는 발생 범위가 달라 섞지 않는다.
+        /// 발생 지점: Bootstrap/LoginBootstrapper.cs — RunAutoLoginAsync · RetryLoginAsync
         /// </summary>
         AutoLoginUnexpectedException,
 
-        // ── FirebaseAuthService (4단계 4/8) ───────────────────────────
-        /// <summary>Firebase 의존성 해결 실패. Google Play 서비스 상태는 기기마다 달라 재현되지 않는다.</summary>
-        FirebaseDependencyUnavailable,
-
-        /// <summary>Firebase 초기화 실패. catch 후 false 를 반환해 호출부는 사유를 받지 못한다.</summary>
-        FirebaseInitializeFailed,
-
+        // ── PlayGamesService · ProfileView ────────────────────────────
         /// <summary>Google Play Games 인증 실패. 단계는 Stage 값으로 구분한다.</summary>
         GooglePlayGamesAuthFailed,
 
-        /// <summary>Firebase 인증 작업 실패. 원본 code·reason 이 이 자리에만 남는다.</summary>
+        /// <summary>계정 작업(지금은 계정 삭제) 실패. 이름은 옛 로그인 때 붙은 것이고, 서버 집계가 이어지도록 바꾸지 않는다.</summary>
         FirebaseAuthOperationFailed,
 
         // ── LobbyManager (4단계 5/8) ──────────────────────────────────
@@ -645,7 +636,29 @@ namespace Hexiege.Application
         /// 축 A = Error (LogRules 1.2 — 규칙 16 이 즉시 실패로 정해 복구 경로가 없다) · 1.3 원칙 3
         /// 발생 지점: Infrastructure/Network/NetworkMapTransfer.cs (VerifyAndAnswer/MapReadyServerRpc → LogOutcomeOnce)
         /// </summary>
-        MapClientVerificationFailed
+        MapClientVerificationFailed,
+
+        // ── NetworkGameEndController (2026-12-21 출시 준비 — 발견 7-1) ──────────
+        /// <summary>
+        /// 12분 강제 판정 순간 Host 가 그리드(타일 정보)를 읽지 못했다.
+        /// [2026-12-22 갱신 — 사용자 결정] 못 읽으면 3초 동안 매 프레임 다시 읽고, 그래도 못 읽으면
+        /// 무승부로 끝낸다(종전: 타일 0:0 동률로 본기지 체력 → 골드 → 킬 기준을 그대로 비교).
+        /// 이 키는 3초 뒤 무승부로 끝낼 때 한 번 남는다.
+        /// 예전에는 이 실패가 아무 흔적 없이 버려졌으므로, 이 키가 유일한 기록이다.
+        ///
+        /// ── 왜 기존 키를 쓰지 않고 새로 두는가 (신설 기준 2개 충족) ──
+        ///   ① 집계가 섞이면 안 된다:
+        ///      경기 시간 판정에 관한 운영 키가 지금까지 하나도 없었다.
+        ///      가장 가까운 ServerRpcGameServicesMissing 은 「요청 처리 중 조합 루트를 못 얻은」
+        ///      사건이라, 여기 섞으면 「판정 근거 없이 경기 결과가 확정된 횟수」라는 지표가 만들어지지 않는다.
+        ///   ② 조치가 다르다:
+        ///      조치는 판정 시점의 그리드 수명(경기 끝 무렵 서비스 해제 순서) 점검과,
+        ///      실패 시 판정 규칙(무승부로 할지, 타일 기준만 건너뛸지) 결정이다.
+        ///
+        /// 축 A = Warn (LogRules 1.2 — 무승부로 경기는 정상 종료된다)
+        /// 발생 지점: Infrastructure/Network/NetworkGameEndController.cs — JudgeForced
+        /// </summary>
+        MatchForcedJudgmentGridUnavailable
     }
 
     /// <summary>

@@ -12,10 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42d2b12a396127a48a807b6549418404, type: 3}
   m_Name: EffectPreset_MushroomBomber_Poison
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.EffectPreset
-  _vfxPrefab: {fileID: 1417173321000833334, guid: b26778bdfea3e174791e8fc01a003ffd, type: 3}
+  _vfxPrefab: {fileID: 638141377269920064, guid: 972bea70976bb787dc6d0e9565eecd4d, type: 3}
   _localPositionOffset: {x: 0, y: 0, z: 0}
   _eulerRotationOffset: {x: 0, y: 0, z: 0}
-  _scaleMultiplier: {x: 2, y: 2, z: 2}
+  _scaleMultiplier: {x: 1, y: 1, z: 1}
   _forwardTravelDistance: 0
   _forwardTravelDuration: 0
   _stopWhenCasterDies: 0
+  _widthFitEnabled: 0
+  _widthFitMaxCount: 3
+  _viewPullRadiusRatio: 1.75
+  _ringFitEnabled: 1
+  _bodyOverlayMaterial: {fileID: 2100000, guid: 90ca3cd95c4140a51607aae1df49d85c, type: 2}
+  _bodyOutlineMaterial: {fileID: 2100000, guid: 4688c1afff0638fb33832264d8efe86e, type: 2}

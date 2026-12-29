@@ -69,7 +69,7 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-02/14_25_race-support-skills-design
 
 ## 게임 컨셉
 - 장르: 헥스 그리드 기반 1v1 실시간 전략 (RTS)
-- 플랫폼: 모바일 세로 화면 (9:16, Android/iOS)
+- 플랫폼: 모바일 세로 화면 (9:16, Android)
 - 테마: Clash of Clans 스타일 Orthographic 이소메트릭 (55도 틸트), 3D 메시
 - 매칭: P2P Host-Client (Unity Relay NAT 관통)
 
@@ -98,6 +98,9 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-02/14_25_race-support-skills-design
   - 카메라 Z축 180° 회전 방식은 폐기 (메시 뒤집힘 문제)
 
 ## 멀티플레이 기획
+- **Match-end rules changed on 2026-12-27** (rules: `GameSystemRules_Network.md` rule 1 · 3, `GameSystemRules_MatchFlow.md` rule 19; Plan `Assets/_Project/Docs/_Tasks/2026-12-27/02_21_rematch-verdict-cleanup/`):
+  - The 70 % win counts only tiles that can be captured (neutral in, blocked out), so it is easier than before on maps with blocked tiles. 70 % win rates and match lengths measured before that day are not directly comparable.
+  - The disconnected side loses on every result, not only a castle fall: time verdicts, draws, and a Host forfeit while the peer stays gone. Leaving while a rematch loads gives no win or loss.
 - Host = Blue팀, Client = Red팀
 - 서버(Host) 권위 모델: 모든 행동 서버 검증
 - 동기화 대상: 건물 배치, 유닛 생산, 타일 소유권, 자원, HP, 승패

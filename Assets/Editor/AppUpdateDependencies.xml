@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Hexiege — Google Play 인앱 업데이트 라이브러리 (2026-12-20, 게임 시작 때 업데이트 안내).
+  External Dependency Manager(Android Resolver)가 이 파일을 읽어 Android 빌드에 라이브러리를 넣는다.
+  쓰는 곳: Assets/_Project/Scripts/Infrastructure/PlayAppUpdate.cs
+  Task: Assets/_Project/Docs/_Tasks/2026-12-20/02_23_login-cleanup-version-compat/Plan.md
+-->
+<dependencies>
+  <androidPackages>
+    <androidPackage spec="com.google.android.play:app-update:2.1.0">
+      <repositories>
+        <repository>https://maven.google.com</repository>
+      </repositories>
+    </androidPackage>
+  </androidPackages>
+</dependencies>

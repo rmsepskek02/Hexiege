@@ -1,8 +1,17 @@
 # game-programmer 메모리 — 인덱스
 
+- **Balancing harness in the cloud container (2026-12-21, Task `_Tasks/2026-12-21/04_35_balancing-measurement-improvement/`):** run from a scratchpad project copy (never the repo), `xvfb-run -a .../Unity -batchmode -nographics -projectPath <copy> -buildTarget Android -executeMethod Hexiege.Tests.BalancingHarnessEntry.Run ...` **without `-quit`** (the harness enters play mode and exits itself; `-quit` would kill it). Results land in `<copy>/Logs/`. Measured 8x: effectiveScale ≈ 7.9–8.0, real ≈ gameSec/8 per match + ~0.5 s gap, Unity start ≈ 40 s. Stats/compare live in `Tests/Editor/BalancingHarnessStats.cs` (`BalancingHarnessCompare.Run` reads two jsonl). Same list run twice at 8x flipped all 3 mirror winners (smoke 2026-12-21) — judge only by aggregates. `RunUnitActionSelfValidation.Run` passes in this container (24 PASS lines at `0014085f`) *(2026-12-22 — was "FAILs at HEAD … blocked authoritative start"; the stale expectation was fixed in `95b478ac`)*.
+
+- [Building claim skips blocked tiles](hex-grid.md#building-claim-skips-blocked-tiles--red-side-bias-2026-12-22) — cause of the Red side bias, side effects on population and mining-post placement, how it was isolated (2026-12-22).
+
 - [Shared layout and profile preview contracts](ui-system.md#shared-layout-and-profile-preview-contracts) — common panel inset/layout, content-sized ranking previews, strict guest nickname ownership and scoped user acceptance.
 
+- [Match-start watch and result gate](network-infra.md#match-start-watch-and-result-gate-2026-12-27) — peer lost while a match or rematch loads → Lobby; every Host match result goes through `SubmitMatchResult` (2026-12-27; replaced the "open defect: rematch trap" line, fixed).
+- [70 % base = capturable tiles](hex-grid.md#capturable-tile-count-2026-12-27) — `HexGrid.CountCapturableTiles()`, never `Tiles.Count`.
+- [Text on the battlefield](ui-system.md#battlefield-text-outline-2026-12-27) — outline values live in two scripts, population-full color in three places.
 - [Anonymous credentials and matchmaking attempt ownership](network-infra.md#anonymous-credentials-and-matchmaking-attempt-ownership) — guest logout/session boundaries, attempt cleanup, pre-scene deadline and scoped user-accepted recovery; retain separate unobserved auth/race boundaries.
+
+- **Global settings owned by a scene object (2026-12-25, `GameBootstrapper` screen-awake, `_Tasks/2026-12-25/18_52_match-screen-awake/`):** a rematch reloads the Game scene, and the order of the old `OnDestroy` and the new `Awake` is unverified. When a scene object sets an app-wide value such as `Screen.sleepTimeout`, keep a static "last owner" and restore only if `this` is still the owner (`ReferenceEquals`), so either order is safe.
 
 ## Assault 30fps timing alignment (2026-10-08)
 
@@ -178,7 +187,9 @@
   **before the writer** on three paths (hitscan gate + C2 `Evaded`, projectile judged at launch + `MissPoint` + outcome `Evaded`,
   instant tower snapshot `evaded`), observer fix outside the plan, schema 11 → 12 + `smoke-evasion` token; single unobserved.
   §11 (2026-11-25~26, user test PASS) Tide Blessing: data-only skill (setup-table line + count 14 → 15 + suite `== 15` ×6 + TB-T1~T4),
-  no runtime line changed, schema 13; comments that a new skill **falsifies** must be fixed too; setup tool now kept for good.
+  no runtime line changed, schema 13; comments that a new skill **falsifies** must be fixed too; setup tool kept 2026-11-26, **deleted 2026-12-21** (§12) *(2026-12-21 — was 「setup tool now kept for good」)*.
+  §12 (2026-12-21) Suite vs balancing: stale expectations fixed after balancing, then **balance numbers → range checks, executor checks read the
+  expected value from the asset**, SL-T1 (every loadout slot non-null + available) replaces the 「15 available」 checks, setup tool deleted.
   🔴 **Read before touching `SkillActivationUseCase` / `NetworkSkillController` / skill VFX.**
 - [work-history.md](work-history.md) — 완료 작업 상세 전체 (날짜 역순, 2026-03~06)
 

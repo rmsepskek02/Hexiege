@@ -32,6 +32,43 @@
 - **합치지 않는 별도 사건:** 1차 EmptySameTile112 등은 Root=goal인0거리 경로 거부이며 이번 committed/Root 불일치와 같은 원인으로 묶지 않는다. 2차 첫 이동 Fatal13:04:59.679와 wave18 text 소비 지연13:05:32.694도 별개이며 causal 관계/FPS 성능 원인은 미확정이다.
 - **권장 후속(미구현·새 구현 승인 아님):** 건물 목표와 실제 walkable 이동 종점 분리, Root/domain 공간 일관성 유지, 거부 시 안전 종료 상태 및 후속 이동 계약 교정의 검토가 필요하다. 구체 설계·교정·재현·회귀 검증은 별도 승인 대상이며 이번 Plan 추가를 새 구현 승인으로 읽지 않는다. 코드·프리팹·Unity/build·신규 Task/TC/QA/Git 수행 없음. 전체 OPEN/C3 Unresolved·MOVE FAIL 유지.
 
+<a id="building-contact-hex-mismatch-20261228"></a>
+### 2026-12-28 추가 — 건물에 붙은 유닛에서 같은 불일치가 다시 나옴 (수정 완료 · 폰 2대 재확인 통과 2026-12-29)
+
+**쉽게 말하면:** 유닛이 건물에 붙으면 실제 위치는 건물 칸 안으로 들어가는데, 게임 데이터에는 이전 칸에 있다고 남는다. 고치기 전에는 다음에 움직이려 할 때 두 칸이 다르다는 이유로 치명 오류가 되어 유닛이 멈췄다. 이제 이웃한 한 칸 차이는 건물에 붙은 정상 상태로 받아들인다.
+
+- **본 것(메인 세션 전달):** 모두 합친 개발 빌드(빌드 번호 2003)의 폰 2대 시험 4경기에서 꽃요정 4기와 토끼 12기가 `spatial-preflight-fatal InvalidInput`을 냈다. 어긋난 칸은 모두 건물이 있거나 있던 칸이었다.
+- **한계(고치기 전 시험):** 화면으로 정지를 확인한 것은 일부다. 합친 작업 이전부터 있던 코드로 추정한다.
+- **위 분석과의 관계:** Root는 건물 칸, Domain은 이전 칸이라는 모양과 거부 이유(`InvalidInput`)가 위 「소스 계약 충돌」과 같다. 위 분석은 랠리 종점이 건물일 때였고, 이번에는 건물에 붙은 유닛이다. 랠리 쪽은 [랠리 작업](../../2026-10-13/10_37_rally-point-fix/Research.md)에서 따로 고쳤다.
+- **지켜야 할 계약:** [유닛 규칙](../../../GameSystemRules/GameSystemRules_Units.md)의 공간 타일 커밋 항목. 실제 공간 타일은 서버 Root가 칸 경계를 넘은 순서대로만 커밋한다.
+- **상태:** 수정 완료 · 폰 2대 재확인 통과(2026-12-29, 커밋 전 빌드로 시험). 아래에 방법과 결과를 적는다. *(2026-12-29 갱신 — 종전 「수정 진행 중 · 폰 재확인 전」)*
+
+**원인:** 걸을 수 없는 건물 칸은 차지할 수 없으므로 데이터의 칸(Domain)은 앞 칸에 남고 실제 위치(Root)만 건물 칸에 들어간다(TerminalContact). 이것은 정상이다. 그런데 `UnitSpatialTransitionPolicy.TryBuild`가 첫 표본 칸이 데이터의 칸과 다르기만 하면 `InvalidInput`으로 거절했다.
+
+**고친 방법** (경로는 `Assets/_Project/Scripts/` 기준):
+
+| 파일 | 바뀐 것 |
+|---|---|
+| `Application/Combat/Sequencing/UnitMovementContracts.cs` | `TryBuild`가 이웃한 한 칸 차이를 받아들인다. 허용하는 것은 가만히 있기, 접촉 유지, 이웃 칸으로 걸어 나오기뿐이다. 두 칸 이상 벌어지면 전처럼 `InvalidInput`이다 |
+| `Application/UseCases/UnitMovementUseCase.cs` | `AttachBlockedContactStart`가 경로 맨 앞에 지금 서 있는 건물 칸을 넣어 걸어 나오게 한다. 앞 칸에도 건물이 생겼으면 `FindSharedNeighborRoute`가 두 칸 모두에 이웃한 칸을 찾는다 |
+| `Presentation/Unit/UnitView.MovementAuthority.cs` | 붙어 있던 건물이 사라지면 `ReconcileClearedContactTile`이 데이터의 칸을 실제 칸으로 한 칸 옮긴다. 유닛의 몸은 움직이지 않는다 |
+| `Presentation/Unit/UnitView.Movement.cs` | 이동 시작, 재탐색, 추격이 모두 위 규칙을 쓴다. 마지막 칸이 건물이고 싸우거나 치료할 대상이 없으면 닿은 곳에서 도착으로 끝낸다. 싱글 플레이도 같다 |
+
+**자동 검증:** `Assets/Editor/Tools/Combat/RunUnitActionSelfValidation.BlockedContact.cs`를 새로 만들어 전체 회귀에 넣었다. 전체 회귀는 종료 코드 0으로 통과했다. `[CONTACT]`는 31건이고, 그중 2건(출발부터 도착까지 걷는 검사)은 창 없이 돌리면 프레임 시간이 0이라 건너뛴다. 프레임 시간이 있는 실행에서는 31건을 모두 돌려 통과했다. 고치기 전 코드에서는 31건 가운데 23건이 실패했다.
+
+**폰 재시험 (2026-12-29 07:34~08:00):** Note10 · S22, 와이파이, 개발 빌드(빌드 번호 2003), 4경기. 두 폰의 로그 모두 `spatial-preflight` · `InvalidInput` · `[ERROR]`가 0건이다.
+
+| 경기 | 구성 | 본 것 |
+|---|---|---|
+| 1 | 초월 대 초월, 방장 S22 | 성을 포함해 건물 8채가 부서지고 유닛 23기가 죽었다. 건물을 부순 토끼가 바로 다음 건물과 성으로 갔다 |
+| 2 (재경기) | 같음 | 건물 1채, 유닛 25기, 꽃요정 회복 38회. 멈춘 유닛 없음. Note10의 포기로 끝났다 |
+| 3 | Note10 인간 대 S22 정령, 방장 S22 | 정령 번개와 연결 끊김을 봤다([전차 Plan](../../2026-12-28/10_34_vehicle-height-rabbit-sword/Plan.md) 5절 · [재경기 Plan](../../2026-12-27/02_21_rematch-verdict-cleanup/Plan.md) 7-5) |
+| 4 | 초월 대 초월, 방장 Note10 | 걷는 토끼의 앞길에 건물을 두 번 지었더니 멈추지 않고 돌아갔다. 건물 4채를 부순 뒤에도 이동했고 성 파괴로 정상 종료했다 |
+
+- **아직 못 본 것:** 도망가는 적을 쫓는 장면은 뚜렷하게 보지 못했다. 전투 뒤 다시 움직이는 것은 봤다.
+- **따로 남은 진단 1건:** 경기 2의 Note10에서 07:44:19에 `[UAS-ATTACK-SHADOW] coordinator-failure status=Expired`(instance 30, sequence 7)가 한 번 나와 경기 끝 요약이 `failures=1 gameplayWrites=0 verdict=FAIL`이었다. 게임 값은 바뀌지 않았다. 전에도 있던 종류지만 이번에 난 까닭은 조사하지 않았다.
+- 플레이어가 유닛에 직접 이동을 명령하는 기능은 지금 부르는 곳이 없어 시험 대상이 아니다.
+
 ## 2026-10-02 최신 테스트 — 확정 접촉 전달·표시 정합 / 전체 OPEN
 
 이번 경기는 실제 파도별 접촉과 피해·회복 숫자 전달이 빠짐없이 이어졌는지 확인한 결과다. **근거는 메인의 최종 읽기 전용 분석 인계**이며 문서 담당자의 별도 실측·새 구현 결과가 아니다. Editor `Assets/_Project/Docs/_Logs/_editor/2026-10-02/RuntimeLog.txt`와 device `Assets/_Project/Docs/_Logs/2026-10-02/02_09_logcat/RuntimeLog_device.txt` 중 **epoch `463c2fb49e473595`만** 결속한다(기기 파일에 이전 경기 포함).

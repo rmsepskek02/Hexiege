@@ -34,7 +34,7 @@
 //   Host 가 자기 네트워크를 끊어 Client 만 손 못 쓰게 한 채 자동 전투로 성을 부숴 이기는 악용을 막는다.
 //   「Host 자기 문제 구간」(덮개 SelfProbeFailed · ProbeTimeout 이 걸린 끊김 구간) 동안 Host 기기에서 성이 무너지면
 //   정상 승패 대신 Host 패배(MatchEndCause.SelfFaultCastleVoided)로 끝낸다. 구간 판단은 감시기가 하고,
-//   성 파괴를 감시기에 묻는 창구(SetCastleDestroyedHandler · TryHandleCastleDestroyed)가 이 파일에 있다.
+//   경기 결과를 내기 전에 감시기에 맡기는 창구(SetMatchResultGate · SubmitMatchResult)가 이 파일에 있다([2026-12-27] 종전 성 파괴 전용 창구를 넓혔다).
 //   [2026-12-07 3차 추가분 2 — 대칭 규칙] 「끊긴 쪽이 끊겨 있는 동안 성이 무너지면 누구 성이든 끊긴 쪽 패배」.
 //   Host 기기 기준 Client 쪽 문제 구간(PeerSide) 중 성 파괴는 Client 패배 = Host 승리(MatchEndCause.PeerFaultCastle)다.
 //
@@ -150,6 +150,7 @@ namespace Hexiege.Application
         /// 모두 끊긴 쪽으로 그리므로 화면 코드는 바꾸지 않았다. SelfDisconnected 를 다시 쓰지 않고 새 값으로 둔 이유:
         /// 진단 로그 ResultShown Cause= 만 보고도 「15초 판정으로 끊김」과 「성 파괴를 무효로 처리」를 가를 수 있게 하기 위함이다.
         /// </summary>
+        /// <remarks>[2026-12-27] 이름은 「성」이지만 시간 판정 · 포기가 이 구간에 나온 경우에도 쓴다(옛 로그와 대조하려고 이름은 두었다).</remarks>
         SelfFaultCastleVoided = 5,
 
         /// <summary>
@@ -159,7 +160,46 @@ namespace Hexiege.Application
         /// (GameEndUI 가 이 값을 OpponentLeft 와 같은 갈래로 그린다). OpponentLeft 를 다시 쓰지 않은 이유: 진단 로그 ResultShown Cause= 로
         /// 「15초 판정 승리」와 「Client 끊김 중 성 파괴 승리」를 가르기 위함이다.
         /// </summary>
-        PeerFaultCastle = 6
+        /// <remarks>[2026-12-27] 이름은 「성」이지만 시간 판정 · 포기가 이 구간에 나온 경우에도 쓴다(옛 로그와 대조하려고 이름은 두었다).</remarks>
+        PeerFaultCastle = 6,
+
+        /// <summary>
+        /// [2026-12-17 판정 2단계 2-4] 12분 강제 판정에서 타일·본기지 체력·골드·킬이
+        /// 전부 동률이라 무승부로 끝났다(결정 8번). 승자는 TeamId.Neutral 로 발표되며,
+        /// 결과 화면은 「무승부」를 보여 준다. 연결 판정이 아니므로 재경기·카운트다운은
+        /// 정상 종료와 같게 동작하고, 전적에는 승패 어느 쪽으로도 넣지 않는다(3단계).
+        /// </summary>
+        Draw = 7,
+
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-3] 증거가 부족해 승패를 확정하지 않은 무효 경기(결정 4번).
+        /// 상대 신호를 한 번도 받지 못한 채 끊김 통보만으로 판정 시점에 왔거나,
+        /// 도달 확인 이력이 승리 확정에 모자란 경우다. 승자는 TeamId.Neutral 로
+        /// 발표되고 결과 화면은 승패 글자 없이 무효를 알리며, 전적에는 반영하지 않는다.
+        /// 로컬 결론 전용이라 상대 기기로 전파되지 않는다(프로토콜 변경 없음).
+        /// </summary>
+        Invalid = 8
+    }
+
+    /// <summary>
+    /// [2026-12-27] 방장이 낸 경기 결과의 종류. 결과 확인 관문(NetworkLinkState.SubmitMatchResult)에 넘기고 진단 로그 Source= 로 남긴다.
+    /// </summary>
+    public enum MatchResultSource
+    {
+        /// <summary>성 파괴.</summary>
+        Castle = 0,
+
+        /// <summary>10분 체크포인트에서 타일 70% 이상.</summary>
+        Checkpoint = 1,
+
+        /// <summary>서든데스 중 타일 70% 달성.</summary>
+        SuddenDeath = 2,
+
+        /// <summary>12분 강제 판정(무승부 포함).</summary>
+        Forced = 3,
+
+        /// <summary>연결이 있는 상태의 포기.</summary>
+        Forfeit = 4
     }
 
     /// <summary>
@@ -224,6 +264,45 @@ namespace Hexiege.Application
         /// </summary>
         public static bool IsMatchResultDecided { get; private set; }
 
+        // ====================================================================
+        // [2026-12-23] 경기가 시작되기 전의 상대 이탈 — 씬을 건너는 두 값
+        // [2026-12-27] 최초 경기뿐 아니라 재경기를 불러오는 동안에도 쓴다(이름의 FirstMatch 를 MatchStart 로 바꿨다).
+        //
+        // [초급자용 설명] 위 값들은 「경기 중」을 다루고, 아래 두 값은 「경기 씬으로 넘어가기 시작한 뒤 ~ 경기가
+        //   실제로 시작되기 전」을 다룬다. 이 사이에 로비 화면은 사라지고 경기 화면은 아직 없어서, 두 씬이 함께 볼 수
+        //   있는 정적 값이 필요하다. 쓰는 쪽은 NetworkGameManager 하나다.
+        // ====================================================================
+
+        /// <summary>
+        /// 멀티 경기(최초 경기 · 재경기)로 넘어가기 시작했고 경기는 아직 시작되지 않았는가.
+        /// 이 값이 켜져 있으면 연결이 이미 끊겨 있어도 Game 씬이 싱글플레이 맵을 불러오지 않는다(GameBootstrapper.Start).
+        /// </summary>
+        public static bool IsMatchStartPending { get; private set; }
+
+        // 「경기 시작 전에 상대가 나가 로비로 돌려보냈다」 — 로비가 도착해서 안내를 한 번 띄우고 비운다.
+        private static bool s_matchStartAbortNotice;
+
+        /// <summary>경기 「시작 전」 구간을 켜거나 끈다(NetworkGameManager 전용).</summary>
+        /// <param name="pending">켜면 true.</param>
+        public static void SetMatchStartPending(bool pending)
+        {
+            IsMatchStartPending = pending;
+        }
+
+        /// <summary>로비에 도착하면 「경기를 열지 못했다」 안내를 띄우도록 예약한다(NetworkGameManager 전용).</summary>
+        public static void RequestMatchStartAbortNotice()
+        {
+            s_matchStartAbortNotice = true;
+        }
+
+        /// <summary>예약된 안내가 있으면 true 를 돌려주고 예약을 비운다(로비 화면이 시작할 때 한 번 부른다).</summary>
+        public static bool TakeMatchStartAbortNotice()
+        {
+            bool requested = s_matchStartAbortNotice;
+            s_matchStartAbortNotice = false;
+            return requested;
+        }
+
         /// <summary>결과 화면이 고를 종료 사유. OnGameEnd 발행 직전에 정해진다.</summary>
         public static MatchEndCause MatchEndCause { get; private set; } = MatchEndCause.Normal;
 
@@ -274,43 +353,54 @@ namespace Hexiege.Application
         private static int s_lagBannerCount;
 
         // ====================================================================
-        // [2026-12-07 3차 추가분] Host 자기 문제 구간 중 성 파괴 — 처리 창구
+        // [2026-12-27] 결과 확인 관문 — 방장이 낸 결과를 발표하기 전에 감시기에 맡기는 창구
+        //
+        // [초급자용 설명] 왜 필요한가
+        //   결과는 방장 기기가 정한다. 그런데 방장이 결과를 낸 순간 이미 연결이 끊겨 있으면 참가자는 그 결과를 받지 못하고,
+        //   조금 뒤 자기 기기에서 다른 결론을 낸다(두 폰의 승패가 엇갈린다). 그래서 결과를 바로 발표하지 않고 잠깐 붙잡아,
+        //   상대의 새 신호가 오면(연결이 살아 있으면) 그대로 발표하고, 끊긴 것으로 밝혀지면 「끊긴 쪽 패배」로 끝낸다.
         //
         // [초급자용 설명] 왜 「처리 함수를 등록하는 칸」이 Application 에 있나
-        //   성 파괴로 승패를 내는 곳은 Application 의 GameEndUseCase 이고, 「지금 Host 자기 문제 구간인가」를 아는 곳은
-        //   Infrastructure 의 감시기(InGameLinkWatch)다. Application 은 Infrastructure 를 직접 부를 수 없으므로(레이어 규칙),
-        //   감시기가 경기 시작 때 「성이 무너지면 나한테 먼저 물어봐」라는 함수를 이 칸에 넣어 두고,
-        //   GameEndUseCase 는 이 칸을 통해서만 묻는다(의존성 역전 — 감시기가 없으면 칸이 비어 있어 종전 그대로 동작한다).
+        //   연결 상태를 아는 곳은 Infrastructure 의 감시기(InGameLinkWatch)다. Application 의 GameEndUseCase 는
+        //   Infrastructure 를 직접 부를 수 없으므로(레이어 규칙), 감시기가 경기 시작 때 이 칸에 함수를 넣어 두고
+        //   결과를 내는 쪽은 이 칸을 통해서만 맡긴다. 칸이 비어 있으면(싱글플레이 · 감시기 없음) 그 자리에서 바로 발표한다.
         // ====================================================================
 
         /// <summary>
-        /// [2026-12-07 3차 추가분] 성 파괴를 먼저 물어볼 함수(감시기가 넣는다). 인자 = 파괴된 성의 팀,
-        /// 돌려주는 값 = true 면 「감시기가 이 성 파괴를 맡아 결론을 냈다 → 정상 승패를 내지 마라」.
+        /// 결과를 먼저 맡아 볼 함수(감시기가 넣는다). 인자 = 결과 종류, 승자(무승부면 Neutral), 발표할 때 할 일.
+        /// true = 감시기가 맡았다(나중에 발표하거나 끊긴 쪽 패배로 끝낸다). false = 맡지 않았다 → 바로 발표한다.
         /// </summary>
-        private static System.Func<Hexiege.Domain.TeamId, bool> s_castleDestroyedHandler;
+        private static System.Func<MatchResultSource, Hexiege.Domain.TeamId, System.Action, bool> s_matchResultGate;
 
-        /// <summary>
-        /// [2026-12-07 3차 추가분] 성 파괴 처리 함수를 넣는다(감시기 전용). null 을 넣으면 비운다.
-        /// </summary>
-        /// <param name="handler">성 파괴를 먼저 맡을 함수. 맡았으면 true 를 돌려준다.</param>
-        public static void SetCastleDestroyedHandler(System.Func<Hexiege.Domain.TeamId, bool> handler)
+        /// <summary>지금 붙잡아 둔 결과가 있는가. 켜져 있는 동안 시간 판정을 다시 하지 않는다. 쓰는 쪽은 감시기 하나다.</summary>
+        public static bool IsMatchResultHeld { get; private set; }
+
+        /// <summary>결과 확인 관문 함수를 넣는다(감시기 전용). null 을 넣으면 비운다.</summary>
+        /// <param name="gate">결과를 먼저 맡아 볼 함수.</param>
+        public static void SetMatchResultGate(
+            System.Func<MatchResultSource, Hexiege.Domain.TeamId, System.Action, bool> gate)
         {
-            s_castleDestroyedHandler = handler;
+            s_matchResultGate = gate;
+        }
+
+        /// <summary>붙잡아 둔 결과가 있는지 적는다(감시기 전용).</summary>
+        /// <param name="held">붙잡았으면 true, 풀었으면 false.</param>
+        public static void SetMatchResultHeld(bool held)
+        {
+            IsMatchResultHeld = held;
         }
 
         /// <summary>
-        /// [2026-12-07 3차 추가분] [GameEndUseCase 가 성 파괴 직후 부른다] 「Host 자기 문제 구간 중 성 파괴」인지 감시기에 묻는다.
-        /// 감시기가 맡아 결론(Host 패배 · SelfFaultCastleVoided)을 냈으면 true — 부른 쪽은 정상 승패(OnGameEnd)를 발행하지 않는다.
-        /// [2026-12-07 3차 추가분 2] 「Client 쪽 문제 구간 중 성 파괴」도 감시기가 맡는다(Client 패배 = Host 승리 · PeerFaultCastle).
-        /// 감시기가 없거나(싱글플레이 · 로비) 구간이 아니면 false — 종전 그대로 정상 승패를 낸다.
+        /// [결과를 내는 모든 자리가 부른다] 결과를 관문에 맡긴다. 관문이 없거나 맡지 않으면 publish 를 그 자리에서 바로 실행한다.
         /// </summary>
-        /// <param name="destroyedTeam">파괴된 성의 팀(어느 쪽 성이든 같은 규칙 — 로그용).</param>
-        /// <returns>감시기가 맡았으면 true.</returns>
-        public static bool TryHandleCastleDestroyed(Hexiege.Domain.TeamId destroyedTeam)
+        /// <param name="source">결과 종류(로그용).</param>
+        /// <param name="winner">승자(무승부면 Neutral).</param>
+        /// <param name="publish">실제로 발표할 때 할 일(사유 기록 · OnGameEnd 등). 많아야 한 번 실행된다.</param>
+        public static void SubmitMatchResult(MatchResultSource source, Hexiege.Domain.TeamId winner, System.Action publish)
         {
-            System.Func<Hexiege.Domain.TeamId, bool> handler = s_castleDestroyedHandler;
-            if (handler == null) return false;
-            return handler(destroyedTeam);
+            System.Func<MatchResultSource, Hexiege.Domain.TeamId, System.Action, bool> gate = s_matchResultGate;
+            if (gate != null && gate(source, winner, publish)) return;
+            publish();
         }
 
         // ====================================================================
@@ -323,6 +413,7 @@ namespace Hexiege.Application
         public static void BeginMatch()
         {
             IsMultiplayerMatch = true;
+            IsMatchResultHeld = false; // [2026-12-27] 지난 경기에서 붙잡은 결과는 남기지 않는다
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
             // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Waiting 으로 바꿨다).
@@ -335,6 +426,7 @@ namespace Hexiege.Application
         public static void EndMatch()
         {
             IsMultiplayerMatch = false;
+            IsMatchResultHeld = false; // [2026-12-27]
             IsMatchResultDecided = false;
             MatchEndCause = MatchEndCause.Normal;
             // [2026-11-26 2차] 차단 방식까지 함께 비운다(종전에는 상태만 Inactive 로 바꿨다).
@@ -407,11 +499,14 @@ namespace Hexiege.Application
             MatchEndCause = MatchEndCause.Normal;
             s_lagOverlayCount = 0;
             s_lagBannerCount = 0;                       // [2026-11-26 2차]
-            s_castleDestroyedHandler = null;            // [2026-12-07 3차 추가분]
+            s_matchResultGate = null;                   // [2026-12-27]
+            IsMatchResultHeld = false;                  // [2026-12-27]
             Phase = InGameLinkPhase.Inactive;
             IsRecovering = false;
             BlockMode = InGameLinkBlockMode.None;       // [2026-11-26 2차]
             BlockReason = InGameLinkBlockReason.None;   // [2026-11-26 2차]
+            IsMatchStartPending = false;           // [2026-12-23]
+            s_matchStartAbortNotice = false;            // [2026-12-23]
         }
     }
 }

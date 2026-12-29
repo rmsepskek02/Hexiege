@@ -434,21 +434,23 @@ namespace Hexiege.Presentation
                     else if (s.Visual == AttackEffectVisual.Tower && EffectManager.Instance != null
                         && EffectManager.Instance.TowerAttackNeedsTargetTracking(s.Race))
                         boltTarget = ResolveTowerBoltTarget(s.TargetId, out boltUntracked);
-                    // [2026-11-10 F0] 받는 순간 잡아 둔 대상 종류(없으면 null). 번개 고정 갈래의 가슴 높이에만 쓰인다.
+                    // [2026-11-10 F0] 받는 순간 잡아 둔 대상 종류(없으면 null). 번개 고정 갈래의 가슴 높이에 쓰인다.
+                    //   [2026-12-28 덩굴 탑 잔가시] 지면 분출(덩굴 탑)은 이 종류로 이펙트 크기를 정한다(큰 유닛에서 크게).
                     UnitType? capturedBoltType = TryGetCapturedBoltType(key);
                     bool played = EffectManager.Instance != null && EffectManager.Instance.PlayAttackEffect(s, source, impact, out outcome,
                         boltTarget, boltUntracked, capturedBoltType);
                     // [2026-11-03 — Plan 6-3 P-2] 타워 공격음: 발사 VFX를 부른 바로 이 자리에서 짝으로 호출한다(사운드 규칙 15).
                     //   클립은 SoundConfig 「타워 공격 SFX」 칸(건물 종류 + 종족)에서 고른다 — 비어 있으면 무음.
-                    //   Human · RuneSpire 클립은 효과음 2단계에서, VineTower 클립은 덩굴 VFX 확정 뒤에 넣는다(2026-11-03 현재 칸 비어 있음).
+                    //   Human · RuneSpire 클립은 효과음 2단계에서 넣는다(2026-11-03 현재 칸 비어 있음).
+                    //   VineTower는 2026-12-28에 이펙트(잔가시)만 연결했다 — 공격음은 아직 만들지 않아 칸이 비어 있고 무음이다.
                     //   VFX 재생 성공 여부와 무관하게 부른다(유닛 발사음과 같은 방식 — Plan 13절 A-5).
                     //   각 화면이 자기 표현 시점에 로컬로 낸다 — 네트워크로 소리를 보내지 않는다(사운드 규칙 14).
                     //   이중 재생 없음: 인간 대포 타워는 서버 투사체 발사기가 연결돼 있으면 이 스냅샷을 내지 않으므로
                     //   (TowerCombatUseCase) 공격음은 ProjectilePresentationPresenter의 발사 신호 자리에서만 난다.
                     if (s.Visual == AttackEffectVisual.Tower)
                         AudioManager.Instance?.PlayTowerAttackSfx(BuildingType.AutoTower, s.Race);
-                    // 프로필이 비어 있는 타워(지금은 덩굴 타워)는 「재생할 것이 없음」이라 실패로 세지 않는다.
-                    //   이 토큰을 빼지 않으면 덩굴 타워가 공격할 때마다 진단 END 줄의 실패 수가 늘어난다(Plan 10절 K-5).
+                    // 프로필이 비어 있는 타워는 「재생할 것이 없음」이라 실패로 세지 않는다(2026-12-28 이후 세 종족 모두 프로필이 있다).
+                    //   이 토큰을 빼지 않으면 프로필을 비워 둔 타워가 공격할 때마다 진단 END 줄의 실패 수가 늘어난다(Plan 10절 K-5).
                     if (!played && outcome != "TowerProfileEmpty") _attackEffectFailures++;
                     AttackEffectIdentity.Record(played ? "Play" : "Skip", s, outcome, now);
                     DiagBoltBegin(s, key, outcome, boltTarget, capturedBoltType); // [BOLT-END] Begin — 개발 빌드 · 에디터 전용
@@ -522,15 +524,23 @@ namespace Hexiege.Presentation
                && EffectManager.Instance.TowerAttackNeedsTargetTracking(s.Race);
 
         /// <summary>
-        /// [F0] 번개 스냅샷을 받는 순간 대상 유닛 종류를 찾아 보관한다. 예외는 여기서 삼킨다 —
+        /// [2026-12-28 덩굴 탑 잔가시] 이 스냅샷의 이펙트가 대상 유닛 종류를 필요로 하는가.
+        /// 번개(가슴 높이)와 지면 분출(큰 유닛에서 키우는 배율) 타워다. 번개 전용 진단([BOLT-END])은 지금처럼 IsBoltSnapshot만 본다.
+        /// </summary>
+        private static bool NeedsTargetTypeCapture(AttackEffectPresentation s)
+            => s.Visual == AttackEffectVisual.Tower && EffectManager.Instance != null
+               && EffectManager.Instance.TowerAttackUsesTargetType(s.Race);
+
+        /// <summary>
+        /// [F0] 번개 · 지면 분출 스냅샷을 받는 순간 대상 유닛 종류를 찾아 보관한다. 예외는 여기서 삼킨다 —
         /// 싱글 · Host에서는 서버 공격 처리(ExecuteTowerAttack) 안에서 동기로 불리기 때문이다.
-        /// 실패하면 보관하지 않으므로 재생 때 0.6m(예전 동작)가 된다.
+        /// 실패하면 보관하지 않으므로 재생 때 번개는 0.6m, 지면 분출은 1배(원래 크기)가 된다.
         /// </summary>
         private void CaptureBoltTargetType(AttackEffectPresentation s, (ulong, ulong, ulong) key)
         {
             try
             {
-                if (!IsBoltSnapshot(s)) return;
+                if (!NeedsTargetTypeCapture(s)) return;
                 if (TryFindBoltTargetType(s.TargetId, out UnitType type, out string source))
                     _boltTargetTypes[key] = new BoltTargetTypeCapture(type, source);
             }
@@ -561,7 +571,7 @@ namespace Hexiege.Presentation
             return false;
         }
 
-        /// <summary>[F0] 이 스냅샷 키로 보관한 대상 종류. 없으면 null(= 종류 모름 → 0.6m).</summary>
+        /// <summary>[F0] 이 스냅샷 키로 보관한 대상 종류. 없으면 null(= 종류 모름 → 번개 0.6m · 지면 분출 1배).</summary>
         private UnitType? TryGetCapturedBoltType((ulong, ulong, ulong) key)
             => _boltTargetTypes.TryGetValue(key, out BoltTargetTypeCapture capture) ? capture.Type : (UnitType?)null;
 

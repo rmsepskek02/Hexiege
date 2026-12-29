@@ -40,7 +40,7 @@ namespace Hexiege.Application
     /// <summary>
     /// 로그인 직후 닉네임 확인 결과.
     /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 13절]
-    ///   종전 IsFirstLogin 은 「읽기 실패」를 「닉네임 없음」으로 처리해,
+    ///   예전 판정은 「읽기 실패」를 「닉네임 없음」으로 처리해,
     ///   프로필을 잠깐 못 읽은 기존 유저도 닉네임 설정 화면으로 보냈다.
     ///   이 결과값은 두 경우를 나눠, 읽기 실패면 닉네임 화면 대신 안내 팝업을 띄우게 한다.
     /// </summary>
@@ -108,20 +108,9 @@ namespace Hexiege.Application
         }
 
         /// <summary>
-        /// 최초 로그인 여부를 판정한다.
-        /// Cloud Save 에 nickname 값이 없거나 비어 있으면 true(최초 로그인).
-        /// </summary>
-        public async Task<bool> IsFirstLogin()
-        {
-            PlayerProfileData profile = await _profileService.LoadProfileAsync();
-            return profile == null || !profile.HasNickname;
-        }
-
-        /// <summary>
         /// 로그인 직후 닉네임을 「엄격하게」 확인한다. 읽기 실패와 실제 미설정을 구분한다.
         /// [2026-12-17 로그인 인터넷 없음 안내 Task — Plan 13절]
-        ///   - 게스트 로비 진입(LoginBootstrapper.GoToNextScene)이 이미 쓰는 엄격 조회
-        ///     LoadProfileAsync(true) 를 Google · 이메일 계정에도 쓴다.
+        ///   - 읽기에 실패하면 예외를 던지는 엄격 조회 LoadProfileAsync(true) 를 쓴다.
         ///   - 엄격 조회는 실패하면 예외를 던지므로, 여기서 잡아 ReadFailed 로 바꿔 돌려준다.
         ///     실패 원인(예외)은 PlayerProfileService 가 운영 로그(CloudSaveOperationFailed)로 이미 남긴다.
         /// </summary>
@@ -147,7 +136,6 @@ namespace Hexiege.Application
         ///   - 닉네임 화면(NicknameSetupView)이 저장 실패 문구를 고를 때 쓴다.
         ///     인터넷 원인이면 "인터넷 연결을 확인하고 다시 시도하세요.", 아니면 종전 문구.
         ///   - 판정 자체가 예외를 내면 false 를 돌려준다 → 화면은 종전 문구를 쓴다(지금보다 나빠지지 않는 쪽).
-        ///     LoginUseCase.IsNetworkCause 와 같은 방식이다.
         /// </summary>
         /// <param name="error">SaveNicknameAsync · SaveAutoNicknameAsync 등이 던진 예외.</param>
         public bool IsNetworkFailure(Exception error)
@@ -219,9 +207,9 @@ namespace Hexiege.Application
 
         /// <summary>
         /// 자동 생성 닉네임(스킵용)을 만들어 저장한다.
-        /// 형식: {prefix}_{임의문자숫자} (예: 구글_a3F9kd)
+        /// 형식: {prefix}_{임의문자숫자} (예: 사용자_a3F9kd)
         /// </summary>
-        /// <param name="prefix">접두사(예: "구글", "사용자", "게스트").</param>
+        /// <param name="prefix">접두사(예: "사용자").</param>
         public async Task SaveAutoNicknameAsync(string prefix)
         {
             string auto = GenerateAutoNickname(prefix);

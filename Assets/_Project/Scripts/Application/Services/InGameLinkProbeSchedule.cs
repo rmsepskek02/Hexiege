@@ -15,7 +15,9 @@
 //   ② 이후 「직전 확인이 끝난 뒤」 ProbeIntervalSec 마다 1회씩(Periodic) — 🔴 동시에 두 개 돌지 않는다(순차)
 //   ③ 판정 시점(15초)에 1회(Judge) — 그 결과를 받은 뒤에 결론을 낸다(판정 시점 결과를 기다리는 구조 유지)
 //      · 판정 시점에 다른 확인이 아직 돌고 있으면 그것이 끝나기를 기다린 뒤 Judge 를 시작한다(순차 규칙).
-//   끊김 구간이 끝나면(상대 신호가 돌아옴) 실패 기록도 함께 지운다 — 다음 끊김은 새로 센다.
+//   [2026-12-17 판정 1단계 1-3] 끊김 구간이 끝나도(상대 신호가 돌아옴) 실패 기록은 곧바로 지우지 않는다.
+//   정상 신호가 ProbeFailureRecordHoldSec(5.0초) 연속 유지된 뒤에야 지운다 — 끊겼다 붙기를 반복해
+//   실패 기록을 지우는 악용(간헐 연결로 이탈 규칙 무력화)을 막기 위함이다. 5초 안에 다시 끊기면 기록을 이어받는다.
 //   구간이 끝났는데 아직 돌고 있던 확인의 결과는 「지난 구간 것(Stale)」으로 로그만 남기고 세지 않는다.
 //
 // [끊김 구간이 짧게 여러 번 반복될 때 — 요청 제한 보호]
@@ -103,6 +105,13 @@ namespace Hexiege.Application
         /// </summary>
         public const double ProbeMinGapSec = 1.0;
 
+        /// <summary>
+        /// [2026-12-17 1-3] 확인 실패 기록을 지우기 위해 필요한 「정상 신호 연속 유지」 시간(초).
+        /// 끊김 구간이 끝난 뒤 이 시간 안에 다시 끊기면 지난 구간의 실패 기록을 새 구간이 이어받는다.
+        /// 실기기 튜닝(판정 4단계)에서 조정할 수 있게 상수로 분리했다.
+        /// </summary>
+        public const double ProbeFailureRecordHoldSec = 5.0;
+
         // ====================================================================
         // 상태
         // ====================================================================
@@ -112,6 +121,8 @@ namespace Hexiege.Application
         private int _inFlightSeq;                                   // 돌고 있는 확인의 구간 안 번호
         private int _inFlightEpisodeNo;                             // 돌고 있는 확인을 시작한 구간 번호
         private double _inFlightStartedAt;                          // 돌고 있는 확인을 시작한 시각
+        private int _retainedFailedCount;                          // [2026-12-17 1-3] 지난 구간에서 남겨 둔 실패 수(정상 신호 5초 유지 전에는 지우지 않는다)
+        private double _retainedEpisodeEndedAt = double.NaN;       // [2026-12-17 1-3] 그 구간이 끝난 시각(정상 신호 유지 시간의 시작점)
 
         /// <summary>지금 끊김 구간 안인가.</summary>
         public bool EpisodeActive { get; private set; }
@@ -142,6 +153,12 @@ namespace Hexiege.Application
 
         /// <summary>🔴 이 구간에서 확인이 한 번이라도 실패했는가 — true 면 판정은 「내 이탈(SelfLeft)」.</summary>
         public bool AnyFailed => FailedCount > 0;
+
+        /// <summary>
+        /// [2026-12-17 1-3] 이 구간이 시작될 때 지난 구간에서 이어받은 실패 수(로그용).
+        /// 0 보다 크면 정상 신호가 5초 유지되기 전에 다시 끊긴 것이다.
+        /// </summary>
+        public int CarriedFailedCount { get; private set; }
 
         /// <summary>이 구간에서 판정 시점 확인을 시작했는가.</summary>
         public bool JudgeProbeStarted { get; private set; }
@@ -208,10 +225,16 @@ namespace Hexiege.Application
 
         /// <summary>
         /// 끊김 구간을 시작한다(지연 진입 · 판정 진입). 이미 구간 안이면 아무것도 하지 않는다.
+        /// [2026-12-17 1-3] 지난 구간의 실패 기록은 정상 신호가 ProbeFailureRecordHoldSec(5.0초) 연속
+        /// 유지됐을 때만 지운다. 그 전에 다시 끊기면 실패 기록을 이 구간이 이어받는다.
         /// </summary>
         /// <param name="now">현재 시각(초).</param>
+        /// <param name="signalStoppedAt">
+        /// 마지막 상대 신호를 받은 시각(초). 정상 신호 유지 시간은 구간 끝부터 이 시각까지로 잰다
+        /// (끊김을 알아채는 1초 동안은 이미 신호가 없으므로 유지 시간에 넣지 않는다). 모르면 NaN — now 로 잰다.
+        /// </param>
         /// <returns>새 구간을 시작했으면 true.</returns>
-        public bool BeginEpisode(double now)
+        public bool BeginEpisode(double now, double signalStoppedAt = double.NaN)
         {
             if (EpisodeActive) return false;
             EpisodeActive = true;
@@ -219,7 +242,15 @@ namespace Hexiege.Application
             EpisodeStartedAt = now; // [2026-11-26 2차 보완] ProbeTimeout 규칙용 구간 시작 시각
             StartedCount = 0;
             CompletedCount = 0;
-            FailedCount = 0;
+            // [2026-12-17 1-3] 실패 기록 이어받기 판정.
+            double stableUntil = double.IsNaN(signalStoppedAt) ? now : signalStoppedAt;
+            double stableSec = _retainedFailedCount > 0
+                ? System.Math.Max(0d, stableUntil - _retainedEpisodeEndedAt)
+                : double.PositiveInfinity;
+            FailedCount = stableSec < ProbeFailureRecordHoldSec ? _retainedFailedCount : 0;
+            CarriedFailedCount = FailedCount;
+            _retainedFailedCount = 0;
+            _retainedEpisodeEndedAt = double.NaN;
             JudgeProbeStarted = false;
             JudgeProbeCompleted = false;
             // [2026-12-07 QA 수정 BUG-1] 앱 정지 기록도 구간마다 새로 센다(지난 구간에서 신호가 정상 복구됐다면 그 정지는 문제 삼지 않는다).
@@ -232,11 +263,19 @@ namespace Hexiege.Application
         }
 
         /// <summary>
-        /// 끊김 구간을 끝낸다(상대 신호가 돌아와 지연이 풀림). 실패 기록도 함께 지운다.
+        /// 끊김 구간을 끝낸다(상대 신호가 돌아와 지연이 풀림).
+        /// [2026-12-17 1-3] 실패 기록은 여기서 지우지 않고 남겨 둔다 — 다음 구간이 시작될 때
+        /// 정상 신호 유지 시간(5.0초)을 보고 이어받을지 지울지 정한다(BeginEpisode).
         /// 🔴 판정 중에는 부르지 않는다(판정은 뒤집지 않는다 — 감시기가 지킨다).
         /// </summary>
-        public void EndEpisode()
+        /// <param name="now">현재 시각(초). 정상 신호 유지 시간을 재는 시작점이다.</param>
+        public void EndEpisode(double now)
         {
+            if (EpisodeActive && FailedCount > 0)
+            {
+                _retainedFailedCount = FailedCount;
+                _retainedEpisodeEndedAt = now;
+            }
             EpisodeActive = false;
         }
 

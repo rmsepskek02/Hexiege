@@ -30,6 +30,19 @@ using Hexiege.Application;
 
 namespace Hexiege.Infrastructure
 {
+    /// <summary>「마지막 접속」 서버 저장 결과(로그에 그대로 적힌다).</summary>
+    public enum LastSessionEndSaveResult
+    {
+        /// <summary>서버에 저장했다.</summary>
+        Saved,
+
+        /// <summary>서버에 같거나 더 늦은 시각이 이미 있어 그대로 뒀다.</summary>
+        ServerNotOlder,
+
+        /// <summary>기다리는 사이 로그인한 계정이 바뀌었거나 로그인이 풀려 저장하지 않았다.</summary>
+        AccountChanged
+    }
+
     /// <summary>
     /// UGS Cloud Save 기반 플레이어 프로필 저장소.
     /// IPlayerProfileService(Application) 구현체.
@@ -54,6 +67,17 @@ namespace Hexiege.Infrastructure
         private const string KeyLastSessionEndAt = "lastSessionEndAt";
         private const string KeyHasUsedFreeNicknameChange = "hasUsedFreeNicknameChange";
 
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-1] 마지막으로 전적에 반영한 경기 식별자.
+        /// 같은 경기를 다시 기록하려 하면 이 값과 비교해 중복 반영을 막는다(멱등).
+        /// wins/losses/totalGames 와 같은 SaveAsync 로 함께 저장하므로,
+        /// 저장은 됐는데 응답을 못 받아 재시도하는 경우에도 두 번 세지 않는다.
+        /// </summary>
+        private const string KeyLastRecordedMatchId = "lastRecordedMatchId";
+
+        // 지금 로그인한 계정을 확인하는 창구. 상태를 갖지 않고 부를 때마다 SDK 값을 읽는다.
+        private static readonly UgsAuthenticationService Ugs = new UgsAuthenticationService();
+
         // ====================================================================
         // 공개 API (IPlayerProfileService 구현)
         // ====================================================================
@@ -71,6 +95,9 @@ namespace Hexiege.Infrastructure
 
             try
             {
+                // 응답을 기다리는 사이 계정이 바뀔 수 있어, 누구의 프로필을 읽는지 미리 적어 둔다.
+                string playerId = CurrentPlayerId();
+
                 // 필요한 키만 지정해서 로드(전체 로드보다 트래픽 절약).
                 var keys = new HashSet<string>
                 {
@@ -97,7 +124,9 @@ namespace Hexiege.Infrastructure
                 profile.TotalGames = GetInt(data, KeyTotalGames, 0);
                 profile.Wins = GetInt(data, KeyWins, 0);
                 profile.Losses = GetInt(data, KeyLosses, 0);
-                profile.LastSessionEndAt = GetString(data, KeyLastSessionEndAt, string.Empty);
+                // 이 기기의 지난 실행 기록이 아직 서버에 올라가지 않았을 수 있어 둘 중 늦은 쪽을 쓴다.
+                profile.LastSessionEndAt = LastSessionEndService.LatestFor(
+                    playerId, GetString(data, KeyLastSessionEndAt, string.Empty));
                 profile.HasUsedFreeNicknameChange = GetBool(data, KeyHasUsedFreeNicknameChange, false);
             }
             catch (Exception e)
@@ -205,6 +234,171 @@ namespace Hexiege.Infrastructure
         ///   Task: Assets/_Project/Docs/_Tasks/2026-12-18/09_14_code-only-followups/Plan.md 2-2.
         /// </summary>
         public bool IsNetworkFailure(Exception error) => UgsRequestFailure.IsNetwork(error);
+
+        // ====================================================================
+        // [2026-12-22 뮤즈 발견 3] 계정 삭제 — 이 저장소가 쓰는 Cloud Save 키 전부 삭제
+        // ====================================================================
+
+        /// <summary>
+        /// 이 저장소가 Cloud Save 에 쓰는 키 목록(계정 삭제 때 지울 대상).
+        /// 위 Key 상수를 새로 만들면 여기에도 넣어야 계정 삭제 때 함께 지워진다.
+        /// </summary>
+        private static readonly string[] AllPlayerDataKeys =
+        {
+            KeyNickname, KeyNicknameCode, KeyTotalGames, KeyWins, KeyLosses,
+            KeyLastSessionEndAt, KeyHasUsedFreeNicknameChange, KeyLastRecordedMatchId
+        };
+
+        /// <summary>
+        /// 지금 로그인한 플레이어의 Cloud Save 키를 모두 지운다(되돌릴 수 없음).
+        ///
+        /// 유니티 초급 개발자를 위한 안내:
+        ///   - 먼저 어떤 키가 실제로 저장돼 있는지 읽고(LoadAsync), 있는 키만 하나씩 지운다.
+        ///     없는 키를 지우라고 했을 때 SDK 가 오류를 내는지 확인하지 못했기 때문에,
+        ///     있는 것만 지워 그 경우를 아예 만들지 않는다.
+        ///   - 하나라도 실패하면 예외를 그대로 던진다. 이미 지운 키는 되돌리지 않고,
+        ///     다시 시도하면 남은 키만 지운다(이미 지운 키는 LoadAsync 에 나오지 않는다).
+        ///   - ⚠️ 컴파일 확인 필요: cloudsave 3.4.1 의 Data.Player.DeleteAsync(string key) 시그니처를
+        ///     이 환경에서 직접 보지 못했다(패키지 소스 없음). Task: …/2026-12-22/00_19_muse-findings-fixes/Plan.md 3절.
+        ///   - [2026-12-23] 「마지막 접속」 저장이 뒤에서 진행 중이면 끝난 뒤에 지운다(지운 키가 되살아나지 않게).
+        ///     다 지우면 이 기기에 적어 둔 그 계정의 시각도 지운다.
+        /// </summary>
+        public Task DeleteAllPlayerDataAsync()
+        {
+            string playerId = CurrentPlayerId();
+            return LastSessionEndService.DeleteAccountDataAsync(playerId, () => DeleteAllKeysAsync(playerId));
+        }
+
+        /// <summary>실제 삭제. 순서를 기다리는 사이 계정이 바뀌었으면 남의 데이터를 지우지 않도록 멈춘다.</summary>
+        /// <param name="playerId">삭제를 시작할 때의 계정.</param>
+        private static async Task DeleteAllKeysAsync(string playerId)
+        {
+            if (!string.Equals(CurrentPlayerId(), playerId, StringComparison.Ordinal))
+                throw new InvalidOperationException("삭제를 기다리는 사이 로그인 계정이 바뀌었습니다.");
+
+            var keys = new HashSet<string>(AllPlayerDataKeys);
+            Dictionary<string, Unity.Services.CloudSave.Models.Item> stored =
+                await CloudSaveService.Instance.Data.Player.LoadAsync(keys);
+
+            int deleted = 0;
+            if (stored != null)
+            {
+                foreach (string key in stored.Keys)
+                {
+                    await CloudSaveService.Instance.Data.Player.DeleteAsync(key);
+                    deleted++;
+                }
+            }
+
+            // 잠정 판정: 개발. 되돌릴 수 없는 조작이라 감사 기록 성격으로 남긴다(Plan 진단 로그 표 T2·T3).
+            GameLog.Dev.Info("Cloud", nameof(PlayerProfileService), "계정 삭제 — Cloud Save 프로필 데이터 삭제 완료",
+                             $"DeletedKeys={deleted}");
+        }
+
+        /// <summary>
+        /// [2026-12-17 판정 3단계 3-1] 경기 결과 1건을 전적(wins/losses/totalGames)에 반영한다.
+        /// 현재 값을 읽어 1 올린 뒤 마지막 기록 경기 식별자와 함께 한 번에 저장한다.
+        /// 이미 반영된 경기 식별자면 아무것도 바꾸지 않고 false 를 돌려준다(멱등).
+        /// 실패하면 예외를 그대로 던진다 — 호출부(MatchRecordService)가 대기열에
+        /// 남겨 다음 접속 때 다시 시도한다. Leaderboards 제출은 하지 않는다.
+        /// </summary>
+        /// <param name="matchId">경기 식별자(멱등 키).</param>
+        /// <param name="isWin">내 승리면 true, 내 패배면 false.</param>
+        /// <returns>이번 호출로 반영했으면 true, 이미 반영된 경기면 false.</returns>
+        public async Task<bool> RecordMatchResultAsync(string matchId, bool isWin)
+        {
+            try
+            {
+                var keys = new HashSet<string>
+                {
+                    KeyTotalGames, KeyWins, KeyLosses, KeyLastRecordedMatchId
+                };
+                Dictionary<string, Unity.Services.CloudSave.Models.Item> data =
+                    await CloudSaveService.Instance.Data.Player.LoadAsync(keys);
+
+                string lastRecorded = GetString(data, KeyLastRecordedMatchId, string.Empty);
+                if (string.Equals(lastRecorded, matchId, StringComparison.Ordinal))
+                {
+                    GameLog.Dev.Info("Cloud", nameof(PlayerProfileService),
+                        "이미 전적에 반영된 경기 — 다시 세지 않는다",
+                        $"MatchId={matchId}");
+                    return false;
+                }
+
+                MatchRecordPolicy.ApplyOutcome(
+                    GetInt(data, KeyWins, 0), GetInt(data, KeyLosses, 0), GetInt(data, KeyTotalGames, 0),
+                    isWin ? MatchRecordOutcome.Win : MatchRecordOutcome.Loss,
+                    out int newWins, out int newLosses, out int newTotalGames);
+
+                var save = new Dictionary<string, object>
+                {
+                    { KeyWins, newWins },
+                    { KeyLosses, newLosses },
+                    { KeyTotalGames, newTotalGames },
+                    { KeyLastRecordedMatchId, matchId }
+                };
+                await CloudSaveService.Instance.Data.Player.SaveAsync(save);
+                GameLog.Dev.Info("Cloud", nameof(PlayerProfileService),
+                    "전적 저장 완료",
+                    $"MatchId={matchId}, IsWin={isWin}, Wins={newWins}, Losses={newLosses}, TotalGames={newTotalGames}");
+                return true;
+            }
+            catch (Exception e)
+            {
+                // [운영] 닉네임 저장 실패와 같은 사건 종류(Cloud Save 쓰기 실패)라
+                //   같은 키를 쓰고 Operation 값으로 가른다. 호출부가 대기열 재시도로
+                //   복구하므로 Warn 이다.
+                GameLog.Ops.Warn(LogEvent.CloudSaveOperationFailed, "Cloud", nameof(PlayerProfileService),
+                                 "전적 저장 실패 — 예외를 그대로 다시 던져 대기열 재시도에 맡긴다", e,
+                                 "Operation=RecordMatchResult");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 앞선 실행이 끝난 시각을 lastSessionEndAt 에 저장한다. 다른 키는 건드리지 않는다.
+        /// 서버에 같거나 더 늦은 시각이 있으면 덮어쓰지 않는다(시계가 뒤로 감 · 다른 기기가 먼저 저장함).
+        /// 실패하면 예외를 그대로 던진다 — LastSessionEndService 가 기기 기록을 남겨 다음 로그인에 다시 시도한다.
+        /// </summary>
+        /// <param name="playerId">이 시각의 주인. 지금 로그인한 계정과 다르면 저장하지 않는다.</param>
+        /// <param name="endUtc">앞선 실행이 끝난 시각(UTC).</param>
+        public async Task<LastSessionEndSaveResult> SaveLastSessionEndAsync(string playerId, DateTime endUtc)
+        {
+            try
+            {
+                if (CurrentPlayerId() != playerId) return LastSessionEndSaveResult.AccountChanged;
+                Dictionary<string, Unity.Services.CloudSave.Models.Item> data =
+                    await CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { KeyLastSessionEndAt });
+
+                string serverValue = GetString(data, KeyLastSessionEndAt, string.Empty);
+                if (LastSessionEndPolicy.TryParse(serverValue, out DateTime serverUtc) && serverUtc >= endUtc)
+                    return LastSessionEndSaveResult.ServerNotOlder;
+
+                // 서버 응답을 기다리는 사이 계정이 바뀌었을 수 있어 저장 직전에 다시 본다.
+                if (CurrentPlayerId() != playerId) return LastSessionEndSaveResult.AccountChanged;
+                await CloudSaveService.Instance.Data.Player.SaveAsync(new Dictionary<string, object>
+                {
+                    { KeyLastSessionEndAt, LastSessionEndPolicy.Format(endUtc) }
+                });
+                return LastSessionEndSaveResult.Saved;
+            }
+            catch (Exception e)
+            {
+                // [운영] 전적 저장 실패와 같은 사건 종류라 같은 키를 쓰고 Operation 으로 가른다.
+                //   다음 로그인에 다시 시도하므로 Warn 이다.
+                GameLog.Ops.Warn(LogEvent.CloudSaveOperationFailed, "Cloud", nameof(PlayerProfileService),
+                                 "마지막 접속 시각 저장 실패 — 다음 로그인에 다시 시도한다", e,
+                                 "Operation=SaveLastSessionEnd");
+                throw;
+            }
+        }
+
+        /// <summary>지금 로그인한 PlayerId. 초기화 전이거나 로그인하지 않았으면 빈 문자열.</summary>
+        private static string CurrentPlayerId()
+        {
+            // 초기화 전에 SDK 를 건드리면 예외가 나므로 초기화 여부를 먼저 본다.
+            return Ugs.IsInitialized && Ugs.IsSignedIn ? Ugs.PlayerId ?? string.Empty : string.Empty;
+        }
 
         // ====================================================================
         // Cloud Save Item 파싱 헬퍼

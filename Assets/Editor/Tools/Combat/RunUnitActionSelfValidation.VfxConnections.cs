@@ -86,22 +86,36 @@ namespace Hexiege.Editor.Combat
             Require(markers.Length == 1 && markers[0].functionName == "OnAttackHit" && Mathf.Abs(markers[0].time - 1f) < .00001f
                 && Mathf.Abs(clip.length - 3f) < .00001f, "Mushroom canonical 30fps marker1/cycle3, unchanged cycle.");
             var stats = AssetDatabase.LoadAssetAtPath<UnitStatsConfig>("Assets/_Project/Resources/Config/UnitStatsConfig.asset");
+            // [2026-12-21 회귀 고정 수치 정리] 옛 검사는 설정 값을 고정 숫자(타격 1초 · 쿨다운 3초)와 비교했다. 이 검사의 목적은
+            //   "설정이 실제 애니메이션(마커 · 클립 길이)과 맞는가"이므로, 고정 숫자 대신 바로 위에서 읽은 클립과 직접 비교하는 관계 검사로 바꿨다:
+            //     설정 타격 시각 == 클립의 OnAttackHit 마커 시각,  설정 쿨다운 == 클립 길이(한 번 공격 = 한 사이클).
+            //   마커 1초 · 클립 3초 자체는 위 Require가 애니메이션 계약으로 계속 고정해서 본다(값이 바뀌면 거기서 멈춘다).
             bool found = false;
+            float rowHit = float.NaN, rowCooldown = float.NaN;
             foreach (var row in stats.Stats) if (row.unitType == UnitType.MushroomBomber)
-            { found = row.hitFrameTimes.Length == 1 && row.hitFrameTimes[0] == 1f && row.attackCooldown == 3f; }
-            Require(found, "Protected Mushroom Stats agree with canonical marker/cycle.");
+            {
+                found = row.hitFrameTimes != null && row.hitFrameTimes.Length == 1
+                    && Mathf.Abs(row.hitFrameTimes[0] - markers[0].time) < .00001f
+                    && Mathf.Abs(row.attackCooldown - clip.length) < .00001f;
+                rowHit = row.hitFrameTimes != null && row.hitFrameTimes.Length > 0 ? row.hitFrameTimes[0] : float.NaN;
+                rowCooldown = row.attackCooldown;
+            }
+            Require(found, "Protected Mushroom Stats must agree with the Attack clip: config hit " + rowHit + " == marker " + markers[0].time
+                + ", config cooldown " + rowCooldown + " == clip length " + clip.length + ".");
             ValidateDamageCurrentState();
             ValidateDamageNetworkCurrentValue();
             ValidateDamageParticles(units.GetTimedDamage(UnitType.MushroomBomber));
             ValidateDamageParticles(units.GetTimedDamage(UnitType.InfernoSpirit));
             ValidateTimedDamageWidthFit(units); // [2026-10-26 상태 이펙트 폭 맞춤]
             ValidateRecipientViewPull(units);   // [2026-10-26 D7 후속 — 상태 이펙트를 몸 앞에 그리기]
+            ValidateStatusBodyMaterials(units); // [2026-12-28 상태 이펙트 다듬기 — 몸 빛 · 그을음 · 테두리] (StatusEffects.cs)
             ValidateTimedDamageFlippedFollow(units, buildings); // [2026-10-26 Plan 10 — 뒤집힌 Client 따라가기 직전 바로잡기]
             ValidateRecipientFitTable(units);
             ValidateWriterSnapshotVfx(units, buildings);
             ValidateRuneSpireBoltEndpoint(units, buildings);
             ValidateRuneSpireBoltDeadTargetChestHeight(units, buildings); // [2026-11-10 F0] 맞는 순간 죽은 대상의 번개 끝점 높이
-            ValidateGroundBurstTowerProfile(units, buildings); // [2026-11-03 Plan 7절 V-5] 데이터가 아직 없는 지면 분출 경로
+            ValidateGroundBurstTowerProfile(units, buildings); // [2026-11-03 Plan 7절 V-5] 지면 분출 경로(임시 설정)
+            ValidateVineTowerSmallThorns(units, buildings);    // [2026-12-28 덩굴 탑 잔가시] 실제 프리팹 계약 · 큰 유닛 배율
             ValidateCasterOwnedChargeVfx(units, buildings);
             ValidateProjectilePresetsAndLocalTracer(units, buildings); // [P5 정리] 옛 이름 ValidateLegacyTracerArrivalImpact(R5 검사)
             ValidateChargeUnitLaunchTiming(units, buildings);    // [T-1 보강 — 2026-10-19 차지 유닛 발사 시점]
@@ -1035,12 +1049,14 @@ namespace Hexiege.Editor.Combat
         }
 
         // [2026-10-26 화상 VFX v2 연결] 화상 프리팹 경로.
-        //   v2 = 지금 실제 화상 프리셋이 쓰는 새 프리팹(몸 둘레 방출을 프리팹 스스로 한다 → 폭 맞춤·당김 꺼짐).
+        //   v3 = 지금 실제 화상 프리셋이 쓰는 프리팹(2026-12-28 「그을린 몸」). 몸 위에 붙은 불꽃이라 카메라 쪽 당김 1.75를 다시 켰고,
+        //        나오는 자리는 둘레 맞춤으로 몸통 반경에 맞춘다. 폭 맞춤은 v2와 같이 꺼 둔다.
+        //   v2 = 2026-10-26 ~ 2026-12-28에 쓰던 프리팹(되돌리기용으로 남겨 둠).
         //   옛 프리팹 = 롤백용으로 남겨 둔 예전 화상 프리팹(가운데 한 점에서 Flame_Haze 1장 방출).
         //     폭 맞춤 기능은 지금 어떤 실제 프리셋에서도 켜져 있지 않으므로, "기능 자체가 여전히 맞게 동작하는지"는
         //     이 옛 프리팹 + 메모리에만 만든 시험용 프리셋(폭 맞춤 ON)으로 확인한다. 옛 프리팹을 지우면 이 검사가 실패하며,
         //     그때는 폭 맞춤 fixture가 쓸 다른 "한 점 방출" 프리팹을 정해 이 경로를 바꿔야 한다.
-        private const string BurnV2PrefabPath = "Assets/_Project/Prefabs/VFX/Units/vfx_infernospirit_burn_v2.prefab";
+        private const string CurrentBurnPrefabPath = "Assets/_Project/Prefabs/VFX/Units/vfx_infernospirit_burn_v3.prefab";
         private const string LegacyBurnPrefabPath = "Assets/_Project/Prefabs/VFX/Units/vfx_infernospirit_burn.prefab";
 
         /// <summary>
@@ -1061,23 +1077,23 @@ namespace Hexiege.Editor.Combat
 
         /// <summary>
         /// [2026-10-26 상태 이펙트 폭 맞춤] 화상 불꽃을 몸통 폭에 맞추는 기능을 확인한다.
-        ///   (1) 실제 프리셋 설정: 화상·독·힐 모두 꺼짐. 화상은 2026-10-26 v2 프리팹 연결 때 꺼졌다
+        ///   (1) 실제 프리셋 설정: 화상·독·힐 모두 꺼짐. 화상은 2026-10-26 v2 프리팹 연결 때 꺼졌고 v3도 같다
         ///       (v2는 프리팹이 몸 둘레 Circle 방출을 직접 하므로, 폭 맞춤이 그 Shape를 덮어쓰면 안 된다 — 사용자 승인).
-        ///       화상 프리셋이 실제 v2 프리팹을 가리키는지도 함께 본다. 결정이 바뀌면 이 줄도 함께 바꾼다.
+        ///       화상 프리셋이 지금 쓰기로 한 프리팹(v3)을 가리키는지도 함께 본다. 결정이 바뀌면 이 줄도 함께 바꾼다.
         ///   (2) 순수 공식: 반올림(D3, 2.5 → 3) · 윤곽 안 반경(D4) · 상한(D2) · 잘못된 입력은 폭 맞춤 없음.
         ///   (3) 시험용 프리셋(옛 화상 프리팹 + 폭 맞춤 ON·상한 3, 메모리에만 존재): 넓은 대상 → 방출 켜진 시스템만 범위·개수가 공식대로,
         ///       Burst·방출 꺼진 루트는 그대로, 같은 대상 갱신은 재계산 없음, 자연 반환 뒤 원본 복원, 넓은 → 좁은/Identity 재사용 시 원본 그대로.
         ///       (v2 연결 전에는 실제 화상 프리셋으로 하던 검사다. 기능 코드는 그대로 남아 있으므로 같은 조건으로 계속 확인한다.)
         ///   (4) 실제 크기 표로 시험용 프리셋의 유닛별 결과를 로그에 남긴다 — 다시 켤 때의 참고값(실제 화면 값이 아님).
         ///   (5) 재생 실패 거부 · 강제 정리 경로 원복, 원복이 빠진 채 다음 재생이 시작돼도 먼저 원본으로 돌아감(이중 안전장치).
-        ///   (6) 옵션이 꺼진 실제 독 프리셋: 넓은 대상이어도 모든 값이 원본 그대로.
-        ///   (7) 옵션이 꺼진 실제 화상 프리셋(v2): 넓은 대상이어도 v2가 직접 정한 Shape·개수가 원본 그대로.
-        ///   힐(옵션 꺼짐)의 "넓은 대상이어도 그대로"는 기존 Bloom fixture(RunUnitActionSelfValidation.cs)에 덧붙였다.
+        ///   (6)(7) 폭 맞춤이 꺼진 실제 독 · 화상 프리셋: 넓은 대상에서 Shape 반지름만 둘레 맞춤 공식대로 바뀌고 개수 · 모양은 원본 그대로,
+        ///       반환 뒤에는 반지름도 원본으로 돌아온다(2026-12-28 둘레 맞춤 추가 전에는 모든 값이 그대로였다).
+        ///   힐의 같은 확인은 기존 Bloom fixture(RunUnitActionSelfValidation.cs)에 있다.
         /// EditMode에서는 OnDisable이 자동으로 불리지 않으므로 기존 fixture처럼 리플렉션으로 직접 호출한다.
         /// </summary>
         private static void ValidateTimedDamageWidthFit(UnitEffectConfig units)
         {
-            // actualBurn = 게임이 실제로 쓰는 화상 프리셋(v2, 폭 맞춤 꺼짐).
+            // actualBurn = 게임이 실제로 쓰는 화상 프리셋(v3, 폭 맞춤 꺼짐).
             // burn = 아래 (3)~(5)에서 폭 맞춤 기능을 시험하기 위한 메모리 전용 복제본(옛 프리팹 + 폭 맞춤 ON). try 직전에 만든다.
             var actualBurn = units.GetTimedDamage(UnitType.InfernoSpirit);
             var poison = units.GetTimedDamage(UnitType.MushroomBomber);
@@ -1085,12 +1101,12 @@ namespace Hexiege.Editor.Combat
             Require(actualBurn?.VfxPrefab != null && poison?.VfxPrefab != null && heal?.VfxPrefab != null,
                 "Burn, poison and heal recipient presets exist for the width-fit fixture.");
 
-            // (1) 실제 프리셋 설정 — 화상은 v2 연결로 꺼짐(2026-10-26), 독·힐은 D1대로 꺼짐.
-            //     경로 비교는 GUID로 연결된 프리팹이 실제로 v2 파일인지 확인한다(옛 프리팹으로 되돌아가 있으면 실패).
-            Require(AssetDatabase.GetAssetPath(actualBurn.VfxPrefab) == BurnV2PrefabPath,
-                "Burn preset uses the v2 burn prefab (2026-10-26). path=" + AssetDatabase.GetAssetPath(actualBurn.VfxPrefab));
+            // (1) 실제 프리셋 설정 — 화상은 v2 연결로 꺼짐(2026-10-26, v3도 같음), 독·힐은 D1대로 꺼짐.
+            //     경로 비교는 GUID로 연결된 프리팹이 실제로 v3 파일인지 확인한다(예전 프리팹으로 되돌리면 실패하는 것이 정상이다 — 그때는 이 경로와 당김 검사도 함께 되돌린다).
+            Require(AssetDatabase.GetAssetPath(actualBurn.VfxPrefab) == CurrentBurnPrefabPath,
+                "Burn preset uses the v3 burn prefab (2026-12-28). path=" + AssetDatabase.GetAssetPath(actualBurn.VfxPrefab));
             Require(!actualBurn.WidthFitEnabled,
-                "Burn preset keeps width fit off — the v2 prefab spreads its own emission around the body (2026-10-26).");
+                "Burn preset keeps width fit off — the prefab spreads its own emission around the body (2026-10-26, v3 same).");
             Require(!poison.WidthFitEnabled && !heal.WidthFitEnabled,
                 "Poison and heal presets keep width fit off (user decision D1 — current behavior preserved).");
 
@@ -1222,7 +1238,7 @@ namespace Hexiege.Editor.Combat
                 Require(returned == 3, "Narrow and identity burn plays return naturally.");
 
                 // ── (4) 실제 크기 표로 유닛별 결과 기록(통과 조건은 상한·원복만 — 표는 사용자가 다시 잴 수 있다) ──
-                //   [2026-10-26 v2 연결] 시험용 프리셋(옛 프리팹 + 폭 맞춤 ON) 기준 값이다. 실제 화상(v2)은 폭 맞춤이 꺼져 있어
+                //   [2026-10-26 v2 연결] 시험용 프리셋(옛 프리팹 + 폭 맞춤 ON) 기준 값이다. 실제 화상(v3)은 폭 맞춤이 꺼져 있어
                 //   게임 화면과는 다르다 — 로그 문구에 그 점을 적어 사용자가 실기 화면과 대조하다 헷갈리지 않게 한다.
                 string report = null;
                 foreach (var type in new[] { UnitType.Tank, UnitType.CannonCart, UnitType.BearGuard, UnitType.StreamSpirit, UnitType.RabbitTrickster })
@@ -1270,7 +1286,7 @@ namespace Hexiege.Editor.Combat
                     "Play start restores authored modules even if a previous restore was missed (double safety).");
                 DrainBurn();
 
-                // ── (6) 옵션이 꺼진 실제 독 프리셋: 넓은 대상이어도 원본 그대로 ──
+                // ── (6) 폭 맞춤이 꺼진 실제 독 프리셋: 넓은 대상에서 나오는 자리의 반지름만 바뀐다(2026-12-28 둘레 맞춤) ──
                 var poisonInstance = UnityEngine.Object.Instantiate(poison.VfxPrefab, root.transform);
                 poisonInstance.SetActive(false);
                 var poisonItem = poisonInstance.AddComponent<VfxPoolItem>();
@@ -1279,15 +1295,15 @@ namespace Hexiege.Editor.Combat
                 var poisonAuthored = SnapshotWidthFitModules(poisonSystems);
                 poisonItem.PlayTimedDamage(channel.Upsert(VfxUnit(nextUnit++), 1, TimedDamageVisual.Poison, 3f), pose.transform, poison, channel,
                     new RecipientFit(.521f, Vector3.zero, wideRadius));
-                Require(SameWidthFitModules(SnapshotWidthFitModules(poisonSystems), poisonAuthored),
-                    "Width-fit-off poison keeps every authored module even on a wide recipient.");
+                RequireRingFitOnly(SnapshotWidthFitModules(poisonSystems), poisonAuthored, poison, wideRadius, poisonInstance.transform, "Poison on a wide recipient");
                 poisonItem.StopTimedDamage(poisonItem.DamageLease, "Expired");
                 foreach (var ps in poisonSystems) { ps.Simulate(30f, false, false, false); ps.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
                 poisonItem.Return();
                 Require(poisonReturned == 1 && SameWidthFitModules(SnapshotWidthFitModules(poisonSystems), poisonAuthored),
-                    "Width-fit-off poison natural return keeps authored modules.");
+                    "Poison natural return restores every authored module.");
 
-                // ── (7) [2026-10-26 v2 연결] 옵션이 꺼진 실제 화상 프리셋(v2): 넓은 대상이어도 원본 그대로 ──
+                // ── (7) 폭 맞춤이 꺼진 실제 화상 프리셋: 넓은 대상에서 나오는 자리의 반지름만 바뀐다(2026-12-28 v3 · 둘레 맞춤) ──
+                //   (아래 네 줄은 v2를 연결한 2026-10-26의 설명이다. v3도 프리팹이 모양 · 개수를 직접 정하는 점은 같다.)
                 //   v2는 각 레이어(Flame_Tongues·Embers·Base_Glow·Smoke_Wisp)가 몸 둘레 Circle 방출 반경·개수를 프리팹에서 직접 정한다.
                 //   폭 맞춤이 켜져 있으면 방출이 켜진 레이어 전부의 Shape 반경·회전·개수를 덮어써 그 모양이 깨지므로,
                 //   "탱크 크기 대상에서도 한 값도 바뀌지 않는다"를 실제 프리셋·실제 프리팹으로 확인한다.
@@ -1299,15 +1315,14 @@ namespace Hexiege.Editor.Combat
                 var v2Authored = SnapshotWidthFitModules(v2Systems);
                 v2Item.PlayTimedDamage(channel.Upsert(VfxUnit(nextUnit++), 1, TimedDamageVisual.Burn, 3f), pose.transform, actualBurn, channel,
                     new RecipientFit(.521f, Vector3.zero, wideRadius));
-                Require(SameWidthFitModules(SnapshotWidthFitModules(v2Systems), v2Authored),
-                    "Width-fit-off actual burn (v2) keeps every authored module even on a wide recipient.");
+                RequireRingFitOnly(SnapshotWidthFitModules(v2Systems), v2Authored, actualBurn, wideRadius, v2Instance.transform, "Actual burn on a wide recipient");
                 v2Item.StopTimedDamage(v2Item.DamageLease, "Expired");
                 // [2026-10-27 옛 줄 — 기록용] v2는 Prewarm ON이라 이 재현으로는 반환되지 않았다(DrainTimedDamageFixtureSystems 머리 주석).
                 // foreach (var ps in v2Systems) { ps.Simulate(30f, false, false, false); ps.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
                 DrainTimedDamageFixtureSystems(v2Systems, "WidthFit(7)/" + actualBurn.VfxPrefab.name);
                 v2Item.Return();
                 Require(v2Returned == 1 && SameWidthFitModules(SnapshotWidthFitModules(v2Systems), v2Authored),
-                    "Width-fit-off actual burn (v2) natural return keeps authored modules.");
+                    "Actual burn natural return restores every authored module.");
             }
             finally
             {
@@ -1320,41 +1335,43 @@ namespace Hexiege.Editor.Combat
         /// <summary>
         /// [2026-10-26 D7 후속 — 상태 이펙트를 몸 앞에 그리기] (Plan _Tasks/2026-10-26/18_34_status-effect-width-fit 8-4 6번, 사용자 결정 D7-4)
         /// 상태 이펙트를 카메라 쪽으로 (몸통 반경 × 프리셋 비율)만큼 당기는 기능을 확인한다.
-        ///   (1) 실제 프리셋 설정: 화상·독·힐 모두 0(꺼짐). 화상은 2026-10-26 v2 프리팹 연결 때 1.75 → 0으로 꺼졌다
-        ///       (뒤쪽 불꽃이 몸에 가려지는 차이가 "몸을 감싸는 느낌"을 만든다 — 당기면 사라진다. 사용자 승인). 독·힐은 D7-3대로 꺼짐.
+        ///   (1) 실제 프리셋 설정: 화상·독 1.75(켜짐), 힐 0(꺼짐).
+        ///       독은 v3(2026-12-28 「흘러내리는 독 + 옅은 김」)에서 켰다 — 방울이 몸 앞으로 흘러내려야 해서 몸에 가려지면 안 된다(사용자가 고른 시안의 모습).
+        ///       화상은 v2(2026-10-26)에서 0이었다가 v3(2026-12-28)에서 다시 켜졌다 —
+        ///       사용자가 "오라 같다"고 본 몸 둘레 불꽃 대신 몸 위에 붙은 불꽃을 골라서, 몸에 가려지면 안 되기 때문이다. 힐은 D7-3대로 꺼짐.
         ///       결정이 바뀌면 이 줄도 함께 바꾼다.
-        ///   [2026-10-26 v2 연결] 아래 (3)~(6)의 "화상"은 실제 화상 프리셋을 메모리에서 복제하고 비율만 1.75로 바꾼 시험용 프리셋이다
-        ///       (프리팹은 실제 화상 프리팹 v2 그대로). 당김 기능 코드는 남아 있으므로 v2 연결 전과 같은 조건으로 계속 확인한다.
-        ///       실제 화상 프리셋(꺼짐)이 위치를 바꾸지 않는지는 (7)에서 독과 함께 본다.
+        ///   아래 (3)~(6)의 "화상"은 실제 화상 프리셋을 메모리에서 복제하고 비율만 1.75로 바꾼 시험용 프리셋이다
+        ///       (프리팹은 실제 화상 프리팹 그대로). 실제 화상 프리셋(켜짐)이 공식대로 당겨지는지는 (7)에서 본다.
         ///   (2) 순수 공식: 당김 = 카메라 반대 방향 × 비율 × 반경. 비율·반경 0·NaN·무한대, 카메라 방향 0·NaN이면 당김 없음.
         ///   (3) 로그 값: 옵션 꺼짐 = null(독·힐 로그 불변) · 반경 없음 "NoRadius" · 카메라 없음 "NoCamera" · 정상 = 거리.
-        ///   (4) 시험용 화상 프리셋(실제 v2 프리팹 + 비율 1.75) + 시험용 직교 카메라(55°): 위치 = 기존 공식 + 당김, 카메라 화면 기준 좌표(오른쪽·위쪽 성분)는
+        ///   (4) 시험용 화상 프리셋(실제 프리팹 + 비율 1.75) + 시험용 직교 카메라(55°): 위치 = 기존 공식 + 당김, 카메라 화면 기준 좌표(오른쪽·위쪽 성분)는
         ///       당기기 전과 같다. 같은 대상 갱신·따라붙기·대상 회전 변경 뒤에도 당김 벡터·방향이 그대로다.
         ///   (5) 반경 0 fit(기존 2인자 fixture와 같은 값) → 기존 공식 그대로. 넓은 → 반경 0 / Identity 재사용 → 당김 0.
         ///   (6) 자연 반환 · 재생 실패 거부 · 강제 정리(OnDisable)에서 당김이 0으로 돌아온다. 카메라가 없으면 당김 0, 예외 없음.
-        ///   (7) 옵션이 꺼진 실제 독 프리셋 · 실제 화상 프리셋(v2): 반경·카메라가 있어도 위치가 기존 공식 그대로.
+        ///   (7) 옵션이 꺼진 실제 독 프리셋은 위치가 기존 공식 그대로, 켜진 실제 화상 프리셋은 기존 공식 + 당김.
         ///   (8) 힐 경로: 실제 힐 프리셋(꺼짐)은 당김 0. 시험용 복제 프리셋(비율 1.75, 메모리에만 존재)으로 힐 경로의 당김·원복을 확인.
         ///   (9) 실제 크기 표로 유닛별 당김 거리를 로그에 남긴다 — 사용자 육안 확인과 대조용(통과 조건 아님).
-        ///       [2026-10-26 v2 연결] 실제 화상 프리셋 기준이라 지금은 모든 유닛이 "Off"로 찍히는 것이 정상이다.
         /// 시험용 카메라는 Camera 컴포넌트를 꺼 둔 숨김 오브젝트라 에디터 화면에 아무것도 그리지 않는다.
         /// VfxPoolItem.ViewPullCameraOverride는 finally에서 반드시 null로 되돌린다(다른 검사가 실제 Camera.main을 쓰게).
         /// </summary>
         private static void ValidateRecipientViewPull(UnitEffectConfig units)
         {
-            // actualBurn = 게임이 실제로 쓰는 화상 프리셋(v2, 당김 꺼짐).
-            // burn = (3)~(6)에서 당김 기능을 시험하기 위한 메모리 전용 복제본(같은 v2 프리팹 + 비율 1.75). try 직전에 만든다.
+            // actualBurn = 게임이 실제로 쓰는 화상 프리셋(v3, 당김 1.75).
+            // burn = (3)~(6)에서 당김 기능을 시험하기 위한 메모리 전용 복제본(같은 프리팹 + 비율 1.75). try 직전에 만든다.
             var actualBurn = units.GetTimedDamage(UnitType.InfernoSpirit);
             var poison = units.GetTimedDamage(UnitType.MushroomBomber);
             var heal = units.GetHeal(UnitType.BloomFairy);
             Require(actualBurn?.VfxPrefab != null && poison?.VfxPrefab != null && heal?.VfxPrefab != null,
                 "Burn, poison and heal recipient presets exist for the view-pull fixture.");
 
-            // (1) 실제 프리셋 설정 — 화상은 v2 연결로 꺼짐(2026-10-26), 독·힐은 D7-3대로 꺼짐.
-            Require(actualBurn.ViewPullRadiusRatio == 0f,
-                "Burn preset keeps the camera pull off — rear flames hidden by the body give the v2 wrap-around look (2026-10-26). ratio="
+            // (1) 실제 프리셋 설정 — 화상 v3 · 독 v3 연결로 켜짐(2026-12-28), 힐은 D7-3대로 꺼짐.
+            Require(Mathf.Approximately(actualBurn.ViewPullRadiusRatio, EffectPreset.RecommendedViewPullRadiusRatio),
+                "Burn preset pulls toward the camera — v3 flames sit on the body and must not be hidden by it (2026-12-28). ratio="
                 + actualBurn.ViewPullRadiusRatio);
-            Require(poison.ViewPullRadiusRatio == 0f && heal.ViewPullRadiusRatio == 0f,
-                "Poison and heal presets keep the camera pull off (user decision D7-3 — current behavior preserved).");
+            Require(Mathf.Approximately(poison.ViewPullRadiusRatio, EffectPreset.RecommendedViewPullRadiusRatio),
+                "Poison preset pulls toward the camera — v3 drops run down in front of the body (2026-12-28). ratio=" + poison.ViewPullRadiusRatio);
+            Require(heal.ViewPullRadiusRatio == 0f,
+                "Heal preset keeps the camera pull off (user decision D7-3 — current behavior preserved).");
 
             // (2) 순수 공식
             Vector3 tiltForward = Quaternion.Euler(55f, 0f, 0f) * Vector3.forward; // 실제 게임 카메라와 같은 기울기
@@ -1388,7 +1405,7 @@ namespace Hexiege.Editor.Combat
             Vector3 DamagePull(VfxPoolItem i) => (Vector3)damagePullField.GetValue(i);
             Vector3 BloomPull(VfxPoolItem i) => (Vector3)bloomPullField.GetValue(i);
 
-            // 시험용 화상 프리셋: 실제 화상 프리셋 복제 + 비율 1.75(옛 실제 값 = 권장값). 프리팹은 실제 v2 그대로 두고 폭 맞춤은 끈다
+            // 시험용 화상 프리셋: 실제 화상 프리셋 복제 + 비율 1.75(옛 실제 값 = 권장값). 프리팹은 실제 화상 프리팹 그대로 두고 폭 맞춤은 끈다
             //   (당김은 transform 위치만 옮기므로 프리팹 모양과 무관하다. 폭 맞춤까지 켜면 이 검사가 볼 필요 없는 모듈 값이 바뀐다).
             var burn = CloneFixturePreset(actualBurn, actualBurn.VfxPrefab, false, EffectPreset.RecommendedViewPullRadiusRatio);
             var root = new GameObject("ViewPullFixture") { hideFlags = HideFlags.HideAndDontSave };
@@ -1412,10 +1429,11 @@ namespace Hexiege.Editor.Combat
 
                 // (3) 로그 값
                 var bearFit = new RecipientFit(.53f, new Vector3(0f, .01f, .02f), .22f);
-                Require(Resolve(poison, bearFit, out Vector3 offPull) == null && offPull == Vector3.zero,
-                    "Pull-off preset (poison) adds no log text and no pull.");
-                Require(Resolve(actualBurn, bearFit, out Vector3 actualBurnPull) == null && actualBurnPull == Vector3.zero,
-                    "Pull-off actual burn preset (v2) adds no log text and no pull (no ViewPull= in the burn play log).");
+                Require(Resolve(heal, bearFit, out Vector3 offPull) == null && offPull == Vector3.zero,
+                    "Pull-off preset (heal) adds no log text and no pull.");
+                Require(Resolve(actualBurn, bearFit, out Vector3 actualBurnPull) != null
+                        && VfxApprox(actualBurnPull, toward * (actualBurn.ViewPullRadiusRatio * .22f)),
+                    "Actual burn preset (v3) logs its pull and pulls by radius × ratio.");
                 Require(Resolve(burn, new RecipientFit(.53f, Vector3.zero), out Vector3 noRadiusPull) == "NoRadius" && noRadiusPull == Vector3.zero,
                     "Unknown body radius logs ViewPull=NoRadius and does not pull.");
                 string expectedBear = (burn.ViewPullRadiusRatio * .22f).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
@@ -1437,7 +1455,7 @@ namespace Hexiege.Editor.Combat
                 Vector3 BasePosition(EffectPreset preset, RecipientFit fit) => pose.transform.position
                     + pose.transform.rotation * (preset.LocalPositionOffset + fit.SafeFootOffset);
 
-                // ── (4) 시험용 화상 프리셋(실제 v2 프리팹 + 비율 1.75) ──
+                // ── (4) 시험용 화상 프리셋(실제 프리팹 + 비율 1.75) ──
                 var instance = UnityEngine.Object.Instantiate(burn.VfxPrefab, root.transform);
                 instance.SetActive(false);
                 var item = instance.AddComponent<VfxPoolItem>();
@@ -1452,7 +1470,7 @@ namespace Hexiege.Editor.Combat
                 void DrainBurn()
                 {
                     item.StopTimedDamage(item.DamageLease, "Expired");
-                    // [2026-10-27 옛 줄 — 기록용] 이 fixture의 화상은 실제 v2 프리팹(Prewarm ON)이라 이 재현으로는 반환되지 않았다.
+                    // [2026-10-27 옛 줄 — 기록용] 이 fixture의 화상은 실제 프리팹(v2 · v3 모두 Prewarm ON)이라 이 재현으로는 반환되지 않았다.
                     // foreach (var ps in systems) { ps.Simulate(30f, false, false, false); ps.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
                     DrainTimedDamageFixtureSystems(systems, "ViewPull/" + burn.VfxPrefab.name);
                     item.Return();
@@ -1512,25 +1530,27 @@ namespace Hexiege.Editor.Combat
                 DrainBurn();
                 fixtureCamera = cam;
 
-                // (7) 옵션이 꺼진 실제 독 프리셋
+                // (7) 실제 독 프리셋(v3, 당김 1.75) — 2026-12-28 전에는 꺼져 있어 "위치가 그대로"를 확인했다
                 var poisonInstance = UnityEngine.Object.Instantiate(poison.VfxPrefab, root.transform);
                 poisonInstance.SetActive(false);
                 var poisonItem = poisonInstance.AddComponent<VfxPoolItem>();
                 int poisonReturned = 0; poisonItem.Setup(poison.VfxPrefab, _ => poisonReturned++);
                 var poisonSystems = poisonInstance.GetComponentsInChildren<ParticleSystem>(true);
                 poisonItem.PlayTimedDamage(channel.Upsert(VfxUnit(nextUnit++), 1, TimedDamageVisual.Poison, 3f), pose.transform, poison, channel, bearFit);
-                Require(DamagePull(poisonItem) == Vector3.zero && VfxApprox(poisonInstance.transform.position, BasePosition(poison, bearFit)),
-                    "Pull-off poison keeps the old position even with a radius and a camera.");
+                Require(VfxApprox(DamagePull(poisonItem), toward * (poison.ViewPullRadiusRatio * .22f))
+                        && VfxApprox(poisonInstance.transform.position, BasePosition(poison, bearFit) + DamagePull(poisonItem)),
+                    "Actual poison (v3) position = old position + camera pull.");
                 poisonItem.StopTimedDamage(poisonItem.DamageLease, "Expired");
                 foreach (var ps in poisonSystems) { ps.Simulate(30f, false, false, false); ps.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
                 poisonItem.Return();
-                Require(poisonReturned == 1, "Pull-off poison returns naturally.");
-                // [2026-10-26 v2 연결] 실제 화상 프리셋(당김 꺼짐): (4)와 같은 v2 인스턴스를 실제 프리셋으로 재생해 위치가 기존 공식 그대로인지 본다.
+                Require(poisonReturned == 1, "Actual poison (v3) returns naturally.");
+                // [2026-12-28 v3 연결] 실제 화상 프리셋(당김 1.75): (4)와 같은 인스턴스를 실제 프리셋으로 재생해 위치가 기존 공식 + 당김인지 본다.
                 //   같은 프리팹이므로 풀 재사용과 같은 상황이며, 직전 시험용 재생의 당김이 남지 않는 것도 함께 확인된다.
                 fixtureCamera = cam;
                 item.PlayTimedDamage(channel.Upsert(VfxUnit(nextUnit++), 1, TimedDamageVisual.Burn, 3f), pose.transform, actualBurn, channel, bearFit);
-                Require(DamagePull(item) == Vector3.zero && VfxApprox(instance.transform.position, BasePosition(actualBurn, bearFit)),
-                    "Pull-off actual burn (v2) keeps the old position even with a radius and a camera.");
+                Require(VfxApprox(DamagePull(item), toward * (actualBurn.ViewPullRadiusRatio * .22f))
+                        && VfxApprox(instance.transform.position, BasePosition(actualBurn, bearFit) + DamagePull(item)),
+                    "Actual burn (v3) position = old position + camera pull.");
                 DrainBurn();
 
                 // ── (8) 힐 경로 ──
@@ -1587,12 +1607,12 @@ namespace Hexiege.Editor.Combat
                 foreach (var type in new[] { UnitType.BearGuard, UnitType.Tank, UnitType.CannonCart, UnitType.StreamSpirit,
                     UnitType.LittleKnight, UnitType.RabbitTrickster })
                 {
-                    // 실제 화상 프리셋 기준(지금은 당김 꺼짐 → 모든 유닛 "Off"가 정상).
+                    // 실제 화상 프리셋 기준(v3는 당김이 켜져 있어 유닛마다 거리가 찍히는 것이 정상).
                     string entry = type + ":" + (Resolve(actualBurn, units.GetRecipientFit(type), out _) ?? "Off");
                     report = report == null ? entry : report + "|" + entry;
                 }
                 GameLog.Dev.Info("Combat", "RunUnitActionSelfValidation",
-                    "화상 카메라 쪽 당김 — 실제 화상 프리셋·크기 표 기준 유닛별 당김 거리(m) = 몸통 반경 × 프리셋 비율. Off = 꺼짐(v2 연결 후 정상)",
+                    "화상 카메라 쪽 당김 — 실제 화상 프리셋·크기 표 기준 유닛별 당김 거리(m) = 몸통 반경 × 프리셋 비율. Off = 꺼짐",
                     "ViewPull=" + report);
             }
             finally
@@ -1927,8 +1947,8 @@ namespace Hexiege.Editor.Combat
 
         /// <summary>
         /// [2026-11-03 타워 공격 표현 개편 — Plan 7절 V-5] 지면 분출(GroundBurst) 재생 경로를 실제 에셋을 바꾸지 않고 확인한다.
-        /// 아직 지면 분출 데이터(덩굴 타워 줄)가 없으므로, 메모리 전용 임시 설정 객체에 GroundBurst 줄 1개를 만들고
-        /// 발사 프리셋은 파티클이 있는 실제 RuneSpire 프리셋을 빌려 쓴다.
+        /// 이 검사를 만들 때는 지면 분출 데이터(덩굴 타워 줄)가 없어서, 메모리 전용 임시 설정 객체에 GroundBurst 줄 1개를 만들고
+        /// 발사 프리셋은 파티클이 있는 실제 RuneSpire 프리셋을 빌려 쓴다. 실제 덩굴 탑 데이터는 ValidateVineTowerSmallThorns가 본다.
         /// 확인: 재생 위치 = 스냅샷 Impact + 프리셋 위치 보정, 번개 추적 없음, 대상을 옮긴 뒤에도 위치가 그대로.
         /// 임시 객체(설정 · 오브젝트)는 끝나면 모두 지운다.
         /// </summary>
@@ -1999,6 +2019,102 @@ namespace Hexiege.Editor.Combat
                 UnityEngine.Object.DestroyImmediate(root);
                 UnityEngine.Object.DestroyImmediate(targetGo);
                 UnityEngine.Object.DestroyImmediate(temp); // 메모리 전용 임시 설정(에셋 아님) 정리
+            }
+        }
+
+        /// <summary>
+        /// [2026-12-28 덩굴 탑 잔가시] 실제 덩굴 탑 이펙트가 재생 계약을 지키는지, 큰 유닛에서 커지는지 확인한다.
+        ///   T-1 배율 계산: 작은 몸 · 잘못된 값 = 1배, 큰 몸 = 반경에 비례, 상한 1.75배.
+        ///   T-2 실제 크기 표: 탱크 · 대포 수레는 1.5배보다 크고, 모든 유닛이 1 ~ 1.75배 안이다.
+        ///   T-3 프리팹: 모든 파티클이 반복 없음 · 멈춤 동작 없음 · 크기 상속(Hierarchy) · 0.8초 안에 끝남, 가시 6개는 모델 연결됨.
+        ///   T-4 실제 재생: 종류를 알면 그 배율로 커지고 기록에 BurstScale이 남는다. 종류를 모르면 원래 크기이고 기록이 예전과 같다.
+        ///   T-5 번쩍임 방지: 가시가 보이는 모든 순간에 납작하지 않다(세로가 가로의 0.3배 이상). 숨는 순간에는 세 축이 함께 0이다.
+        ///       세로만 0이고 가로가 남으면 납작한 원반이 그려지고 빛 계산이 깨져 화면이 하얗게 번쩍인다(2026-12-28 폰에서 확인).
+        /// </summary>
+        private static void ValidateVineTowerSmallThorns(UnitEffectConfig units, BuildingEffectConfig buildings)
+        {
+            // T-1
+            Require(Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(0.1f), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(0f), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(float.NaN), 1f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(UnitEffectConfig.GroundBurstReferenceRadius * 1.5f), 1.5f)
+                    && Mathf.Approximately(UnitEffectConfig.CalculateGroundBurstScale(5f), UnitEffectConfig.GroundBurstMaxScale),
+                "[THORN T-1] Ground burst scale is 1 for small/unknown bodies, proportional for wide bodies and capped.");
+            // T-2
+            Require(units.GetGroundBurstScale(UnitType.Tank) > 1.5f && units.GetGroundBurstScale(UnitType.CannonCart) > 1.5f,
+                "[THORN T-2] Tank and CannonCart enlarge the thorns so that their bodies do not hide them.");
+            foreach (UnitType type in System.Enum.GetValues(typeof(UnitType)))
+            {
+                float scale = units.GetGroundBurstScale(type);
+                Require(scale >= 1f && scale <= UnitEffectConfig.GroundBurstMaxScale, "[THORN T-2] Scale stays in range for " + type + ".");
+            }
+            // T-3
+            Require(buildings.TryGetTowerProfile(RaceId.Transcendence, out TowerAttackProfile profile)
+                    && profile.kind == TowerAttackKind.GroundBurst && profile.launchPreset != null && profile.launchPreset.VfxPrefab != null
+                    && AssetDatabase.GetAssetPath(profile.launchPreset.VfxPrefab).EndsWith("vfx_vinetower_attack.prefab"),
+                "[THORN T-3] VineTower uses its own thorn prefab.");
+            var prefab = profile.launchPreset.VfxPrefab;
+            Require(prefab.GetComponent<ParticleSystem>() != null, "[THORN T-3] The prefab root has a particle system.");
+            int thorns = 0;
+            foreach (var ps in prefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = ps.main;
+                Require(!main.loop && main.stopAction == ParticleSystemStopAction.None && main.scalingMode == ParticleSystemScalingMode.Hierarchy
+                        && main.startDelay.constantMax + main.startLifetime.constantMax <= .8f && main.duration <= .8f,
+                    "[THORN T-3] One-shot contract: " + ps.name + ".");
+                if (!ps.name.StartsWith("Thorn_")) continue;
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                Require(renderer.renderMode == ParticleSystemRenderMode.Mesh && renderer.alignment == ParticleSystemRenderSpace.Local
+                        && renderer.mesh != null && renderer.sharedMaterial != null,
+                    "[THORN T-3] " + ps.name + " draws the thorn mesh in local alignment.");
+                // T-5: 수명 전체를 촘촘히 훑는다. 곡선 키가 아니라 실제로 계산된 크기를 보므로 키 사이도 놓치지 않는다.
+                var size = ps.sizeOverLifetime;
+                Require(size.enabled && size.separateAxes, "[THORN T-5] " + ps.name + " animates its size per axis.");
+                float tallest = 0f;
+                for (int step = 0; step <= 2000; step++)
+                {
+                    float time = step / 2000f;
+                    float width = Mathf.Max(Mathf.Abs(size.x.Evaluate(time)), Mathf.Abs(size.z.Evaluate(time)));
+                    float height = Mathf.Abs(size.y.Evaluate(time));
+                    tallest = Mathf.Max(tallest, height);
+                    Require(width <= .0001f || height >= width * .3f,
+                        "[THORN T-5] " + ps.name + " must never be drawn flat (white flash): life " + time + ", height " + height + ", width " + width + ".");
+                }
+                Require(tallest > 1f, "[THORN T-5] " + ps.name + " still rises to its full size.");
+                thorns++;
+            }
+            Require(thorns == 6, "[THORN T-3] Six thorns.");
+            // T-4
+            var root = new GameObject("VineThornFixture") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var manager = root.AddComponent<EffectManager>();
+                typeof(EffectManager).GetField("_vfxContainer", VfxFields).SetValue(manager, root.transform);
+                manager.Initialize(units, buildings, null);
+                Require(manager.TowerAttackUsesTargetType(RaceId.Transcendence) && manager.TowerAttackUsesTargetType(RaceId.Spirit)
+                        && !manager.TowerAttackUsesTargetType(RaceId.Human) && !manager.TowerAttackNeedsTargetTracking(RaceId.Transcendence),
+                    "[THORN T-4] VineTower reads the target type at receive time but never tracks the target.");
+                var s = new AttackEffectPresentation { Match = 1, Lifetime = 1, Sequence = 1, AttackerId = 98031, TargetId = 98030,
+                    Visual = AttackEffectVisual.Tower, Race = RaceId.Transcendence, Source = Vector3.zero, Impact = new Vector3(2f, 0f, 3f), ImpactTime = 1d };
+                Require(manager.PlayAttackEffect(s, s.Source, s.Impact, out string unknownOutcome) && unknownOutcome == "AuthoritySnapshotStarted",
+                    "[THORN T-4] Unknown target type plays at the original size.");
+                var item = root.GetComponentInChildren<VfxPoolItem>(true);
+                Vector3 normal = item.transform.localScale;
+                item.Return();
+                s.Sequence = 2;
+                float tankScale = units.GetGroundBurstScale(UnitType.Tank);
+                Require(manager.PlayAttackEffect(s, s.Source, s.Impact, out string tankOutcome, default, null, UnitType.Tank)
+                        && tankOutcome.Contains("BurstScale=") && tankOutcome.Contains("TargetType=Tank"),
+                    "[THORN T-4] Known target type is recorded with its scale.");
+                item = null;
+                foreach (var candidate in root.GetComponentsInChildren<VfxPoolItem>(false)) item = candidate;
+                Require(item != null && VfxApprox(item.transform.localScale, normal * tankScale),
+                    "[THORN T-4] The whole effect is enlarged by the Tank scale.");
+                item.Return();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
             }
         }
 

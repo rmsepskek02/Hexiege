@@ -8,7 +8,7 @@
 //     │      [배경 이미지]         │
 //     │       "로딩 중..."         │  ← 초기화 진행 중 (SetStatus)
 //     └───────────────────────────┘
-//         ↓ 초기화(AudioManager + Firebase + UIManager) 완료
+//         ↓ 초기화(AudioManager + 업데이트 확인 + 로그인) 완료
 //     ┌───────────────────────────┐
 //     │      [배경 이미지]         │
 //     │     "Tap to Start"         │  ← alpha 0↔1 깜빡임 (ShowTapToStart)
@@ -16,7 +16,7 @@
 //         ↓ 화면 탭
 //     로그인 X: SplashOverlay 전체 페이드아웃 (FadeOut) → 로그인 화면 노출
 //     로그인 O + Lobby 로 바로 감   : FadeOut 없이 즉시 → 로딩 인디케이터 → Lobby 이동
-//     로그인 O + Login 씬에 더 머묾 : 페이드아웃한다(닉네임 설정 · 이메일 인증 화면을
+//     로그인 O + Login 씬에 더 머묾 : 페이드아웃한다(닉네임 설정 화면을
 //                                     오버레이가 가리면 안 되므로 — 아래 skipFade 설명 참조)
 //
 // 역할 정리:
@@ -59,7 +59,7 @@ namespace Hexiege.Presentation
     /// Login 씬 진입 시 표시되는 스플래시 오버레이.
     /// 초기화 중에는 상태 문구를, 완료 후에는 "Tap to Start" 깜빡임을 보여주고,
     /// 사용자가 화면을 탭하면 다음 화면으로 넘어간다. 대부분의 분기는 페이드아웃한 뒤 콜백을
-    /// 실행하지만(로그인 선택 · 닉네임 설정 · 이메일 인증), Lobby 씬으로 바로 가는 분기만
+    /// 실행하지만(로그인 선택 · 닉네임 설정), Lobby 씬으로 바로 가는 분기만
     /// 페이드아웃 없이 콜백을 즉시 실행한다(파일 머리말의 화면 흐름 참조).
     /// </summary>
     public class SplashOverlayView : MonoBehaviour, IPointerClickHandler
@@ -174,8 +174,7 @@ namespace Hexiege.Presentation
         /// <summary>
         /// 초기화 완료 후 호출. 상태 문구를 숨기고 "Tap to Start" 텍스트를
         /// alpha 0↔1로 무한 반복 깜빡이게 하며, 화면 탭 입력을 허용한다.
-        /// ⚠️ 자동 로그인이 실패한 경우만이 아니다 — 부트스트래퍼는 자동 로그인이 성공했을 때도,
-        ///   이메일 인증이 남았을 때도 이 메서드를 거친다(세 분기 전부가 탭 대기를 지난다).
+        /// 자동 로그인에 성공했을 때와, 한 번 로그인한 폰이 인터넷 없이 켜졌을 때 이 메서드를 거친다.
         ///   달라지는 것은 탭 뒤에 실행될 콜백과 페이드아웃 여부뿐이다.
         /// </summary>
         public void ShowTapToStart()
@@ -243,7 +242,7 @@ namespace Hexiege.Presentation
         /// <param name="skipFade">
         /// true이면 FadeOut 없이 콜백을 즉시 호출한다 — 탭 직후 Lobby 씬으로 넘어가는 분기 한 곳뿐이다.
         /// false(기본값)이면 FadeOut 후 콜백 호출. 자동 로그인 실패 분기뿐 아니라
-        /// "로그인은 됐지만 Login 씬 안에서 다음 화면(닉네임 설정 · 이메일 인증)을 보여주는" 분기도 이쪽이다
+        /// "로그인은 됐지만 Login 씬 안에서 다음 화면(닉네임 설정)을 보여주는" 분기도 이쪽이다
         /// (오버레이가 남아 있으면 그 화면을 가리고 raycast 도 계속 막기 때문).
         /// </param>
         public void SetTapCallback(Action callback, bool skipFade = false)

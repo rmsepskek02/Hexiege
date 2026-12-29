@@ -45,6 +45,9 @@ namespace Hexiege.Presentation
 
         private readonly CompositeDisposable _disposables = new();
 
+        // 로그인하지 못한 로비에서 상점 · 프로필 · 랭킹 탭을 막는 문지기(2026-12-23). 연결 전에는 null 이고 막지 않는다.
+        private LobbyLoginGate _loginGate;
+
         // ====================================================================
         // IView 구현
         // ====================================================================
@@ -82,7 +85,33 @@ namespace Hexiege.Presentation
         public void Unbind()
         {
             _disposables.Clear();
+            _loginGate = null;
         }
+
+        /// <summary>
+        /// 로그인 잠금 상태를 연결한다. 잠겨 있으면 상점 · 프로필 · 랭킹 탭을 흐리게 보이고, 누르면 이유를 안내한다.
+        /// 전투 · 설정 탭은 잠그지 않는다. Bind() 뒤에 부른다.
+        /// </summary>
+        /// <param name="gate">로비의 로그인 문지기.</param>
+        public void SetLoginGate(LobbyLoginGate gate)
+        {
+            _loginGate = gate;
+            if (gate == null) return;
+            gate.Restricted
+                .Subscribe(locked =>
+                {
+                    LobbyLoginGate.SetLockedVisual(_shopTabButton, locked);
+                    LobbyLoginGate.SetLockedVisual(_profileTabButton, locked);
+                    LobbyLoginGate.SetLockedVisual(_rankingTabButton, locked);
+                })
+                .AddTo(_disposables);
+        }
+
+        /// <summary>로그인해야 쓸 수 있는 탭인가.</summary>
+        private static bool NeedsLogin(LobbyViewModel.LobbyTab tab) =>
+            tab == LobbyViewModel.LobbyTab.Shop ||
+            tab == LobbyViewModel.LobbyTab.Profile ||
+            tab == LobbyViewModel.LobbyTab.Ranking;
 
         // ====================================================================
         // 헬퍼
@@ -96,6 +125,7 @@ namespace Hexiege.Presentation
             if (button == null) return;
             button.onClick.AddListener(() =>
             {
+                if (NeedsLogin(tab) && _loginGate != null && _loginGate.BlockIfRestricted()) return;
                 vm.SelectTab.OnNext(tab);
             });
         }

@@ -1562,7 +1562,7 @@ namespace Hexiege.Application
         /// <summary>
         /// 네트워크 게임 종료 후 로비로 복귀할 때 발행하는 이벤트.
         /// 발행: NetworkGameManager.BackToLobby (NGO Shutdown 완료 직후)
-        /// 구독: GameEndUI (SceneLoader.Load 호출)
+        /// 구독: GameEndUI (SceneLoader.Load 호출), 경기가 시작되기 전에는 GameBootstrapper 가 대신 호출
         ///
         /// 왜 이벤트로 보내는가:
         ///   BackToLobby는 Infrastructure 레이어지만, 씬 전환(SceneLoader)은 Presentation 소속이다.
@@ -1682,5 +1682,12 @@ namespace Hexiege.Application
         /// 구독: GameUIManager (등록된 모든 UI에 OnGameStarted() 호출)
         /// </summary>
         public static readonly Subject<Unit> OnGameStarted = new Subject<Unit>();
+
+        /// <summary>
+        /// 서든데스 구간(10분 체크포인트 양쪽 70% 미만 ~ 12분 강제 판정)에 들어갔을 때 발행.
+        /// 발행: NetworkGameEndController.EnterSuddenDeathClientRpc (Host·Client 양쪽에서 실행)
+        /// 구독: AudioManager (서든데스 BGM 전환)
+        /// </summary>
+        public static readonly Subject<Unit> OnSuddenDeathStarted = new Subject<Unit>();
     }
 }

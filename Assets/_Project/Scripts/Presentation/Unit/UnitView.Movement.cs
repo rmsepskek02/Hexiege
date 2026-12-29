@@ -107,7 +107,30 @@ namespace Hexiege.Presentation
             if (startNewCommand)
                 _navigationObjective?.Cancel();
 
-            path = AlignPathStartToTransform(path);
+            // [접촉 한 칸 차이 — 2026-12-28] 받은 경로는 명령을 만든 시점의 논리 칸에서 시작한다.
+            // 붙어 있던 건물이 사라졌다면 논리 위치를 실제 칸으로 먼저 맞추고, 경로의 출발점도
+            // 같은 칸으로 옮긴다. 아직 건물이 서 있으면 건물 칸에서 걸어 나오는 경로로 바꾼다.
+            HexCoord commandedStart = _unitData != null ? _unitData.Position : default;
+            ReconcileClearedContactTile();
+            if (path != null && path.Count > 0 && _unitData != null
+                && _unitData.Position != commandedStart && path[0] == commandedStart)
+            {
+                // 이웃 한 칸만 움직였으므로 경로 안에 새 칸이 있으면 거기서부터, 없으면 앞에 붙인다.
+                int reachedIndex = path.IndexOf(_unitData.Position);
+                path = new List<HexCoord>(path);
+                if (reachedIndex > 0) path.RemoveRange(0, reachedIndex);
+                else path.Insert(0, _unitData.Position);
+            }
+
+            if (IsInBlockedContact(out _) && path != null && path.Count > 0)
+            {
+                // 나올 길이 없으면(null) 원래 경로를 둔다. 이동 루프가 멈춘 채 환경 변화를 기다린다.
+                path = AttachContactStart(path[path.Count - 1], path) ?? path;
+            }
+            else
+            {
+                path = AlignPathStartToTransform(path);
+            }
 
             // 외부에서 이 유닛이 어디로 가는지 알 수 있도록 최종 목적지를 저장.
             // 빈 경로/null 안전 처리: path가 비정상이면 코루틴 동작이 알아서 종료된다.
@@ -404,6 +427,8 @@ namespace Hexiege.Presentation
                 return null;
             }
 
+            // 붙어 있던 건물이 사라졌다면 새 경로는 실제로 서 있는 칸에서 시작해야 한다.
+            ReconcileClearedContactTile();
             Vector3 rootDomain = ViewConverter.FromView(transform.position);
             if (resolveRallyGoal && _activeRallyPoint.HasValue)
             {
@@ -424,7 +449,8 @@ namespace Hexiege.Presentation
                     return new List<HexCoord> { rally.Request.Goal };
                 if (rally.Status != UnitRallyPathStatus.PathFound)
                     return null;
-                return new List<HexCoord>(rally.Request.Path);
+                return AttachContactStart(
+                    rally.Request.Goal, new List<HexCoord>(rally.Request.Path));
             }
             _lastPathRequestResult = _movementUseCase.RequestAuthoritativeRepath(
                 _unitData,
@@ -438,10 +464,15 @@ namespace Hexiege.Presentation
             if (_lastPathRequestResult.Status == UnitPathRequestStatus.EmptySameTile
                 && CanCompleteWithinAuthoritativeTile(destination))
                 return new List<HexCoord> { destination };
+            // 건물이 아직 서 있으면 건물 칸에서 걸어 나오는 출발점을 붙인다. 목적지가 논리 칸과
+            // 같거나(EmptySameTile) 논리 칸까지 막혀 Unreachable인 경우에도 나올 길은 있을 수 있다.
             if (!_lastPathRequestResult.IsSuccess)
-                return null;
-            return _lastPathRequestResult.Path as List<HexCoord>
-                ?? new List<HexCoord>(_lastPathRequestResult.Path);
+                return _lastPathRequestResult.Status == UnitPathRequestStatus.EmptySameTile
+                    || _lastPathRequestResult.Status == UnitPathRequestStatus.Unreachable
+                    ? AttachContactStart(destination, null)
+                    : null;
+            return AttachContactStart(destination, _lastPathRequestResult.Path as List<HexCoord>
+                ?? new List<HexCoord>(_lastPathRequestResult.Path));
         }
 
         /// <summary>
@@ -1001,7 +1032,11 @@ namespace Hexiege.Presentation
                 bool needRepath = false;
 
                 // 멀티 Legacy만 중심 도착의 from을 유지하고 SOLO/Reducer는 실제 공간 커밋을 따른다.
-                HexCoord prevActualTile = _unitData.Position;
+                // 건물에 붙어 있다가 나오는 경로는 실제 출발 칸(path[0])이 논리 칸과 다르다.
+                HexCoord prevActualTile = IsInBlockedContact(out HexCoord contactStart)
+                    && path[0] == contactStart
+                        ? contactStart
+                        : _unitData.Position;
 
                 // ────────────────────────────────────────────────────────────
                 // 타일 순회 for — path[0]은 시작점이므로 1부터.
@@ -1079,6 +1114,9 @@ namespace Hexiege.Presentation
                     bool reducerTrajectory = _lockedMovementPipelineMode
                         == UnitMovementPipelineMode.ReducerAuthoritative;
                     bool authoritativeWaypointReached = false;
+                    // 걸을 수 없는 마지막 칸(적 성, 또는 목적지에 새로 지어진 건물)에 몸이 닿아
+                    // 도착으로 처리했는지. 닿은 뒤에는 건물 중심으로 더 파고들지 않는다.
+                    bool reachedByContact = false;
                     Func<Vector3, bool> candidateEngagePredicate = reducerTrajectory
                         ? (Func<Vector3, bool>)ShouldEngageAt
                         : null;
@@ -1086,6 +1124,9 @@ namespace Hexiege.Presentation
                     // [전투 이동]으로 전환되었음을 표시. true면 Lerp while 탈출 후
                     // toPos 강제 스냅과 ProcessStep을 모두 건너뛰고 새 path로 외부 while 재진입.
                     bool interruptedByCombat = false;
+
+                    bool soloTerminalContact = isLastStepToNonWalkable
+                        && !NetworkContext.IsNetworkActive;
 
                     // 지금 Lerp 중인 "다음 도착 타일" 좌표를 기록.
                     // OnPathInvalidated가 호출됐을 때 이 타일에 건물이 새로 생긴 경우만
@@ -1109,6 +1150,23 @@ namespace Hexiege.Presentation
                         float t = Mathf.Clamp01(candidateElapsed / targetDuration);
                         Vector3 candidatePosition = Vector3.Lerp(fromPos, toPos, t);
                         bool shouldEngage = ShouldEngage();
+
+                        // [접촉 도착 — 2026-12-28] 최종 칸이 걸을 수 없는 건물이고 몸이 이미 그 칸에
+                        // 닿았으며 싸우거나 치료할 대상도 없으면 여기가 갈 수 있는 끝이다.
+                        // 예전에는 건물 중심까지 계속 가려다 이동 검사에서 치명 오류로 멈춰,
+                        // 힐러가 그 뒤로 회복도 이동도 하지 못했다. 한 프레임을 넘긴 뒤 정상 완료한다
+                        // (코루틴 시작과 같은 프레임에 끝나면 _moveCoroutine 정리 순서가 어긋난다).
+                        if (isLastStep && !shouldEngage
+                            && IsInBlockedContact(out HexCoord contactTile) && contactTile == to)
+                        {
+                            yield return null;
+                            if (_unitData == null || !_unitData.IsAlive) break;
+                            // 그 한 프레임 사이 건물이 사라졌거나 대상이 생겼으면 정상 흐름으로 돌아간다.
+                            if (ShouldEngage() || !IsInBlockedContact(out _)) continue;
+                            reachedByContact = true;
+                            authoritativeWaypointReached = true;
+                            break;
+                        }
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                         UnitMovementShadowObserver.LegacyFrameToken movementShadowToken = default;
                         if (_lockedMovementPipelineMode
@@ -1133,8 +1191,10 @@ namespace Hexiege.Presentation
                             reducerTrajectory
                                 ? worldSpeed * liveMoveMultiplier * Time.deltaTime
                                 : -1f,
-                            reducerTrajectory ? path : null,
-                            reducerTrajectory ? i : -1,
+                            // SOLO도 막힌 마지막 칸에는 경로를 넘겨야 "건물 접촉"으로 인정된다.
+                            // 넘기지 않으면 닿는 순간 경로 무효로 처리돼 힐러가 성 앞에서 멈춘다.
+                            reducerTrajectory || soloTerminalContact ? path : null,
+                            reducerTrajectory || soloTerminalContact ? i : -1,
                             candidateEngagePredicate);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                         ObserveRabbitAStar(path, i, finalTarget, movementOutcome);
@@ -1324,11 +1384,20 @@ namespace Hexiege.Presentation
                             // nearestTile을 성공으로 오인하지 않고 현재 objective의 서버 A*를
                             // 재평가한다.
                             Vector3 unitDomainPos = ViewConverter.FromView(transform.position);
-                            if (!_movementUseCase.TryFindReachableForwardRejoinTile(
+                            // 붙어 있던 건물이 부서졌으면 논리 위치를 먼저 맞춘다. 건물이 아직 서
+                            // 있으면 "앞쪽 칸으로 바로 정렬"은 건물을 가로지를 수 있으므로 쓰지 않고,
+                            // 아래 재탐색이 만드는 "원래 앞 칸으로 돌아 나오는 경로"를 따른다.
+                            // (목적지가 바로 그 앞 칸이면 정렬 자체가 돌아 나오는 동작이라 그대로 둔다.)
+                            ReconcileClearedContactTile();
+                            HexCoord forwardTile = default;
+                            bool mustWalkOutOfContact = IsInBlockedContact(out _)
+                                && finalTarget != _unitData.Position;
+                            if (mustWalkOutOfContact
+                                || !_movementUseCase.TryFindReachableForwardRejoinTile(
                                     _unitData,
                                     unitDomainPos,
                                     finalTarget,
-                                    out HexCoord forwardTile,
+                                    out forwardTile,
                                     path))
                             {
                                 List<HexCoord> safeResumePath =
@@ -1915,7 +1984,8 @@ namespace Hexiege.Presentation
                     // ──────────────────────────────────────────────────────
                     // Legacy Lerp만 기존 타일 중심 endpoint 보정을 유지한다. Reducer trajectory는
                     // planner의 이동량 제한으로 중심에 도달하며 별도 위치 스냅을 하지 않는다.
-                    if (!reducerTrajectory)
+                    // 건물에 닿아 도착한 경우에는 건물 중심으로 몸을 옮기지 않는다.
+                    if (!reducerTrajectory && !reachedByContact)
                     {
                         MovementWriteOutcome endpointOutcome = ApplyMovementAuthorityFrame(
                             toPos,
@@ -1947,7 +2017,7 @@ namespace Hexiege.Presentation
                         goto cleanup;
                     }
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
-                    if (reducerTrajectory)
+                    if (reducerTrajectory && !reachedByContact)
                     {
                         UnitMovementAuthorityObserver.ObserveCenterCheckpoint(
                             CalculateMovementShadowPositionDeltaXZ(
@@ -2002,7 +2072,12 @@ namespace Hexiege.Presentation
                         // 현재 도메인 위치가 새 path의 어느 인덱스에 있는지 검색.
                         // 찾으면 그 지점부터 이어 돌도록 path를 잘라낸다.
                         int startIdx = -1;
-                        for (int k = 0; k < pending.Count; k++)
+                        // 건물 칸에서 걸어 나오는 경로는 첫 칸이 실제로 서 있는 칸이다.
+                        // 논리 칸부터 잘라 쓰면 그 출발점이 사라지므로 통째로 사용한다.
+                        if (IsInBlockedContact(out HexCoord pendingContact)
+                            && pending.Count > 1 && pending[0] == pendingContact)
+                            startIdx = 0;
+                        for (int k = 0; startIdx < 0 && k < pending.Count; k++)
                         {
                             if (pending[k].Q == _unitData.Position.Q
                                 && pending[k].R == _unitData.Position.R)
@@ -2249,6 +2324,8 @@ namespace Hexiege.Presentation
                 // ── 1) 적의 최신 월드 좌표 조회 ──
                 ObserveSoloPursuitStall();
                 // 적이 이동 중일 수 있으므로 매 프레임 갱신.
+                // 붙어 싸우던 건물이 부서졌다면 접근 경로를 구하기 전에 논리 위치부터 맞춘다.
+                ReconcileClearedContactTile();
                 Vector3 enemyViewPos = targetIsUnit
                     ? _positionProvider.GetUnitWorldPosition(targetId)
                     : _positionProvider.GetBuildingWorldPosition(targetId);
@@ -2460,9 +2537,10 @@ namespace Hexiege.Presentation
                                 != _navigationEnvironmentRevision;
                         if (routeChanged)
                         {
-                            pursuitPath = _movementUseCase.RequestCombatApproachPath(
-                                _unitData,
-                                liveTargetTile);
+                            pursuitPath = AttachContactStart(liveTargetTile,
+                                _movementUseCase.RequestCombatApproachPath(
+                                    _unitData,
+                                    liveTargetTile));
                             pursuitTargetTile = liveTargetTile;
                             hasPursuitTargetTile = true;
                             pursuitEnvironmentRevision =

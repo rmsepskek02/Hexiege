@@ -200,11 +200,21 @@ namespace Hexiege.Presentation
         /// <summary>상태 이펙트(화상·독·힐) 프리팹을 만들 때 기준으로 삼은 유닛 키(미터). 이 키면 배율 1.</summary>
         public const float RecipientReferenceHeight = 1.0f;
         /// <summary>
-        /// 상태 이펙트 프리팹 제작 기준 반경(미터). 프리팹을 만들 때의 기준값으로만 남아 있다.
-        /// 배율 계산(키 기준 균등)에도, 2026-10-26 폭 맞춤에도 쓰지 않는다 —
+        /// 상태 이펙트 프리팹 제작 기준 반경(미터).
+        /// 배율 계산(키 기준 균등)과 2026-10-26 폭 맞춤에는 쓰지 않는다 —
         /// 폭 맞춤은 크기 표의 radius(실측 월드 미터)를 그대로 쓰므로 기준 반경으로 나눌 필요가 없다.
+        /// 2026-12-28 둘레 맞춤(EffectPreset 「Recipient Ring Fit」)은 이 값으로 "프리팹 반지름이 몸통의 몇 배인지"를 구한다.
         /// </summary>
         public const float RecipientReferenceRadius = 0.25f;
+
+        // [2026-12-28 상태 이펙트 다듬기] 테두리 선만 따로 끄는 스위치. 끄면 유닛 하나당 덧그리기가 2번에서 1번으로 준다.
+        [Header("상태 이펙트 테두리 (화상·독·힐)")]
+        [Tooltip("켜면 상태 이펙트에 걸린 유닛의 몸 테두리에 빛나는 선을 그린다. 휴대폰에서 무거우면 끈다. "
+            + "꺼도 몸 위 빛 · 그을음과 파티클은 그대로 나온다. 다음에 시작하는 이펙트부터 적용된다.")]
+        [SerializeField] private bool _statusOutlineEnabled = true;
+
+        /// <summary>상태 이펙트의 몸 테두리 선을 그릴지. 옛 에셋에 이 칸이 없으면 켜짐이다.</summary>
+        public bool StatusOutlineEnabled => _statusOutlineEnabled;
 
         [Header("상태 이펙트 크기 맞춤 (화상·독·힐)")]
         [Tooltip("유닛 종류별 몸 크기 표. 메뉴 Hexiege/Effects/Measure Unit Recipient Fit 이 채우고, 이후 직접 조정 가능. "
@@ -249,6 +259,39 @@ namespace Hexiege.Presentation
             // UniformScale은 이미 [0.1, 10]으로 제한된 값이라 키가 터무니없이 커지지 않는다.
             return fit.UniformScale * RecipientReferenceHeight * ChestHeightRatio;
         }
+
+        // ── [2026-12-28 덩굴 탑 잔가시] 지면 분출(GroundBurst) 이펙트를 큰 유닛에서 키우는 배율 ──
+        //   왜 필요한가(초급자 설명):
+        //     덩굴 탑의 가시는 유닛 중심에서 약 0.2m 떨어진 둥근 고리 위에서 솟는다. 탱크처럼 몸통이 넓은 유닛(반경 약 0.41m)은
+        //     그 고리를 통째로 덮어 가시가 하나도 보이지 않는다. 그래서 몸통이 넓을수록 이펙트 전체를 키워 가시가 몸 밖으로 나오게 한다.
+        //   계산: 배율 = 몸통 반경(위 크기 표의 radius) ÷ 0.243, 단 1보다 작아지지 않고 1.75보다 커지지 않는다.
+        //     예) 탱크 0.413 → 1.70배, 대포 수레 0.405 → 1.67배, 보통 유닛(0.243 이하) → 1배 그대로.
+
+        /// <summary>
+        /// 배율이 1을 넘기 시작하는 몸통 반경(월드 미터). 미리보기에서 탱크를 1.7배로 했을 때 가시가 잘 보여 0.413 ÷ 1.7로 정했다.
+        /// </summary>
+        public const float GroundBurstReferenceRadius = 0.243f;
+
+        /// <summary>
+        /// 지면 분출 배율 상한. 가시가 닿는 반경(약 0.235m) × 1.75 = 약 0.41m로, 이웃 타일로 넘어가지 않는
+        /// 한계(타일 중심에서 가장 가까운 변까지 약 0.43m)보다 작다.
+        /// </summary>
+        public const float GroundBurstMaxScale = 1.75f;
+
+        /// <summary>
+        /// 몸통 반경으로 지면 분출 배율을 계산한다. 반경이 0 이하이거나 NaN · 무한대면 「크기를 모름」이라 1배다.
+        /// </summary>
+        /// <param name="bodyRadius">맞은 유닛의 몸통 반경(월드 미터).</param>
+        /// <returns>1 이상 GroundBurstMaxScale 이하의 배율.</returns>
+        public static float CalculateGroundBurstScale(float bodyRadius)
+            => IsPositiveFinite(bodyRadius) ? Mathf.Clamp(bodyRadius / GroundBurstReferenceRadius, 1f, GroundBurstMaxScale) : 1f;
+
+        /// <summary>
+        /// 이 유닛 종류가 맞았을 때 지면 분출 이펙트에 곱할 배율. 크기 표에 그 유닛 줄이 없으면 1배(원래 크기)다.
+        /// </summary>
+        /// <param name="type">맞은 유닛 타입.</param>
+        public float GetGroundBurstScale(UnitType type)
+            => TryGetRecipientFit(type, out RecipientFit fit) ? CalculateGroundBurstScale(fit.SafeRadius) : 1f;
 
         /// <summary>
         /// 이 유닛 종류에 쓸 상태 이펙트 크기 맞춤 값을 반환한다.

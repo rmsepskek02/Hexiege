@@ -2900,3 +2900,12 @@ The history starts at 2026-08-17 (one grafted root commit holding the whole tree
 
 ### (4) Proof of "behavior code unchanged"
 Five files edited (comments only). First and second hash equal the start-of-round copies for all five; brace / paren / bracket totals and XML tag pairs equal; four-way reverse check on each edited copy (each branch confirmed different with `cmp`): comment line added -> both same; existing spaces widened -> both same; constant notation -> both differ (one file without a float literal used an integer suffix); one character of a code string literal -> first same, second differs.
+
+<a id="battlefield-text-outline-2026-12-27"></a>
+## Battlefield text outline (2026-12-27)
+
+- Rule: `GameSystemRules_UI.md` 「폰트」 rule 6. Text placed directly on the battlefield uses a bright non-team color plus a dark outline, because the ground turns into team colors.
+- `GameHudUI.ApplyOutlineOnce` (gold, population) and `SuddenDeathHudUI` use the same outline (width 0.35, color 0.08/0.04/0.04). The values are in both scripts: change them together. Apply it only after the text is active, once; do not edit the shared font asset.
+- Population-full color is yellow #FFD640 in three places: `UIColorConfig.asset` (the one that counts), the `UIColorConfig.cs` default, and the `GameHudUI` fallback.
+- The population text box is 120 wide, so 「12 / 108」 wrapped to two lines. Wrapping is now off in `Game.unity`. One line seen on a phone 2026-12-28 (「31 / 100」); yellow not seen yet, because population never reached its limit.
+- Record: `Assets/_Project/Docs/_Tasks/2026-12-27/02_21_rematch-verdict-cleanup/Plan.md` 4.

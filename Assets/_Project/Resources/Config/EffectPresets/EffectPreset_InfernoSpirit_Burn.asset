@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42d2b12a396127a48a807b6549418404, type: 3}
   m_Name: EffectPreset_InfernoSpirit_Burn
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.EffectPreset
-  _vfxPrefab: {fileID: 5117097879088260611, guid: fcdce88228c7b2d41b8cc869e75a5344, type: 3}
+  _vfxPrefab: {fileID: 66673585964740689, guid: 3e80c9955221ed748ee3884a73e34137, type: 3}
   _localPositionOffset: {x: 0, y: 0, z: 0}
   _eulerRotationOffset: {x: 0, y: 0, z: 0}
   _scaleMultiplier: {x: 1, y: 1, z: 1}
@@ -20,4 +20,7 @@ MonoBehaviour:
   _forwardTravelDuration: 0
   _widthFitEnabled: 0
   _widthFitMaxCount: 3
-  _viewPullRadiusRatio: 0
+  _viewPullRadiusRatio: 1.75
+  _ringFitEnabled: 1
+  _bodyOverlayMaterial: {fileID: 2100000, guid: 8edd6793f6e85fbe2099524ba9793f87, type: 2}
+  _bodyOutlineMaterial: {fileID: 2100000, guid: 0a24d91d67c0a9c8973d387ae53dd7f6, type: 2}

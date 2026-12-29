@@ -204,12 +204,41 @@ namespace Hexiege.Application
 
         /// <summary>
         /// 배치한 건물의 인접 타일을 같은 팀 소유로 바꾸고, 바뀐 타일마다 소유권 변경을 알린다.
+        /// 단, 막힌 칸(TileKind.Blocked — 아무도 점령할 수 없는 칸)은 건너뛴다.
         /// </summary>
         private void ClaimAdjacentTiles(HexCoord position, TeamId team)
         {
             var neighbors = _grid.GetNeighbors(position);
             foreach (var neighbor in neighbors)
             {
+                // ── 막힌 칸은 점령하지 않는다 (2026-12-22 수정) ──
+                //
+                // [규칙 근거]
+                //   GameSystemRules/GameSystemRules_RandomMap.md 「무작위 맵 생성 규칙」
+                //   5장 「런타임 동작」의 TileKind 표 — Blocked 칸은 「점령 X」.
+                //   AcceptsCapture 는 HexTile 이 그 표를 코드로 옮긴 값이다
+                //   (Blocked 이면 false, 나머지 칸 종류는 true).
+                //   유닛이 걸어가며 땅을 칠하는 경로(TileOwnershipService)도 이미 같은 값으로
+                //   막힌 칸을 건너뛴다. 이 줄로 건물 경로도 같은 규칙을 따르게 된다.
+                //
+                // [왜 이제 추가했나 — Red 진영 편향의 원인]
+                //   예전에는 이 확인이 없어서, 건물을 지으면 주변 6칸 중 막힌 칸까지 자기 땅으로 셌다.
+                //   그런데 맵에는 180° 대칭 짝이 없는 막힌 칸이 Red 성 쪽에만 있어서
+                //   (진단 실측: 0행의 (4,0)·(6,0) — 그 사이 (5,0)에 건물을 지으면 둘 다 점령됨),
+                //   그 자리에 건물을 지은 Red 만 땅을 1~2칸 공짜로 더 얻었다.
+                //   점령 칸 수는 인구 상한(HexGrid.CountTilesOwnedBy)과 하네스의 타일 수 판정에
+                //   그대로 들어가므로, 양쪽이 똑같이 플레이한 미러 경기에서도 Red 가 이기는 편향이 생겼다.
+                //   밸런싱 하네스 진단(임시 로그 rb1 · 확인 스위치 rb1-skip)으로 원인을 확정한 뒤 고쳤다.
+                //   경위·수치: Assets/_Project/Docs/_Tasks/2026-12-22/10_24_balancing-red-bias-diag/
+                //   (Research.md 7절 진단 결과 · Plan.md 11절 수정 계획)
+                //
+                // [영향]
+                //   짝이 있는 막힌 칸도 이제 점령되지 않으므로 양 팀 땅이 대칭으로 조금 줄 수 있다.
+                //   Host(PlaceBuilding)·Client(PlaceBuildingWithId) 모두 이 메서드를 거치므로 역할별 차이는 없다.
+                //   성·시작 채굴소도 같은 경로(PlaceBuildingInternal)를 거치지만, 그 주변은 맵 규칙 2
+                //   (시작 영역 보호)로 막힌 칸이 올 수 없어 경기 시작 타일 수(팀당 12)는 그대로다.
+                if (!neighbor.AcceptsCapture) continue;
+
                 if (neighbor.Owner != team)
                 {
                     _grid.SetOwner(neighbor.Coord, team);

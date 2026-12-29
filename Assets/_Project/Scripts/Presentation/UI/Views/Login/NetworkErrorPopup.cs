@@ -5,8 +5,8 @@
 // 역할:
 //   - 로그인/인증 과정에서 네트워크 연결 문제(NetworkError)가 감지되면 표시.
 //   - 버튼은 두 개(확인 버튼, 우측 상단 닫기 버튼)이며 둘 다 팝업을 닫는다.
-//     [2026-12-17] Show(onConfirm)로 「닫은 뒤 할 일」을 받으면 두 버튼 모두 닫은 뒤 그 일을 한다
-//     (자동 로그인 다시 시도용). 받지 않으면 종전처럼 닫기만 한다.
+//     [2026-12-17] Show(onConfirm)로 「닫은 뒤 할 일」을 받으면 두 버튼 모두 닫은 뒤 그 일을 한다.
+//     받지 않으면 종전처럼 닫기만 한다.
 //   - [2026-12-17] 본문 글자를 코드에서 넣는다. 씬의 MessageText 는 「메시지」 자리 글자만 있고
 //     코드 연결이 없어, 안내 문구가 화면에 나오지 않던 문제를 고친다(씬 연결은 메뉴 스크립트
 //     Hexiege/Setup/Login/Wire Network Error Popup).
@@ -14,7 +14,7 @@
 //   - 팝업 외부(반투명 오버레이) 클릭으로는 닫지 않음 — 두 버튼 중 하나를 눌러야 닫힌다.
 //
 // 구조:
-//   AnimatedPanel + BlockingOverlay 패턴은 AnonymousWarningPopup / ConfirmPopup 과 동일.
+//   AnimatedPanel + BlockingOverlay 패턴은 ConfirmPopup 과 동일.
 //   BlockingOverlay 는 UIManager 가 단일 소유하므로,
 //   이 팝업은 UIManager.Instance?.ShowBlockingOverlay() / HideBlockingOverlay() 만 호출한다.
 //
@@ -55,7 +55,7 @@ namespace Hexiege.Presentation
         [Tooltip("안내 문구를 넣을 본문 글자(씬의 MessageText).")]
         [SerializeField] private TextMeshProUGUI _messageText;
 
-        // 안내 문구 — AuthSystemRules 「오류 처리」 규칙 1 원문(FirebaseAuthService 의 NetworkError 문구와 같다).
+        // 안내 문구 — AuthSystemRules 「오류 처리」 규칙 1 원문.
         private const string DefaultMessage = "네트워크 설정을 확인하고 다시 시도하세요.";
 
         // 팝업을 닫은 뒤 할 일(없으면 닫기만). 한 번 쓰면 비운다.

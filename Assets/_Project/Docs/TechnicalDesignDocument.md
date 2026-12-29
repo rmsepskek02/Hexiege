@@ -44,7 +44,7 @@ MistShrine은 독립 `MistShrineUseCase`의 인스턴스별 누적기·대상 �
 | **전송 레이어** | Unity Transport (UTP) | - |
 | **NAT 관통** | Unity Relay | - |
 | **매칭** | Unity Lobby | - |
-| **인증** | Firebase Authentication + Google Play Games Plugin | Firebase SDK v13.11.0 + GPGS v2.1.0 설치 완료 (런타임 설정 미완료) |
+| **인증** | Google Play Games Plugin → UGS Authentication | 플러그인 2.2.1. Play 게임즈에서 UGS로 바로 로그인하며 Firebase 로그인은 삭제됨(2026-12-23). 규칙은 [AuthSystemRules](AuthSystemRules.md) |
 | **경로찾기** | 커스텀 A* (HexPathfinder) | 자체 구현 |
 | **백엔드** | Firebase (Firestore + Functions + Google Play Billing) | - |
 | **이벤트 시스템** | UniRx | 7.1.0 |
@@ -187,6 +187,8 @@ Clean Architecture에서는 **안쪽 레이어가 바깥쪽 레이어를 알면 
 ## 🗄️ 백엔드 설계
 
 ### Firebase 구조
+
+> **로그인 부분은 2026-12-23에 바뀌었다.** 아래 그림의 Firebase 로그인과 다음 「UGS 연결 구조」의 실계정·게스트 흐름은 옛 설계다. 현재 방식은 [AuthSystemRules](AuthSystemRules.md#기술-구성)를 따른다.
 
 ```
 Unity 클라이언트
@@ -898,12 +900,15 @@ GameEvents.OnBuildingDied.OnNext(new BuildingDiedEvent(building));
 
 #### 영토 확장 (건물 건설 시)
 
-건물의 공통 배치 처리에서 인접 타일을 건물 팀 소유로 변경한다. 이미 같은 팀인 타일은 건너뛴다.
+건물의 공통 배치 처리에서 인접 타일을 건물 팀 소유로 변경한다. 막힌 타일(`TileKind.Blocked`, `AcceptsCapture == false`)과 이미 같은 팀인 타일은 건너뛴다. 막힌 타일 제외의 규칙 원본은 [무작위 맵 규칙](GameSystemRules/GameSystemRules_RandomMap.md) 5장 `TileKind` 표다.
 ```csharp
 // BuildingPlacementUseCase.ClaimAdjacentTiles() 내부
 var neighbors = _grid.GetNeighbors(position);
 foreach (var neighbor in neighbors)
 {
+    // 막힌 타일은 건물로도 점령하지 않는다
+    if (!neighbor.AcceptsCapture) continue;
+
     if (neighbor.Owner != team)
     {
         _grid.SetOwner(neighbor.Coord, team);
@@ -1123,7 +1128,7 @@ Addressables.LoadAssetAsync<GameObject>("Units/Soldier");
 ```
 Unity Version: 6000.3.5f2
 Template: 3D (URP)
-Platform: Android / iOS
+Platform: Android 전용 (iOS 제작 예정 없음 — 사용자 결정 2026-12-26)
 Scripting Backend: IL2CPP
 API Level: Android 7.0+ (API 24)
 Target Architectures: ARM64

@@ -58,5 +58,12 @@ namespace Hexiege.Application
         /// </summary>
         /// <param name="error">Load/Save 호출이 던진 예외.</param>
         bool IsNetworkFailure(Exception error);
+
+        /// <summary>
+        /// [2026-12-22 뮤즈 발견 3 — 계정 삭제] 지금 로그인한 플레이어의 Cloud Save 프로필 데이터
+        /// (닉네임·코드·전적·최근 접속 등 이 저장소가 쓰는 키 전부)를 지운다. 되돌릴 수 없다.
+        /// 저장된 키가 하나도 없으면 아무것도 하지 않고 끝난다. 실패하면 예외를 그대로 던진다.
+        /// </summary>
+        Task DeleteAllPlayerDataAsync();
     }
 }

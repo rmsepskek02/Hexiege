@@ -30,7 +30,9 @@ AI 시스템은 싱글플레이 전용이다. 멀티플레이에서는 절대 �
 `IsNetworkMode()` 가드로 GameBootstrapper에서 초기화를 차단한다.
 
 **규칙 2. 제어 대상**
-AI는 Red팀(TeamId.Red)만 제어한다. Blue팀(플레이어)에는 관여하지 않는다.
+일반 싱글플레이에서 AI는 Red팀(TeamId.Red)만 제어한다. Blue팀(플레이어)에는 관여하지 않는다.
+조종 팀은 `AIOpponentController` 생성자 인자(`aiTeam`, 기본 Red)로 정해진다. `GameBootstrapper` 는 일반 싱글플레이에서 Red AI 하나만 만들고, 밸런싱 하네스 모드(`BalancingMatchOverride` 켜짐)에서만 같은 조건의 Blue AI를 하나 더 만들어 AI 대 AI로 돌린다. 각 컨트롤러는 자기 팀만 조종하며 상대 팀에는 관여하지 않는다.
+*(2026-12-21 정정 — 현재 코드(`1cf9f493` 이후 `AIOpponentController.cs` · `GameBootstrapper.Setup.cs`)에 맞춤, 밸런싱 측정 개선 Task 사용자 결정 D-7 ②. 종전 원문: 「AI는 Red팀(TeamId.Red)만 제어한다. Blue팀(플레이어)에는 관여하지 않는다.」)*
 
 **규칙 3. 두 계층 구조**
 AI 동작은 두 계층으로 구성된다.
@@ -150,16 +152,33 @@ Assets/_Project/Resources/Config/
 **규칙 12. StartProduction 콜백 기반 생산**
 `StartProduction` 빌드오더 단계가 실행되면 다음 두 가지가 일어난다.
 
-1. `_lineProduction[lineIndex] = unitType` 기록 — 이 라인의 배럭이 앞으로 생산할 유닛 타입을 저장
-2. 해당 배럭에 `EnqueueUnit(barracksId, unitType)` 1회 호출 — 초기 큐 시드
+1. 이 라인 배럭의 생산 패턴 기록(`_lineProduction[barracksId]`) — 단계에 `pattern` 목록이 있으면 그 목록을 순서대로 순환하고, 없으면 `unitType` 1종 고정
+2. 해당 배럭에 패턴의 첫 유닛을 `EnqueueUnit` 1회 호출 — 초기 큐 시드. 골드 부족으로 실패해도 패턴 기록은 남고 단계는 성공으로 친다
 
-이후 `GameEvents.OnUnitProduced` 이벤트를 구독하여 Red 팀 유닛이 생산될 때마다 콜백을 받는다.
-콜백에서 `event.BarracksId`로 `_lineProduction`을 조회해 `EnqueueUnit`을 즉시 호출한다.
-유닛이 나오는 순간 다음 유닛이 등록되므로 타이머 없이 생산이 끊기지 않고 유지된다.
+이후 큐는 세 경로로 다시 채운다. 세 경로 모두 같은 패턴 등록 함수(`TryEnqueuePatternUnit`)를 거치며, 아래 「현재 구현 기록 — AI 골드 예약」 조건이면 등록하지 않는다.
 
-골드가 부족해 `EnqueueUnit`이 실패해도 다음 유닛 생산 완료 시 다시 시도하므로 별도 재시도 로직이 불필요하다.
+- **생산 완료 콜백:** `GameEvents.OnUnitProduced` 를 구독해 자기 팀 유닛이 생산될 때 `event.BarracksId` 로 그 라인 패턴을 찾아 다음 유닛을 등록한다.
+- **주기 재시도:** 2초마다 대기 큐가 빈 라인을 다시 채운다(`TickProductionRetry`). 등록이 골드 부족으로 실패해 큐가 비면 완료 콜백이 오지 않아 생산이 영구히 멈출 수 있기 때문이다.
+- **R1 긴급 보충**(규칙 15~17).
+
+패턴 선두가 200골드 미만인데 살 골드가 없으면, 패턴 뒤쪽에서 살 수 있고 골드 예약에 걸리지 않는 첫 유닛으로 건너뛴다. 선두가 200골드 이상이면 건너뛰지 않고 기다린다(아래 기록 (2)).
+
+*(2026-12-21 정정 — 현재 코드(`AIOpponentController.cs`, 패턴 · 재시도 `a3058d7b` · `085edafb`)에 맞춤, 밸런싱 측정 개선 Task 사용자 결정 D-7 ②. 종전 원문: 「1. `_lineProduction[lineIndex] = unitType` 기록 — 이 라인의 배럭이 앞으로 생산할 유닛 타입을 저장 / 2. 해당 배럭에 `EnqueueUnit(barracksId, unitType)` 1회 호출 — 초기 큐 시드 / 이후 `GameEvents.OnUnitProduced` 이벤트를 구독하여 Red 팀 유닛이 생산될 때마다 콜백을 받는다. 콜백에서 `event.BarracksId`로 `_lineProduction`을 조회해 `EnqueueUnit`을 즉시 호출한다. 유닛이 나오는 순간 다음 유닛이 등록되므로 타이머 없이 생산이 끊기지 않고 유지된다. / 골드가 부족해 `EnqueueUnit`이 실패해도 다음 유닛 생산 완료 시 다시 시도하므로 별도 재시도 로직이 불필요하다.」)*
 
 생산 완료 이벤트는 생산한 배럭의 ID를 전달해야 하며 해당 라인 후속 큐 등록에 사용한다. 다른 구독자는 필요한 필드만 소비한다. 도입 전 필드 추가 지침은 [이전 원문](../History/ImplementationVerificationHistory.md#role-maintenance-20261016-round2-rules-ai-01)다.
+
+#### 현재 구현 기록 — AI 골드 예약 (규칙 미확정, 2026-12-21 기록)
+
+> 이 절은 **코드에 있는 동작을 기록**한 것이며 승인된 규칙이 아니다. 밸런싱 작업(2026-12-18)에서 들어왔고 이 문서에는 빠져 있었다(밸런싱 측정 개선 Task 사용자 결정 D-7 ②로 기록). **싱글플레이 AI에 이 로직을 유지할지는 미결**이다 — 측정 개선 [Plan](../_Tasks/2026-12-21/04_35_balancing-measurement-improvement/Plan.md) D-5(유지 · 하네스 전용 격리 · 되돌림 중 사용자 결정). 결정되면 규칙으로 올리거나 이 기록을 고친다.
+
+모두 `AIOpponentController.cs` 의 동작이며, 생산 등록(규칙 12의 세 경로) 직전에 판정한다.
+
+1. **빌드 스텝 예약**(`ShouldReserveGoldForNextStep`, `085edafb`) — 현재 빌드오더 단계의 대기 시간이 끝났거나 재시도 중이고 그 단계에 골드가 들면(건물 배치 · 업그레이드 · 연구), 등록하면 골드가 「단계 비용 + 그 유닛 값」 아래로 떨어지는 유닛은 등록하지 않는다. 골드가 그 합을 넘으면(타일 부족 등 다른 이유로 막힌 경우) 생산을 재개한다.
+2. **비싼 패턴 선두 예약**(`ExpensiveUnitReserveCost = 200`, `46c1c1e8` · `c867a1d3`) — 라인의 패턴 선두가 200골드 이상이고 살 골드가 없으면 그 라인은 싼 유닛으로 건너뛰지 않고 기다린다. 다른 라인의 200골드 미만 유닛도, 살아 있는 배럭 라인 중 그런 선두가 있고 그 유닛을 사면 선두 비용에 닿을 수 없게 되면 등록하지 않는다(`ShouldReserveForExpensiveHead`). 파괴된 배럭의 라인은 판정에서 뺀다.
+3. **예약 상한과 해제 창**(`ExpensiveReserveMaxBlockSec = 20`초 · `ExpensiveReserveReleaseSec = 5`초, `37c456e5`) — 살 수 없는 비싼 선두가 있는 상태가 누적 20초가 되면 5초 동안 2번의 「다른 라인 막기」를 풀어 싼 유닛을 낸다(비싼 선두 라인 자체는 계속 기다린다). 해제 창이 끝나면 누적을 0부터 다시 재고, 선두를 살 수 있게 되면 누적을 0으로 되돌린다.
+
+- 세 동작 모두 밸런싱 하네스 여부와 관계없이 동작해 **일반 싱글플레이 상대 AI에도 적용된다.** 사람이 조종하는 팀의 생산에는 영향이 없다.
+- 200 · 20초 · 5초는 밸런싱 5 · 6회차에서 정한 코드 상수다. 규칙 22(골드 부족 시 생산 취소 1회)와는 별개 동작이다.
 
 ---
 
@@ -237,9 +256,10 @@ AND 현재 R2 쿨다운 없음
 
 **규칙 23. 자동생산 미사용**
 AI는 자동생산 기능을 사용하지 않는다.
-유닛 생산은 `StartProduction` 단계의 초기 시드 `EnqueueUnit`과 `OnUnitProduced` 콜백으로만 유지되며,
+유닛 생산은 `StartProduction` 단계의 초기 시드 `EnqueueUnit`, `OnUnitProduced` 콜백, 2초 주기 재시도(규칙 12)로 유지되며,
 유닛 수 열세 시 R1 긴급 보충이 담당한다.
-골드 확보를 위해 자동생산을 켜거나, 이미 등록된 콜백을 해제하는 행동을 하지 않는다.
+골드 확보를 위해 자동생산을 켜거나, 이미 등록된 콜백을 해제하는 행동을 하지 않는다. 골드는 생산 등록을 미루는 방식(규칙 12 아래 「현재 구현 기록 — AI 골드 예약」, 규칙 미확정)으로 모은다.
+*(2026-12-21 정정 — 현재 코드에 맞춤, 밸런싱 측정 개선 Task 사용자 결정 D-7 ②. 종전 원문: 「유닛 생산은 `StartProduction` 단계의 초기 시드 `EnqueueUnit`과 `OnUnitProduced` 콜백으로만 유지되며,」 · 마지막 문장 뒤 골드 예약 언급 없음)*
 
 **규칙 24. 타일 부족 시 대기**
 타일 부족(배치 가능한 타일 없음)이 원인인 경우, 생산 취소 없이 `retryInterval` 대기 후 재시도한다.

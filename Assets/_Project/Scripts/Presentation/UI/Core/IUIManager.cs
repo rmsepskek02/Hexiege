@@ -84,7 +84,7 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 로딩 인디케이터의 표시 여부를 토글한다.
-        /// Firebase 처리, 씬 전환, 매칭 대기 등 로딩이 필요한 모든 상황에서 사용한다.
+        /// 로그인 처리, 씬 전환, 매칭 대기 등 로딩이 필요한 모든 상황에서 사용한다.
         /// 로딩의 사유와 로딩 UI는 분리되어 있으며, 호출부는 시작/종료 시점만 알린다.
         /// </summary>
         /// <param name="show">true면 표시, false면 숨김.</param>
@@ -107,7 +107,7 @@ namespace Hexiege.Presentation
         ///
         /// 두 가지 모드로 동작한다.
         ///   - Modal 모드 (onTap == null): 뒤쪽 입력만 차단한다. 오버레이를 터치해도 아무 일도 일어나지 않는다.
-        ///     (예: ConfirmPopup, AnonymousWarningPopup, RematchRequestPopup — 명시적 버튼으로만 닫힘)
+        ///     (예: ConfirmPopup, RematchRequestPopup — 명시적 버튼으로만 닫힘)
         ///   - Popup 모드 (onTap != null): 오버레이를 터치하면 등록된 콜백(보통 팝업 닫기)이 실행된다.
         ///     (예: InGameSettingsUI, BuildingPlacementUI — 바깥을 탭하면 닫힘)
         ///

@@ -40,7 +40,14 @@ namespace Hexiege.Infrastructure
         // ====================================================================
 
         /// <summary>매칭 큐 이름. UGS Dashboard 에서 설정한 큐와 일치해야 함.</summary>
-        private const string QueueName = "hexiege-random";
+        // [2026-12-20 버전 호환 — Plan 10절] 통신 규약 번호마다 큐를 따로 쓰도록 바꿨다. 옛 줄은 테스트 통과 뒤 지운다.
+        // private const string QueueName = "hexiege-random";
+        //
+        // [초급자용 설명] 큐 이름에 경기 프로토콜 버전을 붙인다(LobbyManager.cs 의 GameProtocolVersion.Current — 2026-12-20 기준 2 → "hexiege-random-v2").
+        //   번호가 다른 게임은 서로 다른 큐에 티켓을 내므로 매칭 서버가 애초에 둘을 짝지을 수 없다.
+        //   🔴 번호(GameProtocolVersion.Current)를 올리면 UGS 대시보드에도 새 이름의 큐를 만들어야 한다
+        //      (기존 큐를 복사해 이름만 바꾼다). 큐가 없으면 티켓 생성이 실패해 「매칭을 진행하지 못했습니다」가 뜬다.
+        private static readonly string QueueName = $"hexiege-random-v{GameProtocolVersion.Current}";
 
         /// <summary>폴링 간격 (밀리초). 매칭 상태를 확인하는 주기.</summary>
         private const int PollIntervalMs = 1000;

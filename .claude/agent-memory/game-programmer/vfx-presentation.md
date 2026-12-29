@@ -24,6 +24,7 @@ All of this is presentation only — no server damage / target / HP / RPC path c
 
 ## 2. Particle contracts are enforced by code — a prefab that violates them never plays
 
+- **Mesh particles must never be flat (VineTower thorns; fixed 2026-12-28, no flash on phone recordings 2026-12-29; was "suspected cause, fix in progress"):** hidden thorns had size-Y 0 but width 0.5, so they were drawn as a flat disc; the broken normals made it extremely bright and Bloom turned it into a 0.03~0.07 s white flash on every attack. When hiding a Mesh-mode particle by size, bring **all** axes to 0 together. Regression check `[THORN T-5]` scans the whole life. Values live in `Tools/AssetGen/vinetower_vines/build_small_thorns.py`; regenerate the prefab from it, do not hand-edit. The small white blob at a unit death is the existing `vfx_unit_death`. Record: `Assets/_Project/Docs/_Tasks/2026-11-02/14_40_vinetower-attack-design/Plan.md` 17-7.
 - Bloom heal (`VfxPoolItem.PlayBloomLoop`): rejects only when the prefab has **0** ParticleSystems (old
   `!= 5` check kept commented, R-1). Every system must be loop ON, not unscaled time, Stop Action None, Local
   simulation, burst count 0 — otherwise playback is refused before Play (`BloomHealEffectPresenter` records
@@ -327,16 +328,17 @@ gate strings are unchanged. Rules: Buildings 「방어 타워 시스템」 rule 
   (first row per race wins) with `TryGetTowerProfile(race, out profile)` (false when empty) and `GetTowerAttackKind(race)`.
   The old public lookups `GetAttack(BuildingType, RaceId)` · `GetTowerTracer` · `GetTowerImpact` kept their signatures
   (the editor validation and the server-projectile presenter call them) — only their bodies read the profile.
-- **Asset:** two rows — race 0 Human = Projectile / Muzzle / launch+tracer+impact (Pistoleer attack, Cannon tracer, Cannon
-  impact); race 1 Spirit = Beam / Source / launch only. **No Transcendence row** — VineTower is filled later by the
-  VineTower task (GroundBurst / Impact / `launchPreset`); putting its preset in another slot makes the row non-empty
+- **Asset:** three rows — race 0 Human = Projectile / Muzzle / launch+tracer+impact (Pistoleer attack, Cannon tracer, Cannon
+  impact); race 1 Spirit = Beam / Source / launch only; race 2 Transcendence = GroundBurst / Impact / launch only
+  (`EffectPreset_VineTower_Attack`, added 2026-12-28 — was "No Transcendence row"). A preset in another slot makes a row non-empty
   without a launch preset → `MissingConfiguredPreset` (counted as failure).
 - **Snapshot path (`EffectManager.PlayAttackEffect`):** no profile → `TowerProfileEmpty` (not a failure —
   `HitPresentationQueue` excludes it; old token `UnspecifiedTranscendence`, so old and new logs differ); presets but
   `kind == Unset` → `UnsetAttackKind` (failure, programmer's own call); config asset null → `MissingConfiguredPreset`.
   Play position = `ResolveSnapshotAnchor` (Source → tower, Impact → snapshot Impact once, never re-read, Muzzle → tower
   because the snapshot has no muzzle). Rotation = tower→target horizontal for every kind. Only `Beam` calls
-  `BeginTowerBolt`. GroundBurst has no data yet — covered by the editor fixture V-5 (temporary config instance).
+  `BeginTowerBolt`. GroundBurst = VineTower since 2026-12-28 (scaled 1~1.75 for wide
+  bodies by `UnitEffectConfig.GetGroundBurstScale`); an evaded snapshot puts it at the miss point (both phones 2026-12-29).
 - **Keep the two Beam checks on one predicate.** The queue decides whether to resolve the original target and the
   manager decides whether to start the bolt; both call `TowerAttackNeedsTargetTracking` (risk K-1 in the Plan).
 - **Server-projectile path:** `BeginServerTowerProjectile` · `PlayServerTowerLaunchCue` · `PlayServerTowerProjectileImpact`
@@ -422,6 +424,8 @@ Source: `Assets/_Project/Docs/_Tasks/2026-11-29/10_47_procedural-asset-trial/` P
     repo got exactly 14 × 1 line. Re-running `SupportSkillLoadoutSetup.Run` in batchmode afterwards left the Skills folder
     byte-identical and its 「교체 후」 lines print `아이콘 ui_icon_skill_…`. Sync the Skills folder into the copy first — the
     merge had re-serialised 14 assets and added TideBlessing.
+    **[2026-12-21 note — original kept above: `SupportSkillLoadoutSetup` was deleted 2026-12-21 (skill-system.md §12), so the
+    re-run check above can no longer be repeated; skill `_icon` lines are edited on the assets directly.]**
   **[🔴 2026-12-09 correction — original kept: the batch above was redrawn in round 2 (`a94df01f` · `fc34768a`); the
   「sha256 of the 3 trial icons」 check and `draw_<x>`/`DRAWERS` structure no longer apply.]** Current structure: `make_icons.py`
   = `pic_<x>` picture functions + `ICONS` table + `build_icon` (two-pass draw so the final outline is 26 px; no-badge picture long

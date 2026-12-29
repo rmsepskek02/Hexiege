@@ -88,7 +88,7 @@ namespace Hexiege.Infrastructure
         private bool _rttReadFailed;              // RTT 읽기가 한 번 실패하면 더 읽지 않는다(예외 반복 방지)
         private double _nextRttSampleAt;          // 다음 RTT 읽기 시각(realtime 초)
         private string _lastRttText = DisconnectDiag.None; // 마지막으로 읽은 RTT(ms) 문자열
-        private long _pausedAtUtcMs = -1;         // 마지막 일시정지 시각(UtcMs). -1 = 없음
+        private double _pausedAtMonotonicSec = double.NaN; // [2026-12-17 1-4] 마지막 일시정지 단조 시계 시각(초). NaN = 없음
 
         // ====================================================================
         // 진입점 — NetworkCombatController.OnNetworkSpawn(개발 빌드 블록)에서 1회
@@ -149,7 +149,7 @@ namespace Hexiege.Infrastructure
             _rttReadFailed = false;
             _nextRttSampleAt = 0d;
             _lastRttText = DisconnectDiag.None;
-            _pausedAtUtcMs = -1;
+            _pausedAtMonotonicSec = double.NaN;
 
             int matchNo = DisconnectDiag.BeginMatch(isServer);
 
@@ -340,7 +340,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>
         /// ⑤ AppPause — 앱이 내려가거나(Paused=True) 다시 올라온(Paused=False) 순간.
-        /// 복귀 때 PausedForSec(내려가 있던 시간, UtcMs 차)과 그 순간의 연결 상태를 함께 남긴다.
+        /// 복귀 때 PausedForSec(내려가 있던 시간, 단조 시계 차)과 그 순간의 연결 상태를 함께 남긴다.
         /// </summary>
         private void OnApplicationPause(bool paused)
         {
@@ -348,24 +348,24 @@ namespace Hexiege.Infrastructure
             {
                 if (!DisconnectDiag.IsMatchActive) return;
 
-                long nowUtc = DisconnectDiag.UtcMsNow();
+                double nowMonotonic = DisconnectDiag.MonotonicSecNow();
                 string pausedFor = DisconnectDiag.None;
                 if (paused)
                 {
-                    _pausedAtUtcMs = nowUtc;
+                    _pausedAtMonotonicSec = nowMonotonic;
                     DisconnectDiag.NotePaused();
                 }
                 else
                 {
-                    if (_pausedAtUtcMs >= 0)
-                        pausedFor = ((nowUtc - _pausedAtUtcMs) / 1000d).ToString("F1", CultureInfo.InvariantCulture);
-                    _pausedAtUtcMs = -1;
+                    if (!double.IsNaN(_pausedAtMonotonicSec))
+                        pausedFor = (nowMonotonic - _pausedAtMonotonicSec).ToString("F1", CultureInfo.InvariantCulture);
+                    _pausedAtMonotonicSec = double.NaN;
                     DisconnectDiag.NoteResumed();
                 }
 
                 // 각 키의 뜻:
                 //   Paused            : True = 내려감 / False = 복귀
-                //   PausedForSec      : (복귀 때만) 내려가 있던 시간. 기기 시계(UtcMs) 차로 잰다
+                //   PausedForSec      : (복귀 때만) 내려가 있던 시간. [2026-12-17 1-4] 단조 시계 차로 잰다(벽시계 변경 무관)
                 //   IsListening       : NGO 가 아직 동작 중인가
                 //   IsConnectedClient : 이 기기가 아직 연결된 상태로 보이는가
                 //   ConnectedCount    : (Host 만) 연결된 클라이언트 수(Host 자신 포함). Client 는 "-"

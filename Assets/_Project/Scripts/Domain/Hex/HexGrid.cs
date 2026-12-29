@@ -21,6 +21,7 @@
 //   HasTile(coord)               → 해당 좌표에 타일이 있는지 확인
 //   SetOwner(coord, team)        → 타일 점령 (소유자 변경)
 //   GetNeighbors(coord)          → 인접한 6방향 타일 목록
+//   CountCapturableTiles()       → 점령할 수 있는 타일 수 (점유율 70% 판정의 분모)
 //   GetWalkableNeighborCoords()  → 이동 가능한 인접 타일 좌표 (A* 경로탐색용)
 //
 // Domain 레이어 — 순수 C#, Unity 의존 없음.
@@ -242,6 +243,28 @@ namespace Hexiege.Domain
         public int CountTilesOwnedBy(TeamId team)
         {
             return _ownedTileCounts.TryGetValue(team, out int count) ? count : 0;
+        }
+
+        /// <summary>
+        /// 점령할 수 있는 타일 수를 센다(막힌 지형만 빼고, 아직 주인이 없는 중립 타일은 포함).
+        /// 10분 체크포인트 · 서든데스의 「점유율 70%」 분모와 화면 게이지가 모두 이 함수 하나를 쓴다.
+        ///
+        /// [초급자용] 왜 _tiles.Count 를 쓰지 않나 — 막힌 타일은 누구도 점령할 수 없다.
+        ///   그것까지 분모에 넣으면 막힌 칸이 많은 맵일수록 70% 를 채우기가 어려워진다.
+        ///
+        /// 왜 값을 저장해 두지 않고 부를 때마다 세는가 — 지형(TileKind)은 그리드를 만든 뒤에 맵 투영
+        ///   (MapProjectionUseCase)이 타일마다 직접 넣는다. 저장해 두면 지형이 들어오기 전의 값이 남을 수 있다.
+        ///   타일은 수백 개뿐이라 매 프레임 세어도 가볍고, 메모리를 새로 잡지도 않는다.
+        /// </summary>
+        /// <returns>점령할 수 있는 타일 수.</returns>
+        public int CountCapturableTiles()
+        {
+            int count = 0;
+            foreach (HexTile tile in _tiles.Values)
+            {
+                if (tile.AcceptsCapture) count++;
+            }
+            return count;
         }
 
         /// <summary>

@@ -17,6 +17,7 @@ namespace Hexiege.Presentation
         public ulong DamageLease => _damageLease;
         public void RejectTimedDamageAcquire()
         {
+            ReleaseStatusBody(); // [2026-12-28] 몸에 덧그린 재질을 먼저 뗀다
             foreach (var ps in GetComponentsInChildren<ParticleSystem>(true)) ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             // [2026-10-26 폭 맞춤] 재생 도중 실패로 거부돼도 바꾼 방출 범위·개수를 원래 값으로 되돌린 뒤 풀에 넣는다.
             RestoreWidthFit();
@@ -53,7 +54,7 @@ namespace Hexiege.Presentation
             _damageOffset = preset.LocalPositionOffset + fit.SafeFootOffset; _damageEuler = preset.EulerRotationOffset;
             // [2026-10-26 D7 후속] 카메라 쪽 당김을 재생 시작 때 1번 정한다. 아래 FollowTimedDamage(첫 위치 잡기)보다 먼저여야
             //   첫 프레임부터 당긴 위치에 나온다. 매 재생마다 덮어쓰므로 풀 재사용 때 이전 대상의 당김이 남지 않는다.
-            //   옵션이 꺼진 프리셋(독)은 0 벡터 + 기록 없음(null) → 예전과 같은 위치·같은 로그.
+            //   옵션이 꺼진 프리셋은 0 벡터 + 기록 없음(null) → 예전과 같은 위치·같은 로그.
             string viewPull = ResolveViewPull(preset, fit, out _damageViewPull);
             // 새 크기 = 프리팹 원본 × 프리셋 배율(기존 조정 수단 그대로) × 대상 맞춤 균등 배율.
             //   균등(한 값)이라 Hierarchy 스케일링 파티클이 납작/길쭉하게 찌그러지지 않는다(D-3).
@@ -63,6 +64,7 @@ namespace Hexiege.Presentation
             // [2026-10-26 폭 맞춤] 크기(localScale)를 먼저 정한 뒤에 계산해야 "불꽃 한 장의 실제 폭"을 바르게 잰다.
             //   Play 전에 적용해야 첫 불꽃부터 넓힌 범위·늘린 개수로 나온다. 옵션이 꺼져 있으면 null(아무것도 안 바꿈).
             string widthFit = ApplyWidthFit(_damageSystems, preset, fit);
+            string ringFit = ApplyRingFit(_damageSystems, preset, fit); // [2026-12-28 둘레 맞춤] 옵션이 꺼져 있으면 null
             foreach (var ps in _damageSystems)
             {
                 ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); ps.Play(false);
@@ -72,7 +74,8 @@ namespace Hexiege.Presentation
             channel.Record("Play", state, "RecursivePS=" + _damageSystems.Length
                 + "; FitScale=" + fit.UniformScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                 + (widthFit != null ? "; WidthFit=" + widthFit : string.Empty)
-                + (viewPull != null ? "; ViewPull=" + viewPull : string.Empty));
+                + (viewPull != null ? "; ViewPull=" + viewPull : string.Empty)
+                + (ringFit != null ? "; RingFit=" + ringFit : string.Empty));
         }
         /// <summary>
         /// 화상·독 이펙트를 대상 유닛의 현재 자세(pose)에 맞춰 옮긴다. TimedDamageEffectPresenter가 매 프레임(LateUpdate) 부른다.
@@ -83,7 +86,7 @@ namespace Hexiege.Presentation
         public void FollowTimedDamage(ulong lease, Transform pose)
         {
             if (lease != _damageLease || pose == null) return;
-            // [2026-10-26 D7 후속] 원래 식 그대로에 _damageViewPull만 더했다. 당김이 0이면(독·옵션 꺼짐) 예전과 완전히 같은 위치다.
+            // [2026-10-26 D7 후속] 원래 식 그대로에 _damageViewPull만 더했다. 당김이 0이면(옵션 꺼짐) 예전과 완전히 같은 위치다.
             transform.SetPositionAndRotation(pose.position + pose.rotation * _damageOffset + _damageViewPull,
                 pose.rotation * Quaternion.Euler(_damageEuler));
         }
@@ -94,6 +97,7 @@ namespace Hexiege.Presentation
         {
             if (!_active || !_damageLoop || _damageStopped || lease != _damageLease) return;
             _damageStopped = true;
+            ReleaseStatusBody(); // [2026-12-28] 효과가 끝난 순간 몸 빛 · 테두리를 뗀다. 남은 파티클은 자연스럽게 사라진다.
             foreach (var ps in _damageSystems) if (ps != null) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
             _damageChannel.Record("StopEmitting", _damageState, reason);
         }
@@ -106,6 +110,7 @@ namespace Hexiege.Presentation
         }
         private void OnDisable()
         {
+            ReleaseStatusBody(); // [2026-12-28] 화상·독·힐 모두 — 강제로 꺼져도 유닛 몸에 재질이 남지 않게 한다
             if (!_active || !_damageLoop) return;
             _damageChannel?.Record("Teardown", _damageState, "ForceDisable; NaturalDrain=False; Completeness=Unknown");
             foreach (var ps in _damageSystems) if (ps != null) ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -226,6 +231,82 @@ namespace Hexiege.Presentation
             return summary ?? "NoEmitter";
         }
 
+        /// <summary>
+        /// [2026-12-28 둘레 맞춤] 프리셋 옵션이 켜져 있으면 파티클이 나오는 자리의 반지름만 몸통 반경에 맞춘다.
+        /// 반드시 크기(localScale)를 정한 뒤, Play 전에 부른다. 되돌리기는 폭 맞춤과 같은 RestoreWidthFit이 맡는다.
+        /// </summary>
+        /// <param name="systems">이 아이템의 파티클 시스템 전부.</param>
+        /// <param name="preset">재생 중인 상태 이펙트 프리셋.</param>
+        /// <param name="fit">대상 유닛 크기 맞춤(몸통 반경 포함).</param>
+        /// <returns>옵션이 꺼져 있으면 null. 켜져 있으면 로그용 값: 곱한 배수(예: "1.66") 또는 "NoRadius".</returns>
+        private string ApplyRingFit(ParticleSystem[] systems, EffectPreset preset, RecipientFit fit)
+        {
+            if (preset == null || !preset.RingFitEnabled || systems == null) return null;
+            // 크기 표에 반경이 없거나 대상 타입을 모름 → 프리팹 그대로 나온다
+            if (!TryComputeRingFit(fit.SafeRadius, Mathf.Abs(transform.lossyScale.x), out float factor)) return "NoRadius";
+            CaptureWidthFitOriginals(systems);
+            for (int i = 0; i < systems.Length; i++)
+            {
+                var ps = systems[i];
+                if (ps == null || !ps.emission.enabled || !ps.shape.enabled) continue;
+                var shape = ps.shape;
+                _widthFitApplied = true; // 이제부터 원래 값과 다르다 → 어떤 경로로 끝나도 RestoreWidthFit이 되돌린다
+                shape.radius = _widthFitOriginals[i].ShapeRadius * factor;
+            }
+            return factor.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// 둘레 맞춤 배수를 계산한다. 순수 계산이라 파티클을 건드리지 않는다.
+        /// 프리팹은 몸통 반경 0.25m · 배율 1 기준이다. 이펙트에는 이미 배율(유닛 키)이 곱해지므로 그만큼 나눠야
+        /// 화면에 나오는 반지름이 "프리팹 반지름 × 몸통 반경 ÷ 0.25"가 된다.
+        /// </summary>
+        /// <param name="bodyRadius">몸통 반경(월드 미터).</param>
+        /// <param name="worldScale">이펙트에 실제로 걸린 월드 배율.</param>
+        /// <param name="factor">프리팹 반지름에 곱할 배수. 계산할 수 없으면 1.</param>
+        /// <returns>반경이나 배율이 0 이하·NaN·무한대면 false.</returns>
+        public static bool TryComputeRingFit(float bodyRadius, float worldScale, out float factor)
+        {
+            factor = 1f;
+            if (!(bodyRadius > 0f) || float.IsInfinity(bodyRadius) || !(worldScale > 0f) || float.IsInfinity(worldScale)) return false;
+            factor = bodyRadius / (UnitEffectConfig.RecipientReferenceRadius * worldScale);
+            return true;
+        }
+
+        // ====================================================================
+        // [2026-12-28 상태 이펙트 다듬기 — 몸 재질] 맞은 유닛의 몸에 빛 · 그을음 · 테두리 선을 덧그린다(StatusBodyOverlay.cs).
+        //   이 아이템이 유닛에 붙인 것은 이 아이템이 뗀다. 떼는 곳: 효과 종료(Stop…) · 재생 실패 거부(Reject…) · 자연 반환(Return)
+        //   · 재시작 정리(ForceReturnForRestart) · 강제 정리(OnDisable). 이미 뗐으면 다시 불러도 아무 일이 없다.
+        // ====================================================================
+        private StatusBodyOverlay _statusBody;
+        private int _statusBodyToken;
+
+        /// <summary>재생을 시작한 유닛 몸에 프리셋의 몸 재질을 덧그린다. EffectManager가 재생 성공 직후 한 번 부른다.</summary>
+        /// <param name="pose">대상 유닛의 VisualRoot Transform.</param>
+        /// <param name="preset">재생 중인 상태 이펙트 프리셋.</param>
+        /// <param name="outlineEnabled">테두리 선을 그릴지(UnitEffectConfig.StatusOutlineEnabled).</param>
+        public void AttachStatusBody(Transform pose, EffectPreset preset, bool outlineEnabled)
+        {
+            ReleaseStatusBody();
+            if (!_active || preset == null) return;
+            Material outline = outlineEnabled ? preset.BodyOutlineMaterial : null;
+            _statusBody = StatusBodyOverlay.Attach(pose, preset.BodyOverlayMaterial, outline, out _statusBodyToken);
+            if (_statusBody == null) return;
+            // Body = 몸 위 재질 이름. 지금 어떤 모습(예: 흘러내리는 독 = ..._PoisonDrip)으로 그리는지 로그로 알 수 있게 한다
+            string detail = "Body=" + (preset.BodyOverlayMaterial != null ? preset.BodyOverlayMaterial.name : "None")
+                + "; Renderers=" + _statusBody.TargetCount + "; Outline=" + (outline != null) + "; Stacked=" + _statusBody.ActiveCount;
+            if (_damageLoop) _damageChannel?.Record("BodyOverlay", _damageState, detail);
+            else if (_bloomLoop) ObserveBloom("BodyOverlay", detail);
+        }
+
+        private void ReleaseStatusBody()
+        {
+            // 유닛이 먼저 사라졌으면 컴포넌트도 없다(Unity null) → 뗄 것이 없다
+            if (_statusBody != null) _statusBody.Release(_statusBodyToken);
+            _statusBody = null;
+            _statusBodyToken = 0;
+        }
+
         /// <summary>시스템 하나에 폭 맞춤을 적용하고 로그용 한 토막을 돌려준다.</summary>
         private string ApplyWidthFitToSystem(ParticleSystem ps, WidthFitOriginal original, float bodyRadius, int maxCount)
         {
@@ -331,7 +412,7 @@ namespace Hexiege.Presentation
         //
         // 무엇을 하나:
         //   재생 시작 때 1번, "카메라 쪽 방향 × (몸통 반경 × 프리셋 비율)"인 월드 벡터를 구해 두고,
-        //   매 프레임 따라붙을 때(Follow) 위치에 더한다. 비율은 프리셋 값(화상 1.75, 독·힐 0 = 꺼짐).
+        //   매 프레임 따라붙을 때(Follow) 위치에 더한다. 비율은 프리셋 값(화상·독 1.75, 힐 0 = 꺼짐. 독은 2026-12-28 v3에서 켰다).
         //
         // 🔴 왜 화면 모습이 안 바뀌나 (전제: 직교 카메라):
         //   직교(Orthographic) 카메라는 원근이 없어서, 화면 좌표가 "카메라 오른쪽 축·위쪽 축 성분"만으로 정해진다.

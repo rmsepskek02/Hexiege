@@ -177,9 +177,9 @@ namespace Hexiege.Infrastructure
             }
 
             // ----------------------------------------------------------------
-            // 3. 팀 소유권 검증 (Host=Blue, Client=Red)
+            // 3. 팀 소유권 검증 (발신자 배정 팀과 일치해야 함)
             // ----------------------------------------------------------------
-            TeamId expectedTeam = (senderClientId == 0) ? TeamId.Blue : TeamId.Red;
+            TeamId expectedTeam = LocalPlayerTeam.TeamOfClientOnHost(senderClientId, NetworkManager.LocalClientId); // [2026-12-17 1-2] 배정 팀 조회
             if (unit.Team != expectedTeam)
             {
                 // [운영] 요청만 거부하고 게임은 계속된다 → Warn.

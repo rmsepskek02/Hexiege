@@ -12,10 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42d2b12a396127a48a807b6549418404, type: 3}
   m_Name: EffectPreset_BloomFairy_Heal
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.EffectPreset
-  _vfxPrefab: {fileID: 8266672880827664662, guid: ff068a5e9b80f3043a0517ebb1cfb00f, type: 3}
+  _vfxPrefab: {fileID: 559354788827774569, guid: 135bea2117c7a077c2be6d571606a398, type: 3}
   _localPositionOffset: {x: 0, y: 0, z: 0}
   _eulerRotationOffset: {x: 0, y: 0, z: 0}
-  _scaleMultiplier: {x: 2, y: 2, z: 2}
+  _scaleMultiplier: {x: 1, y: 1, z: 1}
   _forwardTravelDistance: 0
   _forwardTravelDuration: 0
   _stopWhenCasterDies: 0
+  _widthFitEnabled: 0
+  _widthFitMaxCount: 3
+  _viewPullRadiusRatio: 0
+  _ringFitEnabled: 1
+  _bodyOverlayMaterial: {fileID: 2100000, guid: 94abc582477d61ee0ebd119a3e0a7e3e, type: 2}
+  _bodyOutlineMaterial: {fileID: 2100000, guid: 414c9d3ed48ad2790581f3f56a51be30, type: 2}

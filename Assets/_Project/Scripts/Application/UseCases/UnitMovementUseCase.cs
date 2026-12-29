@@ -379,6 +379,97 @@ namespace Hexiege.Application
         }
 
         /// <summary>
+        /// 유닛의 실제 위치(Root)가 건물 칸 안에 붙어 있을 때, 경로 맨 앞에 그 건물 칸을 넣어
+        /// "건물 칸 → 걸을 수 있는 이웃 칸 → 목적지" 순서로 걸어 나오게 한다.
+        ///
+        /// 왜 필요한가(초급자용 설명):
+        ///   경로 계산은 논리 칸(unit.Position)에서 시작한다. 그런데 건물과 싸운 유닛의 몸은
+        ///   건물 칸 안에 살짝 들어가 있어, 논리 칸에서 시작하는 경로에는 "지금 서 있는 칸"이 없다.
+        ///   이동 검사는 경로에 없는 칸을 모두 거부하므로 유닛이 한 발도 떼지 못한다.
+        ///   지금 서 있는 칸을 경로의 출발점으로 적어 주면 기존 "막힌 출발 칸에서 빠져나오기"
+        ///   규칙이 그대로 적용된다. 논리 위치와 타일 점유는 여기서 바꾸지 않는다.
+        ///
+        /// 반환: 접촉 상태가 아니면 받은 경로 그대로. 나올 이웃 칸이 하나도 없으면 null.
+        /// </summary>
+        /// <param name="unit">이동할 유닛</param>
+        /// <param name="rootTile">실제 위치가 속한 타일</param>
+        /// <param name="target">경로의 최종 목적지</param>
+        /// <param name="path">논리 칸에서 시작하는 경로(같은 칸·실패면 null)</param>
+        public List<HexCoord> AttachBlockedContactStart(
+            UnitData unit,
+            HexCoord rootTile,
+            HexCoord target,
+            List<HexCoord> path)
+        {
+            if (unit == null || _grid == null || !_grid.HasTile(rootTile)
+                || HexCoord.Distance(unit.Position, rootTile) != 1
+                || IsWalkable(rootTile))
+                return path;
+
+            // 붙어 있는 건물이 목적지면 나올 이유가 없다. 접촉을 유지하는 두 칸 경로를 쓴다.
+            if (target == rootTile)
+                return new List<HexCoord> { unit.Position, rootTile };
+            if (path != null && path.Count > 0 && path[0] == rootTile)
+                return path;
+
+            List<HexCoord> route;
+            if (IsWalkable(unit.Position))
+            {
+                // 가장 흔한 경우: 원래 서 있던 앞 칸으로 되돌아 나온 뒤 기존 경로를 이어 간다.
+                route = target == unit.Position
+                    ? new List<HexCoord> { unit.Position }
+                    : path;
+            }
+            else
+            {
+                route = FindSharedNeighborRoute(unit.Position, rootTile, target);
+            }
+            if (route == null || route.Count == 0)
+                return null;
+
+            var attached = new List<HexCoord>(route.Count + 1) { rootTile };
+            attached.AddRange(route);
+            return attached;
+        }
+
+        /// <summary>
+        /// 원래 서 있던 논리 칸에도 건물이 생긴 드문 경우의 탈출구를 찾는다.
+        /// 몸이 있는 칸과 논리 칸 양쪽에 모두 이웃한 걸을 수 있는 칸만 후보다. 그래야 몸도
+        /// 논리 위치도 한 칸씩만 움직인다(순간이동·건너뛰기 없음). 짧은 경로가 우선이다.
+        /// </summary>
+        private List<HexCoord> FindSharedNeighborRoute(
+            HexCoord authoritativeTile,
+            HexCoord rootTile,
+            HexCoord target)
+        {
+            List<HexCoord> best = null;
+            int bestRank = int.MaxValue;
+            for (int direction = 0; direction < HexDirectionExtensions.Count; direction++)
+            {
+                var hexDirection = (HexDirection)direction;
+                HexCoord neighbor = hexDirection.Neighbor(rootTile);
+                if (HexCoord.Distance(neighbor, authoritativeTile) != 1 || !IsWalkable(neighbor))
+                    continue;
+
+                List<HexCoord> candidate = neighbor == target
+                    ? new List<HexCoord> { neighbor }
+                    : RequestMoveFrom(neighbor, target);
+                if (candidate == null)
+                    continue;
+
+                // 길이가 같으면 다른 경로 선택과 똑같이 목적지 방향 상대 순위로 정한다.
+                int rank = HexDirectionExtensions.DirectionRankToward(rootTile, target, hexDirection);
+                if (best == null || candidate.Count < best.Count
+                    || (candidate.Count == best.Count && rank < bestRank))
+                {
+                    best = candidate;
+                    bestRank = rank;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
         /// 특정 좌표의 타일이 이동 가능(walkable)한지 확인.
         /// UnitView에서 경로 마지막 타일이 건물 타일인지 판단하는 데 사용.
         /// 그리드에 존재하지 않는 좌표는 false 반환 (이동 불가).

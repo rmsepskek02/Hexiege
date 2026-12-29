@@ -673,7 +673,7 @@ namespace Hexiege.Editor.Combat
 
                 string noIntentHost = host.Replace(
                     "reason=fixture, role=host, verdict=EVIDENCE",
-                    "reason=fixture, role=host, noIntentCoverage=not-observed, verdict=EVIDENCE");
+                    "reason=fixture, role=host, verdict=INSUFFICIENT, violations=none, missing=noIntent, observed=noIntent:0");
                 AuditResult noIntentResult = AnalyzeDiscoveredLogs(new[]
                 {
                     new LogFileInput("_editor/a/RuntimeLog.txt", noIntentHost),
@@ -1248,6 +1248,7 @@ namespace Hexiege.Editor.Combat
             startedAtByRoleSession =
                 new Dictionary<string, double>(StringComparer.Ordinal);
             terminalFailure = false;
+            bool insufficientCoverage = false;
             bool missingAlignmentCoverage = false;
             bool missingNoIntentCoverage = false;
             var lifecycles = new Dictionary<string, MovementObserverLifecycle>(
@@ -1335,15 +1336,21 @@ namespace Hexiege.Editor.Combat
                         return "mismatched-movement-observer-lifecycle";
                     if (string.Equals(verdict, "FAIL", StringComparison.Ordinal))
                         terminalFailure = true;
+                    else if (string.Equals(verdict, "INSUFFICIENT", StringComparison.Ordinal))
+                        insufficientCoverage = true;
                     else if (!string.Equals(
                                  verdict,
                                  "EVIDENCE",
                                  StringComparison.Ordinal))
                         return "malformed-movement-observer-terminal";
-                    if (role == "host" && ReadValue(line, "alignCoverage") == "not-observed")
-                        missingAlignmentCoverage = true;
-                    if (role == "host" && ReadValue(line, "noIntentCoverage") == "not-observed")
-                        missingNoIntentCoverage = true;
+                    if (role == "host")
+                    {
+                        string[] missing = (ReadValue(line, "missing") ?? string.Empty).Split('|');
+                        missingAlignmentCoverage |= Array.IndexOf(missing, "align") >= 0
+                            || ReadValue(line, "alignCoverage") == "not-observed";
+                        missingNoIntentCoverage |= Array.IndexOf(missing, "noIntent") >= 0
+                            || ReadValue(line, "noIntentCoverage") == "not-observed";
+                    }
                     lifecycle.EndSeen = true;
                 }
             }
@@ -1359,6 +1366,8 @@ namespace Hexiege.Editor.Combat
                 return "missing-movement-alignment-coverage";
             if (missingNoIntentCoverage && !terminalFailure)
                 return "missing-movement-no-intent-coverage";
+            if (insufficientCoverage && !terminalFailure)
+                return "insufficient-movement-observer-coverage";
             return null;
         }
 

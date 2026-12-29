@@ -56,8 +56,9 @@ namespace Hexiege.Infrastructure
         public Color goldInsufficientColor = Color.red;
 
         [Tooltip("인구가 가득 찼을 때 HUD의 인구 텍스트를 강조하는 색상. " +
-                 "사용 인구 >= 최대 인구일 때 적용.")]
-        public Color populationFullColor = Color.red;
+                 "사용 인구 >= 최대 인구일 때 적용. " +
+                 "노란색인 이유: 땅이 빨간 팀 색으로 바뀌면 빨간 글자는 덜 띈다.")]
+        public Color populationFullColor = new Color(1f, 0.84f, 0.25f, 1f);
 
         // ====================================================================
         // 게임 종료 결과

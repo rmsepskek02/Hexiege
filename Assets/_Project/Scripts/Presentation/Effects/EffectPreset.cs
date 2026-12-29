@@ -121,6 +121,25 @@ namespace Hexiege.Presentation
         /// </summary>
         public const float RecommendedViewPullRadiusRatio = 1.75f;
 
+        // [2026-12-28 상태 이펙트 다듬기 — 둘레 맞춤] 화상·독·힐처럼 "유닛 몸에 붙는 상태 이펙트" 전용 옵션.
+        //   문제: 이펙트는 유닛 "키"로만 커지므로, 몸이 넓은 탱크·대포수레에서는 방울·잎·불꽃이 몸 안쪽에서 나와 가려진다.
+        //   해결: 켜면 재생 시작 때 파티클이 나오는 자리의 반지름만 몸통 반경에 맞춰 바꾼다.
+        //         월드 반지름 = 프리팹 반지름 × (몸통 반경 ÷ 제작 기준 반경 0.25). 조각의 크기·개수·높이는 그대로다.
+        //   폭 맞춤(위)과 다른 점: 폭 맞춤은 나오는 모양을 원판으로 덮어쓰고 개수도 늘린다. 이 옵션은 프리팹이 정한 모양을 지킨다.
+        //   둘 다 켜면 폭 맞춤만 적용한다. 바꾼 값은 폭 맞춤과 같은 방법으로 풀 반환 때 되돌린다.
+        [Header("Recipient Ring Fit (상태 이펙트 전용)")]
+        [Tooltip("켜면 파티클이 나오는 자리의 반지름을 맞은 유닛의 몸통 반경에 맞춘다(넓은 유닛에서는 넓게). "
+            + "조각의 크기와 개수는 그대로다. 「몸통 반경 0.25m」 기준으로 만든 프리팹에서만 켠다.")]
+        [SerializeField] private bool _ringFitEnabled;
+
+        // [2026-12-28 상태 이펙트 다듬기 — 몸 재질] 유닛의 원래 재질 뒤에 덧붙여 한 번 더 그리는 재질 2장(StatusBodyOverlay.cs).
+        [Header("Recipient Body Materials (상태 이펙트 전용)")]
+        [Tooltip("몸 위에 덧그리는 재질(가장자리 빛 · 그을음). 비우면 덧그리지 않는다. Hexiege/VFX/StatusBody 셰이더 재질을 넣는다.")]
+        [SerializeField] private Material _bodyOverlayMaterial;
+        [Tooltip("몸 테두리 선 재질. 비우면 테두리가 없다. Hexiege/VFX/StatusOutline 셰이더 재질을 넣는다. "
+            + "모든 상태 이펙트의 테두리를 한꺼번에 끄려면 여기가 아니라 UnitEffectConfig의 「Status Outline Enabled」를 끈다.")]
+        [SerializeField] private Material _bodyOutlineMaterial;
+
         /// <summary> 재생할 파티클 시스템 프리팹. 없으면 null. </summary>
         public GameObject VfxPrefab => _vfxPrefab;
 
@@ -167,6 +186,17 @@ namespace Hexiege.Presentation
         /// </summary>
         public float ViewPullRadiusRatio => _viewPullRadiusRatio > 0f && !float.IsInfinity(_viewPullRadiusRatio)
             ? _viewPullRadiusRatio : 0f; // NaN은 "> 0" 비교가 false라 자동으로 0이 된다
+
+        /// <summary>
+        /// 상태 이펙트 둘레 맞춤을 켤지. false(기본)면 나오는 자리를 바꾸지 않는다. 폭 맞춤이 켜져 있으면 무시한다.
+        /// </summary>
+        public bool RingFitEnabled => _ringFitEnabled && !_widthFitEnabled;
+
+        /// <summary>맞은 유닛 몸 위에 덧그리는 재질(가장자리 빛 · 그을음). 없으면 null.</summary>
+        public Material BodyOverlayMaterial => _bodyOverlayMaterial;
+
+        /// <summary>맞은 유닛의 테두리 선 재질. 없으면 null.</summary>
+        public Material BodyOutlineMaterial => _bodyOutlineMaterial;
 
         // SOUND_SYSTEM_REFACTOR: SFX는 AudioManager + SoundConfig로 이전 완료.
         // 검증(실기 테스트) 통과 전까지 기존 SFX 필드/프로퍼티를 주석으로 비활성화한다.

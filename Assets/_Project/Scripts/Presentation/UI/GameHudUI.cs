@@ -98,6 +98,16 @@ namespace Hexiege.Presentation
         // 상태 전이가 있을 때만 색을 바꾼다. 초기값 null로 두어 최초 1회는 반드시 갱신되도록 함.
         private bool? _lastPopFull;
 
+        // ── [2026-12-27] 골드 · 인구 글자 외곽선 ────────────────────────────────
+        //   [초급자용] 골드와 인구 글자는 배경 판 없이 전장 위에 바로 놓여 있다. 땅은 점령에 따라 파랑·빨강으로 바뀌므로,
+        //   외곽선이 없으면 흰 글자도 노란 글자(인구 가득)도 땅 색에 묻힌다. 그래서 시간 판정 HUD(SuddenDeathHudUI)와
+        //   똑같은 진한 외곽선을 두른다. 글자 색 자체는 바꾸지 않는다.
+        //   🔴 두께·색은 SuddenDeathHudUI 의 _outlineWidth · _outlineColor 기본값과 같은 값이다. 한쪽을 바꾸면 함께 바꾼다.
+        private const float ResourceOutlineWidth = 0.35f;
+        private static readonly Color ResourceOutlineColor = new Color(0.08f, 0.04f, 0.04f, 1f);
+        private bool _goldOutlineDone;         // 골드 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
+        private bool _populationOutlineDone;   // 인구 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
+
         // 멀티플레이 모드 캐시 — Initialize() 에서 한 번 읽어 둔 값.
         // ⚠️ 2026-10-05 실측 — 이 값의 출처는 Application 레이어 정적 홀더의 단순 bool 프로퍼티라
         //    캐시하지 않고 매 프레임 직접 읽어도 비용이 사실상 없다. 즉 종전 주석이 캐시 이유로
@@ -211,6 +221,8 @@ namespace Hexiege.Presentation
                     _lastGold = gold;
                     _goldText.text = gold.ToString();
                 }
+
+                ApplyOutlineOnce(_goldText, ref _goldOutlineDone, "Gold");
             }
 
             // ── 자신 팀 인구 ──
@@ -225,7 +237,7 @@ namespace Hexiege.Presentation
                     _populationText.text = $"{used} / {max}";
                 }
 
-                // 인구 가득 참 상태 시각화 — used >= max일 때 강조 색상(보통 빨강).
+                // 인구 가득 참 상태 시각화 — used >= max일 때 강조 색상(노란색 — 빨간 땅에서 빨간 글자는 덜 띄기 때문).
                 // 상태가 바뀐 프레임에만 Color 할당이 일어나 GC 부담을 최소화.
                 bool isFull = used >= max;
                 if (_lastPopFull != isFull)
@@ -236,8 +248,10 @@ namespace Hexiege.Presentation
                     if (_colorConfig != null)
                         _populationText.color = isFull ? _colorConfig.populationFullColor : _colorConfig.normalTextColor;
                     else
-                        _populationText.color = isFull ? Color.red : Color.white;
+                        _populationText.color = isFull ? new Color(1f, 0.84f, 0.25f, 1f) : Color.white;
                 }
+
+                ApplyOutlineOnce(_populationText, ref _populationOutlineDone, "Population");
             }
 
             // ── 블루 팀 보유 타일 수 ──
@@ -261,7 +275,32 @@ namespace Hexiege.Presentation
                     _redTileCountText.text = redTiles.ToString();
                 }
             }
+        }
 
+        /// <summary>
+        /// 골드 · 인구 글자에 진한 외곽선을 한 번만 두른다. 아직 꺼져 있으면 다음 프레임에 다시 본다.
+        /// <para>
+        /// [초급자용] 왜 Awake 에서 바로 넣지 않나 — 한 번도 켜진 적 없는 TMP 글자는 자기 재질을 아직 준비하지 못해,
+        /// 그때 outlineWidth 를 바꾸면 TMP 안에서 오류가 난다. 그래서 실제로 켜진 뒤에 넣는다.
+        /// TMP 는 이 값을 바꾸면 그 글자만 쓰는 재질 사본을 만든다 — 공용 글꼴 파일은 바뀌지 않는다.
+        /// </para>
+        /// </summary>
+        /// <param name="label">외곽선을 두를 글자.</param>
+        /// <param name="done">그 글자에 이미 넣었는가. 넣으면 true 로 바뀐다.</param>
+        /// <param name="logName">진단 로그 Text= 값(Gold / Population).</param>
+        private static void ApplyOutlineOnce(TextMeshProUGUI label, ref bool done, string logName)
+        {
+            if (done || !label.isActiveAndEnabled) return;
+
+            // 먼저 끝난 것으로 표시한다 — 혹시 아래에서 오류가 나도 매 프레임 되풀이되지 않게.
+            done = true;
+            label.outlineWidth = ResourceOutlineWidth;
+            label.outlineColor = ResourceOutlineColor;
+
+            // [개발] 외곽선을 넣은 순간 1줄(씬마다 한 번). 읽히는지는 화면으로만 판단한다.
+            GameLog.Dev.Info("UI", nameof(GameHudUI), "[SDHUD-1220] 글자 외곽선 적용",
+                $"Event=Outline Text={logName} Width={ResourceOutlineWidth:F2} " +
+                $"FaceColor=#{ColorUtility.ToHtmlStringRGB(label.color)}");
         }
     }
 }
