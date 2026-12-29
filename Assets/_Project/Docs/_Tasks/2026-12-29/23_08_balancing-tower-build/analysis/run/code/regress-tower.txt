@@ -1,0 +1,8 @@
+[m2] 비교 655개 bad=0 고정본 b4a099e8a83e
+[m1] 비교 655개 bad=0 고정본 b4a099e8a83e
+import-tower-W15 exit=0 errorCS=0 PASS=0 FAIL=0 23:28:14
+import-tower-H15 exit=0 errorCS=0 PASS=0 FAIL=0 23:28:33
+regression-tower-W15 exit=0 errorCS=0 PASS=24 FAIL=0 23:29:21
+끝 tower-W15
+regression-tower-H15 exit=0 errorCS=0 PASS=24 FAIL=0 23:29:38
+끝 tower-H15
