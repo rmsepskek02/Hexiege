@@ -1,0 +1,7 @@
+B 판 96 잃음 73 잃은 판 47 다시 지음 22 | 45초 안 7 / 60 | 처음만 0 / 49 | 또 부서짐 14 선 시간 중앙 29.7 | 시도 {}
+H 판 96 잃음 114 잃은 판 54 다시 지음 76 | 45초 안 59 / 81 | 처음만 35 / 49 | 또 부서짐 52 선 시간 중앙 24.5 | 시도 {'Built': 73, 'NoGold': 111, 'NoTile': 13, 'EnemyPost': 4}
+5분 미만 B만 6 H만 10 둘 다 20
+12분 판정 B만 3 H만 8 둘 다 2
+끝난 까닭 {'B': Counter({'CastleDestroyed': 91, 'ForcedTiles': 5}), 'H': Counter({'CastleDestroyed': 86, 'ForcedTiles': 10})}
+12분 판정 판(H) [('Human-Spirit-s14622-b3-r1#1', 4), ('Spirit-Human-s14055-b1-r1#1', 2), ('Spirit-Human-s14494-b1-r3#1', 6), ('Spirit-Transcendence-s14047-b1-r2#1', 4), ('Spirit-Transcendence-s14135-b1-r0#1', 6), ('Spirit-Transcendence-s14179-b1-r3#1', 6), ('Spirit-Transcendence-s14885-b3-r3#1', 2), ('Transcendence-Human-s14420-b1-r3#1', 3), ('Transcendence-Spirit-s14319-b1-r1#1', 5), ('Transcendence-Spirit-s14938-b2-r1#1', 1)] (B) [('Human-Spirit-s14622-b3-r1#1', 4), ('Human-Spirit-s14799-b3-r2#1', 2), ('Human-Transcendence-s14194-b3-r2#1', 2), ('Transcendence-Human-s14623-b2-r1#1', 2), ('Transcendence-Spirit-s14319-b1-r1#1', 5)]
+H에서 이 규칙으로 지은 판 38 그중 판정 2 5분 미만 14
