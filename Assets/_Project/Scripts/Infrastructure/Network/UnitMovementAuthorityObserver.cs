@@ -1469,8 +1469,7 @@ namespace Hexiege.Infrastructure
                 || !manifestValid || _manifestPreflightFailures != 0
                 || _terminalOverflow != 0 || _clientReplicatedInvalid != 0
                 || _lifecycleIdentityConflicts != 0
-                || (_isServer && (_frames == 0 || _move == 0
-                    || _noIntent == 0 || entries.Count == 0))
+                || (_isServer && (_frames == 0 || _move == 0 || entries.Count == 0))
                 || (!_isServer && _clientReplicatedSamples == 0);
 
             List<TerminalRecord> records = BuildTerminalRecords(
@@ -1618,6 +1617,7 @@ namespace Hexiege.Infrastructure
                 $"reason={NormalizeTerminalToken(reason)}, " +
                 $"role={(_isServer ? "host" : "client")}, " +
                 $"alignCoverage={(!_isServer ? "not-applicable" : _align == 0 ? "not-observed" : "observed")}, " +
+                $"noIntentCoverage={(!_isServer ? "not-applicable" : _noIntent == 0 ? "not-observed" : "observed")}, " +
                 $"verdict={(failure ? "FAIL" : "EVIDENCE")}"));
             return records;
         }

@@ -671,6 +671,18 @@ namespace Hexiege.Editor.Combat
                 RequireDetails(noAlignmentResult, "controlled alignment coverage",
                     "reason=missing-movement-alignment-coverage");
 
+                string noIntentHost = host.Replace(
+                    "reason=fixture, role=host, verdict=EVIDENCE",
+                    "reason=fixture, role=host, noIntentCoverage=not-observed, verdict=EVIDENCE");
+                AuditResult noIntentResult = AnalyzeDiscoveredLogs(new[]
+                {
+                    new LogFileInput("_editor/a/RuntimeLog.txt", noIntentHost),
+                    new LogFileInput("device/RuntimeLog_device.txt", client)
+                }).Result;
+                RequireVerdict(noIntentResult, AuditVerdict.Inconclusive, "controlled NoIntent coverage");
+                RequireDetails(noIntentResult, "controlled NoIntent coverage",
+                    "reason=missing-movement-no-intent-coverage");
+
                 string truncatedMovementEnd = client.Replace(
                     ", verdict=EVIDENCE",
                     string.Empty);
@@ -1237,6 +1249,7 @@ namespace Hexiege.Editor.Combat
                 new Dictionary<string, double>(StringComparer.Ordinal);
             terminalFailure = false;
             bool missingAlignmentCoverage = false;
+            bool missingNoIntentCoverage = false;
             var lifecycles = new Dictionary<string, MovementObserverLifecycle>(
                 StringComparer.Ordinal);
             string[] lines = (text ?? string.Empty)
@@ -1329,6 +1342,8 @@ namespace Hexiege.Editor.Combat
                         return "malformed-movement-observer-terminal";
                     if (role == "host" && ReadValue(line, "alignCoverage") == "not-observed")
                         missingAlignmentCoverage = true;
+                    if (role == "host" && ReadValue(line, "noIntentCoverage") == "not-observed")
+                        missingNoIntentCoverage = true;
                     lifecycle.EndSeen = true;
                 }
             }
@@ -1342,6 +1357,8 @@ namespace Hexiege.Editor.Combat
             }
             if (missingAlignmentCoverage && !terminalFailure)
                 return "missing-movement-alignment-coverage";
+            if (missingNoIntentCoverage && !terminalFailure)
+                return "missing-movement-no-intent-coverage";
             return null;
         }
 
