@@ -657,6 +657,20 @@ namespace Hexiege.Editor.Combat
                         malformedStartedAtCase.Reason);
                 }
 
+                string noAlignmentHost = host.Replace(
+                    "reason=fixture, role=host, verdict=EVIDENCE",
+                    "reason=fixture, role=host, alignCoverage=not-observed, verdict=EVIDENCE");
+                if (string.Equals(noAlignmentHost, host, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The fixture must explicitly remove alignment coverage from a valid Host END.");
+                AuditResult noAlignmentResult = AnalyzeDiscoveredLogs(new[]
+                {
+                    new LogFileInput("_editor/a/RuntimeLog.txt", noAlignmentHost),
+                    new LogFileInput("device/RuntimeLog_device.txt", client)
+                }).Result;
+                RequireVerdict(noAlignmentResult, AuditVerdict.Inconclusive, "controlled alignment coverage");
+                RequireDetails(noAlignmentResult, "controlled alignment coverage",
+                    "reason=missing-movement-alignment-coverage");
+
                 string truncatedMovementEnd = client.Replace(
                     ", verdict=EVIDENCE",
                     string.Empty);
@@ -1222,6 +1236,7 @@ namespace Hexiege.Editor.Combat
             startedAtByRoleSession =
                 new Dictionary<string, double>(StringComparer.Ordinal);
             terminalFailure = false;
+            bool missingAlignmentCoverage = false;
             var lifecycles = new Dictionary<string, MovementObserverLifecycle>(
                 StringComparer.Ordinal);
             string[] lines = (text ?? string.Empty)
@@ -1312,6 +1327,8 @@ namespace Hexiege.Editor.Combat
                                  "EVIDENCE",
                                  StringComparison.Ordinal))
                         return "malformed-movement-observer-terminal";
+                    if (role == "host" && ReadValue(line, "alignCoverage") == "not-observed")
+                        missingAlignmentCoverage = true;
                     lifecycle.EndSeen = true;
                 }
             }
@@ -1323,6 +1340,8 @@ namespace Hexiege.Editor.Combat
                 schemas.Add(identity, lifecycle.Schema);
                 startedAtByRoleSession.Add(identity, lifecycle.ParsedStartedAt);
             }
+            if (missingAlignmentCoverage && !terminalFailure)
+                return "missing-movement-alignment-coverage";
             return null;
         }
 
