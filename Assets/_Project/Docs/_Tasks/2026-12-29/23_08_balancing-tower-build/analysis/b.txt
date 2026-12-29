@@ -1,0 +1,57 @@
+== 타워를 하나도 못 지은 처음 밀린 팀: 왜
+F15 Spirit-Transcendence-s13197-b0-r3#1 광산 1 밀림 40.0 끝 374 짐 전략 Trans-ForestExpansion | 켬 [(54, '골드181', '11대6 가까이1'), (84, '골드185', '9대7 가까이7')] | 풂 [(54, 'NoTile'), (84, 'NoTile')]
+F15 Spirit-Human-s13211-b3-r0#1 광산 4 밀림 170.0 끝 255 짐 전략 Spirit-Expansion | 켬 [] | 풂 []
+F15 Human-Transcendence-s13171-b2-r3#1 광산 5 밀림 100.0 끝 219 짐 전략 Trans-ForestExpansion | 켬 [(91, '골드47', '4대2 가까이1'), (121, '골드123', '11대4 가까이7')] | 풂 [(91, 'NoTile'), (121, 'NoTile')]
+F15 Spirit-Human-s13460-b0-r0#1 광산 1 밀림 160.0 끝 273 짐 전략 Human-MassRush | 켬 [] | 풂 []
+F15 Human-Transcendence-s13573-b1-r1#1 광산 3 밀림 150.0 끝 257 짐 전략 Human-RangedFire | 켬 [(69, '골드26', '8대6 가까이5'), (99, '골드85', '6대4 가까이5'), (129, '골드150', '8대6 가까이6'), (159, '골드106', '11대5 가까이9')] | 풂 [(69, 'NoTile'), (99, 'NoTile'), (129, 'NoTile'), (159, 'NoTile'), (189, 'NoTile')]
+F15 Transcendence-Spirit-s13671-b0-r2#1 광산 1 밀림 100.0 끝 194 짐 전략 Spirit-AreaAttrition | 켬 [] | 풂 []
+N15 Spirit-Transcendence-s13052-b3-r1#1 광산 2 밀림 130.0 끝 147 짐 전략 Spirit-Expansion | 켬 [(120, '골드50', '24대13 가까이21')] | 풂 [(120, 'NoTile')]
+N15 Transcendence-Spirit-s13910-b0-r0#1 광산 3 밀림 120.0 끝 224 짐 전략 Trans-MobilityAssassin | 켬 [] | 풂 []
+N15 Transcendence-Spirit-s13316-b3-r1#1 광산 5 밀림 60.0 끝 536 이김 전략 Trans-ForestExpansion | 켬 [(102, '골드150', '9대3 가까이1'), (132, '골드159', '9대4 가까이4'), (163, '골드171', '14대8 가까이8'), (193, '골드229', '15대8 가까이8')] | 풂 [(102, 'NoTile'), (132, 'NoTile'), (163, 'NoTile'), (193, 'NoTile')]
+N15 Human-Transcendence-s13171-b2-r3#1 광산 5 밀림 100.0 끝 241 짐 전략 Trans-ForestExpansion | 켬 [(76, '골드239', '4대2 가까이1'), (106, '골드201', '12대4 가까이7'), (136, '골드140', '15대3 가까이10'), (170, '골드4', '11대2 가까이10')] | 풂 [(76, 'NoTile'), (106, 'NoTile'), (136, 'NoTile'), (174, 'NoIncome')]
+N15 Transcendence-Spirit-s13671-b0-r2#1 광산 1 밀림 100.0 끝 199 짐 전략 Spirit-AreaAttrition | 켬 [] | 풂 []
+B15 Transcendence-Human-s14360-b3-r1#1 광산 4 밀림 40.0 끝 351 이김 전략 Trans-ForestExpansion | 켬 [(40, '골드9', '6대2 가까이1'), (70, '골드191', '9대5 가까이4'), (100, '골드112', '11대6 가까이6'), (130, '골드104', '9대7 가까이5')] | 풂 [(40, 'NoTile'), (70, 'NoTile'), (100, 'NoTile'), (130, 'NoTile')]
+B15 Human-Spirit-s14979-b1-r2#1 광산 2 밀림 190.0 끝 217 짐 전략 Spirit-AreaAttrition | 켬 [(121, '골드45', '23대21 가까이19'), (151, '골드121', '26대20 가까이22'), (181, '골드71', '30대17 가까이25'), (211, '골드70', '34대8 가까이27')] | 풂 [(121, 'NoTile'), (151, 'NoTile'), (181, 'NoTile'), (211, 'NoTile')]
+B15 Transcendence-Spirit-s14342-b2-r3#1 광산 1 밀림 200.0 끝 700 짐 전략 Spirit-Expansion | 켬 [(660, '골드22', '4대1 가까이2')] | 풂 [(666, 'Enemy3')]
+B15 Human-Transcendence-s14719-b1-r0#1 광산 3 밀림 180.0 끝 364 짐 전략 Human-RangedFire | 켬 [(108, '골드41', '10대8 가까이6')] | 풂 [(108, 'NoTile')]
+B15 Human-Transcendence-s14556-b1-r1#1 광산 1 밀림 150.0 끝 167 짐 전략 Human-RangedFire | 켬 [(130, '골드3', '16대14 가까이13'), (160, '골드96', '18대8 가까이16')] | 풂 [(130, 'NoTile'), (160, 'NoTile')]
+B15 Transcendence-Human-s14349-b0-r0#1 광산 1 밀림 90.0 끝 189 짐 전략 Human-MassRush | 켬 [] | 풂 []
+B15 Human-Transcendence-s14022-b2-r2#1 광산 6 밀림 200.0 끝 361 짐 전략 Trans-RangedHarass | 켬 [] | 풂 []
+B15 Human-Spirit-s14493-b1-r0#1 광산 6 밀림 170.0 끝 216 짐 전략 Human-RangedFire | 켬 [] | 풂 []
+B15 Transcendence-Spirit-s14729-b1-r2#1 광산 3 밀림 160.0 끝 174 짐 전략 Spirit-AreaAttrition | 켬 [(123, '골드57', '21대19 가까이17'), (153, '골드283', '29대14 가까이25')] | 풂 [(123, 'NoTile'), (153, 'NoTile')]
+B15 Human-Spirit-s14989-b1-r1#1 광산 4 밀림 150.0 끝 240 짐 전략 Human-RangedFire | 켬 [(115, '골드59', '15대13 가까이11'), (145, '골드26', '20대9 가까이16'), (175, '골드433', '31대6 가까이20'), (205, '골드93', '38대8 가까이31')] | 풂 [(115, 'NoTile'), (145, 'NoTile'), (175, 'NoTile'), (205, 'NoTile'), (236, 'NoTile')]
+H15 Transcendence-Spirit-s14673-b2-r2#1 광산 2 밀림 160.0 끝 417 이김 전략 Spirit-AreaAttrition | 켬 [(83, '골드86', '11대9 가까이2')] | 풂 [(83, 'NoTile')]
+H15 Transcendence-Human-s14349-b0-r0#1 광산 1 밀림 120.0 끝 193 짐 전략 Human-MassRush | 켬 [] | 풂 []
+H15 Human-Transcendence-s14022-b2-r2#1 광산 6 밀림 140.0 끝 233 짐 전략 Trans-RangedHarass | 켬 [] | 풂 []
+H15 Human-Spirit-s14989-b1-r1#1 광산 4 밀림 140.0 끝 231 짐 전략 Human-RangedFire | 켬 [(97, '골드182', '14대12 가까이9'), (127, '골드171', '17대10 가까이14'), (157, '골드296', '25대8 가까이17'), (187, '골드369', '37대6 가까이28')] | 풂 [(97, 'NoTile'), (127, 'NoTile'), (157, 'NoTile'), (187, 'NoTile'), (217, 'NoTile')]
+H15 Spirit-Transcendence-s14264-b3-r0#1 광산 5 밀림 110.0 끝 221 짐 전략 Spirit-Expansion | 켬 [] | 풂 []
+H15 Transcendence-Spirit-s14926-b0-r1#1 광산 1 밀림 170.0 끝 258 짐 전략 Trans-MobilityAssassin | 켬 [(103, '골드60', '13대11 가까이10'), (133, '골드230', '16대10 가까이10'), (163, '골드21', '19대10 가까이15'), (194, '골드137', '22대9 가까이17')] | 풂 [(103, 'NoTile'), (133, 'NoTile'), (163, 'NoTile'), (194, 'NoTile'), (224, 'NoTile')]
+
+== 수비를 처음 켰을 때 까닭별 결과(모든 팀, 첫 번째 켬)
+  지음/그밖 564 이김 49% (278/564) [45~54] 5분 미만 패 13% (76/564) [11~16] 차이 3.23 이미 선 타워 0.12 켠 때 54.8
+  NoTile 78 이김 33% (26/78) [23~44] 5분 미만 패 31% (24/78) [21~41] 차이 3.23 이미 선 타워 0.08 켠 때 111.8
+  이미 2개 22 이김 14% (3/22) [0~27] 5분 미만 패 0% (0/22) [0~0] 차이 5.05 이미 선 타워 2 켠 때 244.2
+ NoTile 이고 이미 선 타워 0개만 (72, '이김', '33% (24/72)', '5분 미만 패', '31% (22/72)')
+ 지음 이고 켤 때 타워 0개만 (494, '이김', '52% (257/494)', '5분 미만 패', '14% (67/494)')
+   차이 2 3 NoTile 59 이김 36% (21/59) 5분 미만 패 34% (20/59)
+   차이 2 3 지음/그밖 387 이김 55% (212/387) 5분 미만 패 13% (51/387)
+   차이 4 6 NoTile 8 이김 38% (3/8) 5분 미만 패 0% (0/8)
+   차이 4 6 지음/그밖 64 이김 39% (25/64) 5분 미만 패 16% (10/64)
+   차이 7 99 NoTile 5 이김 0% (0/5) 5분 미만 패 40% (2/5)
+   차이 7 99 지음/그밖 43 이김 47% (20/43) 5분 미만 패 14% (6/43)
+
+== NoTile 전체: 전략 · 종족 · 맵 · 시각
+   Human-MassRush 14/58
+   Human-RangedFire 17/55
+   Human-SiegeTech 11/62
+   Human-TowerEconomy 4/49
+   Spirit-AreaAttrition 16/55
+   Spirit-ElementalRush 21/54
+   Spirit-Expansion 25/40
+   Spirit-TowerElite 2/57
+   Trans-ForestExpansion 28/61
+   Trans-MobilityAssassin 13/59
+   Trans-RangedHarass 10/51
+   Trans-RegenHold 18/63
+  횟수 396 시각 4분위 [117, 158, 227]
+  그때 서 있던 타워 Counter({0: 201, 1: 195}) 넣은 유닛 0기 231

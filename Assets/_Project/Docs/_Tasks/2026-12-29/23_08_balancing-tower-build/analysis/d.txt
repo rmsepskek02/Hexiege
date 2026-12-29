@@ -1,0 +1,17 @@
+== 같은 경기(맵 · 대진)를 두 팔에서: 첫 수비에서 못 지음이 되풀이되나
+F15 N15 (A못지음,B못지음): {(False, False): 89, (False, True): 16, (True, True): 27, (True, False): 16} → A가 못 지었을 때 B도 63% (27/43) · A가 지었을 때 B는 못 지음 15% (16/105)
+B15 H15 (A못지음,B못지음): {(True, True): 26, (True, False): 17, (False, False): 107, (False, True): 13} → A가 못 지었을 때 B도 60% (26/43) · A가 지었을 때 B는 못 지음 11% (13/120)
+
+== 수비를 한 번도 안 켠, 처음 밀린 팀
+F15 Spirit-Human-s13211-b3-r0#1 Blue Spirit-Expansion 밀림 170.0 끝 255 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (144, 13, 11, 11) | 그때까지 상대가 뽑은 종류 {'LittleKnight': 10, 'Pistoleer': 10, 'SpearMan': 2} | 그때 골드 8 생산건물 3/광산0
+F15 Spirit-Human-s13460-b0-r0#1 Red Human-MassRush 밀림 160.0 끝 273 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (128, 18, 16, 13) | 그때까지 상대가 뽑은 종류 {'EmberSpirit': 13, 'TideSpirit': 8, 'FlameSpirit': 1, 'InfernoSpirit': 1} | 그때 골드 86 생산건물 3/광산1
+F15 Transcendence-Spirit-s13671-b0-r2#1 Red Spirit-AreaAttrition 밀림 100.0 끝 194 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (88, 13, 10, 9) | 그때까지 상대가 뽑은 종류 {'RabbitTrickster': 6, 'FoxMagician': 6, 'RhinoBreaker': 1} | 그때 골드 52 생산건물 3/광산0
+N15 Transcendence-Spirit-s13910-b0-r0#1 Blue Trans-MobilityAssassin 밀림 120.0 끝 224 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (106, 10, 8, 7) | 그때까지 상대가 뽑은 종류 {'EmberSpirit': 5, 'TideSpirit': 9, 'FlameSpirit': 1, 'InfernoSpirit': 1} | 그때 골드 21 생산건물 2/광산1
+N15 Transcendence-Spirit-s13671-b0-r2#1 Red Spirit-AreaAttrition 밀림 100.0 끝 199 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (86, 13, 10, 9) | 그때까지 상대가 뽑은 종류 {'RabbitTrickster': 6, 'FoxMagician': 6, 'RhinoBreaker': 1} | 그때 골드 53 생산건물 3/광산0
+B15 Transcendence-Human-s14349-b0-r0#1 Red Human-MassRush 밀림 90.0 끝 189 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (72, 13, 10, 6) | 그때까지 상대가 뽑은 종류 {'RabbitTrickster': 13, 'FoxMagician': 3} | 그때 골드 72 생산건물 2/광산0
+B15 Human-Transcendence-s14022-b2-r2#1 Red Trans-RangedHarass 밀림 200.0 끝 361 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (114, 7, 5, 4) | 그때까지 상대가 뽑은 종류 {'CannonCart': 3, 'LittleKnight': 8} | 그때 골드 1 생산건물 2/광산0
+B15 Spirit-Transcendence-s14441-b1-r1#1 Red Trans-RegenHold 밀림 40.0 끝 408 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) None | 그때까지 상대가 뽑은 종류 {'DustSpirit': 39, 'BoulderSpirit': 4, 'EmberSpirit': 4} | 그때 골드 59 생산건물 2/광산2
+B15 Human-Spirit-s14493-b1-r0#1 Blue Human-RangedFire 밀림 170.0 끝 216 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (108, 17, 15, 14) | 그때까지 상대가 뽑은 종류 {'EmberSpirit': 9, 'TideSpirit': 10} | 그때 골드 47 생산건물 2/광산0
+H15 Transcendence-Human-s14349-b0-r0#1 Red Human-MassRush 밀림 120.0 끝 193 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (78, 12, 10, 7) | 그때까지 상대가 뽑은 종류 {'RabbitTrickster': 5, 'FoxMagician': 8, 'RhinoBreaker': 1} | 그때 골드 65 생산건물 2/광산0
+H15 Human-Transcendence-s14022-b2-r2#1 Red Trans-RangedHarass 밀림 140.0 끝 233 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (112, 6, 4, 4) | 그때까지 상대가 뽑은 종류 {'CannonCart': 3, 'LittleKnight': 7} | 그때 골드 23 생산건물 2/광산0
+H15 Spirit-Transcendence-s14264-b3-r0#1 Blue Spirit-Expansion 밀림 110.0 끝 221 | 조건이 처음 맞은 때 (초, 상대, 나, 가까이) (98, 9, 7, 6) | 그때까지 상대가 뽑은 종류 {'RabbitTrickster': 9, 'FoxMagician': 5} | 그때 골드 16 생산건물 2/광산0
