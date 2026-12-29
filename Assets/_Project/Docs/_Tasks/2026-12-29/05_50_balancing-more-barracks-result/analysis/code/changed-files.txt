@@ -1,0 +1,23 @@
+200,201c200 
+< ./Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs
+< ./Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs
+--- 
+> ./Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs
+203c202 
+< ./Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+--- 
+> ./Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+216d214 
+< ./Assets/_Project/Scripts/Application/Services/MoreBarracksTrial.cs
+562,563c560,561 
+< ./Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+< ./Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- 
+> ./Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+> ./Assets/_Project/Tests/Editor/BalancingHarness.cs
+565,566c563,564 
+< ./Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs
+< ./Assets/_Project/Tests/Editor/BalancingUnitLog.cs
+--- 
+> ./Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs
+> ./Assets/_Project/Tests/Editor/BalancingUnitLog.cs

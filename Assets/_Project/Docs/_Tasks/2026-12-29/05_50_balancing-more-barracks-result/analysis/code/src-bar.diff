@@ -1,0 +1,692 @@
+diff -ruN valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs
+--- valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs	1970-01-01 00:00:00.000000000 +0000
++++ barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.MoreBarracks.cs	2026-12-29 03:41:15.751745143 +0000
+@@ -0,0 +1,428 @@
++// ============================================================================
++// AIOpponentController.MoreBarracks.cs   — [측정용] 「골드가 남으면 생산 건물을 더 짓는다」
++//
++// 근거: 시험 설계 morebarracks/design.md 2절(첫 경기 전에 바뀐 값: 총 건물 상한 5채 → 8채, 간격 15초 → 3초, 유지 5초 → 3초). 시험용 사본에서만 쓴다.
++// 명령줄 -moreBarracks on 을 준 실행에서만 돈다. 꺼져 있으면 이 파일의 함수는 하나도 불리지 않는다.
++//
++// 사람은 골드가 남으면 이렇게 한다
++//   ① 있는 건물의 대기 줄을 채운다 → ② 곧 쓸 돈은 남긴다 → ③ 그래도 남으면 뽑던 건물을 하나 더 짓는다
++//   → ④ 새 건물을 원래 건물과 같은 단계까지 올린다. 밀리고 있으면 짓지 않고 막는다.
++//
++// 언제(1초마다 보고, 3초 내내 모두 참이어야 한다)
++//   1. 밀렸을 때의 행동이 「평소」다(타워를 지으려고, 또는 버티려고 골드를 모으는 중이 아니다)
++//   2. 상대 전투 유닛이 나보다 2기 이상 많지 않다
++//   3. 살아 있는 모든 생산 건물에 「만드는 것 1 + 대기 1」이 차 있다
++//   4. 다시 짓거나 복구할 것이 없다
++//   5. 이 규칙이 마지막으로 돈을 쓴 지 3초가 지났다
++//   6. 골드 ≥ 이번에 쓸 값 + 첫 유닛 값 + 전략의 다음 단계 값 + 채굴소 값(점령을 시도하는 중일 때만)
++//
++// 무엇을(첫 번째로 맞는 것 하나만)
++//   가. 이 규칙이 지은 건물의 단계가 원본보다 낮으면 → 한 단계 올린다. 값이 모자라면 모일 때까지 새로 짓지 않는다
++//   나. 생산 건물이 모두 합쳐 8채(MaxBarracks)보다 적으면 → 원본과 같은 계열의 1단계 건물을 하나 짓고, 그 프레임에 첫 유닛을 주문한다
++//
++// 「원본」과 「줄」(초급자용 설명)
++//   전략(빌드오더)이 지은 생산 건물마다 줄 번호 0 · 1 · 2 가 붙어 있다. 이 규칙이 지은 건물에는 100, 101, … 을
++//   붙여 섞이지 않게 한다. 새 건물은 원본 줄의 「뽑는 유닛 목록」을 베껴 처음부터 뽑는다.
++//   줄로 등록해 두면 유닛을 채우고 랠리를 거는 기존 함수들이 새 건물도 똑같이 다뤄 준다.
++//
++// 부서지면 다시 짓지 않는다. 줄을 지울 뿐이고, 골드가 또 남으면 이 규칙이 새로 짓는다.
++// 이미 나간 유닛에는 아무것도 하지 않는다.
++// ============================================================================
++
++using System.Collections.Generic;
++using System.Globalization;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    public partial class AIOpponentController
++    {
++        private const int ExtraFirstLine = 100;       // 이 번호부터는 이 규칙이 지은 줄이다
++        private const int ExtraUnitLead = 2;          // 상대가 이만큼 많으면 「밀린 것」으로 본다
++        private const float ExtraPollSec = 1f;        // 조건을 살펴보는 간격
++        private const float ExtraTileRetrySec = 10f;  // 지을 자리가 없었을 때 다시 볼 때까지의 시간
++        private const int ExtraCastleGap = 4;         // 성에서 이만큼 떨어진 칸부터 찾는다(타워 자리를 비워 두려고)
++        private const int ExtraCastleGapMin = 3;      // 그런 칸이 없을 때 봐주는 거리
++
++        /// <summary>이 규칙이 지은 건물 하나.</summary>
++        private sealed class ExtraLine
++        {
++            public LineState State;     // 기존 함수들이 쓰는 줄 기억(_lines 에도 같은 것이 들어 있다)
++            public int SourceLine;      // 원본 줄 번호
++            // 아래는 기록용이다. 게임의 판단은 읽지 않는다.
++            public float LiveSec;       // 산 시간
++            public int Units;           // 뽑은 수
++            public float MakeSec;       // 첫 유닛이 나오기 전, 주문이 들어 있던 시간(업그레이드하면 처음부터 다시 만들므로 0으로)
++            public float SpaceSec;      // 그중 다 만들었는데 나올 자리가 없어 기다린 시간
++            public string Making = "-"; // 그때 만들던 유닛
++        }
++
++        /// <summary>이번에 할 일과 그 값. 판단과 기록이 같은 수를 쓰도록 한꺼번에 담는다.</summary>
++        private struct ExtraJob
++        {
++            public ExtraLine Upgrade;   // 올릴 건물. null 이면 새로 짓는 일이다
++            public LineState Source;    // 원본 줄. null 이면 할 일이 없다
++            public LineProduction Pattern; // 새 건물이 뽑을 목록(새로 지을 때만)
++            public int Cost, Unit, Step, Mine; // 이번 값 · 첫 유닛 값 · 전략의 다음 단계 값 · 채굴소 값
++            public int Need => Cost + Unit + Step + Mine;
++        }
++
++        // 막힌 까닭. 기록 줄([EXTRA] Block)의 이름과 순서다. 위에서부터 먼저 걸린 것 하나에만 시간을 더한다.
++        private enum ExtraBlock { Hold, Behind, Lines, Recovery, Gap, Cap, Gold, Tile, Steady }
++
++        // 경기 시작 때 한 번 읽는다. 거짓이면 아래 값은 모두 처음 그대로다.
++        private readonly bool _moreBarracksEnabled = MoreBarracksTrial.Enabled;
++
++        private readonly List<ExtraLine> _extraLines = new List<ExtraLine>();
++        private int _extraNextLine = ExtraFirstLine;
++        private float _extraPollTimer;
++        private float _extraSteadySec = -1f;       // 조건이 이어진 시간. -1 = 지난번에 맞지 않았다
++        private float _extraSinceSpend = float.MaxValue; // 이 규칙이 돈을 쓴 뒤 흐른 시간. 처음에는 「아주 오래전」
++        private float _extraTileRetry;             // 자리를 다시 찾아볼 때까지 남은 시간
++
++        // [기록용] 까닭별 누적 초, 살펴본 시간의 합, 「줄이 안 찼지만 골드는 충분했던」 시간, 지은 수와 올린 수
++        private readonly float[] _extraBlockSec = new float[9];
++        private float _extraWatchSec, _extraRichSec;
++        private int _extraBuilds, _extraUpgrades;
++
++        // ====================================================================
++        // 매 프레임
++        // ====================================================================
++
++        /// <summary>
++        /// 1초마다 조건을 보고, 3초 내내 맞았으면 한 가지 일을 한다.
++        /// Tick 에서 유닛 줄 채우기(TickProductionRetry) 뒤에 부른다. 그래서 줄을 채울 돈을 먼저 가져가지 않는다.
++        /// </summary>
++        /// <param name="deltaTime">직전 프레임과의 시간 간격(초).</param>
++        private void TickMoreBarracks(float deltaTime)
++        {
++            NoteExtraTime(deltaTime);
++            if (_extraSinceSpend < float.MaxValue) _extraSinceSpend += deltaTime;
++            if (_extraTileRetry > 0f) _extraTileRetry -= deltaTime;
++
++            _extraPollTimer += deltaTime;
++            if (_extraPollTimer < ExtraPollSec) return;
++            float elapsed = _extraPollTimer;
++            _extraPollTimer = 0f;
++
++            HexCoord castle = FindAiCastlePosition();
++            HomeView view = LookAround(castle);
++            ExtraBlock? block = FindExtraBlock(view, out ExtraJob job, out bool rich);
++            _extraWatchSec += elapsed;
++            if (rich) _extraRichSec += elapsed;
++            if (block.HasValue)
++            {
++                _extraSteadySec = -1f;
++                _extraBlockSec[(int)block.Value] += elapsed;
++                return;
++            }
++
++            // 처음 맞은 순간을 0초로 센다. 그래야 「3초 동안 네 번 연달아 맞음」이 된다.
++            _extraSteadySec = _extraSteadySec < 0f ? 0f : _extraSteadySec + elapsed;
++            if (_extraSteadySec < MoreBarracksTrial.SteadySec) { _extraBlockSec[(int)ExtraBlock.Steady] += elapsed; return; }
++
++            if (job.Upgrade != null) { UpgradeExtra(job, view); return; }
++            if (_extraTileRetry > 0f || !BuildExtra(job, view, castle)) _extraBlockSec[(int)ExtraBlock.Tile] += elapsed;
++        }
++
++        // ====================================================================
++        // 언제 — 조건
++        // ====================================================================
++
++        /// <summary>조건 1 ~ 6을 차례로 보고 처음 걸린 까닭을 돌려준다. 모두 맞으면 null 과 할 일을 준다.</summary>
++        /// <param name="rich">[기록용] 줄이 안 차서 막혔는데 골드는 충분했는가.</param>
++        private ExtraBlock? FindExtraBlock(HomeView view, out ExtraJob job, out bool rich)
++        {
++            job = default;
++            rich = false;
++            if (HomeDefenseHoldsGold()) return ExtraBlock.Hold;
++            if (view.Enemies - view.Allies >= ExtraUnitLead) return ExtraBlock.Behind;
++            if (!AllLinesFull())
++            {
++                ExtraJob would = PlanExtraJob(view);
++                rich = would.Source != null && _resource.GetGold(AiTeam) >= would.Need;
++                return ExtraBlock.Lines;
++            }
++            // 미룬 연구도 재건 묶음에 들어 있다. 지금 할 수 있는 것이 남아 있으면 그 돈을 먼저 쓰지 않는다.
++            if (HasUnfinishedLine() || DeferredResearchCost() > 0) return ExtraBlock.Recovery;
++            if (_extraSinceSpend < MoreBarracksTrial.GapSec) return ExtraBlock.Gap;
++            job = PlanExtraJob(view);
++            if (job.Source == null) return ExtraBlock.Cap;
++            return _resource.GetGold(AiTeam) < job.Need ? ExtraBlock.Gold : (ExtraBlock?)null;
++        }
++
++        /// <summary>
++        /// 살아 있는 모든 생산 건물이 「만드는 중 1 + 대기 1」 이상인가. 건물이 0채면 거짓이다.
++        /// 뽑을 목록이 아직 없는 건물도 줄이 빈 것이므로 거짓이 된다.
++        /// </summary>
++        private bool AllLinesFull()
++        {
++            bool any = false;
++            foreach (var pair in _buildingPlacement.Buildings)
++            {
++                BuildingData b = pair.Value;
++                if (b.Team != AiTeam || !b.IsAlive || !BuildingTypeHelper.IsProductionBuilding(b.Type)) continue;
++                any = true;
++                ProductionState state = _unitProduction.GetState(b.Id);
++                if (state == null || !state.CurrentProducing.HasValue || state.PendingQueue.Count < 1) return false;
++            }
++            return any;
++        }
++
++        // ====================================================================
++        // 무엇을 — 할 일 고르기
++        // ====================================================================
++
++        /// <summary>올릴 건물이 있으면 그것, 없으면 새 건물. 둘 다 아니면 Source 가 null 이다.</summary>
++        private ExtraJob PlanExtraJob(HomeView view)
++        {
++            var job = new ExtraJob { Step = NextPaidStepCost(), Mine = MineTrackCost() };
++            foreach (ExtraLine extra in _extraLines) // 먼저 지은 것부터 들어 있다
++            {
++                BuildingData own = _buildingPlacement.GetBuilding(extra.State.BarracksId);
++                LineState source = FindLine(extra.SourceLine);
++                BuildingData original = source != null ? _buildingPlacement.GetBuilding(source.BarracksId) : null;
++                if (own == null || !own.IsAlive || original == null || !original.IsAlive) continue;
++                if (BuildingTypeHelper.GetStage(own.Type) >= BuildingTypeHelper.GetStage(original.Type)) continue;
++                job.Upgrade = extra;
++                job.Source = source;
++                job.Cost = BuildingStats.GetUpgradeCost(own.Type);
++                return job;
++            }
++
++            if (view.Barracks >= MoreBarracksTrial.MaxBarracks) return job;
++            job.Source = PickSourceLine();
++            if (job.Source == null) return job;
++            job.Cost = BuildingStats.GetGoldCost(job.Source.FirstStageType, GameRaceForAi());
++            job.Pattern = job.Source.Pattern.CopyFromStart();
++            // 새 건물은 1단계부터다. 올리기 전에는 1단계에서 뽑을 수 있는 유닛만 뽑는다.
++            if (ProductionLineUnits.TryGetFirstStageUnit(job.Source.FirstStageType, out UnitType first))
++                job.Pattern.SetStageLimit(1, first);
++            job.Unit = UnitProductionStats.GetGoldCost(job.Pattern.Peek());
++            return job;
++        }
++
++        /// <summary>
++        /// 원본으로 삼을 전략 줄을 고른다: 복사본이 적은 것 → 도달 단계가 높은 것 → 줄 번호가 작은 것.
++        /// 건물이 살아 있고 뽑을 목록이 정해진 줄만 본다.
++        /// </summary>
++        private LineState PickSourceLine()
++        {
++            LineState best = null;
++            int bestCopies = 0;
++            foreach (LineState line in _lines)
++            {
++                if (line.Line >= ExtraFirstLine || line.Pattern == null) continue;
++                BuildingData b = _buildingPlacement.GetBuilding(line.BarracksId);
++                if (b == null || !b.IsAlive) continue;
++                int copies = 0;
++                foreach (ExtraLine extra in _extraLines)
++                    if (extra.SourceLine == line.Line) copies++;
++                bool better = best == null || copies < bestCopies
++                    || (copies == bestCopies && (line.ReachedStage > best.ReachedStage
++                        || (line.ReachedStage == best.ReachedStage && line.Line < best.Line)));
++                if (!better) continue;
++                best = line;
++                bestCopies = copies;
++            }
++            return best;
++        }
++
++        /// <summary>
++        /// 빌드오더에 남은 단계 중 처음 나오는 건설 · 업그레이드 · 연구의 값. 대기 시간이 안 찼어도 남겨 둔다.
++        /// 남은 것이 없거나, 이미 끝난 연구처럼 값 없이 지나갈 단계면 0이다.
++        /// </summary>
++        private int NextPaidStepCost()
++        {
++            if (_buildOrderComplete) return 0;
++            for (int p = _currentPhaseIndex; p < _phases.Count; p++)
++                for (int i = p == _currentPhaseIndex ? _currentStepIndex : 0; i < _phases[p].Count; i++)
++                {
++                    BuildOrderStep step = _phases[p][i];
++                    if (step.actionType == AIActionType.StartProduction) continue;
++                    return IsFreeStep(step) ? 0 : NextStepGoldCost(step);
++                }
++            return 0;
++        }
++
++        /// <summary>광산 점령을 시도하는 중이면 채굴소 값, 아니면 0.</summary>
++        private int MineTrackCost()
++        {
++            bool trying = (_isPhase2MineTrackActive && _hasPhase2Target) || (_isPhase4MineTrackActive && _hasPhase4Target);
++            return trying ? BuildingStats.GetGoldCost(BuildingType.MiningPost, GameRaceForAi()) : 0;
++        }
++
++        // ====================================================================
++        // 짓기 · 올리기
++        // ====================================================================
++
++        /// <summary>새 생산 건물을 짓고 줄에 이은 뒤 첫 유닛을 주문한다.</summary>
++        /// <returns>자리가 없어 못 지었으면 false. 이때 10초 뒤에 다시 찾는다.</returns>
++        private bool BuildExtra(ExtraJob job, HomeView view, HexCoord castle)
++        {
++            HexCoord? tile = FindPlacementTile(true, ExtraCastleGap) ?? FindPlacementTile(true, ExtraCastleGapMin);
++            BuildingData placed = null;
++            int before = _resource.GetGold(AiTeam);
++            if (tile.HasValue)
++                placed = _buildingPlacement.PlaceBuilding(job.Source.FirstStageType, AiTeam, tile.Value, GameRaceForAi());
++            if (placed == null)
++            {
++                _extraTileRetry = ExtraTileRetrySec;
++                return false;
++            }
++
++            // 놓기는 골드를 건드리지 않으므로 성공한 뒤 여기서 한 번 뺀다(다른 건설과 같은 순서).
++            _resource.SpendGold(AiTeam, job.Cost);
++            int after = _resource.GetGold(AiTeam);
++            NotePaidJobDone("ExtraPlace", placed.Type.ToString(), job.Cost); // 첫 유닛을 넣기 전에 부른다
++
++            var state = new LineState
++            {
++                Line = _extraNextLine++, FirstStageType = placed.Type, ReachedStage = 1,
++                Pattern = job.Pattern, BarracksId = placed.Id
++            };
++            _lines.Add(state);
++            _extraLines.Add(new ExtraLine { State = state, SourceLine = job.Source.Line });
++            _lineBarracks[state.Line] = placed.Id;
++            _unitProduction.RegisterBarracks(placed);
++            ApplyRallyIntent(placed.Id);
++            _lineProduction[placed.Id] = job.Pattern;
++
++            UnitType unit = job.Pattern.Peek();
++            bool ordered = _unitProduction.EnqueueUnit(placed.Id, unit);
++            if (ordered)
++            {
++                NoteUnitEnqueued(unit);
++                job.Pattern.Advance();
++                if (_fairLinesEnabled) NoteLineFilled(placed.Id);
++            }
++
++            _extraBuilds++;
++            ExtraLog("Build", $" Id={placed.Id} Line={state.Line} Source={job.Source.Line} Type={placed.Type} Tile={HomeTile(tile.Value)} " +
++                $"Dist={HexCoord.Distance(tile.Value, castle)} {SpendText(job, view, before, after)} First={(ordered ? 1 : 0)} FirstType={unit} " +
++                $"FirstSet={HomeN(UnitProductionStats.GetProductionTime(unit))} Room={(_unitProduction.HasPopulationFor(AiTeam, unit) ? 1 : 0)} " +
++                $"Barracks={view.Barracks + 1} Mines={CountOwnMines()}");
++            NoteExtraSpent();
++            return true;
++        }
++
++        /// <summary>이 규칙이 지은 건물을 한 단계 올린다. 순서는 단계 복구(TryRestoreStage)와 같다.</summary>
++        private void UpgradeExtra(ExtraJob job, HomeView view)
++        {
++            LineState state = job.Upgrade.State;
++            BuildingData old = _buildingPlacement.GetBuilding(state.BarracksId);
++            int before = _resource.GetGold(AiTeam);
++            AIRuleSwitch.Diagnostics?.OnRecoveryUpgradePaying(AiTeam, old.Type); // 값이 실제로 빠지는지 하네스가 확인한다
++            if (!_resource.SpendGold(AiTeam, job.Cost)) return;
++            int after = _resource.GetGold(AiTeam);
++            BuildingData upgraded = _buildingPlacement.UpgradeBuilding(old.Id, GameRaceForAi());
++            if (upgraded == null)
++            {
++                _resource.AddGold(AiTeam, job.Cost); // 실패하면 돌려받는다
++                return;
++            }
++
++            NotePaidJobDone("ExtraUpgrade", upgraded.Type.ToString(), job.Cost);
++            RememberLineUpgraded(state.Line, upgraded);
++            // 만들던 유닛은 게임 규칙대로 환불되고, 아래 함수가 새 건물에 첫 주문을 다시 넣는다(전략의 업그레이드와 같다).
++            MigrateBarracksId(old.Id, upgraded);
++            _lineBarracks[state.Line] = upgraded.Id;
++            job.Upgrade.MakeSec = job.Upgrade.SpaceSec = 0f;
++
++            _extraUpgrades++;
++            ExtraLog("Upgrade", $" Old={old.Id} Id={upgraded.Id} Line={state.Line} Source={job.Source.Line} Type={upgraded.Type} " +
++                $"Stage={BuildingTypeHelper.GetStage(upgraded.Type)} SourceStage={job.Source.ReachedStage} {SpendText(job, view, before, after)} " +
++                $"Barracks={view.Barracks}");
++            NoteExtraSpent();
++        }
++
++        private void NoteExtraSpent()
++        {
++            _extraSinceSpend = 0f;
++            _extraSteadySec = -1f;
++        }
++
++        /// <summary>
++        /// 이 규칙이 지은 건물이 부서졌으면 줄을 지우고 true. DetectLostLines 가 부서진 줄마다 부른다.
++        /// 지우지 않으면 재건 기능이 「전략 건물이 부서졌다」고 보고 골드를 모아 다시 짓는다.
++        /// </summary>
++        private bool ForgetLostExtraLine(LineState state)
++        {
++            if (state.Line < ExtraFirstLine) return false;
++            _lineProduction.Remove(state.BarracksId);
++            _lineBarracks.Remove(state.Line);
++            for (int i = 0; i < _extraLines.Count; i++)
++            {
++                if (_extraLines[i].State != state) continue;
++                WriteExtraLine("Lost", _extraLines[i]);
++                _extraLines.RemoveAt(i);
++                break;
++            }
++            return true;
++        }
++
++        // ====================================================================
++        // 기록 — 게임 동작은 아래를 읽지 않는다
++        // ====================================================================
++
++        /// <summary>[기록용] 건물마다 산 시간과, 첫 유닛이 나오기 전까지 주문이 들어 있던 시간을 잰다.</summary>
++        private void NoteExtraTime(float deltaTime)
++        {
++            foreach (ExtraLine extra in _extraLines)
++            {
++                extra.LiveSec += deltaTime;
++                if (extra.Units > 0) continue;
++                ProductionState state = _unitProduction.GetState(extra.State.BarracksId);
++                if (state == null || (!state.CurrentProducing.HasValue && state.PendingQueue.Count == 0)) continue;
++                extra.MakeSec += deltaTime;
++                extra.Making = (state.CurrentProducing ?? state.PendingQueue[0].Type).ToString();
++                if (state.CurrentProducing.HasValue && state.ElapsedTime >= state.RequiredTime) extra.SpaceSec += deltaTime;
++            }
++        }
++
++        /// <summary>[기록용] 유닛이 나올 때마다 불린다. 이 규칙이 지은 건물의 것이면 센다.</summary>
++        private void NoteExtraUnitOut(UnitProducedEvent e)
++        {
++            foreach (ExtraLine extra in _extraLines)
++            {
++                if (extra.State.BarracksId != e.BarracksId) continue;
++                extra.Units++;
++                if (extra.Units == 1) WriteExtraLine("First", extra);
++                return;
++            }
++        }
++
++        /// <summary>[기록용] 경기가 끝날 때 하네스가 부른다. 남은 건물과 막힌 까닭의 합을 적는다. 꺼져 있으면 아무것도 적지 않는다.</summary>
++        public void CloseMoreBarracksRecord()
++        {
++            if (!_moreBarracksEnabled) return;
++            foreach (ExtraLine extra in _extraLines) WriteExtraLine("Alive", extra);
++            var text = new System.Text.StringBuilder();
++            for (int i = 0; i < _extraBlockSec.Length; i++) text.Append($" {(ExtraBlock)i}={HomeN(_extraBlockSec[i])}");
++            ExtraLog("Block", $" Watch={HomeN(_extraWatchSec)}{text} LinesRich={HomeN(_extraRichSec)} Builds={_extraBuilds} Upgrades={_extraUpgrades}");
++        }
++
++        private void WriteExtraLine(string name, ExtraLine extra)
++        {
++            float set = System.Enum.TryParse(extra.Making, out UnitType unit) ? UnitProductionStats.GetProductionTime(unit) : 0f;
++            ExtraLog(name, $" Id={extra.State.BarracksId} Line={extra.State.Line} LiveSec={HomeN(extra.LiveSec)} Units={extra.Units} " +
++                $"Making={extra.Making} Set={HomeN(set)} MakeSec={HomeN(extra.MakeSec)} SpaceSec={HomeN(extra.SpaceSec)}");
++        }
++
++        /// <summary>[기록용] 짓기와 올리기가 함께 쓰는 부분: 골드 전후, 기준을 이룬 값들, 그때의 유닛 수, 간격, 이어진 시간.</summary>
++        private string SpendText(ExtraJob job, HomeView view, int before, int after) =>
++            $"Gold={before}->{after} Cost={job.Cost} Unit={job.Unit} Step={job.Step} Mine={job.Mine} Need={job.Need} " +
++            $"Allies={view.Allies} Enemies={view.Enemies} State={_homeState} " +
++            $"Gap={(_extraSinceSpend < float.MaxValue ? HomeN(_extraSinceSpend) : "-")} Steady={HomeN(_extraSteadySec)}";
++
++        private int CountOwnMines()
++        {
++            int count = 0;
++            foreach (var pair in _buildingPlacement.Buildings)
++                if (pair.Value.Team == AiTeam && pair.Value.Type == BuildingType.MiningPost && pair.Value.IsAlive) count++;
++            return count;
++        }
++
++        private void ExtraLog(string name, string rest) => MoreBarracksTrial.Log?.Invoke(name, AiTeam, rest);
++    }
++}
+diff -ruN valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs
+--- valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs	2026-12-28 23:51:38.607199201 +0000
++++ barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs	2026-12-29 03:22:40.707512518 +0000
+@@ -187,6 +187,13 @@
+                 BuildingData barracks = _buildingPlacement.GetBuilding(state.BarracksId);
+                 if (barracks != null && barracks.IsAlive) continue;
+ 
++                // [측정용] 「골드가 남아 더 지은 건물」은 다시 짓지 않는다. 줄을 지우고, 당겨진 다음 줄을 같은 번호에서 다시 본다.
++                if (_moreBarracksEnabled && ForgetLostExtraLine(state))
++                {
++                    _lines.RemoveAt(i--);
++                    continue;
++                }
++
+                 // 뽑던 목록(state.Pattern)은 라인에 남기고, 옛 번호로 연결된 것만 지운다.
+                 _lineProduction.Remove(state.BarracksId);
+                 _lineBarracks.Remove(state.Line);
+diff -ruN valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+--- valuerun/src-value/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-28 23:51:38.606843729 +0000
++++ barrun/src-bar/Assets/_Project/Scripts/Application/Services/AIOpponentController.cs	2026-12-29 03:22:40.707069035 +0000
+@@ -167,6 +167,9 @@
+             private List<UnitType> _limited;
+             private int _limitedIndex;
+ 
++            /// <summary>[측정용] 원래 목록을 처음부터 뽑는 새 줄. 같은 유닛을 뽑는 건물을 하나 더 지을 때 쓴다.</summary>
++            public LineProduction CopyFromStart() => new LineProduction(_pattern);
++
+             /// <summary>다음에 생산할 유닛 타입(인덱스를 넘기지 않음).</summary>
+             public UnitType Peek() => PeekAt(0);
+ 
+@@ -458,6 +461,7 @@
+             TickBuildOrder(deltaTime);
+             TickMineTrack(deltaTime);
+             TickProductionRetry(deltaTime);
++            if (_moreBarracksEnabled) TickMoreBarracks(deltaTime); // [측정용] 줄을 다 채우고도 골드가 남으면 생산 건물을 더 짓는다
+             TickExpensiveReserve(deltaTime);
+             TickRallyMaintenance(deltaTime);
+             TickSkill(deltaTime);
+@@ -821,6 +825,7 @@
+             // 다른 팀(플레이어) 유닛이거나 배럭 미지정(-1)이면 무시.
+             if (e.Unit == null || e.Unit.Team != AiTeam) return;
+             if (e.BarracksId < 0) return;
++            if (_moreBarracksEnabled) NoteExtraUnitOut(e); // [측정용] 더 지은 건물에서 나온 유닛을 센다(기록만)
+             if (_homeDefenseEnabled) NoteHomeUnitOut(e); // [측정용] 다음 유닛을 넣기 전에, 방금 나온 것이 묶음 유닛인지 적는다
+ 
+             if (_lineProduction.TryGetValue(e.BarracksId, out LineProduction line))
+@@ -1628,7 +1633,8 @@
+         /// [F] true 면 적 유닛이 감지할 수 있는 칸을 건너뛴다. 부서진 건물을 다시 지을 때만 쓴다.
+         /// 처음 짓는 단계는 기본값(false)이라 자리 선택이 종전과 같다.
+         /// </param>
+-        private HexCoord? FindPlacementTile(bool avoidEnemyUnits = false)
++        /// <param name="minCastleDistance">[측정용] 성에서 이만큼 떨어진 칸부터 쓴다. 기본값 0이면 거르지 않는다(종전과 같음).</param>
++        private HexCoord? FindPlacementTile(bool avoidEnemyUnits = false, int minCastleDistance = 0)
+         {
+             HexCoord start = FindAiCastlePosition();
+             // 검색 중에는 이벤트를 발행하지 않는다. 예외적 재진입도 별도 local 버퍼로 격리한다.
+@@ -1682,7 +1688,8 @@
+                         // 🔴 IsWalkable(이동 가능)이 아니라 AcceptsGeneralBuilding 을 본다.
+                         bool placeable = neighbor.AcceptsGeneralBuilding
+                                          && neighbor.Owner == AiTeam
+-                                         && !reservedTiles.Contains(nc);
++                                         && !reservedTiles.Contains(nc)
++                                         && (minCastleDistance <= 0 || HexCoord.Distance(nc, start) >= minCastleDistance);
+ 
+                         if (placeable && !(avoidEnemyUnits && IsDetectedByEnemyUnit(nc)))
+                             return nc;
+diff -ruN valuerun/src-value/Assets/_Project/Scripts/Application/Services/MoreBarracksTrial.cs barrun/src-bar/Assets/_Project/Scripts/Application/Services/MoreBarracksTrial.cs
+--- valuerun/src-value/Assets/_Project/Scripts/Application/Services/MoreBarracksTrial.cs	1970-01-01 00:00:00.000000000 +0000
++++ barrun/src-bar/Assets/_Project/Scripts/Application/Services/MoreBarracksTrial.cs	2026-12-29 03:41:15.749777376 +0000
+@@ -0,0 +1,49 @@
++// ============================================================================
++// MoreBarracksTrial.cs
++// [측정용] 「골드가 남으면 생산 건물 더 짓기」 시험의 스위치 · 숫자 · 기록 통로를 맡는 정적 클래스.
++//
++// 1. 스위치
++//    - 명령줄 -moreBarracks on 을 준 실행에서만 AI가 이 규칙을 쓴다. 인자가 없으면 꺼짐(off)이다.
++//    - 꺼져 있으면 AI 코드의 새 갈래를 모두 지나쳐서 옛 동작 그대로다. 기록도 한 줄도 남지 않는다.
++//
++// 2. 숫자
++//    - 규칙이 쓰는 숫자를 여기 한곳에 둔다. 하네스가 경기마다 이 값을 그대로 로그(Values 줄)에 적으므로
++//      「적힌 숫자」와 「실제로 쓴 숫자」가 다를 수 없다.
++//
++// 3. 기록 통로
++//    - 하네스가 Log 에 함수를 꽂으면 AI가 「이미 일어난 일」을 알려 준다. 보통 플레이에서는 null 이다.
++//
++// Application 레이어 — Domain에만 의존.
++// ============================================================================
++
++using System;
++using Hexiege.Domain;
++
++namespace Hexiege.Application.Services
++{
++    /// <summary>생산 건물 더 짓기 시험의 스위치 · 숫자 · 기록 통로.</summary>
++    public static class MoreBarracksTrial
++    {
++        /// <summary>명령줄 인자 이름. 값은 on 또는 off.</summary>
++        public const string ArgName = "-moreBarracks";
++
++        /// <summary>전략이 지은 것까지 합친 생산 건물이 이 수보다 적을 때만 더 짓는다.</summary>
++        public const int MaxBarracks = 8;
++
++        /// <summary>이 규칙이 돈을 쓴 뒤 다시 쓸 때까지 기다리는 시간(초).</summary>
++        public const float GapSec = 3f;
++
++        /// <summary>조건이 이 시간 동안 내내 맞아야 돈을 쓴다(초). 잠깐 골드가 튄 것에 속지 않기 위해서다.</summary>
++        public const float SteadySec = 3f;
++
++        /// <summary>
++        /// 켰는가. AI 컨트롤러는 만들어질 때 한 번 읽어 그 경기 끝까지 쓴다.
++        /// 값이 잘못됐으면 꺼짐이다(하네스가 따로 검사해 측정을 시작하지 않는다).
++        /// </summary>
++        public static bool Enabled { get; set; } =
++            HomeDefenseTrial.TryRead(Environment.GetCommandLineArgs(), ArgName, out bool on, out _) && on;
++
++        /// <summary>기록 한 줄을 받을 곳(줄 이름, 팀, 나머지 글자). 하네스가 아니면 null.</summary>
++        public static Action<string, TeamId, string> Log { get; set; }
++    }
++}
+diff -ruN valuerun/src-value/Assets/_Project/Tests/Editor/BalancingFrameLog.cs barrun/src-bar/Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+--- valuerun/src-value/Assets/_Project/Tests/Editor/BalancingFrameLog.cs	2026-12-28 23:51:38.609085310 +0000
++++ barrun/src-bar/Assets/_Project/Tests/Editor/BalancingFrameLog.cs	2026-12-29 03:22:40.708452561 +0000
+@@ -201,6 +201,7 @@
+                 $"Cart={UnitStats.GetAttackPower(UnitType.CannonCart)} " +
+                 $"SpiritTower={BuildingStats.GetAttackPower(BuildingType.AutoTower, RaceId.Spirit)}:{N(BuildingStats.GetAttackCooldown(BuildingType.AutoTower, RaceId.Spirit))} " +
+                 $"HomeDef={(HomeDefenseTrial.Enabled ? "on" : "off")} EmptySpot={(HomeDefenseTrial.EmptySpot ? "on" : "off")} Towers={TowerValues()} " +
++                $"MoreBarracks={(MoreBarracksTrial.Enabled ? "on" : "off")} ExtraCap={MoreBarracksTrial.MaxBarracks} ExtraGap={N(MoreBarracksTrial.GapSec)} ExtraSteady={N(MoreBarracksTrial.SteadySec)} " +
+                 $"Costs={costs} Times={times}");
+         }
+ 
+diff -ruN valuerun/src-value/Assets/_Project/Tests/Editor/BalancingHarness.cs barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHarness.cs
+--- valuerun/src-value/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-28 23:51:38.608680705 +0000
++++ barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHarness.cs	2026-12-29 03:22:40.708416845 +0000
+@@ -396,7 +396,7 @@
+             GameEvents.OnUnitProduced.Subscribe(e =>
+             {
+                 if (!Recording || Current == null || e.Unit == null) return;
+-                UnitLog?.OnProduced(e.Unit, ElapsedGameSec());
++                UnitLog?.OnProduced(e.Unit, ElapsedGameSec(), e.BarracksId);
+                 if (e.Unit.Team == TeamId.Blue)
+                 {
+                     Current.ProducedBlue++;
+@@ -617,6 +617,15 @@
+                 EditorApplication.Exit(2);
+                 return;
+             }
++            // 골드가 남으면 생산 건물 더 짓기(-moreBarracks on|off). 인자가 없으면 off. 부서진 줄을 다루는 F 규칙 위에서만 돈다.
++            if (!HomeDefenseTrial.TryRead(trialArgs, MoreBarracksTrial.ArgName, out bool moreBarracks, out string moreError)
++                || (moreBarracks && AIRuleSwitch.Current == AIRuleSet.None))
++            {
++                Debug.LogError("[Balancing] " + (moreError ?? MoreBarracksTrial.ArgName + " on 은 " + AIRuleSwitch.ArgName + " F · FL · FU 와 함께만 쓸 수 있다."));
++                EditorApplication.Exit(2);
++                return;
++            }
++            MoreBarracksTrial.Enabled = moreBarracks;
+             HomeDefenseTrial.Enabled = homeDefense;
+             HomeDefenseTrial.EmptySpot = emptySpot;
+ 
+diff -ruN valuerun/src-value/Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs
+--- valuerun/src-value/Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs	2026-12-28 23:51:38.609266241 +0000
++++ barrun/src-bar/Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs	2026-12-29 03:22:40.709056097 +0000
+@@ -10,6 +10,8 @@
+ //   Built                   — 타워가 놓였다. By=Action 은 이 행동이, By=Strategy 는 전략(빌드오더)이 지은 것
+ //   Lost                    — 타워가 부서졌다. 버틴 시간 · 잡은 수 · 잡은 유닛의 값 · 준 피해
+ //   Alive                   — 경기가 끝날 때 남아 있던 타워. Lost 와 같은 내용
++//   [EXTRA] 로 시작하는 줄   — 「골드가 남으면 생산 건물 더 짓기」(-moreBarracks on 에서만)
++//     Build · Upgrade · First(첫 유닛이 나옴) · Lost · Alive(끝날 때 남은 것) · Block(막힌 까닭별 초, 팀마다 한 줄)
+ //   End                     — 경기마다 한 줄. 이 줄이 없으면 기록이 끝까지 가지 못한 것이다
+ // ============================================================================
+ 
+@@ -58,6 +60,7 @@
+             GameEvents.OnBuildingPlaced.Subscribe(e => OnPlaced(e.Building));
+             GameEvents.OnBuildingDied.Subscribe(e => OnDied(e.Building));
+             HomeDefenseTrial.Log = (name, team, rest) => Line(name, $" Team={team}{rest}");
++            MoreBarracksTrial.Log = (name, team, rest) => Write("[EXTRA]", name, $" Team={team}{rest}");
+             HomeDefenseTrial.TowerHit = OnHit;
+             HomeDefenseTrial.RallyWatch = OnRallyWatch;
+             if (UnitRally == null) Debug.LogError("[Balancing] HARNESS ERROR UnitView._activeRallyPoint 를 찾지 못했다");
+@@ -76,6 +79,8 @@
+         {
+             blue?.CloseHomeDefenseRecord();
+             red?.CloseHomeDefenseRecord();
++            blue?.CloseMoreBarracksRecord();
++            red?.CloseMoreBarracksRecord();
+             foreach (Tower t in _towers.Values) WriteTower("Alive", t);
+             Line("End", $" Built={_built} Alive={_towers.Count}");
+             _match = null;
+@@ -146,9 +151,11 @@
+             return -1;
+         }
+ 
+-        private void Line(string name, string rest)
++        private void Line(string name, string rest) => Write("[HOMEDEF]", name, rest);
++
++        private void Write(string tag, string name, string rest)
+         {
+-            if (_match != null) Debug.Log($"[HOMEDEF] {name} Match={_match} T={N(_clock())}{rest}");
++            if (_match != null) Debug.Log($"{tag} {name} Match={_match} T={N(_clock())}{rest}");
+         }
+ 
+         private static string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+diff -ruN valuerun/src-value/Assets/_Project/Tests/Editor/BalancingUnitLog.cs barrun/src-bar/Assets/_Project/Tests/Editor/BalancingUnitLog.cs
+--- valuerun/src-value/Assets/_Project/Tests/Editor/BalancingUnitLog.cs	2026-12-28 11:03:42.732690995 +0000
++++ barrun/src-bar/Assets/_Project/Tests/Editor/BalancingUnitLog.cs	2026-12-29 03:22:40.709306791 +0000
+@@ -11,10 +11,10 @@
+ //
+ // 결과: Logs/<실행 이름>-units.jsonl — 한 경기가 한 줄
+ //   칸 번호 = 행 × 맵 너비(11) + 열, 팀 = "B"(Blue) · "R"(Red), 시각 = 경기 시작 뒤 게임 시간(초)
+-//   rev        형식 번호(1)
++//   rev        형식 번호(2: units 의 맨 뒤에 「만든 건물 번호」를 더함)
+ //   matchKey · specLine · mapSeed · sampleSec   어느 판인지(기존 jsonl 과는 matchKey 로 잇는다)
+ //   castles    [Blue 성 칸, Red 성 칸]
+-//   units      [번호, 팀, 종류, 힐러 1/0, 처음 본 시각, 처음 본 칸, 생산 알림 1/0]
++//   units      [번호, 팀, 종류, 힐러 1/0, 처음 본 시각, 처음 본 칸, 생산 알림 1/0, 만든 생산 건물 번호(모르면 -1)]
+ //   deaths     [시각, 번호, 칸]
+ //   samples    [시각, [[번호, 칸], ...]] — 살아 있는 유닛만, 번호 순서. 유닛이 없는 시각도 빈 목록으로 적는다
+ //   rngChanged 기록하는 동안 Unity 난수 상태가 바뀐 횟수(0이어야 정상)
+@@ -41,7 +41,7 @@
+     public sealed class BalancingUnitLog
+     {
+         /// <summary>파일 형식 번호. 형식을 바꾸면 올린다(분석 스크립트가 이 값을 확인한다).</summary>
+-        private const int Rev = 1;
++        private const int Rev = 2;
+ 
+         /// <summary>
+         /// 허용하는 가장 짧은 기록 간격(초). 8배속에서 한 프레임은 게임 시간 약 0.01초라 0.5초면 넉넉하고,
+@@ -58,6 +58,7 @@
+             public double FirstSeenSec;
+             public int FirstTile;
+             public bool Produced;      // 생산 알림(OnUnitProduced)을 받았는가
++            public int BarracksId = -1; // 만든 생산 건물 번호. 생산 알림이 없으면 -1
+         }
+ 
+         private readonly double _intervalSec;
+@@ -128,9 +129,14 @@
+         }
+ 
+         /// <summary>유닛 생산 알림(OnUnitProduced)을 받았을 때.</summary>
+-        public void OnProduced(UnitData unit, double elapsedSec)
++        public void OnProduced(UnitData unit, double elapsedSec, int barracksId)
+         {
+-            Guarded(() => Remember(unit, elapsedSec, CurrentGrid()).Produced = true);
++            Guarded(() =>
++            {
++                UnitEntry entry = Remember(unit, elapsedSec, CurrentGrid());
++                entry.Produced = true;
++                entry.BarracksId = barracksId;
++            });
+         }
+ 
+         /// <summary>유닛 죽음 알림(OnUnitDied)을 받았을 때. 표본 사이에 태어나 죽은 유닛도 빠지지 않게 목록에도 넣는다.</summary>
+@@ -297,7 +303,7 @@
+                 sb.Append('[').Append(Num(kvp.Key)).Append(",\"").Append(u.Team).Append("\",\"")
+                     .Append(Escape(u.Type)).Append("\",").Append(u.IsHealer ? '1' : '0').Append(',')
+                     .Append(Num(u.FirstSeenSec)).Append(',').Append(Num(u.FirstTile)).Append(',')
+-                    .Append(u.Produced ? '1' : '0').Append(']');
++                    .Append(u.Produced ? '1' : '0').Append(',').Append(Num(u.BarracksId)).Append(']');
+             }
+             sb.Append("],\"deaths\":[").Append(_deaths);
+             sb.Append("],\"samples\":[").Append(_samples);

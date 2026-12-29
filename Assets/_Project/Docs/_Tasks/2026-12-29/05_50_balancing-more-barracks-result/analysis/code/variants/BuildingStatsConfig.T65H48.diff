@@ -1,0 +1,28 @@
+--- variants/orig/BuildingStatsConfig.asset	2026-12-28 11:05:35.702487808 +0000
++++ variants/BuildingStatsConfig.T65H48.asset	2026-12-29 03:28:16.024209306 +0000
+@@ -14,9 +14,9 @@
+   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.BuildingStatsConfig
+   _stats:
+   - buildingType: 0
+-    humanMaxHp: 24000
+-    spiritMaxHp: 24000
+-    transcendenceMaxHp: 24000
++    humanMaxHp: 48000
++    spiritMaxHp: 48000
++    transcendenceMaxHp: 48000
+     humanGoldCost: 0
+     spiritGoldCost: 0
+     transcendenceGoldCost: 0
+@@ -51,9 +51,9 @@
+     humanMaxHp: 1050
+     spiritMaxHp: 1050
+     transcendenceMaxHp: 1050
+-    humanGoldCost: 200
+-    spiritGoldCost: 300
+-    transcendenceGoldCost: 225
++    humanGoldCost: 130
++    spiritGoldCost: 195
++    transcendenceGoldCost: 145
+     humanAttackPower: 210
+     spiritAttackPower: 210
+     transcendenceAttackPower: 210

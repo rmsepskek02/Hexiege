@@ -1,0 +1,8 @@
+[m1] 비교 650개 bad=0 고정본 9ba87e5818c6
+[m2] 비교 650개 bad=0 고정본 9ba87e5818c6
+import-bar-M10off exit=0 errorCS=0 PASS=0 FAIL=0 03:41:58
+import-bar-M25 exit=0 errorCS=0 PASS=0 FAIL=0 03:42:19
+regression-bar-M10off exit=0 errorCS=0 PASS=24 FAIL=0 03:43:02
+끝 bar-M10off
+regression-bar-M25 exit=0 errorCS=0 PASS=24 FAIL=0 03:43:26
+끝 bar-M25

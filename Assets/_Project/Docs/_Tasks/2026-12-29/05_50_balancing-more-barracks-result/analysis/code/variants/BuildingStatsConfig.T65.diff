@@ -1,0 +1,15 @@
+--- variants/orig/BuildingStatsConfig.asset	2026-12-28 11:05:35.702487808 +0000
++++ variants/BuildingStatsConfig.T65.asset	2026-12-28 23:51:59.340007963 +0000
+@@ -51,9 +51,9 @@
+     humanMaxHp: 1050
+     spiritMaxHp: 1050
+     transcendenceMaxHp: 1050
+-    humanGoldCost: 200
+-    spiritGoldCost: 300
+-    transcendenceGoldCost: 225
++    humanGoldCost: 130
++    spiritGoldCost: 195
++    transcendenceGoldCost: 145
+     humanAttackPower: 210
+     spiritAttackPower: 210
+     transcendenceAttackPower: 210

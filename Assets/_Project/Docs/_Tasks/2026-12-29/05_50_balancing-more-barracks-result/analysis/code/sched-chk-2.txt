@@ -1,0 +1,5 @@
+M10 bar-chk-2
+M20 bar-chk-1
+L15 bar-chk-2
+M15 bar-chk-1
+M25 bar-chk-2

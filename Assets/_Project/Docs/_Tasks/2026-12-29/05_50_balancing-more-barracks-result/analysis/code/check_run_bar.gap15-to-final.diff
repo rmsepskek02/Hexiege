@@ -1,0 +1,89 @@
+--- logs/gap15/check_run_bar.py	2026-12-29 03:28:16.000275915 +0000
++++ check_run_bar.py	2026-12-29 04:38:27.495322176 +0000
+@@ -17,12 +17,13 @@
+     if late and stats.median(late)>.05: o.append(f'생산이 늦은 정도의 중앙값 {stats.median(late):.4f}')
+     if len(far)>max(1,.05*len(late)): o.append(f'0.15초 넘게 늦은 생산이 {len(far)}/{len(late)}')
+     return o
+-def last_gap(d,alive):
++def last_gap(d,alive,income):
+     """기록 도구는 경기가 끝나는 마지막 프레임을 채굴 시간(MineSec)에 넣지 못한다. 게임은 그 프레임의 수입을 이미 주었다.
+-    마지막 줄(Last=1)에서만: 빠진 초 = 1분 경계부터 끝까지의 시간 - 적힌 시간. 프레임 한 번(0.3334초 + 경계 오차 0.02초)을 넘으면 그만큼만 인정한다. 돌려주는 값 = 빠진 초 × 끝날 때 채굴소 수"""
++    마지막 줄(Last=1)에서만: 빠진 초 = 끝난 시각 - 그 팀의 모든 수입 줄에 적힌 시간(Sec)의 합. 1분 표본은 정각이 아니라 정각을 넘긴 첫 프레임에 끊기므로(예: 480.17초) 「60초로 나눈 나머지」로 세면 안 된다.
++    프레임 한 번(0.3334초 + 0.02초)을 넘으면 그만큼만 인정한다. 돌려주는 값 = 빠진 초 × 끝날 때 채굴소 수"""
+     if d.get('Last')!=1: return 0.
+-    m=[x['Mines'] for x in alive if x['Team']==d['Team'] and x.get('Last')==1]
+-    return min(max(0.,d['T']%60-d['Sec']),FRAME+.02)*(m[0] if m else 0)
++    m=[x['Mines'] for x in alive if x['Team']==d['Team'] and x.get('Last')==1]; wrote=sum(x['Sec'] for x in income if x['Team']==d['Team'])
++    return min(max(0.,d['T']-wrote),FRAME+.02)*(m[0] if m else 0)
+ def inc_bad(e):
+     """수입 줄의 [(들어온 골드 - 기대, 봐줄 폭(보통), 팔의 값, 기대)] → 이상 글자들. 채굴소가 생기거나 부서진 순간이 긴 프레임이면 그 프레임만큼 어긋날 수 있다"""
+     o=[]; far=[x for x in e if abs(x[0])>x[1]]
+@@ -123,7 +124,7 @@
+         V=F.get('Values',[])
+         if len(V)!=1: B(g,f'Values 줄 {len(V)}'); continue
+         v=V[0]; mines=MP[m['mapSeed']][1]; hp=f'{HP[arm]}/{HP[arm]}'; TC=tcost(arm)
+-        want=dict(Arm=arm,Mining=RATE[arm],BaseIncome=0,Mines=mines,MapGold=800-100*mines,StartGold=800-100*mines,CastleBlue=hp,CastleRed=hp,Sudden='480:1.25',MulNow=1,Checkpoint=480,Forced=720,TimeScale=TS,Cart=124,SpiritTower='210:5',HomeDef='on',EmptySpot='off',MoreBarracks='on' if arm in MORE else 'off',ExtraCap=CAP,ExtraGap=15,ExtraSteady=5,Towers=','.join(f'{x}:1050/210/5/4/{TC[x]}' for x in TC))
++        want=dict(Arm=arm,Mining=RATE[arm],BaseIncome=0,Mines=mines,MapGold=800-100*mines,StartGold=800-100*mines,CastleBlue=hp,CastleRed=hp,Sudden='480:1.25',MulNow=1,Checkpoint=480,Forced=720,TimeScale=TS,Cart=124,SpiritTower='210:5',HomeDef='on',EmptySpot='off',MoreBarracks='on' if arm in MORE else 'off',ExtraCap=CAP,ExtraGap=GAP,ExtraSteady=STEADY,Towers=','.join(f'{x}:1050/210/5/4/{TC[x]}' for x in TC))
+         for k,w in want.items():
+             if v.get(k)!=w: B(g,f'{k} = {v.get(k)} (기대 {w})')
+         c,t=pairs(v['Costs']),pairs(v['Times'])
+@@ -138,7 +139,7 @@
+         for team in('Blue','Red'):
+             for d in F.get('Income',[]):
+                 if d['Team']!=team: continue
+-                n['inc']+=1; lost=last_gap(d,F.get('Alive',[])); e=d['Gold']-(d['MineSec']+lost)*RATE[arm]
++                n['inc']+=1; lost=last_gap(d,F.get('Alive',[]),F.get('Income',[])); e=d['Gold']-(d['MineSec']+lost)*RATE[arm]
+                 ie.append((e,1.5+.02*RATE[arm]*max(1,d['MineSec']/max(1e-9,d['Sec'])),RATE[arm],d['MineSec']*RATE[arm]))
+         for d in F.get('Pay',[]):
+             n['pay']+=d['Count']
+@@ -185,8 +186,8 @@
+                 if st or d['State']!='Normal': o.append(f"{w} 골드를 모으는 중에 함({st or d['State']})")
+                 if d['Enemies']-d['Allies']>=2: o.append(f"{w} 밀리는데 함 {d['Allies']:g}:{d['Enemies']:g}")
+                 if a<d['Need'] or d['Need']!=d['Cost']+d['Unit']+d['Step']+d['Mine'] or a-b!=d['Cost'] or b<d['Unit']+d['Step']+d['Mine']: o.append(f"{w} 골드 {d['Gold']} 기준 {d['Need']:g}")
+-                if last is not None and T-last<15-.02 or d['Gap']!='-' and d['Gap']<15-.001 or (d['Gap']=='-')!=(last is None): o.append(f"{w} 앞 지출과 {'-' if last is None else round(T-last,2)}초(적힌 값 {d['Gap']})")
+-                if d['Steady']<5-.001: o.append(f"{w} 조건이 {d['Steady']}초만 이어짐")
++                if last is not None and T-last<GAP-.02 or d['Gap']!='-' and d['Gap']<GAP-.001 or (d['Gap']=='-')!=(last is None): o.append(f"{w} 앞 지출과 {'-' if last is None else round(T-last,2)}초(적힌 값 {d['Gap']})")
++                if d['Steady']<STEADY-.001: o.append(f"{w} 조건이 {d['Steady']}초만 이어짐")
+                 if d['Mine'] not in(0,BC['MiningPost'][race]): o.append(f"{w} 채굴소 값 {d['Mine']:g}")
+                 if d['Barracks']>CAP: o.append(f"{w} 생산 건물 {d['Barracks']:g}채")
+                 last=T
+@@ -228,12 +229,14 @@
+     assert not prod_bad(ok+[.2133]) and not prod_bad([.005]*6+[.3]) and not inc_bad([i]*2+[(-.4,1.7,10,600)]*2+[(3.2,1.7,10,600)]+[(-.8,1.7,10,600)]*5)
+     for x in(ok+[.35],ok+[.2]*4,[.06]*30,[.15]*30,ok+[-.03]): assert prod_bad(x),x
+     al=[dict(Team='Blue',Mines=3.,Last=1.),dict(Team='Blue',Mines=2.)]; dl=dict(Team='Blue',T=221.4382,Sec=41.095,Last=1.)
+-    assert abs(last_gap(dl,al)-3*.3432)<1e-6 and last_gap(dict(dl,Last=0.),al)==0 and abs(last_gap(dict(dl,Sec=30.),al)-3*(FRAME+.02))<1e-6
++    W=lambda d,s0=180.: [dict(Team='Blue',Sec=s0),dict(Team='Red',Sec=999.),d]      # 앞 줄들에 적힌 시간의 합 s0
++    assert abs(last_gap(dl,al,W(dl))-3*.3432)<1e-6 and last_gap(dict(dl,Last=0.),al,W(dl))==0 and abs(last_gap(dict(dl,Sec=30.),al,W(dict(dl,Sec=30.)))-3*(FRAME+.02))<1e-6
++    assert abs(last_gap(dl,al,W(dl,180.3))-3*.0432)<1e-6 and last_gap(dl,al,W(dl,180.4))==0      # 앞 표본이 정각을 넘겨 끊긴 판(M20-bar-x-4)
+     for x in([i]*20+[(5,1.7,10,600)],[(2.5,1.7,10,600),(-2.5,1.7,10,600)]*10,[(1.6,1.7,10,600)]*40): assert inc_bad(x),x
+     # 수입 25: 채굴소 셋이면 마지막 프레임 하나가 25골드까지 된다. 보정을 넣으면 맞고, 안 넣거나 한 프레임을 넘게 비면 잡아야 한다
+-    inc=lambda d,gold,al: [(gold-(d['MineSec']+last_gap(d,al))*25,1.5+.02*25*max(1,d['MineSec']/d['Sec']),25,d['MineSec']*25)]; o25=[(.5,3.,25,4500.)]*20
++    inc=lambda d,gold,al: [(gold-(d['MineSec']+last_gap(d,al,W(d)))*25,1.5+.02*25*max(1,d['MineSec']/d['Sec']),25,d['MineSec']*25)]; o25=[(.5,3.,25,4500.)]*20
+     d3=dict(Team='Blue',T=221.0982,Sec=40.765,MineSec=122.295,Last=1.); g3=122.295*25+3*.3332*25      # 끝난 시각 221.0982, 적힌 시간 40.765 → 빠진 0.3332초
+-    assert abs(last_gap(d3,al)-3*.3332)<1e-6 and not inc_bad(o25+inc(d3,g3,al)) and inc_bad(o25+inc(dict(d3,Last=0.),g3,al)) and inc_bad(o25+inc(dict(d3,Sec=40.),g3+3*.765*25+30,al)) and inc_bad(o25+inc(d3,g3+25,al)) and inc_bad([(10.,3.,25,4500.)])
++    assert abs(last_gap(d3,al,W(d3))-3*.3332)<1e-6 and not inc_bad(o25+inc(d3,g3,al)) and inc_bad(o25+inc(dict(d3,Last=0.),g3,al)) and inc_bad(o25+inc(dict(d3,Sec=40.),g3+3*.765*25+30,al)) and inc_bad(o25+inc(d3,g3+25,al)) and inc_bad([(10.,3.,25,4500.)])
+     m=dict(blueRace='Human',redRace='Spirit'); d=lambda T=1.,**k: dict(dict(Match='m',T=T,Team='Blue'),**k); C=costs('M10'); p=C['Pistoleer']; U=dict(units=[],deaths=[])
+     rel=lambda T,**k: ('Release',dict(d(T,From='Hold',Reason='Gold',Batch=1.,Gold=f'{2*p}->0',Value=2.*p,Full=2.*p,Min=1.*p,Lines=1.,EmptyLines=1.,Want=2.,Put=2.,Spent=2.*p,Barracks=1.,OpenLines=1.,TowerSec=1.,HoldSec=5.,IdleSec=1.,ClearSec=0.,CastleLoss=0.,Enemies=4.,Allies=1.,Near=1.,Danger=0.,Towers=1.,Units='9:Pistoleer,9:Pistoleer'),**k))
+     good=[('On',d(1.,To='Tower',Enemies=4.,Allies=2.,Near=1.,Barracks=1.,Towers=0.)),('Skip',d(1.,Reason='Gold')),('STEPDONE',d(1.5,Kind='Mine',What='MiningPost')),('PAY',d(2.)),('Built',d(2.,Id=5.,By='Action',Dist=1.)),('Paid',d(2.,Id=5.,Cost=130.,Gold='131->1',Ok=1.,Dist=1.)),('Hold',d(2.)),
+@@ -251,7 +254,7 @@
+     SPOT_ON=False; low=ch(9,Reason='CastleHp',CastleLoss=2400.); low=[x for x in low if x[0] not in('Spot','SpotEnd','RallyCheck') and not(x[0]=='Out' and x[1]['Spot'])]
+     assert not go(low,'L15') and all(go(low,a) for a in('M10','M15','M20','M25'))      # 성 체력 48,000 인 팔에서는 10% 가 4,800
+     m2=dict(m,durationGameSec=300.); us=[[i,'B','Pistoleer',0,130.+i,0,1,20. if i<2 else 21.] for i in range(3)]; UX=dict(units=us+[[9,'B','X',0,1.,0,1,3.],[10,'B','X',0,1.,0,0,-1.]],deaths=[],castles=[5,300]); tm=times(); g=BC=bcosts()['Gunsmith']['Human']
+-    sp=lambda T,cost,unit,**k: dict(dict(d(T,Gold=f'{cost+unit+250}->{unit+250}',Cost=float(cost),Unit=float(unit),Step=200.,Mine=50.,Need=cost+unit+250.,Allies=5.,Enemies=6.,State='Normal',Gap='-',Steady=5.02,Barracks=3.,Line=100.,Source=0.)),**k)
++    sp=lambda T,cost,unit,**k: dict(dict(d(T,Gold=f'{cost+unit+250}->{unit+250}',Cost=float(cost),Unit=float(unit),Step=200.,Mine=50.,Need=cost+unit+250.,Allies=5.,Enemies=6.,State='Normal',Gap='-',Steady=3.02,Barracks=3.,Line=100.,Source=0.)),**k)
+     ln=lambda T,Id,line=100.,**k: dict(dict(d(T,Id=Id,Line=line,LiveSec=90.,Units=3.,Making='Pistoleer',Set=tm['Pistoleer'],MakeSec=tm['Pistoleer']+.1,SpaceSec=0.)),**k)
+     blk=lambda t,**k: ('Block',dict(dict(d(300.),Team=t,Watch=300.,Builds=0.,Upgrades=0.,**dict(dict.fromkeys(BLOCK,0.),Lines=300.)),**k))
+     ev=[('Build',sp(120.,g,p,Id=20.,Type='Gunsmith',Tile=5.+11*4,Dist=4.,First=1.,FirstType='Pistoleer',Room=1.)),('First',ln(130.,20.,Units=1.)),('Upgrade',sp(150.,150,0,Old=20.,Id=21.,Stage=2.,SourceStage=2.,Gap=30.)),('Lost',ln(210.,21.)),blk('Blue',Builds=1.,Upgrades=1.,Lines=298.),blk('Red')]
+@@ -261,9 +264,9 @@
+     for pre in([('On',d(110.,To='Tower'))],[('On',d(110.,To='Tower')),('Hold',d(111.))]): assert X(ev,pre=pre)
+     assert not X(ev,pre=[('On',d(80.,To='Tower')),('Release',d(110.))])
+     need=g+p+250
+-    for q in(cx(0,Enemies=7.),cx(0,Gold=f'{need-1}->{need-1-g}'),cx(0,Gold=f'{need}->{need}'),cx(0,Need=need-1.),cx(0,Need=need-50.,Mine=0.,Gold=f'{need}->{need-g-1}'),cx(0,Mine=60.,Need=need+10.,Gold=f'{need+10}->{need+10-g}'),cx(0,State='Hold'),cx(0,Steady=4.),cx(0,Barracks=9.),cx(0,Dist=2.),cx(0,Dist=5.),cx(0,First=0.),
+-        cx(0,Unit=p+1.,Need=need+1.,Gold=f'{need+1}->{need+1-g}'),cx(0,Line=2.),cx(2,T=134.),cx(2,Gap=14.),cx(2,Gap='-'),cx(2,Stage=3.),cx(2,Old=7.),cx(2,Enemies=9.),cx(2,State='Tower'),cx(3,Units=4.),cx(1,MakeSec=tm['Pistoleer']+3),cx(4,Builds=2.),cx(4,Lines=200.),cx(4,Watch=200.,Lines=198.),ev[:3]+ev[4:],ev[:1]+ev[2:],ev[:4]+ev[5:],ev[1:],ev[:5]): assert X(q),q
+-    assert not X(cx(0,First=0.,Room=0.)) and not X(cx(1,MakeSec=tm['Pistoleer']+9,SpaceSec=8.9))
++    for q in(cx(0,Enemies=7.),cx(0,Gold=f'{need-1}->{need-1-g}'),cx(0,Gold=f'{need}->{need}'),cx(0,Need=need-1.),cx(0,Need=need-50.,Mine=0.,Gold=f'{need}->{need-g-1}'),cx(0,Mine=60.,Need=need+10.,Gold=f'{need+10}->{need+10-g}'),cx(0,State='Hold'),cx(0,Steady=2.9),cx(0,Barracks=9.),cx(0,Dist=2.),cx(0,Dist=5.),cx(0,First=0.),
++        cx(0,Unit=p+1.,Need=need+1.,Gold=f'{need+1}->{need+1-g}'),cx(0,Line=2.),cx(2,T=122.),cx(2,Gap=2.9),cx(2,Gap='-'),cx(2,Stage=3.),cx(2,Old=7.),cx(2,Enemies=9.),cx(2,State='Tower'),cx(3,Units=4.),cx(1,MakeSec=tm['Pistoleer']+3),cx(4,Builds=2.),cx(4,Lines=200.),cx(4,Watch=200.,Lines=198.),ev[:3]+ev[4:],ev[:1]+ev[2:],ev[:4]+ev[5:],ev[1:],ev[:5]): assert X(q),q
++    assert not X(cx(0,Steady=3.)) and not X(cx(2,Gap=3.)) and not X(cx(0,First=0.,Room=0.)) and not X(cx(1,MakeSec=tm['Pistoleer']+9,SpaceSec=8.9))
+     none=[ev[0],('Alive',ln(300.,20.,Units=0.,MakeSec=2.)),blk('Blue',Builds=1.,Lines=299.),blk('Red')]; u0=dict(UX,units=[]); assert not X(none,u=u0) and X([none[0],('Alive',ln(300.,20.,Units=0.,MakeSec=99.))]+none[2:],u=u0)
+     print('검사의 폭 확인 맞음')
+ if __name__=='__main__':
