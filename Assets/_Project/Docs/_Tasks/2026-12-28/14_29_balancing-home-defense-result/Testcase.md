@@ -13,7 +13,7 @@
 
 목표는 타워가 세지는 것이 아니라 「전투가 이어지며 대규모로 커지는 것」이었다. 이번 결과는 반대쪽이다.
 
-**새로 안 것:** 유닛은 적을 만나면 약 20초 만에 죽는다. 그래서 많이 뽑아도 쌓이지 않는다. 이 문서는 유닛 체력을 올리는 안을 추천했으나(8절) **사용자가 채택하지 않았다.** 다음은 [타워 가성비 시험](../23_49_balancing-tower-value/Plan.md)이었고 통과한 팔 없이 끝났다([결과](../../2026-12-29/02_47_balancing-tower-value-result/Testcase.md)). 그다음은 [생산 건물 더 짓기 시험](../../2026-12-29/03_19_balancing-more-barracks/Plan.md)이었고 역시 통과한 팔 없이 끝났다([결과](../../2026-12-29/05_50_balancing-more-barracks-result/Testcase.md)). 다음은 [밀린 쪽 골드 쓰기 시험](../../2026-12-29/06_15_balancing-behind-gold/Plan.md)이다(승인됨, 다시 구현 중). *(종전 「사용자 결정 대기」)* [유닛 체력 조정안](../22_30_balancing-unit-durability/Plan.md)은 채택하지 않는다(사용자 결정 2026-12-28).
+**새로 안 것:** 유닛은 적을 만나면 약 20초 만에 죽는다. 그래서 많이 뽑아도 쌓이지 않는다. 이 문서는 유닛 체력을 올리는 안을 추천했으나(8절) **사용자가 채택하지 않았다.** 다음은 [타워 가성비 시험](../23_49_balancing-tower-value/Plan.md)이었고 통과한 팔 없이 끝났다([결과](../../2026-12-29/02_47_balancing-tower-value-result/Testcase.md)). 그다음은 [생산 건물 더 짓기 시험](../../2026-12-29/03_19_balancing-more-barracks/Plan.md)이었고 역시 통과한 팔 없이 끝났다([결과](../../2026-12-29/05_50_balancing-more-barracks-result/Testcase.md)). 다음은 [밀린 쪽 골드 쓰기 시험](../../2026-12-29/06_15_balancing-behind-gold/Plan.md)이었고 끝났다. 역전이 늘었다고 할 수 없다([결과](../../2026-12-29/11_15_balancing-behind-gold-result/Testcase.md)). *(종전 「사용자 결정 대기」)* [유닛 체력 조정안](../22_30_balancing-unit-durability/Plan.md)은 채택하지 않는다(사용자 결정 2026-12-28).
 
 > **조심해서 읽을 것:** 192판을 계획했지만 멈춤 조건에 걸려 **84판**에서 끝났다. 팔마다 18 ~ 24판뿐이다.
 
