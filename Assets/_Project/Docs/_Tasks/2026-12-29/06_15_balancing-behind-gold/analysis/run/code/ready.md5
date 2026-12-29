@@ -57,8 +57,9 @@ f738d0d05165b4552d2075a2f5b921a9  seq_gold.sh
 c72d8bacd2b8d5dd17771de4906baa72  stop_check.sh
 7489dabea0cd2d1684239b6659938866  wait_gold.sh
 e3b9e3e94b294e8b0449252ea43e20fd  apply_gold.py
-f678e34b1c68481ad9c30aa6be81d884  check_run_gold.py
+1bad2c9738789f83df21470b967d1c5c  check_run_gold.py
 6c80c763ef51153d7ef92bdc0598119f  cmp_score.py
+40b05846e8362c9005ecd4260458576b  framelog.py
 3b52cd07ca943b02ce8151a7336d47db  goldlib.py
 ff78a4df76303daa30ee9311a4216987  goldscore.py
 ebad7021dcee0563bee34f8528152db4  mklists.py
@@ -66,4 +67,4 @@ ebad7021dcee0563bee34f8528152db4  mklists.py
 2f2ef100290d845db4c5e9e407f6fd64  retcommon.py
 e54a7a2eb3514a865723589d49c0a352  scorecard.py
 c30f7472766d25af1dc80b3ffc9a58c7  timescale
-7dd95fac2a19adfa75ce6bf001eb9ac6  RESTORE.md
+1b4803e6e82f590d2dfb08eb12770b43  RESTORE.md

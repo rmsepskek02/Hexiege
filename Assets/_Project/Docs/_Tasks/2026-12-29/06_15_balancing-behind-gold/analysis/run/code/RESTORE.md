@@ -19,5 +19,6 @@
    기다리기 `wait_gold.sh <초> x main` · 중간 저장 `collect.sh <대상>` · 채점 `python3 -I goldscore.py score main`.
 
 - 멈춤이 뜨면 `main/STOP-gold` 를 읽고 원인부터 찾는다. 검사 도구의 잘못으로 밝혀지면 고치고 `freeze.sh` → `recheck_gold.sh main <팔> <목록> "<까닭>"` → `STOP-gold` 를 옮긴 뒤 다시 5번.
+- 2026-12-29 10시쯤(UTC) 검사기를 고쳤다. 프레임 하나를 게임 시간 0.3334초까지로 본 것이 틀려 N15-gold-x-4 에서 잘못 멈췄다(그 기록은 `main/STOP-old-longframe`). 이제 0.3334초를 넘으면 전체 로그에서 잰 바로 그 프레임(`framelog.py`)이 설명할 때만 맞다고 한다. 게임 소스 · 목록 · 판정 선은 그대로다. 긴 프레임의 합은 `python3 -I framelog.py sum main`.
 - 되살린 옛 묶음은 검사기 `check_run_gold.py` 로 다시 검사할 수 없다. 오류 줄을 전체 로그에서 세는데 그 로그는 올리지 않기 때문이다. 그때의 검사 결과는 `main/arm/*.check.txt` 에 있다. 채점(`goldscore.py`)은 그대로 된다.
 - 전체 Unity 로그(`*/arm/*.log.gz`, `logs/`)에는 환경 변수가 찍힐 수 있다. 저장소에 올리지 않는다.
