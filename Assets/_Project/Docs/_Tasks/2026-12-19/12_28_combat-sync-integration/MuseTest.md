@@ -1,6 +1,20 @@
 # Muse 전투 동기화 멀티 검증 요청
 
-## 최신 Muse 검증 프롬프트
+## 최신 Muse 기기 검증 프롬프트
+
+```text
+origin/work의 f7470292cee5be51b0341aef3bfe84df5711952e로 두 기기를 빌드해 줘. 격리 체크아웃에서 git fetch origin refs/heads/work 후 지정 SHA를 git switch --detach로 체크아웃하고 git rev-parse HEAD로 검증해 줘. 이전 역할 교대는 완료됐다. 두 기기 전용 방에서 전투 모드 4와 이동 모드 1로 남은 항목을 확인해 줘.
+
+- 일반 경기에서 AlignToMove 표본이 0건이고 다른 이동 위반이 없으면 Host END에 alignCoverage=not-observed와 verdict=EVIDENCE가 남는지 확인해 줘. 별도 교전에서는 이동 방향 전환으로 AlignToMove를 관측하고 실제 방향 변화와 alignCoverage=observed를 대조해 줘. 재현하지 못하면 정렬 동작은 미검증으로 남겨 줘. 두 경우 모두 같은 경기의 Host [UAS-MOVE-AUTH] terminal-summary-*와 END 전체 필드를 민감 정보만 가려서 첨부해 줘. FAIL이면 다른 판정 조건과 첫 위반 기록을 확인해 줘.
+- RhinoBreaker(1.05초), LittleKnight(0.25초·1.15초), Tank(0.1667초 발사 및 별도 착탄)를 확인해 줘. 공격자·대상 타입과 ID, 회차·타격 키로 서버 시각, HP 전후, 피해 이벤트, 두 기기의 피격 표현을 대응시켜 줘.
+- 투사체 종료 로그는 관련 행의 모든 필드를 첨부해 줘. 로그에 있는 회차·타격·전달 키, 대상, 조준점·리비전, 종료 결과, HP 변화와 표현 순번을 보존하고 인증 정보·개인 식별자·초대 코드는 가려 줘.
+- 미지원 스키마 피어가 모드 4 게임 시작 전에 거부되는지 별도 격리 시험으로 확인해 줘.
+- 기존 로그와 화면 근거가 부족할 때만 추가 진단을 사용해 줘. 부족한 근거와 추가 진단을 기록하고 확인하지 못하면 미검증으로 남겨 줘.
+
+결과는 코드 블록 하나로 정리해 줘. 기기별 SHA·Unity 버전·빌드, 경기 역할·모드·스키마, 항목별 PASS/FAIL/미검증, 로그 경로·줄 번호나 영상 시각, 첫 오류 원문을 포함해 줘.
+```
+
+## 이전 Muse 기기 검증 프롬프트
 
 ```text
 origin/work의 234133f7e344980f9647cc52859edb8f3ef76a5c를 두 기기에 동일하게 빌드해 줘. 더 최신 전체 SHA가 명시적으로 전달됐으면 그 SHA를 사용해 줘. 격리 체크아웃에서 git fetch origin refs/heads/work를 실행하고, 지정 SHA가 FETCH_HEAD의 이력에 있는지 확인한 뒤 git switch --detach <지정 SHA> 및 git rev-parse HEAD로 확인해 줘.
