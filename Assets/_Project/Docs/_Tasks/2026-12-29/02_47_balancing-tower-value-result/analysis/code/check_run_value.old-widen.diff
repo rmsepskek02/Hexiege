@@ -1,0 +1,28 @@
+--- old-check4/check_run_value.py	2026-12-29 00:11:14.477251802 +0000
++++ old-widen/check_run_value.py	2026-12-29 01:37:19.992618261 +0000
+@@ -18,7 +18,7 @@
+     if len(far)>max(1,.05*len(late)): o.append(f'0.15초 넘게 늦은 생산이 {len(far)}/{len(late)}')
+     return o
+ def inc_bad(e):
+-    """수입 줄의 [(들어온 골드 - 기대, 봐줄 폭(보통), 팔의 값, 기대)] → 이상 글자들. 채굴소가 생기거나 부서진 순간이 긴 프레임이면 그 프레임만큼 어긋날 수 있다"""
++    """수입 줄의 [(들어온 골드 - 기대, 봐줄 폭(보통), 초당 수입 = 팔의 값 × 채굴소 수, 기대)] → 이상 글자들. (12-29 고침: 종전에는 채굴소 1개로만 봐서 3개인 팀의 마지막 긴 프레임 5.4골드를 이상으로 셌다) 채굴소가 생기거나 부서진 순간이 긴 프레임이면 그 프레임만큼 어긋날 수 있다"""
+     o=[]; far=[x for x in e if abs(x[0])>x[1]]
+     if [x for x in e if abs(x[0])>1+x[2]*FRAME and abs(x[0])>x[1]]: o.append(f'수입이 프레임 한 번보다 더 어긋남 {max((x[0] for x in e),key=abs):.2f}')
+     if len(far)>max(1,.05*len(e)): o.append(f'수입이 어긋난 줄 {len(far)}/{len(e)}')
+@@ -132,7 +132,7 @@
+             for d in F.get('Income',[]):
+                 if d['Team']!=team: continue
+                 n['inc']+=1; e=d['Gold']-d['MineSec']*RATE[arm]
+-                ie.append((e,1.5+.02*RATE[arm]*max(1,d['MineSec']/max(1e-9,d['Sec'])),RATE[arm],d['MineSec']*RATE[arm]))
++                ie.append((e,1.5+.02*RATE[arm]*max(1,d['MineSec']/max(1e-9,d['Sec'])),RATE[arm]*max(1,d['MineSec']/max(1e-9,d['Sec'])),d['MineSec']*RATE[arm]))
+         for d in F.get('Pay',[]):
+             n['pay']+=d['Count']
+             if not d['Min']==d['Max']==C[d['Type']]: B(g,f"낸 값 {d['Type']} {d['Min']:g} ~ {d['Max']:g} (기대 {C[d['Type']]})")
+@@ -164,6 +164,7 @@
+     ok=[.005]*52; i=(.3,1.7,10,600)
+     assert not prod_bad(ok+[.2133]) and not prod_bad([.005]*6+[.3]) and not inc_bad([i]*2+[(-.4,1.7,10,600)]*2+[(3.2,1.7,10,600)]+[(-.8,1.7,10,600)]*5)
+     for x in(ok+[.35],ok+[.2]*4,[.06]*30,[.15]*30,ok+[-.03]): assert prod_bad(x),x
++    assert not inc_bad([i]*20+[(5.4,2.1,30,1800)]) and inc_bad([i]*20+[(12,2.1,30,1800)])
+     for x in([i]*20+[(5,1.7,10,600)],[(2.5,1.7,10,600),(-2.5,1.7,10,600)]*10,[(1.6,1.7,10,600)]*40): assert inc_bad(x),x
+     m=dict(blueRace='Human',redRace='Spirit'); d=lambda T=1.,**k: dict(dict(Match='m',T=T,Team='Blue'),**k); C=costs('A2'); p=C['Pistoleer']; U=dict(units=[],deaths=[])
+     rel=lambda T,**k: ('Release',dict(d(T,From='Hold',Reason='Gold',Batch=1.,Gold=f'{2*p}->0',Value=2.*p,Full=2.*p,Min=1.*p,Lines=1.,EmptyLines=1.,Want=2.,Put=2.,Spent=2.*p,Barracks=1.,OpenLines=1.,TowerSec=1.,HoldSec=5.,IdleSec=1.,ClearSec=0.,CastleLoss=0.,Enemies=4.,Allies=1.,Near=1.,Danger=0.,Towers=1.,Units='9:Pistoleer,9:Pistoleer'),**k))

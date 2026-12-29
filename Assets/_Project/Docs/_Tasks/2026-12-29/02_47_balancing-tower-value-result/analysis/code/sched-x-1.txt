@@ -1,0 +1,16 @@
+A1 value-x-1
+A2 value-x-1
+A3 value-x-2
+A1 value-x-2
+A4 value-x-3
+A1 value-x-3
+A2 value-x-4
+A1 value-x-4
+A3 value-x-5
+A4 value-x-5
+A4 value-x-6
+A2 value-x-6
+A2 value-x-7
+A3 value-x-7
+A1 value-x-8
+A3 value-x-8

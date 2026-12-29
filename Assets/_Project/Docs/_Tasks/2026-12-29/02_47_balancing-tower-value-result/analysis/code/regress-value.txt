@@ -1,0 +1,16 @@
+[m1] 비교 648개 bad=0 고정본 e7be09a5ce23
+[m2] 비교 648개 bad=0 고정본 e7be09a5ce23
+import-value-A1off exit=0 errorCS=0 PASS=0 FAIL=0 23:54:23
+import-value-A4 exit=0 errorCS=0 PASS=0 FAIL=0 23:54:23
+regression-value-A1off exit=0 errorCS=0 PASS=24 FAIL=0 23:55:10
+끝 value-A1off
+regression-value-A4 exit=0 errorCS=0 PASS=24 FAIL=0 23:55:24
+끝 value-A4
+[m2] 비교 648개 bad=0 고정본 7ccf5715cfd6
+[m1] 비교 648개 bad=0 고정본 7ccf5715cfd6
+import-value-A1off exit=0 errorCS=0 PASS=0 FAIL=0 00:11:46
+import-value-A4 exit=0 errorCS=0 PASS=0 FAIL=0 00:12:13
+regression-value-A4 exit=0 errorCS=0 PASS=24 FAIL=0 00:12:57
+끝 value-A4
+regression-value-A1off exit=0 errorCS=0 PASS=24 FAIL=0 00:13:20
+끝 value-A1off

@@ -1,0 +1,31 @@
+# 게임 원본(저장소 f70be8b5)과 다른 파일. 칸: 구분 · 고정본 md5 · 저장소 md5 · 경로
+새것 30b75cda4569d0bc01db60e2dc82255a - Assets/_Project/Scripts/Application/Services/AIOpponentController.Deferral.cs
+새것 129422922bfd7e6d813f3a2eff8c70db - Assets/_Project/Scripts/Application/Services/AIOpponentController.Diagnostics.cs
+새것 a804ca4147e3ecc8ce7f63e048fc78d9 - Assets/_Project/Scripts/Application/Services/AIOpponentController.EmptySpot.cs
+새것 eea9ec00a099ac5691886c156783a9a4 - Assets/_Project/Scripts/Application/Services/AIOpponentController.FairLines.cs
+새것 b8f0a2f292016c1ac766e5698b86523d - Assets/_Project/Scripts/Application/Services/AIOpponentController.Frame.cs
+새것 d0a56d501f3679867f6679b921b37654 - Assets/_Project/Scripts/Application/Services/AIOpponentController.HomeDefense.cs
+새것 622f8340766dd8aa66dcf195c9faa2dc - Assets/_Project/Scripts/Application/Services/AIOpponentController.Recovery.cs
+새것 bf6579e42dd6db96103faa3fb885159f - Assets/_Project/Scripts/Application/Services/AIOpponentController.UnitTurn.cs
+고침 b85785c8c123c297cf922b74c4a32236 0d6b07f12ba04a1566d0aea6c64df8c5 Assets/_Project/Scripts/Application/Services/AIOpponentController.cs
+새것 bdacd904c910ca06f2a1790ea847468c - Assets/_Project/Scripts/Application/Services/AIRuleSwitch.cs
+새것 2629bd3c060b9cbd876585ad7bde3f30 - Assets/_Project/Scripts/Application/Services/FrameTrial.cs
+새것 79a2cf7584692de6c973fd96fc57e75c - Assets/_Project/Scripts/Application/Services/HomeDefenseTrial.cs
+새것 0b90c04d4d6004019a09a511a79275eb - Assets/_Project/Scripts/Application/Services/RetaliationSwitch.cs
+고침 d64070b4e5568909ed1c9a91ea030a52 4a4289ce6d0bbebcfd1d2f2a23fa8f38 Assets/_Project/Scripts/Application/UseCases/ResourceUseCase.cs
+고침 6b353affd70795f4c63c0b8fda2604a4 a2c5d68b320c44987cc00f7cc1c5c57c Assets/_Project/Scripts/Application/UseCases/TowerCombatUseCase.cs
+새것 ad66fbb215f8e4ae37c5cd58b5c208fd - Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.Retaliation.cs
+고침 e6c85eb0c3b63ebc411282dadd5b71d8 a343ad53f2c5e540485317838acecc2d Assets/_Project/Scripts/Application/UseCases/UnitCombatUseCase.cs
+고침 355a8289604d0cbbd1550ea93a2e6e9c 26cd684eea697e9d6791ca4b71a5f99f Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Queue.cs
+새것 aa7692c96dcbd315af29ecb5ed40b2dd - Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.Room.cs
+고침 105c27afa637e884106481f77cc2815a df77f097a7468aa7abbd2c1b95d8bcdd Assets/_Project/Scripts/Application/UseCases/UnitProductionUseCase.cs
+고침 5c54ccb2bee34f0f69927aee63eeea2c 363e2af96cf409800d5b53923983cb33 Assets/_Project/Scripts/Bootstrap/GameBootstrapper.cs
+새것 d846b5bc9ac2812c814e2de472d5dc6a - Assets/_Project/Scripts/Domain/Building/ProductionLineUnits.cs
+고침 fdaf7edc08af4c3b68a445eb6ca21806 ca36e4bba6d36f7013944ca0af859643 Assets/_Project/Scripts/Presentation/Unit/UnitView.Movement.cs
+새것 8c7a8060e0830df8ac2f03095d002e98 - Assets/_Project/Tests/Editor/BalancingFrameLog.cs
+고침 09fd66b77d3734f96cff3225700c8b0d 9bf8f660af2797aece5f249ff0cfbf74 Assets/_Project/Tests/Editor/BalancingHarness.cs
+새것 afd6854ac3e8f0e050df61966d1caf59 - Assets/_Project/Tests/Editor/BalancingHomeDefLog.cs
+팔 A1 설정: UnitStatsConfig.B.asset 3b48aad5d849b4f4e0f5aa61f9268c36 BuildingStatsConfig.asset ba4214cdb5b9e9793b0ca08235b1ce1f GameConfig.B.asset 4ff1fb8e23aa99ad368a2c17cc15866f
+팔 A2 설정: UnitStatsConfig.B.asset 3b48aad5d849b4f4e0f5aa61f9268c36 BuildingStatsConfig.T65.asset b25f8bee88bdf6e963e55db469d1e28a GameConfig.B.asset 4ff1fb8e23aa99ad368a2c17cc15866f
+팔 A3 설정: UnitStatsConfig.B.asset 3b48aad5d849b4f4e0f5aa61f9268c36 BuildingStatsConfig.T65.asset b25f8bee88bdf6e963e55db469d1e28a GameConfig.M12.asset 4bdf5eb4b1d8328058445a5dee2fc055
+팔 A4 설정: UnitStatsConfig.B.asset 3b48aad5d849b4f4e0f5aa61f9268c36 BuildingStatsConfig.T65.asset b25f8bee88bdf6e963e55db469d1e28a GameConfig.M12.asset 4bdf5eb4b1d8328058445a5dee2fc055

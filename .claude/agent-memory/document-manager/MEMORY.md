@@ -1,5 +1,7 @@
 # document-manager 누적 지식
 
+- **Result of a trial with no control arm (2026-12-29, `_Tasks/2026-12-29/02_47_balancing-tower-value-result/`):** when every arm has the new behaviour, say "line passed" and "not proven to be the cause" together. A split by what happened after a trigger (tower built 47 % wins, no tile 23 %) needs the starting state beside it (time, units, castle HP). Check the "only X changed" sentence against every metric outside its range: the brief named three of six for one pair. Hash the scorer against the list frozen before the first match.
+
 - **A new user direction replaces a proposal already in the docs (2026-12-28, `_Tasks/2026-12-28/23_49_balancing-tower-value/`):** quote the user verbatim at the top of both files, and list "approved / not approved" side by side. Mark the dropped plan "not adopted" in place and keep its body. A recommendation section that was not taken needs its own dated note under the heading, not only a changed status line. A user **question** is not a request to fix: write down the goal behind it before turning it into a problem.
 
 - **Writing up a fitted model (2026-12-28, `_Tasks/2026-12-28/22_30_balancing-unit-durability/`):** split findings into "holds under every tuning" and "depends on the tuning", state how far the knobs were bent to fit, and say when a looser variant no longer matches the records. Separate the metric that decides a pass from targets the model already expects to miss. When a new calculation changes a planned next step (castle HP 24,000 → 72,000), sweep every doc that carries it.
