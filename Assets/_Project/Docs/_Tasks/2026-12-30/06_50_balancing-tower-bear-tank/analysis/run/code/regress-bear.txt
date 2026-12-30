@@ -1,0 +1,8 @@
+[m1] 비교 659개 bad=0 고정본 e2549098e784
+[m2] 비교 659개 bad=0 고정본 e2549098e784
+import-bear-H15 exit=0 errorCS=0 PASS=0 FAIL=0 06:57:48
+import-bear-K15 exit=0 errorCS=0 PASS=0 FAIL=0 06:58:01
+regression-bear-H15 exit=0 errorCS=0 PASS=24 FAIL=0 06:58:47
+끝 bear-H15
+regression-bear-K15 exit=0 errorCS=0 PASS=24 FAIL=0 06:59:10
+끝 bear-K15

@@ -1,0 +1,16 @@
+H15 bear-x-1
+K15 bear-x-2
+H15 bear-x-3
+K15 bear-x-4
+H15 bear-x-5
+K15 bear-x-6
+H15 bear-x-7
+K15 bear-x-8
+H15 bear-x-9
+K15 bear-x-10
+H15 bear-x-11
+K15 bear-x-12
+H15 bear-x-13
+K15 bear-x-14
+H15 bear-x-15
+K15 bear-x-16
