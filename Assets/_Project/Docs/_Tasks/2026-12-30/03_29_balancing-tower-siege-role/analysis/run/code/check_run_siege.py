@@ -310,7 +310,7 @@ r_gold=lambda d: d['Reason']=='Gold'
 zero=lambda: dict(early=0,late=0,pop=0,queue=0,ready=[],on=0,act=0,strat=0,spot=0,check=0,walk=0,out=0,short=0,rel={},put=[],hold=[],beside=0,notile=0,nt0=0,ntb=0,ntok=0,bspace=0,blive=0,ontw=Counter(),pdtw=Counter(),siege=Counter(),shield=[])
 def pairs(t): return {k:float(v) for k,v in(x.split(':') for x in t.split(','))}
 def check(root,arm,lst):
-    tl=towerlog(lst) or arm in HOMETOWER; bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); PS=[]
+    tl=towerlog(lst) or arm in HOMETOWER; bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); PS=[]; firsts=[]
     lg=f'{root}/arm/{arm}-{lst}.log.gz'; FM=framelog.read(lg,{g['m']['matchKey']:g['m']['durationGameSec'] for g in G}) if arm in NEW or os.path.exists(lg) else {}      # 경기마다 잰 프레임
     B=lambda g,x: bad.append(f"{g['m']['matchKey']}: {x}")
     for g in G:
@@ -357,7 +357,9 @@ def check(root,arm,lst):
         for x in home_bad(arm,m,g['H'],RAW.get(m['matchKey'],[]),g['u'],hs,fm,tl): B(g,x)
         for x in siege_bad(arm,m,g['Y'],g['H'],g['u'],hs,siegelog(lst),g['P']): B(g,x)
         for x in extra_bad(arm,m,g['E'],RAW.get(m['matchKey'],[]),g['u'],xs,fm): B(g,x)
-        for x in mine_bad(arm,m,RAW.get(m['matchKey'],[]),g['u'],ms,fm): B(g,x)
+        why=[]
+        for x in mine_bad(arm,m,RAW.get(m['matchKey'],[]),g['u'],ms,fm,TS,why): B(g,x)
+        firsts+=[(l,f"[이른 첫 시도] {m['matchKey']} {x}") for l,x in why]
         # 가정: 60초 표본은 팀마다 한 줄 + 끝날 때 한 줄, 10초 표본(State)은 시작과 끝을 더한 수
         w=int(dur//60)*2+2; st=int(dur//10)+2
         for k,x in(('Income',w),('Alive',w),('Idle',w),('Gold',w),('State',st)):
@@ -377,6 +379,8 @@ def check(root,arm,lst):
     e=play_errors(lg) if arm in NEW or os.path.exists(lg) else (0,0)
     if e!=(0,0): bad.append(f'첫 경기 시작 뒤 새 예외 {e[0]} · 새 [ERROR] 줄 {e[1]}')
     note+=[framelog.text(k,FM[k]) for k in FM]
+    note+=[x for _,x in firsts]
+    if arm in MINELOG: note.append(f'이른 첫 시도(시작 채굴소)를 틈으로 설명한 것 {len(firsts)} · 가장 긴 프레임 {max([l for l,_ in firsts],default=0):.4f}초')
     if siegelog(lst): z=hs['shield']; y=[(c-b) for _,_,b,c in z if c>b]; note.append(f"건물 보호막이 피해를 대신 받은 타워 {len(z)}(남음 {sum(x[0]=='Alive' for x in z)} · 부서짐 {sum(x[0]=='Lost' for x in z)}) · 정확히 아는 것 {len(z)-len(y)} · 폭으로 본 것 {len(y)} · 폭의 최대 {max(y,default=0)} · 모자란 피해의 합 {sum(x[1] for x in z)}")
     if siegelog(lst): note.append('타워 잡는 유닛: '+' · '.join(f'{k} {v}' for k,v in sorted(hs['siege'].items())))
     return bad,(f'확인 안 된 틈으로 설명한 늦은 생산 {len(odd)} · ' if odd else '')+f"배속 최저 {min(acc,default=0):.2f} · 수입 줄 {n['inc']} · 유닛 지불 {n['pay']:g} · 생산 표본 {n['prod']}(늦음 중앙 {stats.median(late) if late else 0:.3f} 최대 {max(late,default=0):.3f}) · 범위 줄 {n['area']} · 8분을 넘긴 판 {hs.get('sud',0)}(가속 뒤 생산 {n['sud']}) · 켜짐 {hs['on']} · 타워(행동/전략) {hs['act']}/{hs['strat']} · 풀기 {hs['rel']} 묶음 {hs['put']} · 묶음 유닛 나옴 {hs['out']} · 돈은 있는데 덜 넣음 {hs['short']} · 더 지음 {xs['build']}(첫 주문 실패 {xs['nofirst']}) · 올림 {xs['up']} · 그 건물이 뽑은 유닛 {xs['units']}(하나도 못 뽑은 건물 {xs['none']}, 나올 자리를 기다린 건물 {xs['space']})"+(f" · Gold 풀기 일찍/모두 빈 뒤 {hs['early']}/{hs['late']} · 준비된 뒤 푼 데까지 최대 {max(hs['ready'],default=0):.3f}초 · 거절 인구/큐 {hs['pop']}/{hs['queue']} · 밀림(2기 이상)에서 지음/올림 {xs['pushb']}/{xs['pushu']} · 버티기에서 지음/올림 {xs['holdb']}/{xs['holdu']}" if arm in NEW else '')+(f" · 시작 채굴소 잃음 {ms['lost']} 다시 섬(이 규칙/확장) {ms['Home']}/{ms['Track']} · 시도 {ms['try']}(지음 {ms['Built']} 땅 없음 {ms['NoTile']} 골드 없음 {ms['NoGold']} 상대 채굴소 {ms['EnemyPost']}) · 없던 초 {ms['GoneSec']:.0f} 그중 땅 됨 {ms['LandSec']:.0f} 골드까지 됨 {ms['PaySec']:.0f} 상대 채굴소 {ms['EnemySec']:.0f}"+(f" · 옆 칸 타워 {hs['beside']}(붙은 건물과 함께 선 {hs['blive']:.0f}초 가운데 나올 자리 없어 쉼 {hs['bspace']:.1f}) · 지을 칸 없음 {hs['notile']}(타워 0개일 때 {hs['nt0']}, 옆 칸은 있던 것 {hs['ntb']}, 그중 쓸 수 있는 옆 칸도 있던 것 {hs['ntok']}) · 켤 때 타워 수 {dict(sorted(hs['ontw'].items()))} · 지어서 된 타워 수 {dict(sorted(hs['pdtw'].items()))}" if tl else '') if arm in MINELOG else ''),note
@@ -454,8 +458,23 @@ def extra_bad(arm,m,E,R,u,xs,fm=NONE):
         if not -.01*max(1,z['Watch'])<=z['Watch']-s<=sum(1+fmax(fm.at(x['T'])) for x in B+U)+.01*max(1,z['Watch']) or abs(z['Watch']-m['durationGameSec'])>2+fmax(fm.at(m['durationGameSec'])): o.append(f"{t} 살펴본 {z['Watch']:g}초, 까닭의 합 {s:.1f}초, 경기 {m['durationGameSec']:.1f}초")
         xs['build']+=len(B); xs['up']+=len(U)
     return o
-def mine_bad(arm,m,R,u,ms,fm=NONE):
+def first_try(x,T,ref,built,fm,scale):
+    """부서진 뒤 첫 시도가 아래 한계보다 이를 때, 「부서진 프레임이 길었다」가 기록으로 증명되는가 → (그 프레임의 길이, 까닭 글자). 증명 못 하면 None(이상으로 남는다)
+    x = 부서진 때 ref 부터 시도한 때 T 까지의 초. built = 그 시도로 바로 선 줄(ZBuilt, By=Home)들, scale = 배속"""
+    # 가정: 게임(AIOpponentController.HomeMine)은 부서진 바로 그 프레임의 시간부터 두 시계(시도 시계 · GoneSec)에 똑같이 더하고, 시도 시계가 20초를 채운 프레임에 시도한다. 그래서 x 가 20초보다 모자란 만큼은 부서진 프레임이 메운다
+    g=fm.gap(ref)
+    if not g: return None      # 그때 끝난 틈이 없음(기록이 없거나, 프레임이 이미 확인되어 한계에 들어 있음)
+    _,size,most,ran=g
+    if built:
+        # 바로 지었으면 GoneSec 가 첫 시도까지의 시도 시계 그 자체다: 20초를 채웠고, GoneSec - x = 부서진 프레임의 길이가 잰 틈과 같아야 한다(그러면 틈은 프레임 하나였다)
+        q=built[0]['GoneSec']
+        return (size,f'GoneSec {q:g} - {x:.3f} = {q-x:.4f}') if len(built)==1 and q>=EVERY and abs(q-x-size)<=FEPS else None
+    # 못 지었으면 GoneSec 가 안 적힌다. prod_frames 와 같은 증명만 쓴다: 틈에 프레임이 최대 2개이고, 2개였다면 숨은 첫 프레임이 앞 시계의 프레임이 실제로 돈 시간 × 배속 이상이라, 남은 부서진 프레임이 너무 짧아 20초를 못 채운다
+    need=EVERY-x
+    return (size,f'번호로는 프레임 최대 {most}개 · 숨은 프레임이 있었다면 {ran*scale:.3f}초 이상') if need<=size+FEPS and most<=2 and (most==1 or ran*scale>size-need+FEPS) else None
+def mine_bad(arm,m,R,u,ms,fm=NONE,scale=8,why=None):
     """시작 채굴소와 채굴소 지출 → 이상 글자들. R = 여러 기록이 일어난 순서대로 섞인 것(siegelib.raw). Z… = [HOMEMINE], Mine = 채굴소가 서거나 부서짐, PAYMINE = 채굴소 값을 냄. ms 에 수를 더한다
+    why = 이른 첫 시도를 틈으로 설명한 것을 (길이, 글자)로 남길 목록, scale = 배속
     채굴소 값은 모든 팔에서, 나머지는 [HOMEMINE] 기록이 있는 팔(MINELOG)에서만 본다"""
     o=[]; on=arm in HOMEMINE; cost_=bcosts()['MiningPost']
     if arm not in MINELOG and [1 for k,_ in R if k[0]=='Z']: return ['기록이 없어야 할 팔에 [HOMEMINE] 줄이 있음']
@@ -470,7 +489,7 @@ def mine_bad(arm,m,R,u,ms,fm=NONE):
         if arm not in MINELOG: continue
         end=K('ZEnd')
         if len(end)!=1 or end[0]['Known']!=1: o.append(f'{t} 시작 채굴소의 합계 줄 {len(end)} 또는 자리를 못 찾음'); continue
-        end=end[0]; h=end['Tile']; gone=None; ref=None; n=Counter(); S=Counter(); closing=None
+        end=end[0]; h=end['Tile']; gone=None; ref=None; n=Counter(); S=Counter(); closing=None; brk=0.      # brk = 이번에 부서진 프레임의 길이(증명된 것만, 모르면 0)
         if end['Every']!=EVERY: o.append(f"{t} 시도 간격 설정 {end['Every']:g}")
         for k,d in E:
             if k[0]!='Z' and not(k=='Mine' and d['Tile']==h) and k!='XBuild': continue
@@ -483,14 +502,18 @@ def mine_bad(arm,m,R,u,ms,fm=NONE):
             elif k=='ZLost':
                 if gone is not None: o.append(f'{w} 없는 채굴소를 또 잃음')
                 if not any(x['What']=='Lost' and x['Tile']==h and abs(x['T']-T)<.0015 for x in K('Mine')): o.append(f'{w} 부서진 기록과 때가 다름')
-                n['lost']+=1; gone=ref=T; first=True
+                n['lost']+=1; gone=ref=T; first=True; brk=fm.at(T)
                 if d['No']!=n['lost']: o.append(f'{w} 잃은 번호가 다름')
             elif k=='ZTry':
                 n['try']+=1; n[d['Result']]+=1; a,b=map(int,d['Gold'].split('->'))
                 if not on: o.append(f'{w} 끈 팔인데 짓기를 시도함'); continue
                 if gone is None: o.append(f'{w} 부서지지 않았는데 시도함'); continue
                 # 가정(간격): 시계는 부서진 프레임이나 그다음 프레임부터 흐르고, 20초를 처음 넘긴 프레임에 시도한다. 그래서 첫 시도만 부서진 프레임 하나만큼 이를 수 있고, 모두 시도한 프레임 하나만큼 늦을 수 있다
-                x=T-ref; lo=EVERY-(fmax(fm.at(ref)) if first else 0)-.01; hi=EVERY+fmax(fm.at(T))+.01
+                x=T-ref; lo=EVERY-(fmax(brk) if first else 0)-.01; hi=EVERY+fmax(fm.at(T))+.01
+                e=first_try(x,T,ref,[b for b in K('ZBuilt') if b['T']==T and b['By']=='Home'],fm,scale) if first and x<lo else None
+                if e:      # 봐주는 폭은 그대로 두고, 이 한 번만 증명된 프레임의 길이로 설명한다
+                    brk,lo=e[0],x
+                    if why is not None: why.append((brk,f"{w} 부서진 때 {ref:g} 뒤 {x:.3f}초에 시도({d['Result']}) · 부서진 프레임 {brk:.4f}초 · {e[1]}"))
                 if not lo<=x<=hi: o.append(f'{w} 시도 간격 {x:.3f}초')
                 ref=T; first=False
                 # 가정(결과): 네 결과는 그 프레임의 세 사실(상대 채굴소 · 땅 · 골드)로 정해진다. 조건이 되면 반드시 짓는다
@@ -500,7 +523,7 @@ def mine_bad(arm,m,R,u,ms,fm=NONE):
             elif k=='ZBuilt':
                 n['built']+=1; n[d['By']]+=1
                 if gone is None: o.append(f'{w} 부서지지 않았는데 다시 섬'); continue
-                x=T-gone; f=fmax(fm.at(gone))+fmax(fm.at(T))+.01
+                x=T-gone; f=fmax(brk)+fmax(fm.at(T))+.01
                 if (d['By']=='Home')!=(closing==T): o.append(f"{w} 다시 선 까닭 {d['By']} 이 시도 기록과 다름")
                 if d['By']=='Home' and not on: o.append(f'{w} 끈 팔인데 이 규칙이 지음')
                 if not any(b['Tile']==h and abs(b['T']-T)<=fmax(fm.at(T)) for b in built): o.append(f'{w} 채굴소가 선 기록이 없음')
@@ -515,7 +538,7 @@ def mine_bad(arm,m,R,u,ms,fm=NONE):
         if (n['mLost'],n['mBuilt'])!=(n['lost'],n['built']): o.append(f"{t} 시작 자리에서 부서짐 {n['mLost']} · 섬 {n['mBuilt']} ≠ 기록 {n['lost']} · {n['built']}")
         if (end['Losses'],end['Rebuilds'],end['ByHome'],end['Tries'],end['Gone'])!=(n['lost'],n['built'],n['Home'],n['try'],gone is not None): o.append(f'{t} 합계 줄이 낱낱의 기록과 다름')
         open_=T-gone if gone is not None else 0
-        if abs(end['GoneSec']-S['GoneSec']-open_)>(fmax(fm.at(gone))+late if gone is not None else .01) or any(end[q]-S[q]<-.01 or gone is None and abs(end[q]-S[q])>.01 for q in('LandSec','PaySec','EnemySec')): o.append(f"{t} 없던 시간의 합 {end['GoneSec']:g}")
+        if abs(end['GoneSec']-S['GoneSec']-open_)>(fmax(brk)+late if gone is not None else .01) or any(end[q]-S[q]<-.01 or gone is None and abs(end[q]-S[q])>.01 for q in('LandSec','PaySec','EnemySec')): o.append(f"{t} 없던 시간의 합 {end['GoneSec']:g}")
         for q in('lost','Home','Track','try','Built','NoTile','NoGold','EnemyPost'): ms[q]+=n[q]
         for q in('GoneSec','LandSec','PaySec','EnemySec'): ms[q]+=end[q]
     return o
@@ -655,6 +678,20 @@ def test():
     assert not Z_(zz(T0,T=119.7)) and Z_(zz(T0+1,T=139.7))      # 부서진 프레임 하나만큼 이른 것은 첫 시도만
     Lz=FMK([119.4,119.91,120.6017,120.62],[10,11,12,13])      # 120.6017초에 끝난 프레임이 0.6917초
     lt=ls(100.,1.)+[tr(120.6017,'NoTile',80,80,0.),en_(121.,1.,0.,0.,1.,1.,sp3(0,21.,0.,0.))]+red; assert not Z_(lt,f=Lz) and Z_(lt),(Z_(lt,f=Lz))      # 재서 확인된 긴 프레임이 설명할 때만 늦을 수 있다
+    # ── 이른 첫 시도: 부서진 프레임이 번호로 확인 안 된 틈일 때 ── 부서진 때 100.5315, 틈 0.5315(번호로는 최대 2개, 앞 프레임은 실제로 0.037초 = 0.296초 이상)
+    def ft(gs,fm,T=120.03,r='Built',ref=100.5315):
+        R=ls(ref,1.)
+        if r=='Built': R+=bl(T)+[tr(T,r,80,30),z('ZBuilt',T,No=1.,By='Home',Gold='80->30',**sp3(0,gs)),en_(300.,1.,1.,1.,1.,0.,sp3(0,gs))]
+        else: R+=[tr(T,r,80,80,0.),en_(T+10,1.,0.,0.,1.,1.,sp3(0,T+10-ref+.53))]
+        why=[]; return mine_bad('H15',m,R+red,U,Counter(),fm,8,why),why
+    q_=ft(20.03,GP(13)); assert not q_[0] and len(q_[1])==1 and abs(q_[1][0][0]-.5315)<.001,q_      # x = 19.4985, GoneSec - x = 0.5315 = 틈
+    assert not ft(20.0315,GP(13))[0] and not ft(20.03,GP(13,ran=.002))[0]      # GoneSec 의 증명은 실제 도장을 쓰지 않는다
+    for a_ in((19.999,GP(13),119.999),(20.04,GP(13)),(20.02,GP(13)),(20.03,NONE),(20.03,GP(13),120.03,'Built',100.8)):
+        q_=ft(*a_); assert any('시도 간격' in x for x in q_[0]) and not q_[1],a_[:1]      # 20초를 못 채움 · 틈과 0.01 다름(둘) · 틈이 없음(기록이 없음 · 다른 때)
+    q_=ft(0,GP(13),r='NoTile'); assert not q_[0] and len(q_[1])==1,q_      # 못 지은 첫 시도: 숨은 프레임이 0.296초 이상이면 남는 0.2355초로는 모자란 0.5015초를 못 메운다
+    for a_ in(GP(13,ran=.002),GP(14),NONE): q_=ft(0,a_,r='NoTile'); assert any('시도 간격' in x for x in q_[0]) and not q_[1]      # 숨은 프레임을 못 배제함 · 3개 가능 · 틈이 없음
+    assert ft(0,GP(13),119.95,'NoTile')[0]      # 틈보다 더 이름
+    assert not ft(20.33,GP(13),120.33)[1]      # 원래 폭 안이면 설명을 쓰지 않는다
     xb=ls(100.,1.)+[z('XBuild',105.,Tile=7.,Mine=50.),en_(110.,1.,0.,0.,0.,1.,sp3(0,10.))]+red; assert not Z_(xb) and Z_([(a,dict(b,Mine=0.)) if a=='XBuild' else (a,b) for a,b in xb]) and not Z_([(a,dict(b,Mine=0.)) if a=='XBuild' else (a,b) for a,b in xb],'B15')
     # ── 추가 건물의 첫 유닛이 나올 자리를 기다린 경우: 나온 때가 아니라 다 만들어진 때(T - SpaceSec)의 프레임을 본다 ──
     W_=lambda T,late_,sp_,fm: extra_bad('M15',m2,[(a,dict(b,T=T,MakeSec=tm['Pistoleer']+late_+sp_,SpaceSec=sp_)) if a=='First' else (a,b) for a,b in ev],[('X'+k,v) for k,v in ev],UX,xzero(),fm)
