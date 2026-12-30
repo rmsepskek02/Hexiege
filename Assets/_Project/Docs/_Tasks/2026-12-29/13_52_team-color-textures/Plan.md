@@ -4,9 +4,9 @@
 
 **제거하는 기존 로직:** 없다.
 
-**현재 상태 (2026-12-29 KST):** 파일 수정까지 했고 `claude/team-colors` 브랜치에 있다. main에는 없다. **Unity에서는 아직 열어 보지 않았다.**
+**현재 상태 (2026-12-30 KST):** main에 합쳤다. 합치기 전에 고로 PC의 Unity에서 5절의 1~9번을 확인했고 모두 정상으로 보고됐다. **폰 2대로 보는 10 · 11번은 아직 확인하지 않았다.**
 
-**사용자 승인 (2026-12-29):** 대상마다 시안 3가지를 보고 추천안(근접 보병 2번, 꽃요정 1번, 정령 연구소 3번)을 골랐다. 「추천대로 하면될거같아」. 이어서 초상화와 아이콘도 맞추기로 했다. 「둘 다 맞춰줘」. 나머지 다섯도 시안 3가지씩을 보고 추천안(독수리 궁수 2번, 곰 근위병 2번, 불정령3 3번, 흙정령1 1번, 땅1 1번)과 초상화 · 아이콘 맞추기를 골랐다. 「추천안 다섯 올려줘」.
+**사용자 승인 (2026-12-29):** 대상마다 시안 3가지를 보고 추천안(근접 보병 2번, 꽃요정 1번, 정령 연구소 3번)을 골랐다. 「추천대로 하면될거같아」. 이어서 초상화와 아이콘도 맞추기로 했다. 「둘 다 맞춰줘」. 나머지 다섯도 시안 3가지씩을 보고 추천안(독수리 궁수 2번, 곰 근위병 2번, 불정령3 3번, 흙정령1 1번, 땅1 1번)과 초상화 · 아이콘 맞추기를 골랐다. 「추천안 다섯 올려줘」. Unity 확인 결과를 듣고 main 병합을 승인했다(2026-12-30). 「팀 색 main에 병합해줘」.
 
 ---
 
@@ -24,7 +24,7 @@
 | E | 정령 연구소 아이콘 | `Sprites/Buildings/Spirit/bld_astronomicalspirit_blue.png`, `bld_astronomicalspirit_red.png` | 수정구 · 떠 있는 수정 · 바깥 고리 셋의 무늬 면 · 바닥 띠를 팀 색으로 |
 | F | 독수리 궁수 | `Texture/Units/Transcendence/EagleArcher/tex_eaglearcher_blue_base.png`, `tex_eaglearcher_red_base.png`, `Sprites/Units/Transcendence/EagleArcher/eaglearcher_portrait_blue.png` | 날개 전부를 팀 색으로. 빨강 초상화는 이미 빨강 날개라 그대로다 |
 | G | 곰 근위병 | `Texture/Units/Transcendence/BearGuard/tex_bearguard_base_blue.png`, `tex_bearguard_base_red.png`, `Sprites/Units/Transcendence/BearGuard/bearguard_portrait_blue.png`, `bearguard_portrait_red.png` | 투구 가운데 띠와 어깨 뼈의 문양 띠를 팀 색으로 |
-| H | 불정령3 | `Texture/Units/Spirit/InfernoSpirit/tex_infernospirit_base_blue.png`, `tex_infernospirit_base_red.png`, `Sprites/Units/Spirit/infernoSpirit/infernospirit_portrait_blue.png`, `infernospirit_portrait_red.png` | 투구 · 어깨 · 허리 갑옷을 팀 색으로. 불꽃과 날개는 그대로다 |
+| H | 불정령3 | `Texture/Units/Spirit/InfernoSpirit/tex_infernospirit_base_blue.png`, `tex_infernospirit_base_red.png`, `Sprites/Units/Spirit/infernoSpirit/infernospirit_portrait_blue.png`, `infernospirit_portrait_red.png` | 투구 · 어깨 · 가슴 · 허리 갑옷을 팀 색으로. 불꽃과 날개, 팔다리 갑옷은 그대로다 |
 | I | 흙정령1 | `Texture/Units/Spirit/DustSpirit/tex_dustspirit_blue_base.png`, `tex_dustspirit_red_base.png` | 어깨를 또렷한 팀 색으로. 빨강 팀의 푸른 어깨도 빨강이 된다. 초상화는 이미 팀 색이라 그대로다 |
 | J | 땅1 | `Texture/Buildings/Spirit/StoneMound/tex_stonemound_blue_base.png`, `tex_stonemound_red_base.png`, `Sprites/Buildings/Spirit/bld_stonemound_blue.png`, `bld_stonemound_red.png` | 가운데 고리 돌을 팀 색으로 |
 
@@ -51,21 +51,21 @@
 
 A~J는 커밋이 따로다. F~J는 색 그림과 초상화(아이콘)가 한 커밋이라 함께 되돌아간다. 하나만 되돌리려면 그 커밋만 되돌린다(`git revert`).
 
-## 5. Unity 확인 목록 — 모두 미확인
+## 5. Unity 확인 목록 — 1~9번 정상, 10 · 11번 미확인
 
-준비와 보는 방법은 6절에 있다.
+준비와 보는 방법은 6절에 있다. 1~9번은 2026-12-30에 고로 PC의 확인 세션이 커밋 `c556d559`를 에디터와 AI 대전으로 보고 알려 준 결과다. 화면 사진 52장은 고로 PC의 `D:\Projects\Hexiege\team-color-check`에 있다.
 
 | # | 보는 곳 | 할 일 | 정상이면 | 결과 |
 |---|---|---|---|---|
-| 1 | 에디터 | 브랜치를 열고 바뀐 그림을 가져온다 | Console에 새 오류가 없다 | 미확인 |
-| 2 | 에디터, `Game` 씬 | 여덟 대상의 파랑 · 빨강 프리팹을 나란히 놓고 앞뒤로 돌려 본다 | 1절 표의 자리만 팀 색이다. 다른 곳에 번지거나 끊긴 색이 없다 | 미확인 |
-| 3 | 에디터, `Game` 씬 | 정령 연구소의 수정구를 본다 | 팀 색으로 은은하게 빛나고 하얗게 날아가지 않는다 | 미확인 |
-| 4 | 에디터, `Game` 씬 | 불정령3을 본다 | 갑옷은 팀 색이고 불꽃과 날개는 주황이다. 파랑 팀도 불로 보인다 | 미확인 |
-| 5 | 에디터, `Game` 씬 | 빨강 흙정령1의 어깨를 본다 | 푸른색이 남아 있지 않다 | 미확인 |
-| 6 | 에디터, `Game` 씬 | 땅1을 땅2 · 땅3 옆에 놓는다 | 한 세트로 보인다 | 미확인 |
-| 7 | 에디터 | 초상화 · 아이콘 11장(D~H, J)을 Inspector에서 본다 | 새 팀 색이고 깨지거나 번진 곳이 없다 | 미확인 |
-| 8 | AI 대전 | 인간 · 정령 · 초월로 한 판씩 열어 생산 화면과 건설 화면을 본다 | 파랑 초상화와 아이콘이 새 모습이다 | 미확인 |
-| 9 | AI 대전 | 여덟 대상을 파랑 타일 위에 세운다 | 타일에 묻히지 않고 모양이 보인다. 독수리 궁수 날개를 특히 본다 | 미확인 |
+| 1 | 에디터 | 브랜치를 열고 바뀐 그림을 가져온다 | Console에 새 오류가 없다 | 정상. Console 오류 1건은 Unity AI Assistant 패키지에서 나온 것이고 이 그림과 관계없다 |
+| 2 | 에디터, `Game` 씬 | 여덟 대상의 파랑 · 빨강 프리팹을 나란히 놓고 앞뒤로 돌려 본다 | 1절 표의 자리만 팀 색이다. 다른 곳에 번지거나 끊긴 색이 없다 | 정상 |
+| 3 | 에디터, `Game` 씬 | 정령 연구소의 수정구를 본다 | 팀 색으로 은은하게 빛나고 하얗게 날아가지 않는다 | 정상. 파랑 수정구에 작고 어두운 점이 있다 |
+| 4 | 에디터, `Game` 씬 | 불정령3을 본다 | 갑옷은 팀 색이고 불꽃과 날개는 주황이다. 파랑 팀도 불로 보인다 | 정상 |
+| 5 | 에디터, `Game` 씬 | 빨강 흙정령1의 어깨를 본다 | 푸른색이 남아 있지 않다 | 정상 |
+| 6 | 에디터, `Game` 씬 | 땅1을 땅2 · 땅3 옆에 놓는다 | 한 세트로 보인다 | 정상. 땅1의 돌이 땅2보다 누런 편이다 |
+| 7 | 에디터 | 초상화 · 아이콘 11장(D~H, J)을 Inspector에서 본다 | 새 팀 색이고 깨지거나 번진 곳이 없다 | 정상. 정령 연구소 아이콘의 받침이 조금 거칠어 보인다 |
+| 8 | AI 대전 | 인간 · 정령 · 초월로 한 판씩 열어 생산 화면과 건설 화면을 본다 | 파랑 초상화와 아이콘이 새 모습이다 | 정상 |
+| 9 | AI 대전 | 여덟 대상을 파랑 타일 위에 세운다 | 타일에 묻히지 않고 모양이 보인다. 독수리 궁수 날개를 특히 본다 | 정상. 접은 파랑 독수리 궁수 날개는 타일과 구분되지만, 옆 그림자와 색이 비슷하다 |
 | 10 | 폰 2대, 멀티 | 두 팀을 섞어 싸우게 한다 | 확대하지 않아도 팀이 구별된다 | 미확인 |
 | 11 | 폰 2대, 멀티 | 빨강 팀 폰에서 생산 화면과 건설 화면을 본다 | 빨강 초상화와 아이콘이 새 모습이다 | 미확인 |
 
@@ -73,7 +73,7 @@ A~J는 커밋이 따로다. F~J는 색 그림과 초상화(아이콘)가 한 커
 
 ## 6. 확인 준비
 
-- **브랜치:** `claude/team-colors`. main에는 없다.
+- **브랜치:** main. 작업 브랜치 `claude/team-colors`(`c556d559`)도 남아 있다.
 - **프리팹:** `Prefabs/Units/Human/Unit_LittleKnight_*`, `Prefabs/Units/Transcendence/Unit_BloomFairy_*` · `Unit_EagleArcher_*` · `Unit_BearGuard_*`, `Prefabs/Units/Spirit/Unit_InfernoSpirit_*` · `Unit_DustSpirit_*`, `Prefabs/Buildings/Spirit/Building_AstronomicalSpirit_*` · `Building_StoneMound_*`. 끝이 `Blue`와 `Red`다.
 - **2~6번:** 게임 조명으로 보려고 `Scenes/Game.unity`를 열고 프리팹을 끌어다 놓는다. **씬은 저장하지 않는다.**
 - **8~9번:** `Login` 씬에서 시작해 로비의 AI 대전으로 들어간다. 내 팀은 언제나 파랑이다. 불정령3은 불 3단계, 흙정령1은 땅 1단계, 곰 근위병은 동물A 3단계, 독수리 궁수는 동물B 2단계, 꽃요정은 식물 2단계 건물에서 나온다.
