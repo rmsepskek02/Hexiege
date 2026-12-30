@@ -11,7 +11,7 @@ fail() { say "통과 못 함: $*"; echo "통과 못 함: $*"; exit 1; }
 read -r FU_ FB_ FG_ <<< "$(files_of $V)"; same_arm() { [ "$(awk '{print $1}' $F/$N.assets | xargs)" = "$(md5sum $FU_ $FB_ $FG_ $VO/AIScenarioConfig_Transcendence.asset $VO/AIScenarioConfig_Spirit.asset | awk '{print $1}' | xargs)" ]; }
 restore_orig() { :; }     # 사본은 건드리지 않는다
 grep -qF "[m1 $N] 끝 rc=0" $RUNS || grep -qF "[m2 $N] 끝 rc=0" $RUNS || fail "끝까지 돈 기록이 없음"
-grep -aE '^\[Balancing\]|^\[FRAME\]|^\[HOMEDEF\]|^\[EXTRA\]|^\[HOMEMINE\]|^\[SIEGE\]|^\[SUDDEN\]|\[TOWER-ARC\] End|HARNESS ERROR|error CS|WATCHDOG TIMEOUT' <(zcat $W/$N.log.gz) | cmp -s - $W/$N.key.log || fail "뽑아 둔 기록이 전체 로그와 다름"
+keylines <(zcat $W/$N.log.gz) | cmp -s - $W/$N.key.log || fail "뽑아 둔 기록이 전체 로그와 다름"
 cp $W/$N.check.txt $W/$N.check.before.txt
 say "시작: $4"
 part=$(sed -n '/^k() {/,/^\[ \$(k .*RETDEATH/p' $D/run_arm_siege.sh); [ $(grep -c 'fail ' <<< "$part") = 5 ] && [ $(wc -l <<< "$part") = 13 ] || fail "완주 조건을 꺼내지 못함"

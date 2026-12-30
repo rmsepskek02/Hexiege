@@ -19,6 +19,7 @@
    기다리기 `wait_siege.sh <초> x main` · 중간 저장 `collect.sh <대상>` · 채점 `python3 -I siegescore.py score main > 채점.txt` · 따로 다시 센 것과 견주기 `python3 -I recount.py main 채점.txt`.
 
 - 멈춤이 뜨면 `main/STOP-siege` 를 읽고 원인부터 찾는다. 검사 도구의 잘못으로 밝혀지면 고치고 `freeze.sh` → `recheck_siege.sh main <팔> <목록> "<까닭>"` → `STOP-siege` 를 옮긴 뒤 다시 5번.
+- 2026-12-30 04:3x 에 고친 것: 본 시험이 G15-siege-x-3 에서 멈춤. 까닭은 검사 도구의 틀린 전제(「AI 는 건물 보호막을 쓰지 않는다」). 초월 AI 의 「신목의 각성」이 건물마다 500 을 대신 받는다. 이제 검사가 그 경기의 `[SKILL-SHIELD]` 건물 줄로 타워마다 받은 양(아래 ~ 위)을 셈해 그 안일 때만 통과시킨다(`siegelib.absorbed`). `key.log` 에도 그 줄을 뽑는다. 옛 무늬로 뽑은 묶음은 `rekey_siege.sh <결과 폴더 이름>` 으로 채운다(전체 로그가 있을 때만). 게임 소스 · 배수 · 판 목록 · 로그 형식은 그대로다.
 - 긴 프레임: 0.3334초를 넘겨 늦은 것은 전체 로그에서 잰 바로 그 프레임(`framelog.py`)이 설명할 때만 맞다고 한다. 긴 프레임의 합은 `python3 -I framelog.py sum main`.
 - 되살린 옛 묶음은 검사기 `check_run_siege.py` 로 다시 검사할 수 없다. 오류 줄을 전체 로그에서 세는데 그 로그는 올리지 않기 때문이다. 그때의 검사 결과는 `main/arm/*.check.txt` 에 있다. 채점(`siegescore.py`)은 그대로 된다.
 - 전체 Unity 로그(`*/arm/*.log.gz`, `logs/`)에는 환경 변수가 찍힐 수 있다. 저장소에 올리지 않는다.

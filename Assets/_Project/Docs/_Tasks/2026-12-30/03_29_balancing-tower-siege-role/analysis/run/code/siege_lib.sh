@@ -21,3 +21,6 @@ lock_start() { exec 8> $LOCK; until flock -n 8; do sleep 3 8>&- & wait $!; done;
 unlock_start() { exec 8>&-; }
 relay_ready() { grep -aq '\[relay\] relay.startup port=' $1 && grep -aq '\[relay\] log Unity client connected' $1; }
 scale() { cat $D/timescale; }     # 배속은 두 팔 · 모든 일정이 이 파일 하나를 읽는다
+# 전체 로그에서 채점과 검사에 쓸 줄만 뽑는다(run_arm_siege.sh · recheck_siege.sh · rekey_siege.sh 가 함께 쓴다). 마지막 무늬는 게임이 원래 적는 건물 보호막의 줄: 타워의 피해와 줄어든 체력의 차이를 설명할 때 쓴다. 유닛의 보호막 줄은 뽑지 않는다
+SHIELDRE='^\[[0-9:.]+\] \[INFO\] \[Skill/SupportSkillEffectSystem\] \[SKILL-SHIELD\] Shield(AbsorbSample|Broken|Expired|Ended) .* Target=Building, '
+keylines() { grep -aE '^\[Balancing\]|^\[FRAME\]|^\[HOMEDEF\]|^\[EXTRA\]|^\[HOMEMINE\]|^\[SIEGE\]|^\[SUDDEN\]|\[TOWER-ARC\] End|HARNESS ERROR|error CS|WATCHDOG TIMEOUT'"|$SHIELDRE" "$1"; }

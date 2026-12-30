@@ -36,7 +36,7 @@ def game(m,u,ev):
         g['last'][d['Last']]+=1; cells=[c.split(':') for c in d['By'].split(',')]
         for c in cells: g['dmg'][c[0]]+=int(c[4]); g['touch'][c[0]]+=int(c[4])>0
         b=[c.split(':') for c in d['Bears'].split(',')] if d['Bears']!='-' else []; h=[c for c in b if int(c[4])]
-        if len(h)==1 and int(h[0][5])==int(d['Max'])+int(d['Healed']): g['solo'].append((float(h[0][3])-float(h[0][2]),int(h[0][6])))
+        if {c[0] for c in cells}=={'BearGuard'} and len(h)==1 and int(h[0][5])==int(d['Max'])+int(d['Healed']): g['solo'].append((float(h[0][3])-float(h[0][2]),int(h[0][6])))
     for d in siege:
         if d['Bears']!='-': hitters|={c.split(':')[0] for c in d['Bears'].split(',') if int(c.split(':')[4])}
     g['hitters']=len(hitters); g['bydeath']=sum(d['End']=='Tower' and d['Id'] in dead and kind[d['Id']]=='BearGuard' for k,d in ev if k=='[SIEGE]Bear')

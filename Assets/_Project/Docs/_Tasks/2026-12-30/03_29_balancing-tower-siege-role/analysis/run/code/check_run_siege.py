@@ -195,8 +195,8 @@ def home_bad(arm,m,H,R,u,hs,fm=NONE,tl=False):
                 spot=None
         if st: o.append(f'{t} 가 켜진 채 닫히지 않음')
     return o
-def siege_bad(arm,m,Y,H,u,hs,sl):
-    """[SIEGE] 기록 → 이상 글자들. Y = 이 경기의 기록, H = 타워의 기록([HOMEDEF]), u = 유닛 기록, sl = 이 기록이 있어야 하는 시험인가. hs 에 배수마다 찍힌 횟수를 더한다"""
+def siege_bad(arm,m,Y,H,u,hs,sl,P=()):
+    """[SIEGE] 기록 → 이상 글자들. Y = 이 경기의 기록, H = 타워의 기록([HOMEDEF]), u = 유닛 기록, sl = 이 기록이 있어야 하는 시험인가, P = 건물 보호막의 기록([SKILL-SHIELD]). hs 에 배수마다 찍힌 횟수를 더한다"""
     if not sl: return ['기록이 없어야 할 시험에 [SIEGE] 줄이 있음'] if Y else []
     o=[]; K=lambda k: [d for x,d in Y if x==k]; h=lambda k: {(d['Team'],d['Id']):d for x,d in H if x==k}; hp=towerhp(arm); foe=dict(Blue='Red',Red='Blue'); E=K('End'); T_=K('Tower'); see=hs['siege']
     if len(E)!=1: return [f'[SIEGE] End 줄 {len(E)}']
@@ -207,17 +207,31 @@ def siege_bad(arm,m,Y,H,u,hs,sl):
     for d in built.values():
         if d['Hp']!=hp: o.append(f"놓인 타워 {d['Id']:g} 의 체력 {d['Hp']:g} (기대 {hp})")
     hit=Counter(); raw=Counter(); fin=Counter(); bh=Counter(); bk=Counter()      # (때린 팀, 종류)마다 타워에 준 것
+    A=absorbed(P); big=Counter()      # 건물마다 보호막이 대신 받은 피해의 (아래, 위) · (때린 팀, 종류)마다 타워에 준 가장 큰 한 번
+    for d in K('Out'):
+        for b,x,y,_ in plist(d['Pairs']):
+            if b=='AutoTower': big[d['Team'],d['Type']]=max(big[d['Team'],d['Type']],y)
+    # 가정: 건물 보호막은 묶음마다 끝 줄(합계)이 하나씩 있다. 남은 보호막은 경기가 끝날 때 모두 닫힌다
+    e_=Counter((d['TargetTeam'],d['Seq']) for k_,d in P if k_=='Ended')
+    for z in sorted({(d['TargetTeam'],d['Seq']) for _,d in P}):
+        if e_[z]!=1: o.append(f'{z[0]} 건물 보호막 {z[1]:g} 의 끝 줄 {e_[z]}')
     for d in T_:
         w=f"{d['Team']} 타워 {d['Id']:g}"; B_=by(d['By']); f=sum(x[2] for x in B_.values()); p=sum(x[3] for x in B_.values()); see['tower']+=1; q=foe[d['Team']]
         # 가정: 남은 체력 = 최대 체력 - 줄어든 체력의 합 + 회복. 부서진 타워는 0, 남은 타워는 0보다 크다
         if d['Max']!=hp or d['Hp']!=hp-p+d['Healed'] or (d['Hp']==0)!=(d['End']=='Lost'): o.append(f"{w} 체력 {d['Max']:g} - {p} + {d['Healed']:g} ≠ {d['Hp']:g} ({d['End']})")
         if (d['First']=='-')!=(not B_) or (d['Last']=='-')!=(not B_) or B_ and not (d['BuiltAt']<=d['First']<=d['T'] and d['Last'] in B_): o.append(f"{w} 처음 맞은 때 {d['First']} · 마지막 {d['Last']}")
-        # 가정: 배수 뒤 피해는 그대로 체력에서 빠진다. 모자라는 것은 부순 마지막 한 번뿐이다(남은 체력보다 큰 피해). AI 는 건물 보호막 스킬을 쓰지 않는다
+        # 가정: 배수 뒤 피해는 그대로 체력에서 빠진다. 모자라는 것은 둘뿐이다: 부순 마지막 한 번(남은 체력보다 큰 피해), 그리고 건물 보호막이 대신 받은 양(초월 AI 의 「신목의 각성」).
+        # 보호막의 양은 게임이 그 경기에 적은 기록에서 이 타워의 것만 더한다(lo ~ hi, 정확히 알면 둘이 같다). 보호막이 없던 타워는 0 이라 예전과 똑같이 한 치도 봐주지 않는다
+        lo,hi=absorbed_by(A,d['Team'],d['Id']); early_=sum(x[2]-x[3] for k_,x in B_.items() if k_!=d['Last'])      # early_ = 마지막에 때린 종류가 아닌 것에서 모자란 피해. 보호막 말고는 까닭이 없다
         for k_,(n,r_,f_,p_,un) in B_.items():
             z=('None' if k_=='Skill' else q,k_); hit[z]+=n; raw[z]+=r_; fin[z]+=f_      # 스킬은 어느 팀의 것인지 적지 않는다
             if f_!=r_*mult_out(arm,k_,'AutoTower'): o.append(f"{w} {k_} 의 피해 {r_} → {f_} (기대 {mult_out(arm,k_,'AutoTower')}배)")
-            if p_>f_ or p_!=f_ and k_!=d['Last'] or un>n or (un==0)!=(k_=='Skill'): o.append(f"{w} {k_} 의 피해 {f_} · 줄어든 체력 {p_} · 유닛 {un}/{n}")
-        if d['End']=='Alive' and f!=p: o.append(f'{w} 남았는데 피해 {f} 와 줄어든 체력 {p} 이 다름')
+            if p_>f_ or p_!=f_ and k_!=d['Last'] and hi==0 or un>n or (un==0)!=(k_=='Skill'): o.append(f"{w} {k_} 의 피해 {f_} · 줄어든 체력 {p_} · 유닛 {un}/{n}")
+        sh=f' (보호막이 받은 양 {lo}~{hi})' if hi or lo else ''
+        if d['End']=='Alive' and not lo<=f-p<=hi: o.append(f'{w} 남았는데 피해 {f} 와 줄어든 체력 {p} 이 다름{sh}')
+        # 부서진 타워: 모자란 피해 = 보호막 + 마지막 한 번의 초과분(0 이상, 그 종류의 가장 큰 한 번보다 작다). 보호막이 있던 타워만 본다
+        if d['End']=='Lost' and (hi or lo) and (early_>hi or f-p<lo or f-p-hi>=big['None' if d['Last']=='Skill' else q,d['Last']]): o.append(f'{w} 부서졌는데 피해 {f} 와 줄어든 체력 {p} 의 차이가 보호막과 마지막 한 번으로 설명되지 않음{sh}')
+        if hi or lo: hs['shield'].append((d['End'],f-p,lo,hi))
         # 곰의 싸움은 By 의 곰 칸과 같아야 한다
         D_=duels(d['Bears']); b=B_.get('BearGuard',(0,0,0,0,0))
         if (sum(x[4] for x in D_),sum(x[5] for x in D_),sum(x[4]>0 for x in D_))!=(b[0],b[3],b[4]): o.append(f"{w} 곰의 싸움 합이 안 맞음")
@@ -293,7 +307,7 @@ def tower_bad(arm,K,hs):
         if d['SpaceSec']>d['LiveSec']+.01 or d['LiveSec']>q+1: o.append(f"옆 칸 타워 {d['Ids']} 의 시간 {d['LiveSec']:g} · 쉼 {d['SpaceSec']:g} · 타워가 산 시간의 합 {q:g}")
     return o
 r_gold=lambda d: d['Reason']=='Gold'
-zero=lambda: dict(early=0,late=0,pop=0,queue=0,ready=[],on=0,act=0,strat=0,spot=0,check=0,walk=0,out=0,short=0,rel={},put=[],hold=[],beside=0,notile=0,nt0=0,ntb=0,ntok=0,bspace=0,blive=0,ontw=Counter(),pdtw=Counter(),siege=Counter())
+zero=lambda: dict(early=0,late=0,pop=0,queue=0,ready=[],on=0,act=0,strat=0,spot=0,check=0,walk=0,out=0,short=0,rel={},put=[],hold=[],beside=0,notile=0,nt0=0,ntb=0,ntok=0,bspace=0,blive=0,ontw=Counter(),pdtw=Counter(),siege=Counter(),shield=[])
 def pairs(t): return {k:float(v) for k,v in(x.split(':') for x in t.split(','))}
 def check(root,arm,lst):
     tl=towerlog(lst) or arm in HOMETOWER; bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); PS=[]
@@ -341,7 +355,7 @@ def check(root,arm,lst):
         else: ok=not on or (dur>=480 and len(on)==1)
         if not ok: B(g,f'서든데스 줄이 맞지 않음 {on[:2]} 길이 {dur:.1f}')
         for x in home_bad(arm,m,g['H'],RAW.get(m['matchKey'],[]),g['u'],hs,fm,tl): B(g,x)
-        for x in siege_bad(arm,m,g['Y'],g['H'],g['u'],hs,siegelog(lst)): B(g,x)
+        for x in siege_bad(arm,m,g['Y'],g['H'],g['u'],hs,siegelog(lst),g['P']): B(g,x)
         for x in extra_bad(arm,m,g['E'],RAW.get(m['matchKey'],[]),g['u'],xs,fm): B(g,x)
         for x in mine_bad(arm,m,RAW.get(m['matchKey'],[]),g['u'],ms,fm): B(g,x)
         # 가정: 60초 표본은 팀마다 한 줄 + 끝날 때 한 줄, 10초 표본(State)은 시작과 끝을 더한 수
@@ -363,6 +377,7 @@ def check(root,arm,lst):
     e=play_errors(lg) if arm in NEW or os.path.exists(lg) else (0,0)
     if e!=(0,0): bad.append(f'첫 경기 시작 뒤 새 예외 {e[0]} · 새 [ERROR] 줄 {e[1]}')
     note+=[framelog.text(k,FM[k]) for k in FM]
+    if siegelog(lst): z=hs['shield']; y=[(c-b) for _,_,b,c in z if c>b]; note.append(f"건물 보호막이 피해를 대신 받은 타워 {len(z)}(남음 {sum(x[0]=='Alive' for x in z)} · 부서짐 {sum(x[0]=='Lost' for x in z)}) · 정확히 아는 것 {len(z)-len(y)} · 폭으로 본 것 {len(y)} · 폭의 최대 {max(y,default=0)} · 모자란 피해의 합 {sum(x[1] for x in z)}")
     if siegelog(lst): note.append('타워 잡는 유닛: '+' · '.join(f'{k} {v}' for k,v in sorted(hs['siege'].items())))
     return bad,(f'확인 안 된 틈으로 설명한 늦은 생산 {len(odd)} · ' if odd else '')+f"배속 최저 {min(acc,default=0):.2f} · 수입 줄 {n['inc']} · 유닛 지불 {n['pay']:g} · 생산 표본 {n['prod']}(늦음 중앙 {stats.median(late) if late else 0:.3f} 최대 {max(late,default=0):.3f}) · 범위 줄 {n['area']} · 8분을 넘긴 판 {hs.get('sud',0)}(가속 뒤 생산 {n['sud']}) · 켜짐 {hs['on']} · 타워(행동/전략) {hs['act']}/{hs['strat']} · 풀기 {hs['rel']} 묶음 {hs['put']} · 묶음 유닛 나옴 {hs['out']} · 돈은 있는데 덜 넣음 {hs['short']} · 더 지음 {xs['build']}(첫 주문 실패 {xs['nofirst']}) · 올림 {xs['up']} · 그 건물이 뽑은 유닛 {xs['units']}(하나도 못 뽑은 건물 {xs['none']}, 나올 자리를 기다린 건물 {xs['space']})"+(f" · Gold 풀기 일찍/모두 빈 뒤 {hs['early']}/{hs['late']} · 준비된 뒤 푼 데까지 최대 {max(hs['ready'],default=0):.3f}초 · 거절 인구/큐 {hs['pop']}/{hs['queue']} · 밀림(2기 이상)에서 지음/올림 {xs['pushb']}/{xs['pushu']} · 버티기에서 지음/올림 {xs['holdb']}/{xs['holdu']}" if arm in NEW else '')+(f" · 시작 채굴소 잃음 {ms['lost']} 다시 섬(이 규칙/확장) {ms['Home']}/{ms['Track']} · 시도 {ms['try']}(지음 {ms['Built']} 땅 없음 {ms['NoTile']} 골드 없음 {ms['NoGold']} 상대 채굴소 {ms['EnemyPost']}) · 없던 초 {ms['GoneSec']:.0f} 그중 땅 됨 {ms['LandSec']:.0f} 골드까지 됨 {ms['PaySec']:.0f} 상대 채굴소 {ms['EnemySec']:.0f}"+(f" · 옆 칸 타워 {hs['beside']}(붙은 건물과 함께 선 {hs['blive']:.0f}초 가운데 나올 자리 없어 쉼 {hs['bspace']:.1f}) · 지을 칸 없음 {hs['notile']}(타워 0개일 때 {hs['nt0']}, 옆 칸은 있던 것 {hs['ntb']}, 그중 쓸 수 있는 옆 칸도 있던 것 {hs['ntok']}) · 켤 때 타워 수 {dict(sorted(hs['ontw'].items()))} · 지어서 된 타워 수 {dict(sorted(hs['pdtw'].items()))}" if tl else '') if arm in MINELOG else ''),note
 def extra_bad(arm,m,E,R,u,xs,fm=NONE):
@@ -668,7 +683,7 @@ def test():
     assert not tw('H15',0,lead={}) and not tw('W15',0,lead={}) and not tw('H15',1,lead=dict(BesideOk=1.,MinExits='1,2')) and tw('W15',1,lead=dict(BesideOk=1.,MinExits='1,2')) and tw('H15',0,lead=dict(Normal=1.)) and tw('H15',0,lead=dict(Towers=1.)),tw('H15',0,lead={})
     assert [x for x in home_bad('H15',m,[('NoTile',d(1.))]+tail[1:],[],U,zero()) if '새 타워 기록' in x]      # 지난 시험에는 새 줄이 없어야 한다
     # ── 타워 체력 2배 + 종족별 타워 잡는 유닛 ── 인간(Blue) 타워 5 를 곰 둘과 여우가 부수고, 곰 하나는 포탄에 죽는다. 초월(Red) 타워 6 은 전차에게 맞고 남는다
-    def sg(arm,ed_=lambda Y,H,u:None,sl=True):
+    def sg(arm,ed_=lambda Y,H,u:None,sl=True,P=()):
         hp=towerhp(arm); b=mult_out(arm,'BearGuard','AutoTower'); tk=mult_out(arm,'Tank','AutoTower'); k=lambda x: tower_hit(arm,'BearGuard',x); n=(hp-105)//(42*b); left=hp-105-n*42*b; n1=n+1; f=n1*42*b      # 마지막 한 번은 남은 체력만큼만 줄인다
         Y=[('Tower',dict(Team='Blue',Id=5.,Tile=1.,BuiltAt=10.,First=20.,End='Lost',T=60.,Max=float(hp),Hp=0.,Healed=0.,Last='BearGuard',By=f'BearGuard:{n1}:{n1*42}:{f}:{f-(42*b-left)}:2,FoxMagician:1:105:105:105:1',Bears=f'70:21:22:59:{n1-3}:{f-(42*b-left)-126*b}:2:{k(210)+k(189)},71:-1:23:25:3:{126*b}:0:0')),
            ('Tower',dict(Team='Red',Id=6.,Tile=2.,BuiltAt=10.,First=30.,End='Alive',T=90.,Max=float(hp),Hp=float(hp-280*tk),Healed=0.,Last='Tank',By=f'Tank:1:280:{280*tk}:{280*tk}:1',Bears='-')),
@@ -676,13 +691,42 @@ def test():
            ('Out',dict(Team='Red',Type='BearGuard',Pairs=f'AutoTower:42>{42*b}x{n1};Castle:42>42x3')),('Out',dict(Team='Red',Type='FoxMagician',Pairs='AutoTower:105>105x1')),('Out',dict(Team='Blue',Type='Tank',Pairs=f'AutoTower:280>{280*tk}x1;Castle:280>560x2')),
            ('In',dict(Team='Red',Type='BearGuard',Writer='Shell',Pairs=f'210>{k(210)}x1;189>{k(189)}x1',Hp=float(k(210)+k(189)))),('In',dict(Team='Blue',Type='Tank',Writer='Tower',Pairs='210>210x2',Hp=420.)),('End',dict(Built=2.,Lost=1.,Alive=1.,Orphan=210.))]
         H=[('Built',dict(Team='Blue',Id=5.,Hp=float(hp))),('Built',dict(Team='Red',Id=6.,Hp=float(hp))),('Lost',dict(Team='Blue',Id=5.,Damage=float(k(210)+k(189)))),('Alive',dict(Team='Red',Id=6.,Damage=210.))]
-        u_=dict(units=[[70,'R','BearGuard',0,9.,0,1],[71,'R','BearGuard',0,9.,0,1]],deaths=[[50.,70,0]]); ed_(Y,H,u_); return siege_bad(arm,dict(blueRace='Human',redRace='Transcendence'),Y,H,u_,zero(),sl)
+        u_=dict(units=[[70,'R','BearGuard',0,9.,0,1],[71,'R','BearGuard',0,9.,0,1]],deaths=[[50.,70,0]]); ed_(Y,H,u_); return siege_bad(arm,dict(blueRace='Human',redRace='Transcendence'),Y,H,u_,zero(),sl,P)
     for a_ in('H15','G15'): assert not sg(a_),sg(a_)
     assert sg('H15',sl=False) and not siege_bad('H15',{},[],[],None,zero(),False) and siege_bad('G15',{},[],[],None,zero(),True)
     P_=lambda i,x,y: lambda Y,H,u: Y[i][1].update({x:y}); rp=lambda i,x,a_,b_: lambda Y,H,u: Y[i][1].update({x:Y[i][1][x].replace(a_,b_)})
     for n_,x in enumerate((P_(0,'Max',1050.),P_(0,'Hp',5.),P_(0,'Last','Tank'),P_(0,'First','-'),P_(1,'Healed',9.),P_(1,'Hp',2100.),P_(1,'End','Lost'),rp(0,'By','105:105:105','105:210:105'),rp(0,'Bears','71:','72:'),rp(4,'Pairs','>126','>42'),rp(4,'Pairs','Castle:42>42','Castle:42>126'),rp(6,'Pairs','>1120','>560'),rp(6,'Pairs','280>560','280>1120'),
         rp(7,'Pairs','189>95','189>94'),rp(7,'Pairs','210>105','210>210'),rp(8,'Pairs','210>210','210>105'),P_(7,'Writer','Tower'),P_(7,'Hp',999.),P_(9,'Orphan',0.),P_(2,'Kills',0.),P_(2,'Shots',3.),P_(2,'End','Alive'),lambda Y,H,u: Y.pop(3),lambda Y,H,u: H.pop(),lambda Y,H,u: H[0][1].update(Hp=1050.),lambda Y,H,u: u['units'][0].__setitem__(2,'Tank'))): assert sg('G15',x),n_
     assert tower_hit('G15','BearGuard',189)==95 and tower_hit('G15','BearGuard',1)==1 and tower_hit('G15','Tank',189)==189 and tower_hit('H15','BearGuard',210)==210
+    # ── 건물 보호막(신목의 각성) ── 기록으로 설명되면 통과하고, 1만 어긋나도 이상이다. 초월(Red) 타워 6 은 남고 인간(Blue) 타워 5 는 부서진다
+    end_=lambda t,s,tot,drop=0,am=500.: ('Ended',dict(TargetTeam=t,Seq=float(s),Amount=am,AbsorbedTotal=float(tot),SamplesDropped=float(drop)))
+    hit_=lambda t,s,i,x,mo='First': ('AbsorbSample',dict(TargetTeam=t,Seq=float(s),Id=float(i),Moment=mo,Absorbed=float(x)))
+    exp_=lambda t,s,i,left: ('Expired',dict(TargetTeam=t,Seq=float(s),Id=float(i),Amount=500.,Discarded=float(left)))
+    brk_=lambda t,s,i,x: ('Broken',dict(TargetTeam=t,Seq=float(s),Id=float(i),Absorbed=float(x)))
+    def al(k):      # 남은 타워 6: 스킬 480 가운데 k 를 보호막이 받음
+        def e(Y,H,u): d=Y[1][1]; d.update(By=d['By']+f',Skill:4:480:480:{480-k}:0',Hp=d['Hp']-(480-k)); Y.append(('Out',dict(Team='None',Type='Skill',Pairs='AutoTower:120>120x4')))
+        return e
+    two_=[hit_('Red',24,20,8),hit_('Red',24,6,120),brk_('Red',24,20,38),end_('Red',24,620),hit_('Red',41,6,120),hit_('Red',41,9,120),end_('Red',41,240)]
+    for a_ in('H15','G15'):
+        assert not sg(a_,al(240),P=two_),sg(a_,al(240),P=two_)      # 실제로 있던 꼴: 두 묶음에서 120 씩, 다른 건물의 몫을 빼면 정확히 240
+        for k in(239,241,0): assert sg(a_,al(k),P=two_),k           # 1만 어긋나도, 보호막이 있는데 안 줄었어도 이상
+        assert sg(a_,al(240)) and sg(a_,P=two_)                      # 보호막 기록이 없거나, 모자란 피해가 없는데 보호막 기록이 있음
+        for k,P in((300,[hit_('Red',1,6,120),exp_('Red',1,6,200),end_('Red',1,999)]),(480,[hit_('Red',1,6,120),exp_('Red',1,6,20),end_('Red',1,480)])):
+            assert not sg(a_,al(k),P=P) and all(sg(a_,al(k+j),P=P) for j in(-1,1) if k+j<=480)      # 만료 줄 = 정확히 Amount - Discarded
+        # 처음 맞은 줄만 있음: 120 ~ min(500, 합 400 - 다른 건물 100 = 300)
+        P=[hit_('Red',1,6,120),hit_('Red',1,9,100),end_('Red',1,400)]
+        assert [bool(sg(a_,al(k),P=P)) for k in(119,120,200,300,301)]==[True,False,False,False,True]
+        # 표본이 잘린 묶음에 이 타워의 줄이 없음: 0 ~ 합 200 - 100. 잘리지 않았으면 0
+        for dr,w in((3,[False,False,False,True]),(0,[False,True,True,True])): assert [bool(sg(a_,al(k),P=[hit_('Red',1,9,100),end_('Red',1,200,dr)])) for k in(0,1,100,101)]==w
+        # 다른 팀 · 다른 건물 · 끝 줄 없는 묶음은 근거가 되지 않는다
+        for P in([hit_('Blue',1,6,240),end_('Blue',1,240)],[hit_('Red',1,7,240),end_('Red',1,240)],[hit_('Red',1,6,240)],[hit_('Red',1,6,240),end_('Red',1,240),end_('Red',1,240)]): assert sg(a_,al(240),P=P)
+        # 부서진 타워 5: 여우의 105 가운데 40 을 보호막이 받고 곰이 그만큼 더 때림. 곰의 모자란 피해는 마지막 한 번의 초과분
+        def lo(k):
+            def e(Y,H,u): Y[0][1].update(By=Y[0][1]['By'].replace('105:105:105:1',f'105:105:{105-k}:1'),Healed=Y[0][1]['Healed']-k)
+            return e
+        Pk=lambda x: [hit_('Blue',1,5,x),exp_('Blue',1,5,500-x),end_('Blue',1,x)]
+        assert not sg(a_,lo(40),P=Pk(40)) and sg(a_,lo(40)) and sg(a_,lo(41),P=Pk(40)) and sg(a_,lo(0),P=Pk(400))
+    assert absorbed(two_)[('Red',20)]==(500,500) and absorbed(two_)[('Red',6)]==(240,240)
     print('검사의 폭 확인 맞음')
 if __name__=='__main__':
     if sys.argv[1:]==['test']: test(); sys.exit()

@@ -44,7 +44,7 @@ while kill -0 $X 2>/dev/null; do
   fi
 done
 wait $X; rc=$?; X=; [ $held = 1 ] && unlock_start; echo $rc > $W/$N.exit
-grep -aE '^\[Balancing\]|^\[FRAME\]|^\[HOMEDEF\]|^\[EXTRA\]|^\[HOMEMINE\]|^\[SIEGE\]|^\[SUDDEN\]|\[TOWER-ARC\] End|HARNESS ERROR|error CS|WATCHDOG TIMEOUT' $W/$N.log > $W/$N.key.log
+keylines $W/$N.log > $W/$N.key.log
 for x in .jsonl -units.jsonl -summary.txt; do cp -p $M/Logs/$N$x $F/ || fail "결과 파일 없음 $N$x"; done; cp $W/$N.exit $F/
 gzip -c $W/$N.key.log > $F/$N.key.log.gz || fail "key.log 압축 실패"
 gzip -1 $W/$N.log
