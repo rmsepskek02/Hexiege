@@ -1,0 +1,8 @@
+[m2] 비교 657개 bad=0 고정본 800f4a61c672
+[m1] 비교 657개 bad=0 고정본 800f4a61c672
+import-siege-G15 exit=0 errorCS=0 PASS=0 FAIL=0 03:36:54
+import-siege-H15 exit=0 errorCS=0 PASS=0 FAIL=0 03:37:09
+regression-siege-G15 exit=0 errorCS=0 PASS=24 FAIL=0 03:37:48
+끝 siege-G15
+regression-siege-H15 exit=0 errorCS=0 PASS=24 FAIL=0 03:38:14
+끝 siege-H15
