@@ -1,0 +1,13 @@
+['HUNT', 'T3', 'T3G']
+['BattleAxe', 'BearGuard', 'InfernoSpirit', 'QuakeSpirit', 'Sniper', 'TorrentSpirit']
+공격한 쪽 Human: H15 38% (13/34) · G15 30% (9/30)
+공격한 쪽 Spirit: H15 65% (20/31) · G15 44% (11/25)
+공격한 쪽 Transcendence: H15 39% (9/23) · G15 33% (5/15)
+{'H15': (42, 88), 'G15': (25, 70)}
+== 전차와 사자 기사도 넣으면
+['HUNT', 'T3', 'T3G']
+['BattleAxe', 'BearGuard', 'InfernoSpirit', 'LionKnight', 'QuakeSpirit', 'Sniper', 'Tank', 'TorrentSpirit']
+공격한 쪽 Human: H15 49% (19/39) · G15 33% (12/36)
+공격한 쪽 Spirit: H15 65% (20/31) · G15 44% (11/25)
+공격한 쪽 Transcendence: H15 38% (11/29) · G15 23% (6/26)
+{'H15': (50, 99), 'G15': (29, 87)}

@@ -1,0 +1,14 @@
+H15 곰 95 죽음 62 살아 있던 초 중앙 25.6 나온 때 중앙 415
+  끝 {'타워와 안 얽힘': 60, 'Tower': 15, 'Other': 8, 'Alive': 12}
+  타워에 맞은 곰 33 맞은 발 중앙 3 최대 68 잃은 체력 중앙 630
+  죽인 것 [('-/Other', 15), ('Sniper/Direct', 9), ('DustSpirit/Direct', 9), ('Pistoleer/Direct', 7), ('StreamSpirit/Projectile', 4), ('Assault/Direct', 3), ('LittleKnight/Direct', 3), ('EmberSpirit/Direct', 3), ('BattleAxe/Direct', 2), ('SpearMan/Direct', 2), ('QuakeSpirit/Direct', 2), ('CannonCart/Projectile', 1)]
+  타워 4칸에 곰이 든 표본 Counter({'곰이 든 표본': 909}) 그때 함께 든 아군 중앙 3 혼자 120
+  타워가 쏜 발 (유닛별) [('LittleKnight', 1419), ('EmberSpirit', 974), ('TideSpirit', 919), ('RabbitTrickster', 878), ('DustSpirit', 633), ('RhinoBreaker', 521), ('Pistoleer', 473), ('SpearMan', 252), ('FlameSpirit', 220), ('BattleAxe', 200)] 합 7463
+  전략별 곰 나온 팀 {'Trans-ForestExpansion': '0/16', 'Trans-MobilityAssassin': '10/16', 'Trans-RegenHold': '8/16', 'Trans-RangedHarass': '0/16'}
+G15 곰 65 죽음 45 살아 있던 초 중앙 24.8 나온 때 중앙 344
+  끝 {'타워와 안 얽힘': 50, 'Other': 3, 'Alive': 9, 'Tower': 3}
+  타워에 맞은 곰 15 맞은 발 중앙 3 최대 15 잃은 체력 중앙 315
+  죽인 것 [('Sniper/Direct', 13), ('SpearMan/Direct', 6), ('Tank/Projectile', 6), ('Assault/Direct', 3), ('EmberSpirit/Direct', 3), ('InfernoSpirit/Projectile', 3), ('-/Other', 3), ('Pistoleer/Direct', 2), ('BattleAxe/Sweep', 1), ('LittleKnight/Direct', 1), ('DustSpirit/Direct', 1), ('FlameSpirit/Direct', 1)]
+  타워 4칸에 곰이 든 표본 Counter({'곰이 든 표본': 609}) 그때 함께 든 아군 중앙 9 혼자 72
+  타워가 쏜 발 (유닛별) [('LittleKnight', 1317), ('RabbitTrickster', 1074), ('EmberSpirit', 949), ('TideSpirit', 939), ('Pistoleer', 578), ('DustSpirit', 559), ('RhinoBreaker', 509), ('FlameSpirit', 296), ('SpearMan', 270), ('MushroomBomber', 254)] 합 7595
+  전략별 곰 나온 팀 {'Trans-ForestExpansion': '0/16', 'Trans-MobilityAssassin': '10/16', 'Trans-RegenHold': '12/16', 'Trans-RangedHarass': '0/16'}
