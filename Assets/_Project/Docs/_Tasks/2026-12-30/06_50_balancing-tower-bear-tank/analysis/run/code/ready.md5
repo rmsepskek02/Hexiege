@@ -68,13 +68,13 @@ b77605aab9268addadc93cfc1cd4de9f  stop_check.sh
 dfce9b571fb2acfc706566e669e6daac  apply_bear.py
 d9c90fd12b88332de89e7741445e004a  bearlib.py
 008912e0f9a3730d04f63e2df4709bb2  bearscore.py
-0846f3497f1c8d8e4fb49c3f66b7c265  check_run_bear.py
+f09c273e6ec5e415918f8b84c11600a4  check_run_bear.py
 f9a3ef628cac2f86130629bcfe1bd708  cmp_score.py
-e4016eb08234dc28dc43195538c778aa  framelog.py
+f87300a70f351d8b7c9be27394ca0f79  framelog.py
 ab74a4b3e22f5335df7040efa7fbf96b  mklists.py
 5abc7b3e927560616bbb61d9f7b3e17c  mksched.py
 f09f9f66a616ed64152912d935045ba2  recount.py
 2f2ef100290d845db4c5e9e407f6fd64  retcommon.py
 1a8764d46a74e896b82e3f700c5acec1  scorecard.py
 c30f7472766d25af1dc80b3ffc9a58c7  timescale
-a21fd7a69b8108714a8f913a495cf6a9  RESTORE.md
+adb05edd7e881d961c091ca708454fb0  RESTORE.md

@@ -383,7 +383,7 @@ zero=lambda: dict(early=0,late=0,pop=0,queue=0,ready=[],on=0,act=0,strat=0,spot=
 def pairs(t): return {k:float(v) for k,v in(x.split(':') for x in t.split(','))}
 def check(root,arm,lst):
     tl=towerlog(lst) or arm in HOMETOWER; bad=[]; note=[]; G=load(root,f'{arm}-{lst}'); MP=maps(); TS=float(open(D+'timescale').read()); C=costs(arm); T=times(); acc=[]; late=[]; ie=[]; n=dict(inc=0,pay=0,prod=0,sud=0,area=0); hs=zero(); xs=xzero(); ms=Counter(); RAW=raw(root,f'{arm}-{lst}'); PS=[]; firsts=[]
-    lg=f'{root}/arm/{arm}-{lst}.log.gz'; FM=framelog.read(lg,{g['m']['matchKey']:g['m']['durationGameSec'] for g in G}) if arm in NEW or os.path.exists(lg) else {}      # 경기마다 잰 프레임
+    lg=f'{root}/arm/{arm}-{lst}.log.gz'; FM=framelog.read(lg,{g['m']['matchKey']:g['m']['durationGameSec'] for g in G},TS) if arm in NEW or os.path.exists(lg) else {}      # 경기마다 잰 프레임
     B=lambda g,x: bad.append(f"{g['m']['matchKey']}: {x}")
     for g in G:
         m,F,dur=g['m'],g['F'],g['m']['durationGameSec']
@@ -452,7 +452,7 @@ def check(root,arm,lst):
     # 전체 로그는 저장소에 올리지 않으므로 지난 기록을 다시 볼 때는 없다. 이번 시험의 팔은 반드시 있어야 한다
     e=play_errors(lg) if arm in NEW or os.path.exists(lg) else (0,0)
     if e!=(0,0): bad.append(f'첫 경기 시작 뒤 새 예외 {e[0]} · 새 [ERROR] 줄 {e[1]}')
-    note+=[framelog.text(k,FM[k]) for k in FM]
+    note+=[framelog.text(k,FM[k]) for k in FM]+[x for k in FM for x in framelog.proofs(k,FM[k])]
     note+=[x for _,x in firsts]
     if arm in MINELOG: note.append(f'이른 첫 시도(시작 채굴소)를 틈으로 설명한 것 {len(firsts)} · 가장 긴 프레임 {max([l for l,_ in firsts],default=0):.4f}초')
     if siegelog(lst): z=hs['shield']; y=[(c-b) for _,_,b,c in z if c>b]; note.append(f"건물 보호막이 피해를 대신 받은 타워 {len(z)}(남음 {sum(x[0]=='Alive' for x in z)} · 부서짐 {sum(x[0]=='Lost' for x in z)}) · 정확히 아는 것 {len(z)-len(y)} · 폭으로 본 것 {len(y)} · 폭의 최대 {max(y,default=0)} · 모자란 피해의 합 {sum(x[1] for x in z)}")
@@ -653,6 +653,23 @@ def test():
     for a_ in((107.,6.4685,.5089,GP(14)),(107.,6.4685,.56,GP(13)),(107.,6.4685,.5089,GP(13,ran=.002)),(107.,6.4685,.4,GP(13,ran=.01)),(107.,0.,.5089,GP(13)),(107.,6.4685,.5089,NONE)): assert pf(*a_)[0] and not pf(*a_)[1],a_[:3]      # 3개 가능 · 앞 시계에서 이미 다 됐어야 함 · 숨은 프레임을 못 배제함(둘) · 다른 때 · 기록 없음
     assert pf(107.,6.4685,.5089,GP(13),0)[0]      # 견줄 표본이 없음
     S_=[('m',pd(100.02),.01,GOOD)]*12+[('m',pd(100.02),.03,GOOD),('m',pd(107.,6.4685),.5089,GP(13))]; assert not prod_frames(S_,8)[1]      # 잰 표본이 하나라도 어긋나면 설명하지 않음
+    # 도장 증명(framelog.stamp): K15-bear-x-10 에서 멈춘 꼴 그대로. 시계 99.556 (번호 22) → 100 → 100.6259(번호 없는 Prod 줄) → 101.2752(번호 27). 번호 줄의 도장은 23 = 12.594, 24 = 12.660, 27 = 12.680
+    def ST(f2=24,r2=12.660,r3=12.680,scale=8,old=12.487,b=100.6259,n1=23):
+        ev=[('N',50.),('T',0.),('N',50.),('N',149.556),('R',old),('F',22),('G',(22,old)),('F',n1),('G',(n1,12.594)),('T',100.),('F',f2),('G',(f2,r2)),('T',b),('F',27),('G',(27,r3)),('N',151.2752),('R',r3),('F',28),('N',151.3),('R',12.69),('T',101.3),('N',151.3)]
+        return Frames(ev,101.3,scale)
+    k_=ST(); assert k_.one[k_.t.index(100.6259)] and abs(k_.at(100.6259)-.6259)<1e-6 and k_.by[k_.t.index(100.6259)] and k_.spare>=0 and pf(100.6259,0.,.5,k_)==([],[]) and len(framelog.proofs('m',k_))>=1,(k_.t,k_.one,k_.spare)
+    assert pf(100.6259,0.,.64,k_)[0]      # 늦음이 틈보다 큼
+    # 번호가 하나 건너뜀(25) · 앞 시계의 번호를 모름(22 까지만) · 도장이 넉넉해 숨은 프레임이 있을 수 있음 · 배속을 안 줌 · 나중 시계의 도장이 늦어 가를 수 없음
+    for a_ in(dict(f2=25),dict(n1=22),dict(r2=12.590),dict(scale=None),dict(r3=12.76)): z_=ST(**a_); assert z_.at(100.6259)==0 and pf(100.6259,0.,.5,z_)[0],a_
+    # 도장이 전제와 안 맞음(앞 시계의 도장이 뒤 시계가 시작한 때보다 늦음) → 그 경기에서는 도장을 안 쓴다
+    z_=ST(old=12.592); assert z_.spare<0 and z_.at(100.6259)==0 and pf(100.6259,0.,.5,z_)[0] and '안 씀' in framelog.proofs('m',z_)[-1],z_.spare
+    # 전체 로그 읽기(framelog.read): 정리 때의 Now=0 과, 나중에 몰아 적는 옛 번호(UAS-PC-RECOVERY)가 시계와 번호를 망치지 않아야 한다. 진짜로 되돌아간 번호는 그대로 「못 잼」
+    import gzip,tempfile
+    def RD(tag):
+        q=lambda t,x: f'[08:00:{t:06.3f}] [INFO] [Combat/UnitView] {x}'
+        L_=['[FRAME] Prod Match=m T=0 Team=Blue',q(10.001,'[A] Now=50'),q(10.002,'[UAS-SOLO-PURSUIT] x | Frame=10'),q(10.003,'[A] Now=50'),q(10.126,'[A] Now=51'),'[FRAME] Prod Match=m T=1 Team=Blue',q(10.127,'[UAS-SOLO-PURSUIT] x | Frame=11'),q(10.128,f'[{tag}] | history, frame=10, time=50'),q(10.2,'[BLOOM-HEAL] LocalNow=0, Frame=0, Now=0')]
+        with tempfile.NamedTemporaryFile(suffix='.gz') as f_: f_.write(gzip.compress('\n'.join(L_).encode())); f_.flush(); return framelog.read(f_.name,{'m':1.},8)['m']
+    z_=RD('UAS-PC-RECOVERY'); assert z_.err is None and abs(z_.at(1.)-1)<.002,(z_.err,z_.t); assert '되돌아감' in RD('UAS-SOLO-PURSUIT').err
     al=[dict(Team='Blue',Mines=3.,Last=1.),dict(Team='Blue',Mines=2.)]; dl=dict(Team='Blue',T=221.4382,Sec=41.095,Last=1.)
     W=lambda d,s0=180.: [dict(Team='Blue',Sec=s0),dict(Team='Red',Sec=999.),d]      # 앞 줄들에 적힌 시간의 합 s0
     assert abs(last_gap(dl,al,W(dl))-3*.3432)<1e-6 and last_gap(dict(dl,Last=0.),al,W(dl))==0 and abs(last_gap(dict(dl,Sec=30.),al,W(dict(dl,Sec=30.)))-3*(FRAME+.02))<1e-6
