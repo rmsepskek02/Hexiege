@@ -105,6 +105,12 @@ namespace Hexiege.Presentation
         [Tooltip("취소 버튼 라벨 텍스트.")]
         [SerializeField] private TextMeshProUGUI _cancelButtonText;
 
+        [Header("되돌릴 수 없는 동작의 버튼 그림")]
+        [Tooltip("되돌릴 수 없는 동작을 확정하는 버튼 그림(빨강). 비어 있으면 평소 그림을 그대로 쓴다.")]
+        [SerializeField] private Sprite _destructiveConfirmSprite;
+
+        [Tooltip("그때의 취소 버튼 그림(은색). 비어 있으면 평소 그림을 그대로 쓴다.")]
+        [SerializeField] private Sprite _destructiveCancelSprite;
 
         // ====================================================================
         // 내부 상태
@@ -119,6 +125,13 @@ namespace Hexiege.Presentation
         /// 현재 등록된 취소 콜백. Show()에서 갱신, OnCancelClicked()에서 Invoke.
         /// </summary>
         private Action _onCancel;
+
+        // 프리팹에 저장된 평소 버튼 모습. 처음 표시할 때 한 번 기억해 두고, 다음 창에서 그대로 되돌린다.
+        private bool _defaultLookSaved;
+        private Sprite _defaultConfirmSprite;
+        private Sprite _defaultCancelSprite;
+        private Color _defaultConfirmTextColor;
+        private Color _defaultCancelTextColor;
 
         /// <summary>
         /// 이 팝업이 지금 공용 반투명 막의 점유를 <b>들고 있는지</b>를 기억하는 깃발.
@@ -168,9 +181,15 @@ namespace Hexiege.Presentation
         /// <param name="onCancel">
         /// 취소 버튼 클릭 시 호출될 콜백. null이면 단순히 팝업이 닫히기만 한다.
         /// </param>
+        /// <param name="destructive">
+        /// 되돌릴 수 없는 동작이면 true. 확정 버튼을 빨강, 취소 버튼을 은색으로 보인다.
+        /// 넣지 않으면 평소 색이다.
+        /// </param>
         public void Show(string message, string confirmLabel, string cancelLabel,
-                         Action onConfirm, Action onCancel)
+                         Action onConfirm, Action onCancel, bool destructive = false)
         {
+            ApplyButtonLook(destructive);
+
             // 0) 이 경로(확인/취소 2버튼)에는 제목이 없다. 제목 자리를 숨겨
             //    제목 필드가 생기기 전과 화면이 똑같이 보이게 한다.
             ApplyTitle(null);
@@ -256,6 +275,7 @@ namespace Hexiege.Presentation
         {
             // 0) 제목을 띄우고 취소 버튼을 숨긴다 — 이 둘이 Show() 와의 본질적인 차이다.
             //    아래에서 취소 쪽 라벨·콜백·리스너를 다루지 않는 것은 그 버튼이 숨겨져 있어서일 뿐이다.
+            ApplyButtonLook(false); // 앞선 창이 빨간 버튼이었을 수 있어 평소 모습으로 되돌린다
             ApplyTitle(title);
             SetCancelButtonVisible(false);
 
@@ -330,6 +350,46 @@ namespace Hexiege.Presentation
 
             if (_titleText.gameObject.activeSelf != hasTitle)
                 _titleText.gameObject.SetActive(hasTitle);
+        }
+
+        /// <summary>
+        /// 두 버튼의 그림과 글자색을 정한다. 이 팝업은 여러 화면이 함께 쓰므로 <b>표시할 때마다</b> 불러서,
+        /// 앞선 창의 색이 다음 창에 남지 않게 한다.
+        /// </summary>
+        /// <param name="destructive">되돌릴 수 없는 동작이면 true(확정 빨강, 취소 은색).</param>
+        private void ApplyButtonLook(bool destructive)
+        {
+            Image confirm = _confirmButton != null ? _confirmButton.image : null;
+            Image cancel = _cancelButton != null ? _cancelButton.image : null;
+
+            if (!_defaultLookSaved)
+            {
+                _defaultLookSaved = true;
+                if (confirm != null) _defaultConfirmSprite = confirm.sprite;
+                if (cancel != null) _defaultCancelSprite = cancel.sprite;
+                if (_confirmButtonText != null) _defaultConfirmTextColor = _confirmButtonText.color;
+                if (_cancelButtonText != null) _defaultCancelTextColor = _cancelButtonText.color;
+            }
+
+            // 그림이 둘 다 연결된 경우에만 바꾼다. 하나만 바뀌면 두 버튼이 같은 빨강이 될 수 있다.
+            bool useDestructive = destructive && _destructiveConfirmSprite != null && _destructiveCancelSprite != null;
+
+            SetButtonSprite(confirm, useDestructive ? _destructiveConfirmSprite : _defaultConfirmSprite);
+            SetButtonSprite(cancel, useDestructive ? _destructiveCancelSprite : _defaultCancelSprite);
+
+            // 빨강 위에는 흰 글자, 은색 위에는 검은 글자(로비의 은색 버튼과 같다).
+            if (_confirmButtonText != null)
+                _confirmButtonText.color = useDestructive ? Color.white : _defaultConfirmTextColor;
+            if (_cancelButtonText != null)
+                _cancelButtonText.color = useDestructive ? Color.black : _defaultCancelTextColor;
+        }
+
+        private static void SetButtonSprite(Image image, Sprite sprite)
+        {
+            if (image == null || image.sprite == sprite) return;
+
+            image.sprite = sprite;
+            if (image.TryGetComponent(out GemButtonShape shape)) shape.Apply(); // 그림마다 높이가 달라 배율을 다시 맞춘다
         }
 
         /// <summary>

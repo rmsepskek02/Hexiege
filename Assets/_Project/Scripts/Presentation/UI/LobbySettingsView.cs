@@ -208,23 +208,8 @@ namespace Hexiege.Presentation
                 ColorConfig = _colorConfig,
             });
 
-            // 설정 항목이 사운드 하나뿐이라, 버튼 하나만 있는 메인 화면을 거치지 않고 사운드 설정을 바로 보여 준다.
-            //   항목이 늘어나면 ShowMain() 으로 되돌리면 된다(메인 화면과 뒤로가기는 그대로 남아 있다).
-            if (_soundSubView != null)
-            {
-                ShowSubView(_soundSubView);
-                SetBackButtonVisible(false);
-            }
-            else
-            {
-                ShowMain();
-            }
-        }
-
-        private void Start()
-        {
-            // Awake 때 아직 소리 관리자가 준비되지 않았을 수 있어, 저장된 볼륨으로 한 번 더 맞춘다.
-            _volumeBinder.RefreshFromAudioManager();
+            // 시작은 항상 메인 화면.
+            ShowMain();
         }
 
         // ─────────────────────────────────────────────────────────────────

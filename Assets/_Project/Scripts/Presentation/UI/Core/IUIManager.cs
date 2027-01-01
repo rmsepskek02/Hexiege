@@ -39,9 +39,11 @@ namespace Hexiege.Presentation
         /// <param name="onCancel">취소 버튼 클릭 시 호출될 콜백. null이면 닫히기만 한다.</param>
         /// <param name="confirmLabel">확인 버튼 라벨(기본값 "확인").</param>
         /// <param name="cancelLabel">취소 버튼 라벨(기본값 "취소").</param>
+        /// <param name="destructive">되돌릴 수 없는 동작이면 true. 확인 버튼이 빨강, 취소 버튼이 은색이 된다.</param>
         void ShowConfirm(string message, System.Action onConfirm,
                          System.Action onCancel = null,
-                         string confirmLabel = "확인", string cancelLabel = "취소");
+                         string confirmLabel = "확인", string cancelLabel = "취소",
+                         bool destructive = false);
 
         /// <summary>
         /// 알림 팝업을 표시한다. 제목 + 본문 + 버튼 1개 구조다(공통 UI 규칙 D-5).

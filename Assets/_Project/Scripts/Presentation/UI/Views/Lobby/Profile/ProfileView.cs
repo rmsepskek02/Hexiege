@@ -524,7 +524,8 @@ namespace Hexiege.Presentation
                 onConfirm: () => { _ = DeleteAccountAsync(); },
                 onCancel: null,
                 confirmLabel: "삭제",
-                cancelLabel: "취소");
+                cancelLabel: "취소",
+                destructive: true);
         }
 
         private async Task DeleteAccountAsync()

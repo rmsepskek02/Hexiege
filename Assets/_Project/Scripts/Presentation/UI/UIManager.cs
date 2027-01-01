@@ -247,9 +247,11 @@ namespace Hexiege.Presentation
         /// <param name="onCancel">취소 클릭 콜백(null 허용).</param>
         /// <param name="confirmLabel">확인 버튼 라벨.</param>
         /// <param name="cancelLabel">취소 버튼 라벨.</param>
+        /// <param name="destructive">되돌릴 수 없는 동작이면 true(확인 빨강, 취소 은색).</param>
         public void ShowConfirm(string message, System.Action onConfirm,
                                 System.Action onCancel = null,
-                                string confirmLabel = "확인", string cancelLabel = "취소")
+                                string confirmLabel = "확인", string cancelLabel = "취소",
+                                bool destructive = false)
         {
             if (_confirmPopup == null)
             {
@@ -260,8 +262,8 @@ namespace Hexiege.Presentation
                 return;
             }
 
-            // ConfirmPopup.Show 시그니처: (message, confirmLabel, cancelLabel, onConfirm, onCancel)
-            _confirmPopup.Show(message, confirmLabel, cancelLabel, onConfirm, onCancel);
+            // ConfirmPopup.Show 시그니처: (message, confirmLabel, cancelLabel, onConfirm, onCancel, destructive)
+            _confirmPopup.Show(message, confirmLabel, cancelLabel, onConfirm, onCancel, destructive);
         }
 
         /// <summary>
