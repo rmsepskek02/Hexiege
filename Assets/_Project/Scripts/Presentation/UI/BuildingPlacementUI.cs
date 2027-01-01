@@ -68,6 +68,9 @@ namespace Hexiege.Presentation
         [Tooltip("버튼 리스트와 1:1 매칭되는 비용 텍스트")]
         [SerializeField] private List<TextMeshProUGUI> _buildingCostTexts;
 
+        [Tooltip("버튼 리스트와 1:1 매칭되는 건물 이름 텍스트 (칸 맨 위). 이름은 BuildingDisplayNames 에서 읽는다.")]
+        [SerializeField] private List<TextMeshProUGUI> _buildingNameTexts;
+
         [Tooltip("취소 버튼")]
         [SerializeField] private Button _cancelButton;
 
@@ -96,6 +99,11 @@ namespace Hexiege.Presentation
         // ====================================================================
         // 내부 상태
         // ====================================================================
+
+        // 이 타일에 지을 수 없는 건물 칸의 표시색. 칸 테두리는 버튼의 비활성 색이 어둡게 하고,
+        // 그림과 글자는 버튼이 바꿔 주지 않으므로 여기서 함께 어둡게 한다.
+        private static readonly Color BlockedIconColor = new Color(0.45f, 0.45f, 0.45f, 1f);
+        private static readonly Color BlockedTextColor = new Color(0.62f, 0.62f, 0.62f, 1f);
 
         /// <summary> 건물 배치 UseCase 참조. </summary>
         private BuildingPlacementUseCase _buildingPlacement;
@@ -285,6 +293,17 @@ namespace Hexiege.Presentation
                         {
                             _buildingButtons[i].interactable = _buildingPlacement.CanPlaceBuildingType(entry.type, coord, team);
                         }
+
+                        // 건물 이름 표시 + 지을 수 없는 칸은 그림과 이름을 어둡게.
+                        // (비용 글자색은 아래 UpdateCostTextColors()가 골드 부족 색과 함께 정한다.)
+                        bool placeable = _buildingButtons[i].interactable;
+                        if (_buildingNameTexts != null && i < _buildingNameTexts.Count && _buildingNameTexts[i] != null)
+                        {
+                            _buildingNameTexts[i].text = BuildingDisplayNames.Get(entry.type, race);
+                            _buildingNameTexts[i].color = placeable ? Color.white : BlockedTextColor;
+                        }
+                        if (_buildingButtonIcons != null && i < _buildingButtonIcons.Count && _buildingButtonIcons[i] != null)
+                            _buildingButtonIcons[i].color = placeable ? Color.white : BlockedIconColor;
                     }
                     else
                     {
@@ -368,6 +387,13 @@ namespace Hexiege.Presentation
                 {
                     // _colorConfig가 연결되어 있으면 normalTextColor, 미연결 시 Color.white 폴백
                     _buildingCostTexts[i].color = _colorConfig?.normalTextColor ?? Color.white;
+                    continue;
+                }
+
+                // 이 타일에 지을 수 없는 칸은 골드와 상관없이 회색으로 둔다.
+                if (!_buildingButtons[i].interactable)
+                {
+                    _buildingCostTexts[i].color = BlockedTextColor;
                     continue;
                 }
 

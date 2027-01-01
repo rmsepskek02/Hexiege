@@ -69,7 +69,7 @@ namespace Hexiege.Presentation
         [SerializeField] protected AnimatedPanel _popup;
 
         [Header("Header")]
-        [Tooltip("팝업 상단에 건물 이름을 표시. Show() 시 BuildingType.ToString()으로 갱신.")]
+        [Tooltip("팝업 상단에 건물 이름을 표시. Show() 시 BuildingDisplayNames 의 한글 이름으로 갱신.")]
         [SerializeField] protected TextMeshProUGUI _headerText;
 
         [Header("Buttons")]
@@ -208,9 +208,14 @@ namespace Hexiege.Presentation
         {
             _currentBuilding = building;
 
-            // 헤더에 건물 이름 표시 (예: BuildingType.Garage -> "Garage")
+            // 건물 주인의 종족 — 제목(종족별로 이름이 다른 건물)과 환불 금액 조회에 함께 쓴다.
+            RaceId race = (building.Team == TeamId.Blue)
+                ? GameRaceContext.BlueRace
+                : GameRaceContext.RedRace;
+
+            // 헤더에 건물 이름 표시 (예: BuildingType.Garage -> "차고")
             if (_headerText != null)
-                _headerText.text = building.Type.ToString();
+                _headerText.text = BuildingDisplayNames.Get(building.Type, race);
 
             // 팝업 등장 애니메이션
             _popup?.Show();
@@ -221,9 +226,6 @@ namespace Hexiege.Presentation
 
             // 환불 금액 텍스트 갱신
             // 팀에 따라 해당 종족의 누적 투자 비용을 조회한다.
-            RaceId race = (building.Team == TeamId.Blue)
-                ? GameRaceContext.BlueRace
-                : GameRaceContext.RedRace;
             UpdateDemolishRefund(race);
 
             // 자식 클래스 커스텀 처리 (생산 패널의 유닛 버튼 바인딩 등)

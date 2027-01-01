@@ -190,7 +190,7 @@ namespace Hexiege.Presentation
         {
             _team = building.Team;
 
-            // 베이스는 헤더를 BuildingType.ToString()("Research")로 채우므로, 연구 패널 제목으로 덮어쓴다.
+            // 베이스는 헤더를 건물 이름("연구소")으로 채우므로, 연구 패널 제목으로 덮어쓴다.
             if (_headerText != null) _headerText.text = "연구소 강화";
 
             Refresh();
