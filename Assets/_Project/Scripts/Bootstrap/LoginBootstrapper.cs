@@ -196,7 +196,7 @@ namespace Hexiege.Bootstrap
                              $"DiagRev={PlayAppUpdate.DiagRev}, Event=PopupShown, Kind=Mandatory");
             UIManager.Instance?.ShowAlert(
                 title: "필수 업데이트",
-                message: "새 버전이 나왔어요.\n업데이트해야 게임을 계속할 수 있어요.",
+                message: "새 버전이 나왔어요.\n업데이트해야 계속할 수 있어요.",
                 onClick: () =>
                 {
                     GameLog.Dev.Info("Bootstrap", nameof(LoginBootstrapper), $"{PlayAppUpdate.DiagTag} Choice",

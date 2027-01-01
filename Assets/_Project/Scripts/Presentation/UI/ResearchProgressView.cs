@@ -135,7 +135,7 @@ namespace Hexiege.Presentation
                     _progressFill.fillAmount = total > 0f ? Mathf.Clamp01(1f - remaining / total) : 0f;
 
                 if (_timeText != null)
-                    _timeText.text = $"{Mathf.CeilToInt(Mathf.Max(0f, remaining))}s";
+                    _timeText.text = $"{Mathf.CeilToInt(Mathf.Max(0f, remaining))}초";
             }
             else
             {

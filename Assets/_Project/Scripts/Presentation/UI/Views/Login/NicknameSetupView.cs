@@ -369,14 +369,17 @@ namespace Hexiege.Presentation
             // 기존 흰색 40pt 제목 대신 다른 Login 제목과 같은 크기와 검정색을 사용한다.
             StyleNamedText(content, "Title", 68, TextAlignmentOptions.Center, Color.black);
             StyleInput(_nicknameInput);
-            StyleButton(_confirmButton, 34);
-            StyleButton(_skipButton, 32);
-            StyleText(_statusText, 26, TextAlignmentOptions.Center, new Color(1f, 0.88f, 0.62f, 1f));
+            // 버튼 글자는 같은 씬의 로그인 선택 화면(42)과 맞춘다.
+            StyleButton(_confirmButton, 42);
+            StyleButton(_skipButton, 42);
+            // 이 화면은 뒤에 판이 없어 밝은 하늘과 풀밭 위에 글이 바로 놓인다. 밝은 노란 글은 묻혀서 읽히지 않으므로
+            // 짙은 붉은색으로 쓰고, 버튼 바로 아래에 붙인다.
+            StyleText(_statusText, 36, TextAlignmentOptions.Top, new Color(0.7f, 0.06f, 0.05f, 1f));
 
-            SetNamedLayout(content, "Title", 78f, 0f);
-            SetNamedLayout(content, "NicknameInput", 94f, 0f);
-            SetNamedLayout(content, "ConfirmButton", 96f, 0f);
-            SetNamedLayout(content, "SkipButton", 90f, 0f);
+            SetNamedLayout(content, "Title", 84f, 0f);
+            SetNamedLayout(content, "NicknameInput", 120f, 0f);
+            SetNamedLayout(content, "ConfirmButton", 132f, 0f);
+            SetNamedLayout(content, "SkipButton", 132f, 0f);
             SetNamedLayout(content, "StatusText", 0f, 1f);
         }
 
@@ -393,12 +396,12 @@ namespace Hexiege.Presentation
             }
 
             if (input.textComponent != null)
-                StyleText(input.textComponent, 32, TextAlignmentOptions.Center, new Color(0.18f, 0.13f, 0.08f, 1f));
+                StyleText(input.textComponent, 42, TextAlignmentOptions.Center, new Color(0.18f, 0.13f, 0.08f, 1f));
 
             if (input.placeholder is TMP_Text placeholder)
             {
                 placeholder.fontStyle &= ~(FontStyles.Bold | FontStyles.Italic);
-                StyleText(placeholder, 29, TextAlignmentOptions.Center, Color.black);
+                StyleText(placeholder, 38, TextAlignmentOptions.Center, Color.black);
             }
         }
 
