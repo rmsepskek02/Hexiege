@@ -107,11 +107,12 @@ namespace Hexiege.Infrastructure
         public Color RedTeamColor = new Color(230f / 255f, 77f / 255f, 77f / 255f, 1f);
 
         /// <summary>
-        /// 선택된 타일에 곱할 틴트 색상.
-        /// 기존 팀 색상에 이 색을 곱하면 노란빛 하이라이트 효과.
+        /// 선택한 타일의 팀 색을 밝히는 배수(1=그대로). 색을 섞지 않고 곱하기만 해서 팀 색이 그대로 남는다.
+        /// 선택했다는 표시는 금색 테두리(SelectedTileOutline)가 맡는다.
         /// </summary>
-        [Tooltip("선택 하이라이트 틴트 (기존 색상에 곱셈)")]
-        public Color SelectedTint = new Color(1f, 1f, 128f / 255f, 1f);
+        [Tooltip("선택한 타일의 팀 색을 밝히는 배수(1=그대로)")]
+        [Range(1f, 2f)]
+        public float SelectedBrightness = 1.3f;
 
         // ====================================================================
         // 경제 설정

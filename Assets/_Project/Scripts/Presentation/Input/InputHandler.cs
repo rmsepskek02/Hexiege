@@ -445,7 +445,11 @@ namespace Hexiege.Presentation
                     }
                     // 적 건물 클릭: 어떤 팝업도 띄우지 않음 (기존 동작 유지)
 
-                    _gridInteraction?.SelectTileAt(worldPos);
+                    // 선택은 같은 땅을 다시 누르면 풀린다. 내 건물을 다시 눌러 창을 여는 경우에는 선택 표시가
+                    // 꺼지면 안 되므로, 이미 선택된 내 건물이면 그대로 둔다.
+                    bool keepSelection = isMine && isAlive && _gridInteraction != null
+                        && _gridInteraction.SelectedCoord.HasValue && _gridInteraction.SelectedCoord.Value == clickedCoord;
+                    if (!keepSelection) _gridInteraction?.SelectTileAt(worldPos);
                     return;
                 }
             }

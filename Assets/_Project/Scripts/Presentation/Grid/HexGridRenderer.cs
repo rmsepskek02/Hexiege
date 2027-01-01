@@ -250,6 +250,9 @@ namespace Hexiege.Presentation
                 }
             }
             BatchNoBuildHatches();
+
+            // 선택한 땅의 금색 테두리. ClearGrid 가 자식과 함께 지우므로 맵을 그릴 때마다 새로 만든다.
+            SelectedTileOutline.CreateRuntime(transform);
         }
 
         /// <summary>

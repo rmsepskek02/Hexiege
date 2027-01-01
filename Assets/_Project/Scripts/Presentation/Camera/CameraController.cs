@@ -14,6 +14,7 @@
 //     진단 로그 [CAM-GESTURE] GestureBegin · GestureEnd(제스처 시작 · 끝에만 1줄).
 //   - 줌 범위: GameConfig에서 설정 (기본 3 ~ 12)
 //   - 이동 제한: 맵 경계 내 (XZ 평면)
+//   - [2027-01-01 UI 다듬기] 아래쪽 건물 창이 누른 땅을 가리면 창이 열린 동안만 화면을 위로 올린다(창 비켜 올리기).
 //
 // XZ 평면 기반:
 //   카메라는 XZ 평면(Y=고정 높이) 위를 이동.
@@ -149,9 +150,11 @@ namespace Hexiege.Presentation
         /// </summary>
         /// <param name="center">맵 중심 월드 좌표</param>
         /// <param name="size">맵 크기 (가로, 세로)</param>
-        public void SetBounds(Vector3 center, Vector3 size)
+        /// <param name="bottomMargin"> 경계 아래쪽에 들어 있는 빈 여유(월드 단위). 창 비켜 올리기가 맵 밖을 드러내지 않게 쓴다. </param>
+        public void SetBounds(Vector3 center, Vector3 size, float bottomMargin = 0f)
         {
             _mapBounds = new Bounds(center, size);
+            _bottomMargin = bottomMargin;
             _hasBounds = true;
         }
 
@@ -162,6 +165,10 @@ namespace Hexiege.Presentation
         public void SetPosition(Vector3 pos)
         {
             transform.position = new Vector3(pos.x, transform.position.y, pos.z);
+            // 새 경기의 시작 위치다 — 직전 경기에서 얹혀 있던 값은 버린다.
+            _appliedLiftZ = 0f;
+            _panelLift = 0f;
+            _panelLiftVelocity = 0f;
         }
 
         // ====================================================================
@@ -169,6 +176,16 @@ namespace Hexiege.Presentation
         // ====================================================================
 
         private void Update()
+        {
+            // 창 비켜 올리기는 「원래 카메라 위치」 위에 얹은 값이다. 잠시 걷어 내고 팬 · 줌 · 경계 보정을
+            // 원래 위치로 계산한 뒤 다시 얹는다. 그래서 창이 열린 채 손으로 화면을 밀거나 확대해도 서로 다투지 않는다.
+            RemovePanelLift();
+            UpdateFromInput();
+            UpdatePanelLift();
+        }
+
+        /// <summary> 팬 · 줌 입력과 경계 보정. 창 비켜 올리기를 걷어 낸 원래 위치에서만 호출한다. </summary>
+        private void UpdateFromInput()
         {
             if (_gameplayInputBlocked?.Invoke() == true)
             {
@@ -655,10 +672,114 @@ namespace Hexiege.Presentation
 
             if (dirX == 0f && dirZ == 0f) return; // 가장자리 밖 — 이동 없음.
 
+            // 창이 막 닫혀 화면이 내려오는 중일 수 있다 — 얹은 값을 걷고 계산한 뒤 그대로 되돌린다.
+            float lift = _appliedLiftZ;
+            RemovePanelLift();
             transform.position += new Vector3(dirX, 0f, dirZ) * speed * dt;
 
             // 맵 경계 정지(규칙 23) — 팬/줌과 동일하게 즉시 보정.
             ClampPosition();
+            ApplyPanelLift(lift);
+        }
+
+        // ====================================================================
+        // 창 비켜 올리기 (건물 창 · 건설 창이 누른 땅을 가리지 않게)
+        // ====================================================================
+
+        /// <summary> 아래쪽 창이 차지하는 높이(세이프 영역 기준). 창 여섯 개의 앵커가 모두 0~0.5 다. </summary>
+        private const float PanelHeightRatio = 0.5f;
+
+        /// <summary> 창 위로 이만큼(창 위 빈 곳 높이의 비율)은 나와 있어야 「보인다」고 친다. </summary>
+        private const float PanelClearRatio = 0.12f;
+
+        /// <summary> 가려진 땅을 올려놓을 자리(창 위 빈 곳 높이의 비율). 방어탑 사거리도 함께 보이는 높이다. </summary>
+        private const float PanelRestRatio = 0.35f;
+
+        /// <summary> 올라가고 내려오는 데 걸리는 느낌의 시간(초). 작을수록 빠르다. </summary>
+        private const float PanelLiftSmoothSec = 0.1f;
+
+        /// <summary> 지금 올려 둔 양(화면 높이 비율). 비율이라 창이 열린 채 확대 · 축소해도 화면 위 자리가 그대로다. </summary>
+        private float _panelLift;
+        private float _panelLiftVelocity;
+        private float _panelLiftGoal;
+        private int _panelFocusVersion = -1;
+        private bool _panelFocused;
+
+        /// <summary> transform 에 실제로 얹어 둔 Z 이동량(월드). </summary>
+        private float _appliedLiftZ;
+        private float _bottomMargin;
+
+        private void RemovePanelLift()
+        {
+            if (_appliedLiftZ == 0f) return;
+            transform.position += new Vector3(0f, 0f, _appliedLiftZ);
+            _appliedLiftZ = 0f;
+        }
+
+        private void ApplyPanelLift(float worldZ)
+        {
+            _appliedLiftZ = worldZ;
+            if (worldZ != 0f) transform.position -= new Vector3(0f, 0f, worldZ); // 카메라가 아래(-Z)로 가면 화면 속 땅은 올라간다
+        }
+
+        /// <summary> 창이 열려 있으면 목표 높이로, 닫히면 0 으로 부드럽게 옮긴다. 얹은 값을 걷어 낸 상태에서 호출한다. </summary>
+        private void UpdatePanelLift()
+        {
+            bool focused = BuildingPanelFocus.TryGet(out Vector3 point);
+            if (focused && (!_panelFocused || _panelFocusVersion != BuildingPanelFocus.Version))
+            {
+                // 열릴 때 한 번만 정한다. 열린 뒤 손으로 화면을 밀면 민 대로 따라가고 되돌리지 않는다.
+                _panelLiftGoal = PanelLiftFor(point);
+                _panelFocusVersion = BuildingPanelFocus.Version;
+            }
+            _panelFocused = focused;
+
+            float goal = focused ? _panelLiftGoal : 0f;
+            _panelLift = Mathf.SmoothDamp(_panelLift, goal, ref _panelLiftVelocity, PanelLiftSmoothSec,
+                                          Mathf.Infinity, Time.unscaledDeltaTime);
+            _panelLift = Mathf.Min(_panelLift, MaxPanelLift());
+            if (Mathf.Abs(_panelLift - goal) < 0.0005f) _panelLift = Mathf.Min(goal, MaxPanelLift());
+            if (_panelLift <= 0f)
+            {
+                _panelLift = 0f;
+                return;
+            }
+            ApplyPanelLift(_panelLift * WorldZPerScreenHeight());
+        }
+
+        /// <summary> 화면 높이 1 만큼이 지면 Z 로 몇 월드 단위인가(기울어진 직교 카메라). </summary>
+        private float WorldZPerScreenHeight()
+        {
+            float sinTilt = Mathf.Sin(_tiltAngle * Mathf.Deg2Rad);
+            return 2f * _cam.orthographicSize / Mathf.Max(0.001f, sinTilt);
+        }
+
+        /// <summary> 창 위쪽 끝과 그 위 빈 곳의 높이(둘 다 화면 높이 비율). </summary>
+        private static void GetPanelEdges(out float panelTop, out float free)
+        {
+            Rect safe = Screen.safeArea;
+            float h = Mathf.Max(1f, Screen.height);
+            panelTop = (safe.yMin + safe.height * PanelHeightRatio) / h;
+            free = safe.yMax / h - panelTop;
+        }
+
+        /// <summary> 이 땅이 창에 가려지지 않으려면 화면을 얼마나 올려야 하는가. 이미 보이면 0. </summary>
+        private float PanelLiftFor(Vector3 viewPoint)
+        {
+            GetPanelEdges(out float panelTop, out float free);
+            float y = _cam.WorldToScreenPoint(viewPoint).y / Mathf.Max(1f, Screen.height);
+            if (y >= panelTop + free * PanelClearRatio) return 0f;
+            return panelTop + free * PanelRestRatio - y;
+        }
+
+        /// <summary> 맵 아래쪽 끝이 창 위쪽 끝보다 위로 올라오지 않는 한도. 맵 밖 빈 곳은 창 뒤에만 있게 한다. </summary>
+        private float MaxPanelLift()
+        {
+            if (!_hasBounds) return 1f;
+            GetPanelEdges(out float panelTop, out _);
+            float edgeY = _cam.WorldToScreenPoint(new Vector3(_mapBounds.center.x, 0f, _mapBounds.min.z + _bottomMargin)).y
+                          / Mathf.Max(1f, Screen.height);
+            return Mathf.Max(0f, panelTop - edgeY);
         }
 
         // ====================================================================

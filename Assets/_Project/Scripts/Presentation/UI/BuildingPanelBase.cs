@@ -47,6 +47,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UniRx;
+using Hexiege.Core;
 using Hexiege.Domain;
 using Hexiege.Application;
 using Hexiege.Infrastructure;
@@ -219,6 +220,9 @@ namespace Hexiege.Presentation
 
             // 팝업 등장 애니메이션
             _popup?.Show();
+
+            // 창이 이 건물을 가리지 않게 카메라가 화면을 올리도록 알린다(CameraController 의 창 비켜 올리기).
+            BuildingPanelFocus.Open(_popup, ViewConverter.ToView(HexMetrics.HexToWorld(building.Position)));
 
             // 외부 탭 닫기 콜백 등록 (Close 호출되도록)
             // UIManager 공유 BlockingOverlay를 Popup 모드로 표시(터치 시 Close 호출).

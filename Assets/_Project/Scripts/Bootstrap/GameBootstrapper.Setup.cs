@@ -721,7 +721,8 @@ namespace Hexiege.Bootstrap
                 0f, // Y축은 높이 — 경계 불필요
                 Mathf.Abs(topLeft.z - bottomRight.z) + margin * 2);
 
-            _cameraController.SetBounds(center, size);
+            // 아래쪽 여유에서 마지막 줄 타일이 차지하는 만큼을 뺀다. 홀수 열은 반 칸 더 내려올 수 있어 한 칸을 뺀다.
+            _cameraController.SetBounds(center, size, Mathf.Max(0f, margin - HexMetrics.TileHeight));
 
             // 기본 줌 레벨 설정
             if (_mainCamera != null)

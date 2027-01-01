@@ -10,7 +10,7 @@
 //
 // 역할:
 //   1. 타일 팀 색상 표시 — Renderer.material.color를 팀별 색상으로 설정
-//   2. 선택 하이라이트 — 선택된 타일에 노란 틴트 적용
+//   2. 선택 하이라이트 — 선택된 타일의 원래 색을 밝힌다(금색 테두리는 SelectedTileOutline)
 //   3. 이벤트 구독 — GameEvents를 구독하여 자동 갱신
 //
 // Presentation 레이어 — Unity 의존 (MonoBehaviour, Renderer).
@@ -50,7 +50,7 @@ namespace Hexiege.Presentation
         private Material _sourceMaterial;
         private Renderer _materialRenderer;
 
-        /// <summary> 전역 설정 참조. 팀 색상, 선택 틴트 값을 읽어옴. </summary>
+        /// <summary> 전역 설정 참조. 팀 색상, 선택 밝기 값을 읽어옴. </summary>
         private GameConfig _config;
 
         // ====================================================================
@@ -224,8 +224,9 @@ namespace Hexiege.Presentation
 
             if (_isSelected)
             {
-                // 기존 색상에 노란 틴트를 곱하여 하이라이트 효과
-                baseColor *= _config.SelectedTint;
+                // 세 색을 같은 배수로 키워 팀 색은 그대로 두고 밝기만 올린다(알파는 그대로).
+                float k = _config.SelectedBrightness;
+                baseColor = new Color(baseColor.r * k, baseColor.g * k, baseColor.b * k, baseColor.a);
             }
 
             _materialInstance.SetColor("_BaseColor", baseColor);
