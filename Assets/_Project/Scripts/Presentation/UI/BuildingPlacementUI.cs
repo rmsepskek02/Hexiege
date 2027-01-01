@@ -445,6 +445,21 @@ namespace Hexiege.Presentation
             }
         }
 
+        /// <summary>
+        /// 건물 종류에 맞는 그림을 돌려준다(없으면 null). 방어탑 · 채굴소 창(BuildingActionPanelUI)이
+        /// 같은 그림 목록을 따로 들지 않고 이 창의 목록을 빌려 쓴다.
+        /// </summary>
+        public Sprite GetBuildingIcon(BuildingType type, TeamId team, RaceId race)
+        {
+            var list = GetBuildingList(team, race);
+            if (list == null) return null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].type == type) return list[i].icon;
+            }
+            return null;
+        }
+
         private void UpdateBuildingStatsText(TeamId team, RaceId race)
         {
             var list = GetBuildingList(team, race);

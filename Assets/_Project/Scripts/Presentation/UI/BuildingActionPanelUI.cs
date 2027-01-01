@@ -62,6 +62,29 @@ namespace Hexiege.Presentation
                  "현재는 철거 버튼이 놓인 슬롯 하나만 연결돼 있다. 나중에 건물 타입별로 다른 버튼을 추가할 수 있다.")]
         [SerializeField] private List<Button> _activeSlotButtons;
 
+        // ====================================================================
+        // [2027-01-01] 건물 그림과 능력치 — 철거 칸 하나만 있어 비어 보이던 창을 채운다
+        // ====================================================================
+
+        [Header("건물 그림과 능력치")]
+        [Tooltip("건물 그림 목록을 빌려 올 건물 배치 창.")]
+        [SerializeField] private BuildingPlacementUI _iconSource;
+
+        [Tooltip("왼쪽 큰 칸에 보여 줄 건물 그림.")]
+        [SerializeField] private Image _buildingImage;
+
+        [Tooltip("능력치 이름 글자(위에서부터). 아래 값 글자와 순서가 같다. 쓰지 않는 줄은 빈 글자가 된다.")]
+        [SerializeField] private List<TMPro.TextMeshProUGUI> _statLabels;
+
+        [Tooltip("능력치 값 글자(위에서부터).")]
+        [SerializeField] private List<TMPro.TextMeshProUGUI> _statValues;
+
+        /// <summary> 채굴소가 초당 버는 골드. 조합 루트가 게임 설정 값을 넣는다. 0 이하면 그 줄을 보이지 않는다. </summary>
+        private float _miningGoldPerSecond;
+
+        /// <summary> 지금 화면에 적힌 체력. 값이 바뀐 프레임에만 글자를 다시 쓴다. </summary>
+        private int _shownHp = -1;
+
         /// <summary>
         /// _allSlotButtons와 1:1로 매칭되는 CanvasGroup 캐시 리스트.
         /// Initialize()에서 자동으로 채워진다.
@@ -222,6 +245,8 @@ namespace Hexiege.Presentation
             if (building != null && building.Type == BuildingType.AutoTower) ShowTowerRange(building);
             else HideTowerRange("NotTower");
 
+            ShowBuildingInfo(building);
+
             // 슬롯 버튼이 미배선이면 처리할 것이 없다.
             if (_allSlotButtons == null) return;
 
@@ -256,6 +281,71 @@ namespace Hexiege.Presentation
         // ====================================================================
         // [2026-11-09] AutoTower 공격 범위 표시 — 열기 · 닫기 훅
         // ====================================================================
+
+        /// <summary> 채굴소 창에 보여 줄 초당 골드(게임 설정 값)를 넣는다. 조합 루트가 1회 부른다. </summary>
+        public void SetMiningIncome(float goldPerSecond)
+        {
+            _miningGoldPerSecond = goldPerSecond;
+        }
+
+        /// <summary>
+        /// 건물 그림과 능력치를 채운다.
+        ///   - 방어탑: 체력 · 공격력 · 사거리 · 공격 간격. 수치는 판정이 쓰는 것과 같은 BuildingStats 에서 읽는다.
+        ///   - 채굴소: 체력 · 초당 골드.
+        ///   - 그 밖(전용 창이 배선되지 않아 이 창으로 온 건물): 체력만.
+        /// </summary>
+        private void ShowBuildingInfo(BuildingData building)
+        {
+            _shownHp = -1;
+            for (int i = 0; _statLabels != null && i < _statLabels.Count; i++) SetStat(i, string.Empty, string.Empty);
+            if (building == null) return;
+
+            RaceId race = building.Team == TeamId.Blue ? GameRaceContext.BlueRace : GameRaceContext.RedRace;
+
+            if (_buildingImage != null)
+            {
+                Sprite icon = _iconSource != null ? _iconSource.GetBuildingIcon(building.Type, building.Team, race) : null;
+                _buildingImage.sprite = icon;
+                _buildingImage.enabled = icon != null;
+            }
+
+            RefreshHp();
+
+            if (building.Type == BuildingType.AutoTower)
+            {
+                SetStat(1, "공격력", $"{BuildingStats.GetAttackPower(building.Type, race)}");
+                SetStat(2, "사거리", $"{BuildingStats.GetAttackRange(building.Type, race):0.#}칸");
+                SetStat(3, "공격 간격", $"{BuildingStats.GetAttackCooldown(building.Type, race):0.#}초");
+            }
+            else if (building.Type == BuildingType.MiningPost && _miningGoldPerSecond > 0f)
+            {
+                SetStat(1, "초당 골드", $"{_miningGoldPerSecond:0.#}");
+            }
+        }
+
+        private void SetStat(int index, string label, string value)
+        {
+            if (_statLabels != null && index < _statLabels.Count && _statLabels[index] != null)
+                _statLabels[index].text = label;
+            if (_statValues != null && index < _statValues.Count && _statValues[index] != null)
+                _statValues[index].text = value;
+        }
+
+        /// <summary> 체력 줄 갱신. 가득 차 있으면 한 숫자, 깎였으면 「남은 체력/최대 체력」. </summary>
+        private void RefreshHp()
+        {
+            if (_currentBuilding == null || _currentBuilding.Hp == _shownHp) return;
+            _shownHp = _currentBuilding.Hp;
+            SetStat(0, "체력", _shownHp >= _currentBuilding.MaxHp
+                ? $"{_currentBuilding.MaxHp}"
+                : $"{_shownHp}/{_currentBuilding.MaxHp}");
+        }
+
+        private void Update()
+        {
+            // 창이 열려 있는 동안 공격받으면 체력 숫자가 따라 내려가게 한다(값이 바뀐 프레임에만 글자를 쓴다).
+            if (IsOpen) RefreshHp();
+        }
 
         /// <summary>
         /// 범위 표시에 쓸 탑 공격 UseCase 공급 함수를 넣는다. 조합 루트(GameBootstrapper)가 1회 부른다.
