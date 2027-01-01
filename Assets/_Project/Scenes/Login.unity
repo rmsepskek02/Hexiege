@@ -119,6 +119,30 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!114 &3405912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 497799593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
+--- !u!114 &61090713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1328854303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &73106099
 GameObject:
   m_ObjectHideFlags: 0
@@ -364,6 +388,7 @@ GameObject:
   - component: {fileID: 139215858}
   - component: {fileID: 139215857}
   - component: {fileID: 139215856}
+  - component: {fileID: 1803714198}
   m_Layer: 0
   m_Name: SkipButton
   m_TagString: Untagged
@@ -493,6 +518,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 139215854}
   m_CullTransparentMesh: 1
+--- !u!114 &149636081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 230180105}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &197093598
 GameObject:
   m_ObjectHideFlags: 0
@@ -642,6 +679,7 @@ GameObject:
   - component: {fileID: 230180110}
   - component: {fileID: 230180109}
   - component: {fileID: 230180108}
+  - component: {fileID: 149636081}
   m_Layer: 0
   m_Name: CancelButton
   m_TagString: Untagged
@@ -734,7 +772,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7810088207335664269, guid: c73bfdc87b0d2374f9dd76d6be2051ff, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -844,6 +882,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 641343734}
   - {fileID: 830949049}
   - {fileID: 481478949}
   m_Father: {fileID: 528281120}
@@ -865,6 +904,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90bca02a55731bb42985beb152b7788a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.SafeAreaFitter
+--- !u!222 &326727781
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801712535}
+  m_CullTransparentMesh: 1
 --- !u!1 &333063748
 GameObject:
   m_ObjectHideFlags: 0
@@ -1633,6 +1680,7 @@ GameObject:
   - component: {fileID: 481478949}
   - component: {fileID: 481478951}
   - component: {fileID: 481478950}
+  - component: {fileID: 1871709316}
   m_Layer: 0
   m_Name: TapToStartText
   m_TagString: Untagged
@@ -1654,8 +1702,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 307747196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.1, y: 0.9}
-  m_AnchorMax: {x: 0.9, y: 0.8}
+  m_AnchorMin: {x: 0.05, y: 0.09}
+  m_AnchorMax: {x: 0.95, y: 0.17}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -1688,8 +1736,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1772,6 +1820,7 @@ GameObject:
   - component: {fileID: 497799597}
   - component: {fileID: 497799596}
   - component: {fileID: 497799595}
+  - component: {fileID: 3405912}
   m_Layer: 0
   m_Name: ConfirmButton
   m_TagString: Untagged
@@ -1967,6 +2016,25 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!224 &641343734
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801712535}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 307747196}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.05, y: 0.7}
+  m_AnchorMax: {x: 0.95, y: 0.95}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &682360618
 GameObject:
   m_ObjectHideFlags: 0
@@ -2343,6 +2411,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &801712535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 641343734}
+  - component: {fileID: 326727781}
+  - component: {fileID: 1932718464}
+  m_Layer: 0
+  m_Name: LogoImage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
 --- !u!1 &830949048
 GameObject:
   m_ObjectHideFlags: 0
@@ -2354,6 +2440,7 @@ GameObject:
   - component: {fileID: 830949049}
   - component: {fileID: 830949051}
   - component: {fileID: 830949050}
+  - component: {fileID: 1783349047}
   m_Layer: 0
   m_Name: StatusText
   m_TagString: Untagged
@@ -2375,8 +2462,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 307747196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.1, y: 0.9}
-  m_AnchorMax: {x: 0.9, y: 0.8}
+  m_AnchorMin: {x: 0.05, y: 0.09}
+  m_AnchorMax: {x: 0.95, y: 0.17}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -2409,8 +2496,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2480,6 +2567,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 830949048}
   m_CullTransparentMesh: 1
+--- !u!114 &876144930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2097994374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &883647278
 GameObject:
   m_ObjectHideFlags: 0
@@ -2583,6 +2682,18 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &893194766
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1230125915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &924767105
 GameObject:
   m_ObjectHideFlags: 0
@@ -4237,6 +4348,7 @@ GameObject:
   - component: {fileID: 1230125919}
   - component: {fileID: 1230125918}
   - component: {fileID: 1230125917}
+  - component: {fileID: 893194766}
   m_Layer: 0
   m_Name: EmailLoginButton
   m_TagString: Untagged
@@ -4349,7 +4461,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7810088207335664269, guid: c73bfdc87b0d2374f9dd76d6be2051ff, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4445,6 +4557,7 @@ GameObject:
   - component: {fileID: 1328854307}
   - component: {fileID: 1328854306}
   - component: {fileID: 1328854305}
+  - component: {fileID: 61090713}
   m_Layer: 0
   m_Name: AnonymousButton
   m_TagString: Untagged
@@ -4557,7 +4670,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7810088207335664269, guid: c73bfdc87b0d2374f9dd76d6be2051ff, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4724,6 +4837,7 @@ GameObject:
   - component: {fileID: 1403884882}
   - component: {fileID: 1403884881}
   - component: {fileID: 1403884880}
+  - component: {fileID: 1804685328}
   m_Layer: 0
   m_Name: GoogleLoginButton
   m_TagString: Untagged
@@ -4836,7 +4950,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7810088207335664269, guid: c73bfdc87b0d2374f9dd76d6be2051ff, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5877,6 +5991,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1783349047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830949048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!1001 &1790501918
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5999,6 +6127,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &1803714198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139215854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
+--- !u!114 &1804685328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1403884878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &1861454212
 GameObject:
   m_ObjectHideFlags: 0
@@ -6074,6 +6226,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1861454212}
   m_CullTransparentMesh: 1
+--- !u!114 &1871709316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481478948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
+--- !u!114 &1932718464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 801712535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 3bf571dd6899426b9a763e1b8ee3d5e8, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &2096585236
 GameObject:
   m_ObjectHideFlags: 0
@@ -6117,6 +6313,7 @@ GameObject:
   - component: {fileID: 2097994379}
   - component: {fileID: 2097994378}
   - component: {fileID: 2097994377}
+  - component: {fileID: 876144930}
   m_Layer: 0
   m_Name: ConfirmButton
   m_TagString: Untagged
@@ -6209,7 +6406,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -516162148069196136, guid: 2471f7193a4b0de4e91b407ad28b495e, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4

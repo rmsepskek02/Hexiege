@@ -288,7 +288,7 @@ namespace Hexiege.Presentation
             SetLayout(_scrollRect != null ? _scrollRect.gameObject : null, pageHeight, 0f);
             SetLayout(_prevPageButton != null && _prevPageButton.transform.parent != null
                 ? _prevPageButton.transform.parent.gameObject
-                : null, 64f, 0f);
+                : null, 84f, 0f);
 
             if (_headerButtons != null)
             {
@@ -303,7 +303,9 @@ namespace Hexiege.Presentation
                 StyleText(_prevPageButton.GetComponentInChildren<TextMeshProUGUI>(true), 24, TextAlignmentOptions.Center, Color.black);
             if (_nextPageButton != null)
                 StyleText(_nextPageButton.GetComponentInChildren<TextMeshProUGUI>(true), 24, TextAlignmentOptions.Center, Color.black);
-            StyleButton(_refreshButton, 23);
+            // 하늘색 버튼 위에서는 검은 글자가 읽힌다(다른 화면의 새로고침과 같은 색).
+            StyleText(_refreshButton != null ? _refreshButton.GetComponentInChildren<TextMeshProUGUI>(true) : null,
+                30, TextAlignmentOptions.Center, Color.black);
             StyleText(_pageText, 25, TextAlignmentOptions.Center, Color.white);
             // 페이지 이동은 기존 화살표 Graphic으로 표시한다. 자식 문구만 숨겨 버튼 입력을 유지한다.
             ApplyGroupVisibility(EnsureGroup(_prevPageButton != null

@@ -60,6 +60,7 @@
 
 **규칙 1. 철거 가능 범위**
 Castle(본기지)을 제외한 모든 건물은 철거할 수 있다.
+내 성을 누르면 공용 창(`BuildingActionPanelUI`)이 그림과 경기 중 실제 체력만 보여 주며 철거 버튼은 나오지 않는다. 철거 요청은 패널, 실행(`BuildingPlacementUseCase.DemolishBuilding`), 서버 세 곳에서 막는다. *(2027-01-01 추가 — 사용자 「성 창도 만들어줘」)*
 
 ---
 

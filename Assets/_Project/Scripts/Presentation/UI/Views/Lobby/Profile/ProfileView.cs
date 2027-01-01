@@ -52,6 +52,15 @@ namespace Hexiege.Presentation
         [Tooltip("확장 프로필 배경. 기존 어두운 패널의 테두리를 Sliced로 유지한다.")]
         [SerializeField] private Sprite _panelSprite;
 
+        [Tooltip("계정 삭제 버튼 그림(빨간 보석 틀). 되돌릴 수 없는 버튼임을 색으로 보여 준다.")]
+        [SerializeField] private Sprite _dangerButtonSprite;
+
+        /// <summary> 프로필 창 높이. 안쪽 여백 + 계정 + 정보 여덟 줄 + 안내 + 계정 삭제의 합에 조금 여유를 둔 값이다. </summary>
+        private const float PanelHeight = 1290f;
+
+        /// <summary> 버튼이 놓인 줄(닉네임, 전적)의 높이. 위아래 여백 8을 빼면 버튼 높이는 88이다. </summary>
+        private const float ButtonRowHeight = 104f;
+
         [Header("닉네임/코드")]
         [Tooltip("닉네임#코드 표시 텍스트(예: 전사#4729).")]
         [SerializeField] private TextMeshProUGUI _nicknameText;
@@ -377,9 +386,9 @@ namespace Hexiege.Presentation
 
         /// <summary>
         /// 내 순위를 조회해 텍스트에 바인딩한다.
-        ///   총게임수 20 미만: "랭킹: 순위 없음 (20판 이상 필요)"
-        ///   20 이상 & 순위 있음: "랭킹: N위"
-        ///   20 이상 & 순위 없음: "랭킹: 순위 없음"
+        ///   총게임수 20 미만: "순위 없음 (20판 이상 필요)"
+        ///   20 이상 & 순위 있음: "N위"
+        ///   20 이상 & 순위 없음: "순위 없음" (앞의 「랭킹 :」은 줄 이름 글자가 이미 보여 준다)
         /// (문턱값은 랭킹 UseCase 의 최소 게임 수 상수가 단일 소스다.)
         /// </summary>
         private async System.Threading.Tasks.Task RefreshMyRankAsync(int totalGames, string owner)
@@ -389,13 +398,13 @@ namespace Hexiege.Presentation
 
             if (totalGames < RankingUseCase.MinGamesForRank)
             {
-                _myRankText.text = $"랭킹: 순위 없음 ({RankingUseCase.MinGamesForRank}판 이상 필요)";
+                _myRankText.text = $"순위 없음 ({RankingUseCase.MinGamesForRank}판 이상 필요)";
                 return;
             }
 
             int rank = _rankingUseCase != null ? await _rankingUseCase.GetMyRankAsync() : -1;
             if (!IsProfileOwnerCurrent(owner)) return; // 기다리는 사이 화면이나 계정이 바뀌었다
-            _myRankText.text = rank > 0 ? $"랭킹: {rank}위" : "랭킹: 순위 없음";
+            _myRankText.text = rank > 0 ? $"{rank}위" : "순위 없음";
         }
 
         /// <summary>
@@ -661,7 +670,11 @@ namespace Hexiege.Presentation
 
             RectTransform panelRt = _profileContentPanel.GetComponent<RectTransform>();
             // 이전 좁은 영역: (.055, .245)~(.945, .875). 외곽 탭 안에서 사용 가능한 영역을 넓힌다.
-            SetAnchors(panelRt, new Vector2(0.035f, 0.055f), new Vector2(0.965f, 0.95f));
+            // [2027-01-01] 화면 아래까지 늘리면 창의 절반이 비어 보여, 위쪽 경계에서 내용 높이만큼만 내려온다.
+            SetAnchors(panelRt, new Vector2(0.035f, 0.95f), new Vector2(0.965f, 0.95f));
+            panelRt.pivot = new Vector2(0.5f, 1f);
+            panelRt.sizeDelta = new Vector2(0f, PanelHeight);
+            panelRt.anchoredPosition = Vector2.zero;
 
             Image panelImage = EnsureImage(_profileContentPanel);
             // 이전 반투명 단색(0.08, 0.07, 0.06, 0.62) 대신 직렬화된 기존 패널 이미지를 사용한다.
@@ -707,10 +720,17 @@ namespace Hexiege.Presentation
                 statsLayout.childForceExpandHeight = false;
                 foreach (Transform row in statsContainer)
                 {
-                    float height = row.name == "NicknameRow" ? 168f :
+                    float height = row.name == "NicknameRow" ? ButtonRowHeight :
                         (row.name == "LastSessionRow" || row.name == "MyRankRow" ? 104f :
-                        (row.name == "StatsHeaderRow" ? 56f : 72f));
+                        (row.name == "StatsHeaderRow" ? ButtonRowHeight : 72f));
                     SetLayout(row.gameObject, height, 0f);
+                    // 버튼이 있는 두 줄: 버튼 높이가 같도록 위아래 여백을 주고, 남는 너비는 글자가 가져간다.
+                    if ((row.name == "NicknameRow" || row.name == "StatsHeaderRow") &&
+                        row.TryGetComponent(out HorizontalLayoutGroup buttonRow))
+                    {
+                        buttonRow.padding = new RectOffset(0, 0, 8, 8);
+                        buttonRow.childForceExpandWidth = false;
+                    }
                     foreach (TextMeshProUGUI text in row.GetComponentsInChildren<TextMeshProUGUI>(true))
                     {
                         text.fontStyle &= ~(FontStyles.Bold | FontStyles.Italic);
@@ -724,7 +744,7 @@ namespace Hexiege.Presentation
             MoveToPanel(_statusText != null ? _statusText.transform : null, 64f, 0f);
             // 계정 삭제 버튼은 로그아웃 버튼을 복제해 만들므로, 로그아웃을 숨기기 전에 먼저 만든다.
             EnsureDeleteAccountButton();
-            MoveToPanel(_deleteAccountButton != null ? _deleteAccountButton.transform : null, 88f, 0f);
+            PlaceDeleteAccountButton();
             HideWithoutLayout(_anonymousSection);
             HideWithoutLayout(_logoutButton != null ? _logoutButton.gameObject : null);
 
@@ -738,7 +758,20 @@ namespace Hexiege.Presentation
                 _accountInfoText.richText = false;
                 _accountInfoText.overflowMode = TextOverflowModes.Ellipsis;
             }
-            StyleText(_nicknameText, 42, TextAlignmentOptions.Center, Color.white);
+            StyleText(_nicknameText, 42, TextAlignmentOptions.Left, Color.white);
+            if (_nicknameText != null)
+            {
+                // 긴 닉네임은 글자를 줄여 한 줄에 담고, 그래도 넘치면 끝을 「…」으로 줄인다.
+                _nicknameText.enableAutoSizing = true;
+                _nicknameText.fontSizeMin = 24f;
+                _nicknameText.fontSizeMax = 42f;
+                _nicknameText.textWrappingMode = TextWrappingModes.NoWrap;
+                _nicknameText.overflowMode = TextOverflowModes.Ellipsis;
+                SetFlexibleWidth(_nicknameText.gameObject);
+            }
+            // 「전적」 글자가 남는 너비를 가져가 새로고침 버튼을 오른쪽 끝에 붙인다.
+            Transform statsLabel = FindDeep(transform, "StatsLabel");
+            if (statsLabel != null) SetFlexibleWidth(statsLabel.gameObject);
             StyleText(_totalGamesText, 36, TextAlignmentOptions.Right, Color.white);
             StyleText(_winsText, 36, TextAlignmentOptions.Right, Color.white);
             StyleText(_lossesText, 36, TextAlignmentOptions.Right, Color.white);
@@ -748,14 +781,17 @@ namespace Hexiege.Presentation
             StyleText(_statusText, 32, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.62f, 1f));
 
             StyleButton(_changeNicknameButton, 36);
-            StyleButton(_refreshButton, 36);
+            StyleButton(_refreshButton, 32);
             StyleButton(_logoutButton, 36);
             StyleButton(_deleteAccountButton, 36);
+            TextMeshProUGUI deleteLabel = _deleteAccountButton != null
+                ? _deleteAccountButton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            if (deleteLabel != null) deleteLabel.color = Color.white; // 빨간 버튼 위에서는 흰 글자가 읽힌다
             foreach (Button button in new[] { _changeNicknameButton, _refreshButton })
             {
                 if (button == null) continue;
                 if (!button.TryGetComponent(out LayoutElement size)) size = button.gameObject.AddComponent<LayoutElement>();
-                size.minWidth = size.preferredWidth = 216f;
+                size.minWidth = size.preferredWidth = 168f;
                 size.flexibleWidth = 0f;
             }
 
@@ -763,6 +799,46 @@ namespace Hexiege.Presentation
             HideNamed(transform, "BackButton");
             HideSiblingsExceptProfilePanel();
 
+        }
+
+        /// <summary>
+        /// 계정 삭제 버튼을 빈 줄 하나로 감싸 창 아래 가운데에 작게 놓고 빨간색으로 바꾼다.
+        /// 세로 배치는 자식 너비를 창 너비로 늘리므로, 감싸는 줄이 있어야 작은 너비를 지킬 수 있다.
+        /// </summary>
+        private void PlaceDeleteAccountButton()
+        {
+            if (_deleteAccountButton == null || _profileContentPanel == null) return;
+
+            GameObject row = FindOrCreateChild(_profileContentPanel.transform, "DeleteAccountRow");
+            row.transform.SetAsLastSibling();
+            SetLayout(row, 92f, 0f);
+            if (!row.TryGetComponent(out HorizontalLayoutGroup group)) group = row.AddComponent<HorizontalLayoutGroup>();
+            group.childAlignment = TextAnchor.MiddleCenter;
+            group.childControlWidth = true;
+            group.childControlHeight = true;
+            group.childForceExpandWidth = false;
+            group.childForceExpandHeight = true;
+
+            _deleteAccountButton.transform.SetParent(row.transform, false);
+            SetLayout(_deleteAccountButton.gameObject, 92f, 0f);
+            LayoutElement size = _deleteAccountButton.GetComponent<LayoutElement>();
+            size.minWidth = size.preferredWidth = 360f;
+            size.flexibleWidth = 0f;
+            SetGroupVisible(EnsureCanvasGroup(_deleteAccountButton.gameObject), true);
+
+            if (_dangerButtonSprite != null && _deleteAccountButton.TryGetComponent(out Image image))
+            {
+                image.sprite = _dangerButtonSprite;
+                if (_deleteAccountButton.TryGetComponent(out GemButtonShape shape)) shape.Apply();
+            }
+        }
+
+        private static void SetFlexibleWidth(GameObject go)
+        {
+            if (!go.TryGetComponent(out LayoutElement layout)) layout = go.AddComponent<LayoutElement>();
+            layout.minWidth = 0f;
+            layout.preferredWidth = 0f;
+            layout.flexibleWidth = 1f;
         }
 
         private TextMeshProUGUI CreatePanelText(string objectName, string defaultText)

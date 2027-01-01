@@ -97,7 +97,7 @@ namespace Hexiege.Presentation
                     {
                         int min = sec / 60;
                         int s = sec % 60;
-                        _statusText.text = $"매칭 중... {min:00}:{s:00}";
+                        _statusText.text = $"상대를 찾고 있어요\n{min:00}:{s:00}";
                     }
                 })
                 .AddTo(_disposables);

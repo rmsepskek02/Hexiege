@@ -361,12 +361,13 @@ namespace Hexiege.Presentation
         {
             RectTransform panelRt = _panel != null ? _panel.GetComponent<RectTransform>() : null;
             if (panelRt != null)
-                SetAnchors(panelRt, new Vector2(0.08f, 0.30f), new Vector2(0.92f, 0.72f));
+                SetAnchors(panelRt, new Vector2(0.08f, 0.32f), new Vector2(0.92f, 0.68f));
 
             GameObject panelGo = _panel != null ? _panel.gameObject : null;
             if (panelGo != null && panelGo.TryGetComponent(out VerticalLayoutGroup panelLayout))
             {
-                panelLayout.padding = new RectOffset(30, 30, 24, 24);
+                // 창 그림의 나무 틀(좌우 85, 상하 70) 안쪽에 내용이 들어가게 한다.
+                panelLayout.padding = new RectOffset(91, 91, 76, 76);
                 panelLayout.spacing = 12f;
                 panelLayout.childControlWidth = true;
                 panelLayout.childControlHeight = true;
@@ -378,22 +379,25 @@ namespace Hexiege.Presentation
             StyleInput(_nicknameInput);
             StyleText(_paidNoticeText, 25, TextAlignmentOptions.Center, Color.white);
             StyleText(_statusText, 23, TextAlignmentOptions.Center, new Color(1f, 0.66f, 0.62f, 1f));
-            StyleButton(_confirmButton, 28);
-            StyleButton(_cancelButton, 28);
-            StyleButton(_purchaseButton, 26);
+            StyleButton(_confirmButton, 34);
+            StyleButton(_cancelButton, 34);
+            TextMeshProUGUI cancelLabel = _cancelButton != null
+                ? _cancelButton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            if (cancelLabel != null) cancelLabel.color = Color.white; // 빨간 버튼 위에서는 흰 글자가 읽힌다
+            StyleButton(_purchaseButton, 30);
 
             SetLayout(_titleText != null ? _titleText.gameObject : null, 58f, 0f);
             SetLayout(_freeSectionGroup != null ? _freeSectionGroup.gameObject : null, 92f, 0f);
             SetLayout(_nicknameInput != null ? _nicknameInput.gameObject : null, 82f, 0f);
-            SetLayout(_paidSectionGroup != null ? _paidSectionGroup.gameObject : null, 126f, 0f);
+            SetLayout(_paidSectionGroup != null ? _paidSectionGroup.gameObject : null, 158f, 0f);
             SetLayout(_paidNoticeText != null ? _paidNoticeText.gameObject : null, 62f, 0f);
-            SetLayout(_purchaseButton != null ? _purchaseButton.gameObject : null, 64f, 0f);
+            SetLayout(_purchaseButton != null ? _purchaseButton.gameObject : null, 84f, 0f);
             SetLayout(_statusText != null ? _statusText.gameObject : null, 34f, 0f);
 
             Transform buttonRow = _confirmButton != null ? _confirmButton.transform.parent : null;
             if (buttonRow != null)
             {
-                SetLayout(buttonRow.gameObject, 76f, 0f);
+                SetLayout(buttonRow.gameObject, 92f, 0f);
                 if (buttonRow.TryGetComponent(out HorizontalLayoutGroup rowLayout))
                 {
                     rowLayout.spacing = 14f;
@@ -404,8 +408,8 @@ namespace Hexiege.Presentation
                 }
             }
 
-            SetLayout(_confirmButton != null ? _confirmButton.gameObject : null, 76f, 0f, 1f);
-            SetLayout(_cancelButton != null ? _cancelButton.gameObject : null, 76f, 0f, 1f);
+            SetLayout(_confirmButton != null ? _confirmButton.gameObject : null, 92f, 0f, 1f);
+            SetLayout(_cancelButton != null ? _cancelButton.gameObject : null, 92f, 0f, 1f);
         }
 
         private static void StyleInput(TMP_InputField input)

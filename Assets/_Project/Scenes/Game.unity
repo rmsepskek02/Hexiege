@@ -765,7 +765,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &14823354
 MonoBehaviour:
@@ -805,6 +805,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 14823352}
   m_CullTransparentMesh: 1
+--- !u!114 &17119865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331427699}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &20925541
 GameObject:
   m_ObjectHideFlags: 0
@@ -1911,6 +1923,18 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &45491158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 975996726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &49702737
 GameObject:
   m_ObjectHideFlags: 0
@@ -2122,6 +2146,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &65258656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 533425193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!222 &68915531
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2301,6 +2339,7 @@ GameObject:
   - component: {fileID: 78161653}
   - component: {fileID: 78161652}
   - component: {fileID: 78161655}
+  - component: {fileID: 152273169}
   m_Layer: 0
   m_Name: ResetButton
   m_TagString: Untagged
@@ -2393,7 +2432,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7982316007195390957, guid: 3b00ecab16b9c2a4e968d2e9dfc0629c, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3641,6 +3680,18 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &116261496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978228654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &118494265
 GameObject:
   m_ObjectHideFlags: 0
@@ -3979,6 +4030,20 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &125262349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2071920493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!1 &129040345
 GameObject:
   m_ObjectHideFlags: 0
@@ -4461,6 +4526,18 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &152273169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78161650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!114 &157342396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4553,6 +4630,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &160209185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 361844955}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &163004167
 GameObject:
   m_ObjectHideFlags: 0
@@ -4907,6 +4996,7 @@ GameObject:
   - component: {fileID: 174582603}
   - component: {fileID: 174582602}
   - component: {fileID: 180300560}
+  - component: {fileID: 201608541}
   m_Layer: 0
   m_Name: ProfileButton
   m_TagString: Untagged
@@ -4999,7 +5089,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -2404238237900298776, guid: 9d7b5814df8be874a9391a8b5a3ed4ec, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5949,6 +6039,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 201315234}
   m_CullTransparentMesh: 1
+--- !u!114 &201608541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 174582600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &203499422
 GameObject:
   m_ObjectHideFlags: 0
@@ -8996,6 +9098,9 @@ MonoBehaviour:
   - {fileID: 708958491}
   - {fileID: 1838118029}
   - {fileID: 1519525962}
+  _castleIconBlue: {fileID: 21300000, guid: ec9ea4a8e628de64c9ed1c2baa35a0fb, type: 3}
+  _castleIconRed: {fileID: 21300000, guid: 57378d5b51d05f247bbc280025075ed9, type: 3}
+  _bottomHint: {fileID: 1567244432}
 --- !u!114 &291771321
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9561,6 +9666,7 @@ GameObject:
   - component: {fileID: 307988812}
   - component: {fileID: 307988811}
   - component: {fileID: 1785745160}
+  - component: {fileID: 471053981}
   m_Layer: 0
   m_Name: SoundButton
   m_TagString: Untagged
@@ -9653,7 +9759,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -2404238237900298776, guid: 9d7b5814df8be874a9391a8b5a3ed4ec, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -11282,6 +11388,7 @@ GameObject:
   - component: {fileID: 361844958}
   - component: {fileID: 361844957}
   - component: {fileID: 910006040}
+  - component: {fileID: 160209185}
   m_Layer: 0
   m_Name: CancelButton
   m_TagString: Untagged
@@ -11374,7 +11481,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 2225497742338764923, guid: 7623786338b78ec44a4aa71170132a25, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -12186,7 +12293,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -14071,6 +14178,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 468768149}
   m_CullTransparentMesh: 1
+--- !u!114 &471053981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307988809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &471571060
 GameObject:
   m_ObjectHideFlags: 0
@@ -15393,6 +15512,7 @@ GameObject:
   - component: {fileID: 533425194}
   - component: {fileID: 533425196}
   - component: {fileID: 533425195}
+  - component: {fileID: 65258656}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -15466,8 +15586,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -16637,6 +16757,7 @@ GameObject:
   - component: {fileID: 558794447}
   - component: {fileID: 558794449}
   - component: {fileID: 558794448}
+  - component: {fileID: 1506212198}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -16710,8 +16831,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -18826,7 +18947,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &673549273
 MonoBehaviour:
@@ -19983,7 +20104,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -21906,6 +22027,18 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
+--- !u!114 &774084175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380616209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &777706607
 GameObject:
   m_ObjectHideFlags: 0
@@ -21992,6 +22125,20 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &780888845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1212084959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!1 &781097379
 GameObject:
   m_ObjectHideFlags: 0
@@ -22027,7 +22174,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &781097381
 MonoBehaviour:
@@ -22225,6 +22372,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 784492563}
   m_CullTransparentMesh: 1
+--- !u!114 &785634744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1748682329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &786316662
 GameObject:
   m_ObjectHideFlags: 0
@@ -23074,6 +23233,18 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: 1
   m_LayoutPriority: 1
+--- !u!114 &844938865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1555752450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &857822474
 GameObject:
   m_ObjectHideFlags: 0
@@ -26085,7 +26256,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &932910681
 MonoBehaviour:
@@ -26179,7 +26350,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -26211,6 +26382,20 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &939183704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1368959521}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!1 &946572376
 GameObject:
   m_ObjectHideFlags: 0
@@ -26762,6 +26947,7 @@ GameObject:
   - component: {fileID: 975996730}
   - component: {fileID: 975996729}
   - component: {fileID: 975996728}
+  - component: {fileID: 45491158}
   m_Layer: 0
   m_Name: DeclineButton
   m_TagString: Untagged
@@ -26854,7 +27040,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 2225497742338764923, guid: 7623786338b78ec44a4aa71170132a25, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -27622,6 +27808,7 @@ GameObject:
   - component: {fileID: 1038239207}
   - component: {fileID: 1038239206}
   - component: {fileID: 1038239205}
+  - component: {fileID: 1731819731}
   m_Layer: 0
   m_Name: OnButton
   m_TagString: Untagged
@@ -27714,7 +27901,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -516162148069196136, guid: 2471f7193a4b0de4e91b407ad28b495e, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -28389,7 +28576,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -32186,6 +32373,7 @@ GameObject:
   - component: {fileID: 1212084960}
   - component: {fileID: 1212084962}
   - component: {fileID: 1212084961}
+  - component: {fileID: 780888845}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -32259,8 +32447,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -35938,6 +36126,7 @@ GameObject:
   - component: {fileID: 1331427702}
   - component: {fileID: 1331427701}
   - component: {fileID: 1969241571}
+  - component: {fileID: 17119865}
   m_Layer: 0
   m_Name: ForfeitButton
   m_TagString: Untagged
@@ -36030,7 +36219,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 2225497742338764923, guid: 7623786338b78ec44a4aa71170132a25, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -37081,6 +37270,7 @@ GameObject:
   - component: {fileID: 1368959522}
   - component: {fileID: 1368959524}
   - component: {fileID: 1368959523}
+  - component: {fileID: 939183704}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -37154,8 +37344,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -37304,6 +37494,7 @@ GameObject:
   - component: {fileID: 1380616213}
   - component: {fileID: 1380616212}
   - component: {fileID: 1380616211}
+  - component: {fileID: 774084175}
   m_Layer: 0
   m_Name: ButtonArea
   m_TagString: Untagged
@@ -37396,7 +37587,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -516162148069196136, guid: 2471f7193a4b0de4e91b407ad28b495e, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -38023,6 +38214,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1019088495}
   m_CullTransparentMesh: 1
+--- !u!114 &1411479608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1627294648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &1412043031
 GameObject:
   m_ObjectHideFlags: 0
@@ -40134,6 +40337,20 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1506212198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 558794446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!1 &1513619013
 GameObject:
   m_ObjectHideFlags: 0
@@ -40548,6 +40765,7 @@ GameObject:
   - component: {fileID: 1533283545}
   - component: {fileID: 1533283544}
   - component: {fileID: 1533283547}
+  - component: {fileID: 1991790072}
   m_Layer: 0
   m_Name: BackButton
   m_TagString: Untagged
@@ -40640,7 +40858,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -7810088207335664269, guid: c73bfdc87b0d2374f9dd76d6be2051ff, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -41164,6 +41382,7 @@ GameObject:
   - component: {fileID: 1555752454}
   - component: {fileID: 1555752453}
   - component: {fileID: 1555752452}
+  - component: {fileID: 844938865}
   m_Layer: 0
   m_Name: LobbyButton
   m_TagString: Untagged
@@ -41256,7 +41475,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 2225497742338764923, guid: 7623786338b78ec44a4aa71170132a25, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -41686,6 +41905,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1569416859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979027559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c030a08b598689bf8d68029af7f9eee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.TextOutline
+  _width: 0.25
+  _color: {r: 0.08, g: 0.04, b: 0.04, a: 1}
 --- !u!222 &1569737744
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -42024,7 +42257,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1586697510
 MonoBehaviour:
@@ -43260,6 +43493,7 @@ GameObject:
   - component: {fileID: 1627294652}
   - component: {fileID: 1627294651}
   - component: {fileID: 1627294650}
+  - component: {fileID: 1411479608}
   m_Layer: 0
   m_Name: AcceptButton
   m_TagString: Untagged
@@ -43352,7 +43586,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -516162148069196136, guid: 2471f7193a4b0de4e91b407ad28b495e, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -45477,7 +45711,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -45766,6 +46000,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1728720891}
   m_CullTransparentMesh: 1
+--- !u!114 &1731819731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1038239203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &1732515664
 GameObject:
   m_ObjectHideFlags: 0
@@ -46591,6 +46837,7 @@ GameObject:
   - component: {fileID: 1748682333}
   - component: {fileID: 1748682332}
   - component: {fileID: 1748682331}
+  - component: {fileID: 785634744}
   m_Layer: 0
   m_Name: OffButton
   m_TagString: Untagged
@@ -46683,7 +46930,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 2225497742338764923, guid: 7623786338b78ec44a4aa71170132a25, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -50459,7 +50706,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -36, y: -36}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1942163428
 MonoBehaviour:
@@ -50697,7 +50944,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: -1
+  m_MinHeight: 0
   m_PreferredWidth: -1
   m_PreferredHeight: 0
   m_FlexibleWidth: -1
@@ -50801,9 +51048,9 @@ MonoBehaviour:
   - {fileID: 2024826449}
   _autoProductionMaterial: {fileID: 2100000, guid: 9db30641b36bfbe4c8cc66830cb39e94, type: 2}
   _borderSpeed: 5
-  _borderThickness: 0.05
-  _borderRadius: 0.12
-  _borderInset: 0.085
+  _borderThickness: 5.5
+  _borderRadius: 14
+  _borderInset: 11
   _unitBorderOverlays:
   - {fileID: 421601957}
   - {fileID: 2109204905}
@@ -52022,6 +52269,7 @@ GameObject:
   - component: {fileID: 1978228658}
   - component: {fileID: 1978228657}
   - component: {fileID: 1978228656}
+  - component: {fileID: 116261496}
   m_Layer: 0
   m_Name: RestartButton
   m_TagString: Untagged
@@ -52114,7 +52362,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: -516162148069196136, guid: 2471f7193a4b0de4e91b407ad28b495e, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -52217,6 +52465,7 @@ GameObject:
   - component: {fileID: 1979027560}
   - component: {fileID: 1979027562}
   - component: {fileID: 1979027561}
+  - component: {fileID: 1569416859}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -52290,8 +52539,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -52781,6 +53030,18 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &1991790072
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533283542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21e970b66ac4242a80544b05c3f7962, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.GemButtonShape
 --- !u!1 &1996260003
 GameObject:
   m_ObjectHideFlags: 0
@@ -54135,6 +54396,7 @@ GameObject:
   - component: {fileID: 2071920494}
   - component: {fileID: 2071920496}
   - component: {fileID: 2071920495}
+  - component: {fileID: 125262349}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -54208,8 +54470,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 28
-  m_fontSizeBase: 28
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
