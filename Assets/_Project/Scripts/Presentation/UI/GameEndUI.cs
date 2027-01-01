@@ -914,12 +914,41 @@ namespace Hexiege.Presentation
             return group;
         }
 
+        // [2027-01-01] 결과 글자와 두 버튼 글자의 외곽선. 두께와 색은 경기 HUD(GameHudUI)와 같은 계열로 맞춘다.
+        private const float ResultOutlineWidth = 0.25f;
+        private static readonly Color ResultOutlineColor = new Color(0.08f, 0.04f, 0.04f, 1f);
+        private bool _resultOutlinesDone;
+
+        /// <summary>
+        /// 결과 글자와 두 버튼 글자에 진한 외곽선을 한 번만 두른다.
+        /// 한 번도 켜진 적 없는 TMP 글자는 재질이 준비되지 않아 오류가 나므로, 화면이 실제로 뜰 때 부른다.
+        /// TMP 가 그 글자만 쓰는 재질 사본을 만들므로 공용 글꼴 파일은 바뀌지 않는다.
+        /// </summary>
+        private void ApplyResultOutlinesOnce()
+        {
+            if (_resultOutlinesDone) return;
+            _resultOutlinesDone = true;
+
+            ApplyOutline(_resultText);
+            ApplyOutline(_restartButtonText);
+            if (_backToLobbyButton != null)
+                ApplyOutline(_backToLobbyButton.GetComponentInChildren<TextMeshProUGUI>(true));
+        }
+
+        private static void ApplyOutline(TextMeshProUGUI label)
+        {
+            if (label == null || !label.isActiveAndEnabled) return;
+            label.outlineWidth = ResultOutlineWidth;
+            label.outlineColor = ResultOutlineColor;
+        }
+
         private void ShowResultWithInputBlock()
         {
             _gameplayUi?.SetGameplayInputBlocked(true);
             if (_resultOverlayLease == null && _interactionUi != null)
                 _resultOverlayLease = _interactionUi.AcquireBlockingOverlayModal();
             _panel?.Show();
+            ApplyResultOutlinesOnce();
             RefreshResultButtonInteraction();
         }
 
@@ -1329,7 +1358,14 @@ namespace Hexiege.Presentation
                 // 색상 설정 에셋이 연결되어 있으면 그 값을, 아니면 합리적인 폴백 색을 사용한다.
                 // (Inspector 미연결 시에도 시각적으로 승/패 구분이 가능하도록 안전 가드.)
                 // 무승부는 승/패 색이 아닌 일반 텍스트 색을 쓴다.
-                if (_colorConfig != null)
+                // [2027-01-01] 배너 그림이 승(금색) · 패(회색) · 무(보라)를 색으로 이미 알려 준다.
+                //   그 위에 파랑 · 빨강 글자를 얹으면 배경에 묻히므로, 배너가 있으면 흰 글자에 진한 외곽선을 쓴다.
+                //   배너가 배선되지 않았을 때는 종전처럼 글자 색으로 승패를 가른다.
+                bool hasBanner = _resultBanner != null
+                    && (isDraw ? _drawBanner : isWin ? _victoryBanner : _defeatBanner) != null;
+                if (hasBanner)
+                    _resultText.color = Color.white;
+                else if (_colorConfig != null)
                     _resultText.color = isDraw ? _colorConfig.normalTextColor
                         : isWin ? _colorConfig.winColor : _colorConfig.loseColor;
                 else

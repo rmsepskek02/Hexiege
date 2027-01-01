@@ -10,9 +10,9 @@
 //   - 해당 타일의 소유 팀
 //   - 현재 타일 총 수
 //
-// Unity의 OnGUI()를 사용하여 화면 좌상단에 텍스트 표시.
+// Unity의 OnGUI()를 사용하여 화면 위쪽에 텍스트 표시.
 // OnGUI는 IMGUI(Immediate Mode GUI)로, 별도 Canvas 없이 동작.
-// 프로토타입/디버그 전용. 출시 시 제거 또는 비활성화.
+// 프로토타입/디버그 전용. 화면 표시(OnGUI)는 에디터와 개발 빌드에서만 컴파일되므로 출시 빌드에는 나오지 않는다.
 //
 // New Input System 사용:
 //   Mouse.current.position.ReadValue() — 마우스 스크린 좌표 읽기
@@ -130,8 +130,9 @@ namespace Hexiege.Presentation
         // 화면 표시 (IMGUI)
         // ====================================================================
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>
-        /// 화면 좌상단에 디버그 정보 표시.
+        /// 화면 위쪽 가운데에 디버그 정보 표시(왼쪽 위는 골드 · 인구 판 자리라 비켜 둔다).
         /// OnGUI는 매 렌더 프레임마다 호출됨.
         /// </summary>
         private void OnGUI()
@@ -144,7 +145,7 @@ namespace Hexiege.Presentation
             };
             style.normal.textColor = Color.white;
 
-            float x = 10f;
+            float x = Screen.width * 0.42f;
             float y = 10f;
             float lineHeight = 20f;
 
@@ -186,5 +187,6 @@ namespace Hexiege.Presentation
                     $"Tiles: {_grid.Tiles.Count}", style);
             }
         }
+#endif
     }
 }

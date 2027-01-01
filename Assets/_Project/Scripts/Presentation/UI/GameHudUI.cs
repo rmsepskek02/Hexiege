@@ -99,7 +99,7 @@ namespace Hexiege.Presentation
         private bool? _lastPopFull;
 
         // ── [2026-12-27] 골드 · 인구 글자 외곽선 ────────────────────────────────
-        //   [초급자용] 골드와 인구 글자는 배경 판 없이 전장 위에 바로 놓여 있다. 땅은 점령에 따라 파랑·빨강으로 바뀌므로,
+        //   [초급자용] (2027-01-01부터 StatsPanel 에 어두운 받침 판이 있다) 골드와 인구 글자는 전장 위에 놓인다. 땅은 점령에 따라 파랑·빨강으로 바뀌므로,
         //   외곽선이 없으면 흰 글자도 노란 글자(인구 가득)도 땅 색에 묻힌다. 그래서 시간 판정 HUD(SuddenDeathHudUI)와
         //   똑같은 진한 외곽선을 두른다. 글자 색 자체는 바꾸지 않는다.
         //   🔴 두께·색은 SuddenDeathHudUI 의 _outlineWidth · _outlineColor 기본값과 같은 값이다. 한쪽을 바꾸면 함께 바꾼다.
@@ -107,6 +107,8 @@ namespace Hexiege.Presentation
         private static readonly Color ResourceOutlineColor = new Color(0.08f, 0.04f, 0.04f, 1f);
         private bool _goldOutlineDone;         // 골드 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
         private bool _populationOutlineDone;   // 인구 글자에 외곽선을 이미 넣었는가(씬마다 한 번만)
+        private bool _blueTilesOutlineDone;    // 파랑 타일 수 글자에 외곽선을 이미 넣었는가
+        private bool _redTilesOutlineDone;     // 빨강 타일 수 글자에 외곽선을 이미 넣었는가
 
         // 멀티플레이 모드 캐시 — Initialize() 에서 한 번 읽어 둔 값.
         // ⚠️ 2026-10-05 실측 — 이 값의 출처는 Application 레이어 정적 홀더의 단순 bool 프로퍼티라
@@ -263,6 +265,8 @@ namespace Hexiege.Presentation
                     _lastBlueTiles = blueTiles;
                     _blueTileCountText.text = blueTiles.ToString();
                 }
+
+                ApplyOutlineOnce(_blueTileCountText, ref _blueTilesOutlineDone, "BlueTiles");
             }
 
             // ── 레드 팀 보유 타일 수 ──
@@ -274,6 +278,8 @@ namespace Hexiege.Presentation
                     _lastRedTiles = redTiles;
                     _redTileCountText.text = redTiles.ToString();
                 }
+
+                ApplyOutlineOnce(_redTileCountText, ref _redTilesOutlineDone, "RedTiles");
             }
         }
 
@@ -287,7 +293,7 @@ namespace Hexiege.Presentation
         /// </summary>
         /// <param name="label">외곽선을 두를 글자.</param>
         /// <param name="done">그 글자에 이미 넣었는가. 넣으면 true 로 바뀐다.</param>
-        /// <param name="logName">진단 로그 Text= 값(Gold / Population).</param>
+        /// <param name="logName">진단 로그 Text= 값(Gold / Population / BlueTiles / RedTiles).</param>
         private static void ApplyOutlineOnce(TextMeshProUGUI label, ref bool done, string logName)
         {
             if (done || !label.isActiveAndEnabled) return;

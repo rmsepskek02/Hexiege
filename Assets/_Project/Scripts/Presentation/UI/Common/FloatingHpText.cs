@@ -174,8 +174,10 @@ namespace Hexiege.Presentation
             // DOFade: DG.Tweening.TMPro 확장 메서드 — DG.Tweening using 필요.
             if (_text != null)
             {
+                // [2027-01-01] 처음부터 고르게 흐려지면 뜨자마자 땅 색에 묻힌다. InCubic 은 앞쪽 절반 동안 거의 그대로 보이다가
+                //   끝에서 빠르게 사라지므로, 전체 시간은 그대로 두고 읽을 수 있는 시간만 늘린다.
                 _currentSequence.Join(
-                    _text.DOFade(0f, _duration));
+                    _text.DOFade(0f, _duration).SetEase(Ease.InCubic));
             }
 
             // 애니메이션 완료 시: 오브젝트 비활성화 + 풀 반환
