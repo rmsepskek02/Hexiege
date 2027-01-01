@@ -4,7 +4,7 @@
 //
 // 역할:
 //   - 버튼 클릭 → vm.SelectTab.OnNext(탭)
-//   - vm.CurrentTab 구독 → 선택된 탭 버튼 시각 강조
+//   - vm.CurrentTab 구독 → 선택된 탭 버튼 시각 강조(고르지 않은 탭은 버튼과 아이콘을 어둡게)
 //
 // Presentation 레이어 — MonoBehaviour.
 // ============================================================================
@@ -33,11 +33,21 @@ namespace Hexiege.Presentation
         [SerializeField] private Button _settingTabButton;
         [SerializeField] private Button _rankingTabButton;
 
+        [Header("탭 아이콘")]
+        // 각 탭 버튼의 자식 Icon 오브젝트. 비어 있으면 그 탭은 아이콘 강조만 건너뛴다.
+        [SerializeField] private Image _battleTabIcon;
+        [SerializeField] private Image _shopTabIcon;
+        [SerializeField] private Image _profileTabIcon;
+        [SerializeField] private Image _settingTabIcon;
+        [SerializeField] private Image _rankingTabIcon;
+
         [Header("선택 표시")]
         [Tooltip("탭 버튼 기본 색상")]
         [SerializeField] private Color _normalColor = new Color(0.7f, 0.7f, 0.7f, 1f);
         [Tooltip("탭 버튼 선택 색상")]
         [SerializeField] private Color _selectedColor = Color.white;
+        [Tooltip("고르지 않은 탭의 아이콘 색상. 고른 탭의 아이콘은 원래 색으로 보인다")]
+        [SerializeField] private Color _normalIconColor = new Color(0.8f, 0.8f, 0.8f, 1f);
 
         // ====================================================================
         // 내부 상태
@@ -70,11 +80,11 @@ namespace Hexiege.Presentation
             vm.CurrentTab
                 .Subscribe(tab =>
                 {
-                    UpdateButtonVisual(_battleTabButton, tab == LobbyViewModel.LobbyTab.Battle);
-                    UpdateButtonVisual(_shopTabButton, tab == LobbyViewModel.LobbyTab.Shop);
-                    UpdateButtonVisual(_profileTabButton, tab == LobbyViewModel.LobbyTab.Profile);
-                    UpdateButtonVisual(_settingTabButton, tab == LobbyViewModel.LobbyTab.Setting);
-                    UpdateButtonVisual(_rankingTabButton, tab == LobbyViewModel.LobbyTab.Ranking);
+                    UpdateTabVisual(_battleTabButton, _battleTabIcon, tab == LobbyViewModel.LobbyTab.Battle);
+                    UpdateTabVisual(_shopTabButton, _shopTabIcon, tab == LobbyViewModel.LobbyTab.Shop);
+                    UpdateTabVisual(_profileTabButton, _profileTabIcon, tab == LobbyViewModel.LobbyTab.Profile);
+                    UpdateTabVisual(_settingTabButton, _settingTabIcon, tab == LobbyViewModel.LobbyTab.Setting);
+                    UpdateTabVisual(_rankingTabButton, _rankingTabIcon, tab == LobbyViewModel.LobbyTab.Ranking);
                 })
                 .AddTo(_disposables);
         }
@@ -131,10 +141,12 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
-        /// 탭 버튼의 시각 상태를 갱신 (선택/비선택).
+        /// 탭 버튼과 아이콘의 시각 상태를 갱신 (선택/비선택).
+        /// Button 색은 버튼 배경에만 적용되므로 아이콘 색은 따로 바꾼다.
         /// </summary>
-        private void UpdateButtonVisual(Button button, bool isSelected)
+        private void UpdateTabVisual(Button button, Image icon, bool isSelected)
         {
+            if (icon != null) icon.color = isSelected ? Color.white : _normalIconColor;
             if (button == null) return;
 
             var colors = button.colors;
