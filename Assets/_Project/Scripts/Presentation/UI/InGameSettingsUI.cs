@@ -522,7 +522,8 @@ namespace Hexiege.Presentation
                 onConfirm: OnForfeitConfirmed,
                 onCancel: null,
                 confirmLabel: "포기",
-                cancelLabel: "취소");
+                cancelLabel: "취소",
+                destructive: true);
         }
 
         /// <summary>
