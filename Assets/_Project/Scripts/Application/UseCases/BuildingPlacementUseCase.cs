@@ -351,10 +351,13 @@ namespace Hexiege.Application
             if (!_buildings.TryGetValue(buildingId, out var building))
                 return false;
 
+            // Castle은 어떤 경로로 불려도 철거되지 않는다(건물 철거 시스템 규칙 1).
+            //   철거는 OnBuildingDied 를 발행하므로, 막지 않으면 경기가 그대로 끝난다.
+            if (!BuildingTypeHelper.CanDemolish(building.Type))
+                return false;
+
             // OnBuildingDied 이벤트 발행 → BuildingFactory가 자신의 GameObject를 Destroy.
             // UnitCombatUseCase의 건물 HP=0 파괴 경로와 동일한 패턴(분리된 이벤트 사용).
-            // Castle을 철거하면 GameEndUseCase가 OnBuildingDied를 받아 게임 종료를 판정하지만,
-            // 철거 호출 전 Castle 여부를 검증하므로 실제로는 Castle이 여기에 도달하지 않는다.
             GameEvents.OnBuildingDied.OnNext(new BuildingDiedEvent(building));
 
             // 도메인 딕셔너리에서 제거 + 타일 상태(HasBuilding, 소유권) 복구

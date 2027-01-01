@@ -31,7 +31,7 @@ namespace Hexiege.Presentation
             switch (type)
             {
                 // ---------------- 비생산 건물 ----------------
-                case BuildingType.Castle:         return "본기지";
+                case BuildingType.Castle:         return "성";
                 case BuildingType.MiningPost:     return "채굴소";
                 case BuildingType.Research:       return "연구소";
                 case BuildingType.FlightFacility: return "비행 시설";

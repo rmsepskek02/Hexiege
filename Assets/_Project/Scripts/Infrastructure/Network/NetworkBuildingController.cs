@@ -670,7 +670,7 @@ namespace Hexiege.Infrastructure
             // 2) Castle(본기지) 철거 불가 — 본기지는 절대 철거할 수 없음
             if (building.Type == BuildingType.Castle)
             {
-                // InputHandler 가 Castle 클릭 시 패널 자체를 열지 않는다(CanShowActionPanel == false)
+                // 성 창에는 철거 버튼이 없고 패널 쪽 처리에서도 한 번 더 막는다(BuildingTypeHelper.CanDemolish == false)
                 // → 여기 도달했다는 것은 정상 클라이언트가 보낼 수 없는 요청이라는 뜻이다.
                 // GameSystemRules_Buildings.md 건물 철거 시스템 규칙 1(철거 가능 범위)의 서버 측 강제 지점.
                 GameLog.Ops.Warn(LogEvent.ServerRejectedUnauthorizedRequest, "Network", nameof(NetworkBuildingController),

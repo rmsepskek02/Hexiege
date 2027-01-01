@@ -147,8 +147,8 @@ namespace Hexiege.Domain
 
         /// <summary>
         /// 비생산 건물 중 액션 패널(BuildingActionPanelUI)을 표시할 대상인지 판정.
-        /// 생산 건물은 ProductionPanelUI가 담당하므로 제외하며,
-        /// Castle은 철거 불가 + 생산 불가이므로 클릭해도 액션 패널을 표시하지 않는다.
+        /// 생산 건물은 ProductionPanelUI가 담당하므로 제외한다.
+        /// Castle도 그림과 체력을 보여 주는 정보 창으로 연다(2027-01-01). 철거할 수 있는지는 CanDemolish 가 따로 정한다.
         /// </summary>
         /// <param name="type">검사할 건물 타입.</param>
         /// <returns>액션 패널을 표시할 비생산 건물이면 true.</returns>
@@ -156,10 +156,15 @@ namespace Hexiege.Domain
         {
             // 생산 건물은 생산 패널이 담당 → 제외
             if (IsProductionBuilding(type)) return false;
-            // Castle은 철거 불가 + 다른 액션도 없음 → 제외
-            if (type == BuildingType.Castle) return false;
-            // 그 외 비생산 건물(MiningPost, AutoTower 등)은 액션 패널 표시 대상
+            // 그 외 비생산 건물(Castle, MiningPost, AutoTower 등)은 액션 패널 표시 대상
             return true;
         }
+
+        /// <summary>
+        /// 플레이어가 철거할 수 있는 건물인지 판정. Castle만 철거할 수 없다(건물 철거 시스템 규칙 1).
+        /// 패널의 철거 버튼 표시, 버튼 처리, 철거 실행이 모두 이 값 하나를 본다.
+        /// </summary>
+        /// <param name="type">검사할 건물 타입.</param>
+        public static bool CanDemolish(BuildingType type) => type != BuildingType.Castle;
     }
 }

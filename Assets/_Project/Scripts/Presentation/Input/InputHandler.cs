@@ -383,10 +383,9 @@ namespace Hexiege.Presentation
             //    건물이 있는 타일 → 종류에 따라 분기
             //    (1) 생산건물(IsProductionBuilding == true)
             //          : 풀스펙 생산 패널(유닛 버튼/큐/업그레이드 등) 표시
-            //    (2) 비생산건물 중 Castle 제외 (CanShowActionPanel == true)
-            //          : 공용 액션 패널(건물 이름 + 철거) 표시
-            //    (3) Castle 등 액션 불가 건물
-            //          : 어떤 팝업도 띄우지 않음 (클릭 무반응)
+            //    (2) 비생산건물 (CanShowActionPanel == true)
+            //          : 공용 액션 패널(건물 그림 + 능력치 + 철거) 표시
+            //            성(Castle)도 이 창으로 열며, 철거 버튼만 나오지 않는다
             //
             //    자기 팀이 아니거나 사망 상태(IsAlive == false)면 어느 팝업도 띄우지 않는다.
             // --------------------------------------------------------
@@ -440,10 +439,9 @@ namespace Hexiege.Presentation
                         else if (BuildingTypeHelper.CanShowActionPanel(buildingAtPos.Type)
                             && _actionPanelUI != null)
                         {
-                            // (3) 비생산 건물 (Castle 제외) → 공용 액션 패널 (건물 이름 + 철거)
+                            // (3) 비생산 건물(성 포함) → 공용 액션 패널 (건물 그림 + 능력치 + 철거. 성은 철거 없음)
                             _actionPanelUI.Show(buildingAtPos);
                         }
-                        // (4) Castle: CanShowActionPanel이 false 반환 → 어느 분기도 해당 없음 → 클릭 무반응
                     }
                     // 적 건물 클릭: 어떤 팝업도 띄우지 않음 (기존 동작 유지)
 

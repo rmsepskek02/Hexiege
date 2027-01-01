@@ -1,8 +1,8 @@
 // ============================================================================
 // BuildingActionPanelUI.cs
-// 비생산 건물 중 전용 패널이 없는 것(MiningPost / AutoTower)을 클릭했을 때 표시되는
-// 공용 액션 팝업 UI.
-//   - Castle 은 철거도 생산도 불가해 애초에 어떤 팝업도 열리지 않는다.
+// 비생산 건물 중 전용 패널이 없는 것(Castle / MiningPost / AutoTower)을 클릭했을 때 표시되는
+// 공용 액션 팝업 UI. 왼쪽에 건물 그림, 오른쪽에 능력치(체력은 경기 중 실제 값)를 보여 준다.
+//   - Castle 은 철거할 수 없으므로 철거 버튼 없이 그림과 체력만 나온다(2027-01-01 추가).
 //   - Research / FlightFacility / MagicBuilding / HealShrine 은 각자의 전용 패널
 //     (연구 강화 · 스킬 · 물안개 신전)이 입력 분기에서 먼저 가로채므로 이 팝업으로 오지 않는다.
 //     단 그 전용 패널이 씬에 미배선이면 이 팝업으로 폴백되므로,
@@ -44,7 +44,7 @@ namespace Hexiege.Presentation
 {
     /// <summary>
     /// 비생산 건물 클릭 시 표시되는 공용 액션 패널.
-    /// 현재 지원 동작: 건물 이름 표시(헤더) + 철거.
+    /// 현재 지원 동작: 건물 이름(헤더) + 그림 + 능력치 + 철거(성은 철거 없음).
     /// 모든 공통 동작은 BuildingPanelBase에 위치한다.
     /// </summary>
     public class BuildingActionPanelUI : BuildingPanelBase
@@ -78,6 +78,21 @@ namespace Hexiege.Presentation
 
         [Tooltip("능력치 값 글자(위에서부터).")]
         [SerializeField] private List<TMPro.TextMeshProUGUI> _statValues;
+
+        [Tooltip("성 그림(파란 팀). 성은 짓는 건물이 아니라 배치 창의 그림 목록에 없어서 따로 둔다.")]
+        [SerializeField] private Sprite _castleIconBlue;
+
+        [Tooltip("성 그림(빨간 팀).")]
+        [SerializeField] private Sprite _castleIconRed;
+
+        [Tooltip("왼쪽 아래 안내 글자. 철거할 수 있는 건물은 씬에 적힌 글자를, 성은 성 안내를 보여 준다.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _bottomHint;
+
+        /// <summary> 성을 열었을 때의 안내 글자. </summary>
+        private const string CastleHint = "성이 무너지면\n경기에서 져요";
+
+        /// <summary> 씬에 적힌 철거 안내 글자(처음 열 때 한 번 기억한다). </summary>
+        private string _demolishHint;
 
         /// <summary> 채굴소가 초당 버는 골드. 조합 루트가 게임 설정 값을 넣는다. 0 이하면 그 줄을 보이지 않는다. </summary>
         private float _miningGoldPerSecond;
@@ -266,6 +281,9 @@ namespace Hexiege.Presentation
                 // 이 버튼이 활성 목록에 포함되어 있는지 확인.
                 if (!_activeSlotButtons.Contains(button)) continue;
 
+                // 성은 철거할 수 없으므로 철거 버튼을 숨긴 채로 둔다.
+                if (button == _demolishButton && building != null && !BuildingTypeHelper.CanDemolish(building.Type)) continue;
+
                 // 인덱스 범위/null 체크 후 슬롯을 표시 상태로 전환.
                 if (_slotCanvasGroups != null
                     && i < _slotCanvasGroups.Count
@@ -292,7 +310,7 @@ namespace Hexiege.Presentation
         /// 건물 그림과 능력치를 채운다.
         ///   - 방어탑: 체력 · 공격력 · 사거리 · 공격 간격. 수치는 판정이 쓰는 것과 같은 BuildingStats 에서 읽는다.
         ///   - 채굴소: 체력 · 초당 골드.
-        ///   - 그 밖(전용 창이 배선되지 않아 이 창으로 온 건물): 체력만.
+        ///   - 성: 체력. 그 밖(전용 창이 배선되지 않아 이 창으로 온 건물)도 체력만.
         /// </summary>
         private void ShowBuildingInfo(BuildingData building)
         {
@@ -304,23 +322,61 @@ namespace Hexiege.Presentation
 
             if (_buildingImage != null)
             {
-                Sprite icon = _iconSource != null ? _iconSource.GetBuildingIcon(building.Type, building.Team, race) : null;
+                // 성은 세 종족이 같은 모양을 쓰므로 팀 색 두 장만 있으면 된다.
+                Sprite icon = building.Type == BuildingType.Castle
+                    ? (building.Team == TeamId.Blue ? _castleIconBlue : _castleIconRed)
+                    : (_iconSource != null ? _iconSource.GetBuildingIcon(building.Type, building.Team, race) : null);
                 _buildingImage.sprite = icon;
                 _buildingImage.enabled = icon != null;
             }
 
+            if (_bottomHint != null)
+            {
+                if (_demolishHint == null) _demolishHint = _bottomHint.text;
+                _bottomHint.text = building.Type == BuildingType.Castle ? CastleHint : _demolishHint;
+            }
+
             RefreshHp();
+            int statCount = 1;
 
             if (building.Type == BuildingType.AutoTower)
             {
                 SetStat(1, "공격력", $"{BuildingStats.GetAttackPower(building.Type, race)}");
                 SetStat(2, "사거리", $"{BuildingStats.GetAttackRange(building.Type, race):0.#}칸");
                 SetStat(3, "공격 간격", $"{BuildingStats.GetAttackCooldown(building.Type, race):0.#}초");
+                statCount = 4;
             }
             else if (building.Type == BuildingType.MiningPost && _miningGoldPerSecond > 0f)
             {
                 SetStat(1, "초당 골드", $"{_miningGoldPerSecond:0.#}");
+                statCount = 2;
             }
+            LayoutStats(statCount);
+        }
+
+        /// <summary>
+        /// 쓰는 줄 수에 맞춰 능력치를 칸의 세로 한가운데에 모은다(성 1줄, 채굴소 2줄, 방어탑 4줄).
+        /// 값은 칸 높이에 대한 비율이다.
+        /// </summary>
+        private void LayoutStats(int count)
+        {
+            const float labelHeight = 0.062f, valueHeight = 0.096f, step = 0.19f;
+            float block = (count - 1) * step + labelHeight + valueHeight;
+            float top = 0.5f + block * 0.5f;
+            for (int i = 0; i < count; i++)
+            {
+                float y = top - i * step;
+                if (_statLabels != null && i < _statLabels.Count) SetRow(_statLabels[i], y - labelHeight, y);
+                if (_statValues != null && i < _statValues.Count) SetRow(_statValues[i], y - labelHeight - valueHeight, y - labelHeight);
+            }
+        }
+
+        private static void SetRow(TMPro.TextMeshProUGUI text, float yMin, float yMax)
+        {
+            if (text == null) return;
+            RectTransform rt = text.rectTransform;
+            rt.anchorMin = new Vector2(rt.anchorMin.x, yMin);
+            rt.anchorMax = new Vector2(rt.anchorMax.x, yMax);
         }
 
         private void SetStat(int index, string label, string value)
@@ -331,14 +387,15 @@ namespace Hexiege.Presentation
                 _statValues[index].text = value;
         }
 
-        /// <summary> 체력 줄 갱신. 가득 차 있으면 한 숫자, 깎였으면 「남은 체력/최대 체력」. </summary>
+        /// <summary>
+        /// 체력 줄 갱신. 경기 중 실제 값을 「지금 체력/최대 체력」으로 늘 함께 보여 준다.
+        /// 멀티에서 방장이 아닌 쪽도 NetworkHealthSync 가 피해와 회복 때마다 서버 값으로 맞춰 준다.
+        /// </summary>
         private void RefreshHp()
         {
             if (_currentBuilding == null || _currentBuilding.Hp == _shownHp) return;
             _shownHp = _currentBuilding.Hp;
-            SetStat(0, "체력", _shownHp >= _currentBuilding.MaxHp
-                ? $"{_currentBuilding.MaxHp}"
-                : $"{_shownHp}/{_currentBuilding.MaxHp}");
+            SetStat(0, "체력", $"{_shownHp}/{_currentBuilding.MaxHp}");
         }
 
         private void Update()

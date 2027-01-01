@@ -317,6 +317,9 @@ namespace Hexiege.Presentation
         {
             if (_currentBuilding == null) return;
 
+            // 성은 철거할 수 없다. 버튼을 숨겨 두지만, 다른 길로 불려도 요청과 환불이 일어나지 않게 여기서도 막는다.
+            if (!BuildingTypeHelper.CanDemolish(_currentBuilding.Type)) return;
+
             // 멀티플레이 여부 — Application 레이어의 NetworkContext + 컨트롤러 주입 여부로 판단.
             // (이전: NetworkManager.Singleton.IsListening 직접 호출 — Presentation의 NGO 직접 의존)
             bool isNetworkMode = _networkBuildingController != null

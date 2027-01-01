@@ -32,13 +32,15 @@ Material:
     - _ColorMask: 15
     - _HighlightLength: 0.15
     - _HighlightSoftness: 0.05
+    - _Inset: 11
+    - _Radius: 14
     - _Speed: 5
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
     - _StencilReadMask: 255
     - _StencilWriteMask: 255
-    - _Thickness: 0.05
+    - _Thickness: 5.5
     - _UseUIAlphaClip: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}

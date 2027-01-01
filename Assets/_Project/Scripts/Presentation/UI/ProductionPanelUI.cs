@@ -45,12 +45,14 @@ namespace Hexiege.Presentation
         [SerializeField] private Material _autoProductionMaterial;
         [Tooltip("회전 속도")]
         [SerializeField] private float _borderSpeed = 5.0f;
-        [Tooltip("테두리 두께")]
-        [SerializeField] private float _borderThickness = 0.05f;
-        [Tooltip("테두리 모서리 둥글기 (0~0.5)")]
-        [SerializeField] private float _borderRadius = 0.1f;
-        [Tooltip("테두리 안쪽 여백 (0~0.5)")]
-        [SerializeField] private float _borderInset = 0.02f;
+        // 아래 세 값은 캔버스 단위(기준 너비 1080 의 1칸)다. 돌 칸 그림의 테두리 두께(약 22)가 칸 크기와 상관없이 같아서,
+        // 빛도 비율이 아니라 같은 단위로 정해야 어느 칸에서나 테두리 한가운데를 돈다.
+        [Tooltip("빛 줄기 두께의 절반 (캔버스 단위)")]
+        [SerializeField] private float _borderThickness = 5.5f;
+        [Tooltip("빛이 도는 길의 모서리 둥글기 (캔버스 단위)")]
+        [SerializeField] private float _borderRadius = 14f;
+        [Tooltip("칸 가장자리에서 빛 줄기 한가운데까지의 거리 (캔버스 단위)")]
+        [SerializeField] private float _borderInset = 11f;
 
         [Tooltip("각 유닛 버튼의 테두리 효과를 담당하는 오버레이 이미지 리스트. 버튼 리스트와 1:1 매칭.")]
         [SerializeField] private List<Image> _unitBorderOverlays;
