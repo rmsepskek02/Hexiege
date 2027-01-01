@@ -27,7 +27,7 @@
 | **토스트 알림** | 일시적 피드백 메시지 (자동 사라짐) | ToastUI. 같은 종류의 중복 처리·큐 동작은 [건물 패널 규칙](GameSystemRules/GameSystemRules_BuildingPanelsUI.md) 「생산 패널 UI」 규칙 25 참조 |
 | **로비 UI** | 로비 씬 탭/서브뷰 전환 | TabBarView, BattleRootView 서브뷰 |
 | **전역 공통 UI** | 씬 전환과 무관하게 항상 사용 가능한 공통 팝업/로딩 | UIManager (ConfirmPopup + LoadingIndicator — Login 씬 1회 생성, DontDestroyOnLoad) |
-| **스플래시 오버레이** | 앱 진입 시 초기화 중 표시, Tap to Start 흐름 | SplashOverlayView (Login 씬 전용, SortingOrder 200) |
+| **스플래시 오버레이** | 앱 진입 시 초기화 중 표시, 화면을 눌러 주세요 흐름 | SplashOverlayView (Login 씬 전용, SortingOrder 200) |
 
 ---
 

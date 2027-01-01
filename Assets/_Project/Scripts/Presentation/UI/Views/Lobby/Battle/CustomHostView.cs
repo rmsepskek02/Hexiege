@@ -113,7 +113,7 @@ namespace Hexiege.Presentation
                 .Subscribe(count =>
                 {
                     if (_connectedPlayersText != null)
-                        _connectedPlayersText.text = $"{count}/2명 연결됨";
+                        _connectedPlayersText.text = $"{count}/2명 들어왔어요";
                 })
                 .AddTo(_disposables);
 
@@ -122,7 +122,7 @@ namespace Hexiege.Presentation
                 .Subscribe(connecting =>
                 {
                     if (_statusText != null)
-                        _statusText.text = connecting ? "방 생성 중..." : "상대방 접속 대기 중...";
+                        _statusText.text = connecting ? "방을 만드는 중..." : "상대를 기다리는 중...";
                 })
                 .AddTo(_disposables);
 

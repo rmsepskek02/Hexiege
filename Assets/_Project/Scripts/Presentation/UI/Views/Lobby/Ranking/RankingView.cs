@@ -203,7 +203,7 @@ namespace Hexiege.Presentation
 
             // 빈 상태 안내 문구를 1회 세팅해 둔다(표시 여부는 RefreshAsync 에서 토글).
             if (_emptyStateText != null)
-                _emptyStateText.text = $"아직 랭킹이 없습니다 ({RankingUseCase.MinGamesForRank}판 이상 필요)";
+                _emptyStateText.text = $"아직 랭킹이 없어요 ({RankingUseCase.MinGamesForRank}판 이상 필요)";
 
             PolishRuntimeLayout();
 

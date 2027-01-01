@@ -518,7 +518,7 @@ namespace Hexiege.Presentation
         {
             // UIManager가 null이면(씬 직접 진입 등) 팝업을 띄우지 않고 안전하게 무시한다.
             UIManager.Instance?.ShowConfirm(
-                message: "정말 포기하시겠습니까?",
+                message: "정말 포기할까요?",
                 onConfirm: OnForfeitConfirmed,
                 onCancel: null,
                 confirmLabel: "포기",

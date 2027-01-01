@@ -56,7 +56,7 @@ namespace Hexiege.Presentation
         [SerializeField] private TextMeshProUGUI _messageText;
 
         // 안내 문구 — AuthSystemRules 「오류 처리」 규칙 1 원문.
-        private const string DefaultMessage = "네트워크 설정을 확인하고 다시 시도하세요.";
+        private const string DefaultMessage = "네트워크 설정을 확인하고 다시 시도해 주세요.";
 
         // 팝업을 닫은 뒤 할 일(없으면 닫기만). 한 번 쓰면 비운다.
         private Action _onClosed;

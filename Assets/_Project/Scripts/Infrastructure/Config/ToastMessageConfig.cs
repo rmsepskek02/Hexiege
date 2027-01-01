@@ -11,7 +11,7 @@
 //   2) 우클릭 → Create → Hexiege/Config/ToastMessageConfig 선택.
 //   3) 생성된 에셋 이름을 "ToastMessageConfig"로 저장(파일명 고정 — Resources.Load로 로드 시 필요).
 //   4) Inspector의 Entries 리스트에 ToastKey마다 한 줄씩 채워 넣는다.
-//      예) Key=GoldInsufficient, Message="골드가 부족합니다", Duration=2
+//      예) Key=GoldInsufficient, Message="골드가 부족해요", Duration=2
 //
 // 사용 흐름:
 //   1) GameBootstrapper(또는 ToastUI 본인)가 Resources.Load<ToastMessageConfig>("Config/ToastMessageConfig")로 로드.

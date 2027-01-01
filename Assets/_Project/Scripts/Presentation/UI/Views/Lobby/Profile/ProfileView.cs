@@ -272,7 +272,7 @@ namespace Hexiege.Presentation
             bool signedIn = CurrentOwnerId() != null;
             SetChangeNicknameVisible(signedIn);
             if (_accountInfoText != null)
-                _accountInfoText.text = signedIn ? AccountDisplayText() : "로그인 정보가 없습니다.";
+                _accountInfoText.text = signedIn ? AccountDisplayText() : "로그인 정보가 없어요.";
         }
 
         /// <summary>Play 게임즈 이름을 얻지 못했을 때(에디터 · 인증 전 등) 계정 이름 칸에 대신 보여 줄 글자.</summary>
@@ -429,7 +429,7 @@ namespace Hexiege.Presentation
             else
             {
                 // 모달이 연결되지 않은 예외적 상황(씬 미배선 등) — 안내만 표시.
-                SetStatus("닉네임 변경 창을 열 수 없습니다. (설정 필요)");
+                SetStatus("닉네임 변경 창을 열 수 없어요. (설정 필요)");
             }
 
             // === [구 로직 — 비활성화] 모달 없이 상태 텍스트로만 안내하던 방식 ===
@@ -510,12 +510,12 @@ namespace Hexiege.Presentation
                 return;
 
             const string message =
-                "계정을 삭제하면 닉네임과 전적이 모두 지워지며 되돌릴 수 없습니다.\n계정을 삭제하시겠습니까?";
+                "계정을 삭제하면 닉네임과 전적이 모두 지워지며 되돌릴 수 없어요.\n계정을 삭제할까요?";
 
             if (UIManager.Instance == null)
             {
                 // 확인 창 없이 지우면 안 된다(되돌릴 수 없는 조작) — 안내만 하고 멈춘다.
-                SetStatus("확인 창을 열 수 없어 계정을 삭제하지 않았습니다.");
+                SetStatus("확인 창을 열 수 없어 계정을 삭제하지 않았어요.");
                 return;
             }
 
@@ -553,7 +553,7 @@ namespace Hexiege.Presentation
             {
                 case AccountDeletionResult.Deleted:
                     // 세션은 UseCase 가 이미 정리했다. 로딩을 끄는 책임은 Login 씬(UI 규칙 L-3).
-                    SceneLoader.Load(_loginSceneName, "계정을 삭제했습니다.");
+                    SceneLoader.Load(_loginSceneName, "계정을 삭제했어요.");
                     return;
 
                 default:
@@ -582,10 +582,10 @@ namespace Hexiege.Presentation
 
             string text;
             if (stage == AccountDeletionStage.Precheck)
-                text = "로그인 상태를 확인하지 못해 계정을 삭제하지 못했습니다.\n앱을 다시 시작한 뒤 시도해 주세요.";
+                text = "로그인 상태를 확인하지 못해 계정을 삭제하지 못했어요.\n앱을 다시 시작한 뒤 시도해 주세요.";
             else
                 // Cloud Save · UGS 단계 — 일부가 이미 지워졌을 수 있다. 같은 화면에서 다시 누르면 남은 단계만 지운다.
-                text = "계정 삭제가 끝나지 않았습니다.\n앱을 끄지 말고 계정 삭제 버튼을 한 번 더 눌러 주세요.";
+                text = "계정 삭제가 끝나지 않았어요.\n앱을 끄지 말고 계정 삭제 버튼을 한 번 더 눌러 주세요.";
 
             ShowAlert(text);
             SetStatus(text);

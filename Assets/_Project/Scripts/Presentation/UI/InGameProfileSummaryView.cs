@@ -56,7 +56,7 @@ namespace Hexiege.Presentation
                 string owner = CurrentOwnerId();
                 if (owner == null)
                 {
-                    _account.text = "로그인 정보를 확인할 수 없습니다.";
+                    _account.text = "로그인 정보를 확인할 수 없어요.";
                     return;
                 }
                 // 로그인한 사람의 Play 게임즈 이름을 보여 준다(사용자 결정 2026-12-23, 로비 프로필 탭과 같다).
@@ -103,7 +103,7 @@ namespace Hexiege.Presentation
                 // UI 통지와 함께 개발 경고로 남기며 계정/닉네임/예외 메시지는 기록하지 않는다.
                 GameLog.Dev.Warn("UI", nameof(InGameProfileSummaryView), "인게임 프로필 조회/표시 실패",
                     $"Operation=ReadProfileSummary, ExceptionType={e.GetType().Name}");
-                if (IsCurrent(version)) _account.text = "프로필 정보를 불러올 수 없습니다.";
+                if (IsCurrent(version)) _account.text = "프로필 정보를 불러올 수 없어요.";
             }
         }
 

@@ -349,7 +349,7 @@ namespace Hexiege.Presentation
                 if (!IsCurrentMatchmakingRequest(version)) return;
                 // 원인 예외는 manager가 한 번 기록한다. UI에는 내부 SDK 식별자를 표시하지 않는다.
                 RestoreMatchmakingUi();
-                const string notice = "매칭을 진행하지 못했습니다. 잠시 후 다시 시도해주세요.";
+                const string notice = "매칭을 진행하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
                 ErrorMessage.Value = notice;
                 UIManager.Instance?.ShowAlert(title: "알림", message: notice, onClick: null);
             }
@@ -453,7 +453,7 @@ namespace Hexiege.Presentation
                 // 성공한 참가의 맵 준비 로딩은 유지하고, 실패한 경우에만 내려 안내한다.
                 UIManager.Instance?.ShowLoading(false);
                 UIManager.Instance?.ShowAlert(title: "참가 실패",
-                    message: "방에 참가하지 못했습니다. 방 코드와 방 상태를 확인해주세요.", onClick: null);
+                    message: "방에 참가하지 못했어요. 방 코드와 방 상태를 확인해 주세요.", onClick: null);
             }
         }
 
@@ -745,7 +745,7 @@ namespace Hexiege.Presentation
             //   ① 오류 메시지 상태(모달이 못 뜰 때의 보조 안내) ② 알림 모달 본문.
             //   변수에 담는 이유는 같은 글자를 두 번 적으면 글자 사본이 하나 더 생기기 때문이다.
             //   🔴 이 변수는 메서드 안의 지역 값이다 — 상수(const)나 클래스 필드로 올리지 말 것.
-            string failureNotice = "경기를 시작할 수 없습니다.";
+            string failureNotice = "경기를 시작할 수 없어요.";
 
             // ④ 오류 텍스트(보조 안내). 🔴 기존 동작이라 남겼다. 다만 바로 아래 방 나가기가 이 값을 비운다
             //    (ErrorMessage 주석의 「한계」 참조) — 지금 사양에서는 눈에 보이지 않는다.
@@ -815,7 +815,7 @@ namespace Hexiege.Presentation
             else if (info.Relation == VersionMismatchRelation.PeerOlder)
             {
                 UIManager.Instance?.ShowAlert(title: "알림",
-                    message: "상대방과 게임 버전이 달라 경기를 시작할 수 없습니다.", onClick: null);
+                    message: "상대와 게임 버전이 달라 경기를 시작할 수 없어요.", onClick: null);
             }
             else
             {

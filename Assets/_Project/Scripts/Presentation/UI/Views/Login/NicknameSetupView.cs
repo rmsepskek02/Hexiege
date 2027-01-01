@@ -188,8 +188,8 @@ namespace Hexiege.Presentation
                                   "닉네임 저장 실패 — 원인은 PlayerProfileService 가 운영 로그로 남긴다", e,
                                   "Operation=SaveNickname");
                 // [2026-12-18 — Plan 2-2] 인터넷 원인이면 인터넷 안내, 아니면 종전 문구(사용자 결정 D-2).
-                // SetStatus("닉네임 저장 중 오류가 발생했습니다. 다시 시도하세요.");
-                SetStatus(SaveFailureMessage(e, "Manual", "닉네임 저장 중 오류가 발생했습니다. 다시 시도하세요."));
+                // SetStatus("닉네임을 저장하는 중 오류가 생겼어요. 다시 시도해 주세요.");
+                SetStatus(SaveFailureMessage(e, "Manual", "닉네임을 저장하는 중 오류가 생겼어요. 다시 시도해 주세요."));
             }
             finally
             {
@@ -203,7 +203,7 @@ namespace Hexiege.Presentation
 
         // 닉네임 저장이 인터넷 문제로 실패했을 때 보여 줄 문구.
         // [2026-12-18 코드만으로 할 수 있는 남은 작업 — Plan 2-2 · 사용자 결정 D-2 「전부 추천대로」]
-        private const string NetworkSaveFailureMessage = "인터넷 연결을 확인하고 다시 시도하세요.";
+        private const string NetworkSaveFailureMessage = "인터넷 연결을 확인하고 다시 시도해 주세요.";
 
         /// <summary>
         /// 저장 실패 예외의 원인에 맞는 안내 문구를 고르고, 진단 로그를 한 줄 남긴다.
@@ -260,8 +260,8 @@ namespace Hexiege.Presentation
                                   "자동 닉네임 저장 실패 — 원인은 PlayerProfileService 가 운영 로그로 남긴다", e,
                                   "Operation=SaveNickname");
                 // [2026-12-18 — Plan 2-2] 인터넷 원인이면 인터넷 안내, 아니면 종전 문구(사용자 결정 D-2).
-                // SetStatus("닉네임 생성 중 오류가 발생했습니다. 다시 시도하세요.");
-                SetStatus(SaveFailureMessage(e, "Auto", "닉네임 생성 중 오류가 발생했습니다. 다시 시도하세요."));
+                // SetStatus("닉네임을 만드는 중 오류가 생겼어요. 다시 시도해 주세요.");
+                SetStatus(SaveFailureMessage(e, "Auto", "닉네임을 만드는 중 오류가 생겼어요. 다시 시도해 주세요."));
             }
             finally
             {
@@ -300,11 +300,11 @@ namespace Hexiege.Presentation
             switch (v)
             {
                 case NicknameValidation.Empty:
-                    return "닉네임을 입력하세요.";
+                    return "닉네임을 입력해 주세요.";
                 case NicknameValidation.LengthOutOfRange:
-                    return "닉네임은 한글 2~12자 또는 영문·숫자 2~24자여야 합니다.";
+                    return "닉네임은 한글 2~12자 또는 영문·숫자 2~24자여야 해요.";
                 case NicknameValidation.InvalidCharacter:
-                    return "닉네임에 특수문자나 공백은 사용할 수 없습니다.";
+                    return "닉네임에 특수문자나 공백은 쓸 수 없어요.";
                 default:
                     return string.Empty;
             }

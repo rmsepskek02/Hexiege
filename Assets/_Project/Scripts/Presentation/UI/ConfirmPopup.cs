@@ -89,7 +89,7 @@ namespace Hexiege.Presentation
         [Tooltip("팝업 제목 (예: '알림'). 제목이 없는 팝업에서는 숨겨진다. 배선하지 않아도 동작한다.")]
         [SerializeField] private TextMeshProUGUI _titleText;
 
-        [Tooltip("팝업 본문 메시지 (예: '정말 포기하시겠습니까?').")]
+        [Tooltip("팝업 본문 메시지 (예: '정말 포기할까요?').")]
         [SerializeField] private TextMeshProUGUI _messageText;
 
         [Header("버튼")]

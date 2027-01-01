@@ -50,7 +50,7 @@ namespace Hexiege.Infrastructure
 
         /// <summary>[2026-12-17 1-5] 프로토콜 버전이 다를 때 사용자에게 보이는 안내.</summary>
         private const string ProtocolMismatchMessage =
-            "상대와 게임 버전이 다릅니다. 최신 버전으로 업데이트한 뒤 다시 시도해주세요.";
+            "상대와 게임 버전이 달라요. 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.";
 
         /// <summary>
         /// [2026-12-20 버전 불일치 안내 — Plan 12절] 위 안내 문구를 화면 쪽에서도 쓸 수 있게 연다
@@ -530,7 +530,7 @@ namespace Hexiege.Infrastructure
                     //    화면 통지(OnError)는 그대로 유지되므로 잃는 정보는 없다.
                     GameLog.Dev.Error("Network", nameof(NetworkGameManager),
                                       "UGS 초기화 실패 — 원인은 UnityServicesInitializer 가 운영 로그로 남긴다", e);
-                    OnError?.Invoke($"초기화 실패: {e.Message}");
+                    OnError?.Invoke("온라인 연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
                 });
         }
 
@@ -561,7 +561,7 @@ namespace Hexiege.Infrastructure
                 diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.RelayReturned, CustomRoomCreationDiagnostics.Outcome.Returned, !string.IsNullOrEmpty(relayJoinCode));
                 if (string.IsNullOrEmpty(relayJoinCode))
                 {
-                    const string errorMsg = "Relay 할당 실패. 네트워크 상태를 확인하세요.";
+                    const string errorMsg = "방을 만들지 못했어요. 네트워크 상태를 확인해 주세요.";
                     // ✅ 확정 판정: Error / 개발 (LogAudit.md §4-3 질의 Q-2 의 전제가 소멸했다).
                     //
                     //    [무엇이 바뀌었나]
@@ -594,7 +594,7 @@ namespace Hexiege.Infrastructure
                 diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.LobbyReturned, CustomRoomCreationDiagnostics.Outcome.Returned, lobby != null);
                 if (lobby == null)
                 {
-                    const string errorMsg = "Lobby 생성 실패. Unity Lobby 서비스를 확인하세요.";
+                    const string errorMsg = "방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.";
                     // ⚠️ 잠정 판정: Error / 개발 (LogAudit.md §4-3 질의 Q-3).
                     //    LobbyManager 가 catch 안에서 e.Message 와 함께 이미 운영으로 남긴다.
                     //    이 자리는 null 만 받아 고정 문구를 찍으므로 원인을 담지 못한다
@@ -622,7 +622,7 @@ namespace Hexiege.Infrastructure
                     NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
                     // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "CreateRoomStartHostFailed");
-                    OnError?.Invoke("NetworkManager.StartHost() 실패.");
+                    OnError?.Invoke("방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.");
                     return;
                 }
                 diagnostic?.Record(CustomRoomCreationDiagnostics.Stage.NetworkHost, CustomRoomCreationDiagnostics.Outcome.Done, true);
@@ -645,7 +645,7 @@ namespace Hexiege.Infrastructure
                 // → 원칙 1의 중복이 아니다. 예외 객체를 그대로 넘겨 타입을 집계 축으로 남긴다.
                 GameLog.Ops.Error(LogEvent.GameSessionStartUnhandledException, "Network", nameof(NetworkGameManager),
                                   "HostGame 처리 중 예외", e, "Flow=Host");
-                OnError?.Invoke($"Host 시작 오류: {e.Message}");
+                OnError?.Invoke("방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); // 원인은 위 운영 로그에 남는다
             }
         }
 
@@ -660,7 +660,7 @@ namespace Hexiege.Infrastructure
             await WaitForPreparationCleanupAsync();
             if (string.IsNullOrWhiteSpace(lobbyCode))
             {
-                OnError?.Invoke("Lobby Code 가 비어 있습니다.");
+                OnError?.Invoke("방 코드를 입력해 주세요.");
                 return;
             }
 
@@ -673,7 +673,7 @@ namespace Hexiege.Infrastructure
                 var lobby = await _lobbyManager.JoinLobbyByCodeAsync(lobbyCode);
                 if (lobby == null)
                 {
-                    const string errorMsg = "Lobby 참가 실패. 코드를 확인하거나 방이 꽉 찼을 수 있습니다.";
+                    const string errorMsg = "방에 들어가지 못했어요. 코드를 확인해 주세요. 방이 꽉 찼을 수도 있어요.";
                     // ⚠️ 잠정 판정: Error / 개발 (LogAudit.md §4-3 질의 Q-3).
                     //    LobbyManager 가 catch 안에서 e.Message 와 함께 이미 운영으로 남긴다.
                     //    이 자리는 null 만 받아 원인을 담지 못하므로 최종 처리 지점이 아니다.
@@ -709,8 +709,7 @@ namespace Hexiege.Infrastructure
                 string relayJoinCode = _lobbyManager.GetRelayJoinCode();
                 if (string.IsNullOrEmpty(relayJoinCode))
                 {
-                    const string errorMsg = "Relay Join Code 를 Lobby 에서 찾을 수 없습니다. " +
-                                            "Host 가 아직 준비되지 않았을 수 있습니다.";
+                    const string errorMsg = "방에 들어가지 못했어요. 방장이 아직 준비 중일 수 있어요.";
                     // 하위 계층에 대응 로그가 없다(원칙 1 통과) → 이 줄이 유일한 기록이다.
                     // Host 의 코드 기록이 늦거나 실패한 상태라 플레이어 기기에서만 벌어진다.
                     //
@@ -734,7 +733,7 @@ namespace Hexiege.Infrastructure
                 bool relayJoined = await _relayManager.JoinRelayAsync(relayJoinCode);
                 if (!relayJoined)
                 {
-                    const string errorMsg = "Relay 참가 실패.";
+                    const string errorMsg = "방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.";
                     // ✅ 확정 판정: Error / 개발 — 위 HostGameAsync 의 "Relay 할당 실패" 와 같은 사안이다.
                     //    Q-2 의 잠정 판정이 기대고 있던 전제(원인 로그를 가진 RelayManager 가 범위 밖이라
                     //    이관되지 않는다)가 배치 1-A 의 RelayManager 이관으로 소멸했다.
@@ -758,7 +757,7 @@ namespace Hexiege.Infrastructure
                 {
                     // [2026-11-26 U-16 구독 누적 수정] 끊김 콜백은 아래 헬퍼로 붙이고 뗀다(중복 구독 방지 + DisconnectCallbackSub 로그).
                     DetachDisconnectHandler(NetworkManager.Singleton, "JoinRoomStartClientFailed");
-                    OnError?.Invoke("NetworkManager.StartClient() 실패.");
+                    OnError?.Invoke("방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.");
                     return;
                 }
 
@@ -770,7 +769,7 @@ namespace Hexiege.Infrastructure
                 // 최종 catch · 고유 예외. 예외 객체를 그대로 넘긴다(LogRules.md 1.9).
                 GameLog.Ops.Error(LogEvent.GameSessionStartUnhandledException, "Network", nameof(NetworkGameManager),
                                   "JoinGame 처리 중 예외", e, "Flow=Join");
-                OnError?.Invoke($"참가 오류: {e.Message}");
+                OnError?.Invoke("방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요."); // 원인은 위 운영 로그에 남는다
             }
         }
 

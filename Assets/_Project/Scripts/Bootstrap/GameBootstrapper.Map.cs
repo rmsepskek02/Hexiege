@@ -85,7 +85,7 @@ namespace Hexiege.Bootstrap
         /// <b>글자가 완전히 같아야 한다</b>는 사용자 확정이 있어 사정이 다르다.
         /// </para>
         /// </summary>
-        private const string SingleMapPreparationFailedMessage = "경기를 시작할 수 없습니다.";
+        private const string SingleMapPreparationFailedMessage = "경기를 시작할 수 없어요.";
 
         /// <summary>
         /// 위 모달의 <b>확정</b> 버튼 라벨 — 누르면 맵 로드를 다시 시도한다 (공통 UI 규칙 M-4).

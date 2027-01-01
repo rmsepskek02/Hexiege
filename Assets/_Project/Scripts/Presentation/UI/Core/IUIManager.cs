@@ -55,7 +55,7 @@ namespace Hexiege.Presentation
         /// </para>
         /// </summary>
         /// <param name="title">팝업 제목(예: "알림"). 비어 있으면 제목 자리가 숨는다.</param>
-        /// <param name="message">본문 메시지(예: "상대방이 떠났습니다.").</param>
+        /// <param name="message">본문 메시지(예: "상대가 떠났어요.").</param>
         /// <param name="onClick">버튼 클릭 시 호출될 콜백. null이면 닫히기만 한다.</param>
         /// <param name="buttonLabel">유일한 버튼의 라벨(기본값 "확인").</param>
         void ShowAlert(string title, string message, System.Action onClick = null,

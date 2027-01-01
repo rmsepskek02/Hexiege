@@ -164,7 +164,7 @@ namespace Hexiege.Presentation
                 SetGroupVisible(_confirmButtonGroup, false);
 
                 if (_paidNoticeText != null && string.IsNullOrEmpty(_paidNoticeText.text))
-                    _paidNoticeText.text = "무료 변경을 이미 사용했습니다.\n추가 변경은 다이아로 가능합니다.";
+                    _paidNoticeText.text = "무료 변경을 이미 사용했어요.\n추가 변경은 다이아로 할 수 있어요.";
             }
             else
             {
@@ -254,7 +254,7 @@ namespace Hexiege.Presentation
                 GameLog.Dev.Error("UI", nameof(NicknameChangePopup),
                                   "닉네임 변경 실패 — 원인은 PlayerProfileService 가 운영 로그로 남긴다", e,
                                   "Operation=SaveNickname");
-                SetStatus("닉네임 변경 중 오류가 발생했습니다. 다시 시도하세요.");
+                SetStatus("닉네임을 바꾸는 중 오류가 생겼어요. 다시 시도해 주세요.");
             }
             finally
             {
@@ -272,7 +272,7 @@ namespace Hexiege.Presentation
         /// </summary>
         private void OnPurchaseClicked()
         {
-            SetStatus("인앱 결제는 준비 중입니다.");
+            SetStatus("인앱 결제는 준비하고 있어요.");
         }
 
         /// <summary>취소 클릭 → 모달을 닫는다.</summary>
@@ -322,11 +322,11 @@ namespace Hexiege.Presentation
             switch (v)
             {
                 case NicknameValidation.Empty:
-                    return "닉네임을 입력하세요.";
+                    return "닉네임을 입력해 주세요.";
                 case NicknameValidation.LengthOutOfRange:
-                    return "닉네임은 한글 2~12자 또는 영문·숫자 2~24자여야 합니다.";
+                    return "닉네임은 한글 2~12자 또는 영문·숫자 2~24자여야 해요.";
                 case NicknameValidation.InvalidCharacter:
-                    return "닉네임에 특수문자나 공백은 사용할 수 없습니다.";
+                    return "닉네임에 특수문자나 공백은 쓸 수 없어요.";
                 default:
                     return string.Empty;
             }

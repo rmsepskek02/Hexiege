@@ -195,7 +195,7 @@ namespace Hexiege.Presentation
         /// 개행 규약 참조). <b>그러므로 여기에 줄바꿈을 다시 붙일 이유가 없다.</b>
         /// </para>
         /// </summary>
-        private const string NormalCountdownFormat = "{0}초 후 로비로 돌아갑니다.";
+        private const string NormalCountdownFormat = "{0}초 뒤 로비로 돌아가요.";
 
         /// <summary>
         /// 상대 이탈 시 타이머 텍스트 문구 형식 (공통 UI 규칙 D-1).
@@ -205,7 +205,7 @@ namespace Hexiege.Presentation
         /// <c>CountdownCoroutine</c> 안의 분기 하나로만 갈린다 — 같은 문구를 두 곳에 적으면
         /// 한쪽만 고쳐졌을 때 화면에 두 가지 표현이 섞여 나온다.
         /// </summary>
-        private const string OpponentLeftCountdownFormat = "상대방이 떠났습니다.\n{0}초 뒤 로비로 이동합니다.";
+        private const string OpponentLeftCountdownFormat = "상대가 떠났어요.\n{0}초 뒤 로비로 이동해요.";
 
         /// <summary>
         /// 재경기가 <b>성립하지 못했을 때</b> 상태 줄에 표시할 문구. <c>{0}</c> 자리에 남은 초가 들어간다.
@@ -236,7 +236,7 @@ namespace Hexiege.Presentation
         ///    <b>다른 사실을 알린다.</b> 「상대가 떠났다」와 「재경기를 시작할 수 없다」는 원인이 다르고,
         ///    둘이 동시에 성립할 수도 있다(그때의 우선순위는 <see cref="CountdownCoroutine"/> 참조).
         /// </summary>
-        private const string RematchFailedCountdownFormat = "재경기를 시작할 수 없습니다.\n{0}초 후 로비로 돌아갑니다.";
+        private const string RematchFailedCountdownFormat = "재경기를 시작할 수 없어요.\n{0}초 뒤 로비로 돌아가요.";
 
         /// <summary>
         /// 재경기가 <b>상대가 나가서</b> 성립하지 못했을 때 상태 줄에 표시할 문구.
@@ -270,7 +270,7 @@ namespace Hexiege.Presentation
         ///    둘이 동시에 성립하면 <b>이탈 문구가 이긴다</b>(우선순위는 <see cref="CountdownCoroutine"/> 참조).
         /// </summary>
         private const string RematchFailedByOpponentLeftCountdownFormat =
-            "상대방이 나가서 재경기를 시작할 수 없습니다.\n{0}초 후 로비로 돌아갑니다.";
+            "상대가 나가서 재경기를 시작할 수 없어요.\n{0}초 뒤 로비로 돌아가요.";
 
         /// <summary>
         /// 상대 이탈 판정 시 자동 로비 복귀 카운트다운을 다시 시작할 길이(초) — 공통 UI 규칙 D-4.
@@ -297,14 +297,14 @@ namespace Hexiege.Presentation
         /// </para>
         /// ⚠️ 정확한 문장·줄바꿈은 테스트 후 규칙 개정안 C-5 로 확정된다(Plan 9-2) — 바뀌면 이 상수 하나만 고친다.
         /// </summary>
-        private const string SelfDisconnectedCountdownFormat = "연결이 끊겼습니다.\n{0}초 뒤 로비로 이동합니다.";
+        private const string SelfDisconnectedCountdownFormat = "연결이 끊겼어요.\n{0}초 뒤 로비로 이동해요.";
 
         /// <summary>
         /// [2026-12-17 판정 3단계 3-3] 증거 부족 무효 경기 상태 줄 문구 형식.
         /// 승패 글자는 비우고(_selfDisconnected 와 같은 처리) 무효 사실만 알린다.
         /// 전적에는 반영되지 않는다.
         /// </summary>
-        private const string InvalidMatchCountdownFormat = "무효 경기입니다.\n{0}초 뒤 로비로 이동합니다.";
+        private const string InvalidMatchCountdownFormat = "무효 경기예요.\n{0}초 뒤 로비로 이동해요.";
 
         /// <summary>
         /// [2026-11-26 인게임 이탈 판정 — U-8 · Plan 2-1] 연결 판정으로 끝난 결과 화면의 자동 복귀 길이(초).
@@ -327,7 +327,7 @@ namespace Hexiege.Presentation
         ///    이쪽은 남은 초가 없는 한 문장이다. 규칙 D-1 과 규칙 D-6 이 두 자리의 문구를
         ///    각각 따로 정하고 있으므로 하나로 합치지 않는다.
         /// </summary>
-        private const string OpponentLeftAlertMessage = "상대방이 떠났습니다.";
+        private const string OpponentLeftAlertMessage = "상대가 떠났어요.";
 
         // ====================================================================
         // 🔴 버튼 라벨의 단일 소스 (2026-09-29 신설)
@@ -492,7 +492,7 @@ namespace Hexiege.Presentation
         /// 라벨은 두 화면에서 <b>글자가 완전히 같아야 한다</b>는 사용자 확정이 있어 사정이 다르다.
         /// </para>
         /// </summary>
-        private const string SingleMapPreparationFailedStatusText = "재경기를 시작할 수 없습니다.";
+        private const string SingleMapPreparationFailedStatusText = "재경기를 시작할 수 없어요.";
 
         // 🔴 [2026-09-27] 재경기 실패 문구 두 개(RematchFailedCountdownFormat /
         //    RematchFailedByOpponentLeftCountdownFormat)는 **종전에 이 자리에 있었지만**

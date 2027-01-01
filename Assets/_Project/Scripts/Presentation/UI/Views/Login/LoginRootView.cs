@@ -200,7 +200,7 @@ namespace Hexiege.Presentation
             }
 
             UIManager.Instance.ShowConfirm(
-                message: "앱을 종료하시겠습니까?",
+                message: "앱을 종료할까요?",
                 onConfirm: UnityEngine.Application.Quit,
                 onCancel: null,
                 confirmLabel: "종료",
@@ -258,7 +258,7 @@ namespace Hexiege.Presentation
 
         // 로그인 「그 외」 실패(인터넷 · 계정 정보 틀림이 아닌 실패)의 안내 문구(Plan 12절 D-9 「공통 문구」, 13절 D-11).
         // 오류 원문은 영어 개발용 문장이라 화면에 보여 주지 않고 로그에만 남긴다.
-        private const string LoginErrorMessage = "로그인 중 문제가 생겼어요. 잠시 후 다시 시도하세요.";
+        private const string LoginErrorMessage = "로그인 중 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
 
         /// <summary>
         /// 로그인 「그 외」 실패 안내 — 같은 네트워크 오류 팝업에 공통 문구를 띄운다. 팝업이 연결돼 있지 않으면 false.
