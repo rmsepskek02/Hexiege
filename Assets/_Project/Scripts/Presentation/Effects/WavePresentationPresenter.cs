@@ -130,8 +130,9 @@ namespace Hexiege.Presentation
         {
             if (_texts == null) return false;
             Vector3 position = ViewConverter.ToView(contact.Position);
-            bool success = contact.Heal ? _texts.TryShowHealAt(contact.ResultingHp, position)
-                : _texts.TryShowDamageAt(contact.ResultingHp, contact.Team, position);
+            long target = FloatingHpTextSpawner.TargetKey(contact.VictimId, contact.VictimIsUnit);
+            bool success = contact.Heal ? _texts.TryShowHealAt(contact.ResultingHp, position, target)
+                : _texts.TryShowDamageAt(contact.ResultingHp, contact.Team, position, target);
             ObserveTextResult(contact, success, position);
             return success;
         }

@@ -255,6 +255,25 @@ namespace Hexiege.Presentation
             }
         }
 
+        // [2027-01-03] 닉네임 창이나 확인 창이 떠 있는 동안 뒤에 있는 프로필 판을 감춘다.
+        //   두 창이 프로필 판보다 좁고 높이도 달라서, 판의 모서리가 창 옆으로 삐져나와 보였다.
+        //   콜백에 맡기지 않고 창이 떠 있는지만 매 프레임 본다. 창이 어떤 길로 닫혀도 판이 안 보이는 채로 남지 않는다.
+        //   누르기를 막는 일은 창 뒤의 공용 막이 하므로 여기서는 투명도만 바꾼다.
+        private const float BehindPopupFadeSec = 0.12f;
+        private CanvasGroup _profileContentGroup;
+
+        private void LateUpdate()
+        {
+            if (_profileContentGroup == null) return;
+            UIManager ui = UIManager.Instance;
+            bool covered = (_nicknameChangePopup != null && _nicknameChangePopup.IsShown)
+                           || (ui != null && ui.IsConfirmShown);
+            float goal = covered ? 0f : 1f;
+            if (Mathf.Approximately(_profileContentGroup.alpha, goal)) return;
+            _profileContentGroup.alpha = Mathf.MoveTowards(
+                _profileContentGroup.alpha, goal, Time.unscaledDeltaTime / BehindPopupFadeSec);
+        }
+
         // ====================================================================
         // UI 갱신
         // ====================================================================
@@ -684,8 +703,8 @@ namespace Hexiege.Presentation
             panelImage.color = Color.white;
             panelImage.raycastTarget = true;
 
-            CanvasGroup panelGroup = EnsureCanvasGroup(_profileContentPanel);
-            SetGroupVisible(panelGroup, true);
+            _profileContentGroup = EnsureCanvasGroup(_profileContentPanel);
+            SetGroupVisible(_profileContentGroup, true);
 
             VerticalLayoutGroup layout = EnsureVerticalLayout(_profileContentPanel);
             layout.padding = new RectOffset(91, 91, 76, 76);

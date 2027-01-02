@@ -52,6 +52,18 @@ namespace Hexiege.Presentation
         /// </summary>
         private Action<FloatingHpText> _onReturn;
 
+        /// <summary> 이 숫자가 가리키는 대상. 0 이면 대상을 모르는 숫자. FloatingHpTextSpawner 가 정한다. </summary>
+        public long TargetKey { get; set; }
+
+        /// <summary> 옆 대상의 숫자와 겹치지 않으려고 화면 위쪽으로 더 올린 양(월드 단위). </summary>
+        public float Lift { get; set; }
+
+        /// <summary> 글자 한 줄이 차지하는 크기(월드 단위). 숫자끼리 겹치는지 볼 때 쓴다. </summary>
+        public Vector2 Size => _text != null ? new Vector2(_text.preferredWidth, _text.preferredHeight) : Vector2.zero;
+
+        /// <summary> 아직 읽을 수 있을 만큼 진한가. 거의 사라진 숫자는 자리를 비운 것으로 본다. </summary>
+        public bool IsReadable => gameObject.activeSelf && _text != null && _text.alpha > 0.25f;
+
         /// <summary>
         /// 현재 실행 중인 DOTween 시퀀스 참조.
         /// Play() 재호출 시 이전 트윈을 정리하기 위해 캐싱.
@@ -108,6 +120,7 @@ namespace Hexiege.Presentation
         /// </param>
         public void Play(string text, Vector3 worldPosition, float scale = 1f, Color? color = null)
         {
+            // 같은 대상이 또 맞으면 떠 있던 이 오브젝트가 다시 불린다 — 새 숫자로 바꾸고 처음 자리에서 다시 시작한다.
             // 이전 애니메이션이 진행 중이면 즉시 정리하여 상태 충돌 방지
             if (_currentSequence != null && _currentSequence.IsActive())
             {

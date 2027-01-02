@@ -11,6 +11,8 @@
 //   ① 표시 대상 오브젝트의 월드 좌표를 IEntityPositionProvider로 조회.
 //   ② 오브젝트 풀에서 FloatingHpText를 꺼내 월드 좌표에 배치 후 애니메이션 재생.
 //   ③ 애니메이션 완료 후 풀에 반환하여 재사용.
+//   한 대상에는 숫자가 하나만 뜬다(2027-01-03). 숫자가 사라지기 전에 또 맞거나 회복하면 새로 만들지 않고
+//   떠 있던 숫자를 새 HP 로 바꾼다. 옆 대상의 숫자와 자리가 겹치면 새 숫자를 그 위로 한 줄 올린다.
 //
 // [Phase 2 변경] 예전에는 GameEvents.OnEntityDamaged를 직접 구독해 "데미지 도착 즉시" 표시했다.
 //   지금은 HitPresentationQueue가 공격자의 로컬 타격 프레임(OnAttackHit)에 맞춰 방출 시점에
@@ -76,6 +78,12 @@ namespace Hexiege.Presentation
         /// Dequeue로 꺼내 사용, Enqueue로 반환.
         /// </summary>
         private readonly Queue<FloatingHpText> _pool = new Queue<FloatingHpText>();
+
+        /// <summary> 지금 화면에 떠 있는 숫자들. 수가 적어서(많아야 수십 개) 처음부터 끝까지 훑는다. </summary>
+        private readonly List<FloatingHpText> _active = new List<FloatingHpText>();
+
+        /// <summary> 겹침을 피하려고 숫자를 위로 올리는 횟수의 한도. 더 올리면 어느 대상의 숫자인지 알기 어렵다. </summary>
+        private const int MaxLiftSteps = 2;
 
         /// <summary> 초기 풀 크기. 게임 시작 시 미리 생성할 텍스트 오브젝트 수. </summary>
         private const int InitialPoolSize = 10;
@@ -233,7 +241,7 @@ namespace Hexiege.Presentation
         public bool TryShowDamageAt(EntityDamagedEvent evt, Vector3 worldPos)
         {
             if (evt.Entity == null) return false;
-            return TryShowDamageAt(evt.CurrentHp, evt.Entity.Team, worldPos);
+            return TryShowDamageAt(evt.CurrentHp, evt.Entity.Team, worldPos, TargetKey(evt.Entity.Id, evt.IsUnit));
         }
 
         /// <summary>
@@ -241,21 +249,13 @@ namespace Hexiege.Presentation
         /// 피해자 Domain/View가 이미 제거된 뒤에도 서버가 확정한 팀·결과 HP·Impact 위치는
         /// 변하지 않으므로, 별도 OnEntityDamaged 이벤트를 기다리지 않는다.
         /// </summary>
-        public bool TryShowDamageAt(int resultingHp, TeamId team, Vector3 worldPos)
+        /// <param name="targetKey"> 맞은 대상(<see cref="TargetKey"/>). 같은 대상의 숫자가 떠 있으면 그 숫자를 바꾼다. 0 이면 늘 새로 띄운다. </param>
+        public bool TryShowDamageAt(int resultingHp, TeamId team, Vector3 worldPos, long targetKey = 0L)
         {
             if (resultingHp < 0 || !IsReadyForDamagePresentation
                 || float.IsNaN(worldPos.x) || float.IsNaN(worldPos.y) || float.IsNaN(worldPos.z)
                 || float.IsInfinity(worldPos.x) || float.IsInfinity(worldPos.y) || float.IsInfinity(worldPos.z))
                 return false;
-
-            // 피격 지점 머리 위 월드 좌표 계산
-            Vector3 spawnPos = worldPos + Vector3.up * _yOffset;
-
-            // 풀에서 텍스트 오브젝트 가져오기
-            FloatingHpText hpText = GetFromPool();
-
-            // 컨테이너의 자식으로 설정 (worldPositionStays=false: 부모 변경 시 로컬 좌표 유지)
-            hpText.transform.SetParent(_container, false);
 
             // 피격 대상 팀에 따라 텍스트 색상 결정 — Blue=연두, Red=노랑, 그 외=흰색.
             //   팀별 두 색은 Inspector 직렬화 값이 정한다 — 아래 필드의 코드 기본값은
@@ -271,11 +271,8 @@ namespace Hexiege.Presentation
                 _           => Color.white
             };
 
-            // 남은 HP를 텍스트로 표시 — 월드 좌표 전달
-            hpText.Play(
-                $"{resultingHp}",
-                spawnPos,
-                color: textColor);
+            // 남은 HP를 대상 머리 위에 표시
+            ShowNumber(resultingHp, worldPos, textColor, targetKey);
             return true;
         }
 
@@ -324,31 +321,89 @@ namespace Hexiege.Presentation
             // Vector3.zero = GameObject가 이미 파괴된 경우
             if (worldPos == Vector3.zero) return;
 
-            Vector3 spawnPos = worldPos + Vector3.up * _yOffset;
-
-            FloatingHpText hpText = GetFromPool();
-            hpText.transform.SetParent(_container, false);
-
             // 표시 문자열 결정:
             //   즉발/파도/HoT 완료 모두 동일하게 "회복 후 현재 HP"를 보여 준다(형식 통일 — 근거는 위 XML 요약의 유닛 규칙 37).
             //   HoT 완료도 여러 틱을 요약한 "+총량"이 아니라, 다른 힐과 같은 절대값(현재 HP)으로 표시한다.
-            string label = $"{evt.CurrentHp}";
-
             // 치유 색상으로 표시(피격과 구분).
-            hpText.Play(
-                label,
-                spawnPos,
-                color: _healColor);
+            ShowNumber(evt.CurrentHp, worldPos, _healColor, TargetKey(evt.Entity.Id, evt.IsUnit));
         }
 
         /// <summary>사라진 피해자/공격자 조회 없이 확정 파도 스냅샷에서 치유 텍스트를 표시한다.</summary>
-        public bool TryShowHealAt(int hp, Vector3 position)
+        public bool TryShowHealAt(int hp, Vector3 position, long targetKey = 0L)
         {
             if (hp < 0 || !IsReadyForDamagePresentation || !WavePresentationSpawn.Finite(position)) return false;
-            var text = GetFromPool();
-            text.transform.SetParent(_container, false);
-            text.Play($"{hp}", position + Vector3.up * _yOffset, color: _healColor);
+            ShowNumber(hp, position, _healColor, targetKey);
             return true;
+        }
+
+        // ====================================================================
+        // 숫자 놓기 (피격 · 회복 공통)
+        // ====================================================================
+
+        /// <summary> 대상 하나를 가리키는 값. 유닛과 건물의 번호가 같을 수 있어 종류를 함께 넣는다. 0 은 「모름」이라 나오지 않는다. </summary>
+        public static long TargetKey(int id, bool isUnit) => id < 0 ? 0L : id * 2L + (isUnit ? 2L : 1L);
+
+        /// <summary>
+        /// 숫자 하나를 대상 머리 위에 띄운다.
+        /// 같은 대상의 숫자가 아직 떠 있으면 그 숫자를 새 HP 로 바꾼다 — 빠르게 맞아도 숫자가 겹쳐 쌓이지 않는다.
+        /// </summary>
+        private void ShowNumber(int hp, Vector3 worldPos, Color color, long targetKey)
+        {
+            Vector3 basePos = worldPos + Vector3.up * _yOffset;
+            Camera cam = Camera.main;
+            Vector3 up = cam != null ? cam.transform.up : Vector3.up;
+
+            FloatingHpText text = FindActive(targetKey);
+            if (text != null)
+            {
+                // 이미 정한 자리를 지킨다. 맞을 때마다 자리를 다시 고르면 두 숫자가 번갈아 뛴다.
+                text.Play($"{hp}", basePos + up * text.Lift, color: color);
+                return;
+            }
+
+            text = GetFromPool();
+            text.transform.SetParent(_container, false);
+            text.TargetKey = targetKey;
+            text.Lift = 0f;
+            text.Play($"{hp}", basePos, color: color);
+
+            // 글자를 넣은 뒤라야 폭을 알 수 있다. 옆 대상의 숫자와 겹치면 위로 올려 다시 놓는다.
+            text.Lift = cam != null ? LiftToClear(text, basePos, cam.transform.right, up) : 0f;
+            if (text.Lift > 0f) text.Play($"{hp}", basePos + up * text.Lift, color: color);
+            _active.Add(text);
+        }
+
+        private FloatingHpText FindActive(long targetKey)
+        {
+            if (targetKey == 0L) return null;
+            foreach (FloatingHpText text in _active)
+                if (text != null && text.TargetKey == targetKey) return text;
+            return null;
+        }
+
+        /// <summary> 떠 있는 다른 숫자와 화면에서 겹치지 않으려면 얼마나 올려야 하는가(화면 위쪽 방향, 월드 단위). </summary>
+        private float LiftToClear(FloatingHpText text, Vector3 basePos, Vector3 right, Vector3 up)
+        {
+            Vector2 size = text.Size;
+            float lift = 0f;
+            for (int step = 0; step < MaxLiftSteps; step++)
+            {
+                bool moved = false;
+                foreach (FloatingHpText other in _active)
+                {
+                    if (other == null || other == text || !other.IsReadable) continue;
+                    Vector2 otherSize = other.Size;
+                    Vector3 gap = other.transform.position - basePos;
+                    if (Mathf.Abs(Vector3.Dot(gap, right)) >= (size.x + otherSize.x) * 0.5f) continue;
+                    float lineHeight = (size.y + otherSize.y) * 0.5f;
+                    float otherY = Vector3.Dot(gap, up);
+                    if (Mathf.Abs(otherY - lift) >= lineHeight) continue;
+                    lift = otherY + lineHeight;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return Mathf.Clamp(lift, 0f, size.y * MaxLiftSteps);
         }
 
         // ====================================================================
@@ -379,6 +434,8 @@ namespace Hexiege.Presentation
         private void ReturnToPool(FloatingHpText text)
         {
             if (text == null) return;
+            _active.Remove(text);
+            text.TargetKey = 0L;
             text.gameObject.SetActive(false);
             _pool.Enqueue(text);
         }

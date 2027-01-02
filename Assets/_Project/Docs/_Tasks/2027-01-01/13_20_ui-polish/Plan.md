@@ -54,7 +54,7 @@
 | `Scripts/Bootstrap/GameBootstrapper.Setup.cs` | 초당 골드 설정 값을 위 창에 넘김 |
 | `Scripts/Presentation/UI/GameEndUI.cs` | 배너가 있으면 결과 글자를 흰색으로, 결과와 버튼 글자에 외곽선 |
 | `Scripts/Presentation/UI/Common/FloatingHpText.cs` | 피해 숫자가 앞쪽 절반 동안 또렷하게 보이도록 흐려지는 속도만 바꿈 |
-| `Fonts/Maplestory Light SDF FloatingHpText Material.mat` | 피해 숫자 글자를 조금 굵게 |
+| `Fonts/Maplestory Bold SDF FloatingHpText Material.mat`(종전 이름 `Light`) | 피해 숫자를 굵은 글꼴로 |
 | `Scripts/Presentation/Debug/DebugUI.cs` | FPS 글자를 에디터와 개발 빌드에서만 그림. 자리는 그대로 |
 | `Scripts/Presentation/UI/BuildingDisplayNames.cs` | 새 파일. 건물 종류와 종족으로 한글 이름을 돌려준다 |
 | `Scripts/Presentation/UI/BuildingPanelBase.cs` | 제목을 한글 이름으로 |
@@ -142,6 +142,19 @@
 57. 건물 창과 건설 창을 닫기 버튼, 창 밖 누르기, 철거, 건설로 닫았을 때 금색 테두리가 사라짐. 바로 같은 건물을 다시 눌러 창이 열림
 58. 집결지 지정 중과 스킬 조준 중에는 그 건물의 테두리가 남고, 끝나거나 취소하면 사라짐
 59. 게임 포기 확인 창: 뒤의 설정 창이 보이지 않음. 취소를 누르면 설정 창이 다시 보이고 버튼이 눌림. 포기를 누르면 결과 화면이 나옴
+60. 연구소 창(인간, 정령, 초월, 연구 진행 중): 맵 끝과 창 사이에 검은 띠가 없음. 누른 연구소는 창 위에 보임. 다른 창은 전과 같은 높이로 올라감
+61. 닉네임 창: 열었을 때 입력칸이 분홍색이 아니고 오류 글이 없음. 글자를 고치면 그때 안내가 나오고, 맞는 이름이면 「확인」이 켜짐. 뒤의 프로필 판이 보이지 않음. 취소하면 프로필이 다시 보이고 버튼이 눌림
+62. 계정 삭제 확인 창(열기만): 「모두」가 한 줄에 있음. 뒤의 프로필 판이 보이지 않고 취소하면 돌아옴. 다른 화면의 한글도 단어 가운데에서 나뉘지 않고, 칸 밖으로 넘치는 글이 없음
+63. 체력 숫자: 여러 유닛이 한 건물을 칠 때와 유닛끼리 싸울 때 한 대상에 숫자가 하나만 있고 겹치지 않음. 파란 땅 위에서도 읽힘. 빠르게 맞을 때 숫자가 튀거나 어지럽지 않음. 마지막 숫자는 0. 멀티의 두 폰이 같음
+64. 랭킹: 제목 줄이 갈색이고 흰 글자가 읽힘. 제목을 눌러 순서가 바뀌고 ▼가 옮겨감
+
+## 두 번째 폰 확인 뒤 고친 것 (사용자 승인 2027-01-03)
+
+- 연구소 창의 검은 띠: `BuildingPanelFocus.HeightRatio`(새 값), `CameraController`. 창의 비율은 그대로 둔다
+- 닉네임 창: `InputFormController.Open`, `NicknameChangePopup.IsShown`, `ProfileView`(닉네임 창과 확인 창이 떠 있는 동안 판을 감춤). 이름 규칙은 그대로다
+- 줄 나뉨: `TMP Settings`의 한글 줄 바꿈 규칙. 모든 화면에 적용된다
+- 체력 숫자: `FloatingHpTextSpawner`, `FloatingHpText`, `HitPresentationQueue`, `WavePresentationPresenter`(맞은 대상을 함께 넘김), 숫자 프리팹과 글꼴 재질, `Game.unity`의 파랑 팀 숫자 색(0.62, 1, 0.36 → 0.78, 1, 0.5)
+- 랭킹 제목 줄: `Lobby.unity`의 여섯 칸 색
 
 ## 폰 확인 뒤 고친 것 (사용자 승인 2027-01-02)
 

@@ -1540,7 +1540,8 @@ namespace Hexiege.Presentation
                 displayed |= _hpTextSpawner.TryShowDamageAt(
                     result.ResultingHp,
                     prepared.VictimTeam,
-                    prepared.DisplayPosition);
+                    prepared.DisplayPosition,
+                    FloatingHpTextSpawner.TargetKey(result.Key.VictimId, prepared.IsUnitVictim));
             if (prepared.CanShowUnitVfx)
             {
 #if UNITY_EDITOR

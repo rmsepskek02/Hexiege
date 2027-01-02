@@ -408,6 +408,9 @@ namespace Hexiege.Presentation
         public void Open()
         {
             _open = true;
+            // 창을 열면서 코드가 미리 채운 값은 사람이 친 글이 아니다. 아직 아무것도 안 쳤는데 오류 안내가 뜨지 않게
+            // 「값이 바뀌었으니 검사하라」는 예약을 지운다. 한 글자라도 고치면 그때부터 다시 검사한다.
+            _validationPending = false;
             if (_errors != null) Array.Clear(_errors, 0, _errors.Length);
             _changed?.Invoke();
             Refresh();

@@ -15684,7 +15684,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Presentation.FloatingHpTextSpawner
   _yOffset: 0.8
-  _blueTeamColor: {r: 0.62, g: 1, b: 0.36, a: 1}
+  _blueTeamColor: {r: 0.78, g: 1, b: 0.5, a: 1}
   _redTeamColor: {r: 1, g: 0.86, b: 0.2, a: 1}
   _healColor: {r: 0.23529412, g: 0.8627451, b: 0.8627451, a: 1}
 --- !u!4 &537064936

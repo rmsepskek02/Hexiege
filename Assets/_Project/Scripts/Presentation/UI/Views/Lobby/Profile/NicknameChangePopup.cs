@@ -185,6 +185,9 @@ namespace Hexiege.Presentation
             else _inputForm?.Close();
         }
 
+        /// <summary>창이 떠 있는가. 프로필 화면이 뒤에 있는 판을 감출지 정할 때 본다.</summary>
+        public bool IsShown => _panel != null && _panel.IsVisible;
+
         /// <summary>모달을 닫는다(오버레이 해제 + 퇴장 애니메이션).</summary>
         public void Hide()
         {
