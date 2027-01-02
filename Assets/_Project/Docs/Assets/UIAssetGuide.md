@@ -244,16 +244,16 @@ AI 이미지 생성 대신 Claude가 코드(Python + Pillow + numpy — 저장�
 
 | 파일 | 역할 | 투명 | 만드는 법 |
 |---|---|---|---|
-| `icon_app_adaptive_bg.png` | 적응형 **배경** 레이어 | **없음 — 캔버스 끝까지 꽉 채움** | 코드 생성(보라 → 남색 방사 그라데이션 + 은은한 육각 격자) |
-| `icon_app_adaptive_fg.png` | 적응형 **전경** 레이어 | 그림 바깥 투명 | 기존 그림 `icon_app1.png`를 다시 그리지 않고 **안전 원 안에 들어가게 축소**해 캔버스 중심에 둠 |
-| `icon_app_legacy.png` | Legacy 칸(안드로이드 7.1 이하) — 네모 한 장 | **없음** | 배경 + 그림 **0.80배** 합성, 모서리 깎지 않음 |
-| `icon_app_round.png` | Round 칸(안드로이드 7.1 원형) — 원 한 장 | 원 바깥 투명 | 배경 + 그림 0.80배를 원으로 자름 |
+| `icon_app_adaptive_bg.png` | 적응형 **배경** 레이어 | **없음 — 캔버스 끝까지 꽉 채움** | 코드 생성(밝은 보라 → 짙은 남색 그라데이션) |
+| `icon_app_adaptive_fg.png` | 적응형 **전경** 레이어 | 그림 바깥 투명 | 기존 그림 `icon_app1.png`를 **폰에 보이는 72칸 원에 꽉 차게** 배치. 글자판만 82%로 줄이고 아래쪽 틀을 이어 붙임 |
+| `icon_app_legacy.png` | Legacy 칸(안드로이드 7.1 이하) — 네모 한 장 | **없음** | 배경 + 전경을 폰에 보이는 가운데 72/108만큼 자름, 모서리 깎지 않음 |
+| `icon_app_round.png` | Round 칸(안드로이드 7.1 원형) — 원 한 장 | 원 바깥 투명 | Legacy와 같은 그림을 원으로 자름 |
 
-- **안전 원 배율:** 적응형 캔버스 108 단위 중 어떤 모양으로 잘려도 보이는 범위는 지름 66 단위 원이다(일반 규격 — 외부 문서 미확인). 1024px 캔버스에서 반지름 ≈ 312.9px. 전경은 **그림의 중심에서 가장 먼 보이는 점**(지금 그림은 로고 끝)이 이 원 안에 들어가는 배율로 줄인다 — 지금 그림은 0.5439배(557px). 그림을 키우면 원 모양 런처에서 로고 끝이 잘린다.
+- **그림 크기:** 적응형 캔버스 108 단위 중 폰이 보여 주는 범위는 가운데 72 단위다(일반 규격 — 외부 문서 미확인). 지금 그림은 글자와 지팡이 끝이 지름 72 단위 원 안에 들어가는 가장 큰 크기에 가깝다. 어떤 모양에서도 안 잘린다고 하는 안전 원(지름 66 단위)보다는 크다. 더 키우면 동그란 아이콘에서 지팡이 끝부터 잘린다.
 - **투명 규칙 예외:** 위 「절대 규칙」의 배경 투명은 앱 아이콘의 배경 레이어 · Legacy에 적용하지 않는다(불투명이 아니면 런처가 빈 곳을 채운다). 전경 · Round는 투명을 쓴다.
 - **이름 · 폴더:** `icon_app_*`(위 「에셋 명명 규칙」의 `ui_icon_*` · `Icons/` 규약 밖). 기존 기본 아이콘 `icon_app.png`(512) · 고해상도판 `icon_app1.png`(1024) 옆에 둔다.
 - **Import:** 위 「Unity Sprite Import 설정」 표준과 같다(Sprite Single · 밉맵 끔 · Bilinear · Android 자동).
-- **생성 스크립트:** `Tools/AssetGen/make_appicon.py`(Python + Pillow + numpy). 기본 출력은 실행한 폴더의 `assetgen_out/`이며 `Assets/`에 바로 쓰지 않는다. 확인 뒤 필요한 파일만 옮기고, 이미 있는 파일의 `.meta`는 그대로 둔다(스크립트 머리 안내 — GUID가 바뀌면 설정 칸 연결이 끊긴다).
+- **생성 스크립트:** `Tools/AssetGen/make_appicon_large.py`(Python + Pillow + numpy). 기본 출력은 실행한 폴더의 `assetgen_out/`이며 `Assets/`에 바로 쓰지 않는다. 확인 뒤 필요한 파일만 옮기고, 이미 있는 파일의 `.meta`는 그대로 둔다(GUID가 바뀌면 설정 칸 연결이 끊긴다). 예전 크기의 아이콘은 `Tools/AssetGen/make_appicon.py`로 다시 만들 수 있다. 바꾼 경위는 [앱 아이콘 키우기 Task](../_Tasks/2026-12-31/19_30_app-icon-large/Plan.md)에 있다.
 
 **프로젝트 설정 칸 (Player Settings › Android › Icon — `ProjectSettings.asset`의 `m_BuildTargetPlatformIcons` Android 블록)**
 
