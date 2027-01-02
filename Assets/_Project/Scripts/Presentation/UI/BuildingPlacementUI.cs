@@ -324,7 +324,7 @@ namespace Hexiege.Presentation
             _popup?.Show();
 
             // 지을 땅이 창에 가리지 않게 카메라가 화면을 올리도록 알린다.
-            BuildingPanelFocus.Open(_popup, ViewConverter.ToView(HexMetrics.HexToWorld(coord)));
+            BuildingPanelFocus.Open(_popup, coord);
             // UIManager 공유 BlockingOverlay를 Popup 모드로 표시(터치 시 Close 호출).
             UIManager.Instance?.ShowBlockingOverlay(Close);
 
@@ -511,6 +511,7 @@ namespace Hexiege.Presentation
             UIManager.Instance?.HideBlockingOverlay();
 
             _popup?.Hide();
+            BuildingPanelFocus.Close(_popup); // 이 땅의 선택 표시(금색 테두리)를 지운다
         }
 
         // ====================================================================

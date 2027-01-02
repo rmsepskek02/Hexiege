@@ -681,6 +681,19 @@ namespace Hexiege.Bootstrap
         // 카메라 설정
         // ====================================================================
 
+        /// <summary> 내 화면에서 가장 아래에 그려진 타일의 아래 변(뷰 좌표 Z). 타일이 없으면 fallback. </summary>
+        private float LowestDrawnEdgeZ(float fallback)
+        {
+            if (_grid == null) return fallback;
+            float lowest = float.MaxValue;
+            foreach (var kvp in _grid.Tiles)
+            {
+                if (kvp.Value != null && kvp.Value.TileKind == TileKind.Blocked) continue; // HexGridRenderer 도 그리지 않는다
+                lowest = Mathf.Min(lowest, ViewConverter.ToView(HexMetrics.HexToWorld(kvp.Key)).z);
+            }
+            return lowest == float.MaxValue ? fallback : lowest - HexMetrics.TileHeight * 0.5f;
+        }
+
         /// <summary>
         /// 카메라 초기 위치를 맵 중심으로 설정하고, 이동 경계를 지정.
         /// XZ 평면 기반: X, Z를 맵 이동축으로 사용.
@@ -721,8 +734,10 @@ namespace Hexiege.Bootstrap
                 0f, // Y축은 높이 — 경계 불필요
                 Mathf.Abs(topLeft.z - bottomRight.z) + margin * 2);
 
-            // 아래쪽 여유에서 마지막 줄 타일이 차지하는 만큼을 뺀다. 홀수 열은 반 칸 더 내려올 수 있어 한 칸을 뺀다.
-            _cameraController.SetBounds(center, size, Mathf.Max(0f, margin - HexMetrics.TileHeight));
+            // 아래쪽 여유 = 경계 아래 끝에서 「화면에 실제로 그린 가장 아래 타일의 아래 변」까지.
+            // 빨강 팀은 맵이 뒤집혀 보이고 맨 위 줄 일부가 막힌 땅(그리지 않음)이라, 파랑 팀과 값이 다르다.
+            float bottomMargin = Mathf.Max(0f, LowestDrawnEdgeZ(center.z - size.z * 0.5f) - (center.z - size.z * 0.5f));
+            _cameraController.SetBounds(center, size, bottomMargin);
 
             // 기본 줌 레벨 설정
             if (_mainCamera != null)

@@ -134,6 +134,9 @@ namespace Hexiege.Presentation
             };
         }
 
+        /// <summary>확인/취소 팝업이나 알림 팝업이 지금 떠 있는가.</summary>
+        public bool IsConfirmShown => _confirmPopup != null && _confirmPopup.IsOverlayHeld;
+
         /// <summary>결과 화면 자신을 제외한 상위 모달/로딩의 실제 입력 점유.</summary>
         public bool HasForegroundModal => (_confirmPopup != null && _confirmPopup.IsOverlayHeld)
             || (_resultModalSource != null && _resultModalSource.IsOverlayHeld)

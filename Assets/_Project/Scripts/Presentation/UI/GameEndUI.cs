@@ -920,7 +920,7 @@ namespace Hexiege.Presentation
         private bool _resultOutlinesDone;
 
         /// <summary>
-        /// 결과 글자와 두 버튼 글자에 진한 외곽선을 한 번만 두른다.
+        /// 두 버튼 글자에 진한 외곽선을 한 번만 두른다. 결과 글자는 승패마다 색이 달라 ApplyResultTextOutline 이 맡는다.
         /// 한 번도 켜진 적 없는 TMP 글자는 재질이 준비되지 않아 오류가 나므로, 화면이 실제로 뜰 때 부른다.
         /// TMP 가 그 글자만 쓰는 재질 사본을 만들므로 공용 글꼴 파일은 바뀌지 않는다.
         /// </summary>
@@ -929,10 +929,23 @@ namespace Hexiege.Presentation
             if (_resultOutlinesDone) return;
             _resultOutlinesDone = true;
 
-            ApplyOutline(_resultText);
             ApplyOutline(_restartButtonText);
             if (_backToLobbyButton != null)
                 ApplyOutline(_backToLobbyButton.GetComponentInChildren<TextMeshProUGUI>(true));
+        }
+
+        // 은색 패배 판에서는 흰 글자가 판에 묻힌다. 글자를 짙은 남색으로, 외곽선을 밝게 뒤집는다(2027-01-02 사용자 승인).
+        private static readonly Color DefeatTextColor = new Color(0.13f, 0.16f, 0.26f, 1f);
+        private static readonly Color DefeatOutlineColor = new Color(0.97f, 0.98f, 1f, 1f);
+        private const float DefeatOutlineWidth = 0.15f; // 외곽선은 글자 안쪽도 먹으므로, 짙은 글자가 가늘어지지 않게 얇게 둔다
+        private bool _resultTextIsDark;
+
+        /// <summary> 결과 글자의 외곽선. 재경기로 승패가 바뀔 수 있어 결과 화면이 뜰 때마다 다시 정한다. </summary>
+        private void ApplyResultTextOutline()
+        {
+            if (_resultText == null || !_resultText.isActiveAndEnabled) return;
+            _resultText.outlineWidth = _resultTextIsDark ? DefeatOutlineWidth : ResultOutlineWidth;
+            _resultText.outlineColor = _resultTextIsDark ? DefeatOutlineColor : ResultOutlineColor;
         }
 
         private static void ApplyOutline(TextMeshProUGUI label)
@@ -949,6 +962,7 @@ namespace Hexiege.Presentation
                 _resultOverlayLease = _interactionUi.AcquireBlockingOverlayModal();
             _panel?.Show();
             ApplyResultOutlinesOnce();
+            ApplyResultTextOutline();
             RefreshResultButtonInteraction();
         }
 
@@ -1360,11 +1374,13 @@ namespace Hexiege.Presentation
                 // 무승부는 승/패 색이 아닌 일반 텍스트 색을 쓴다.
                 // [2027-01-01] 배너 그림이 승(금색) · 패(회색) · 무(보라)를 색으로 이미 알려 준다.
                 //   그 위에 파랑 · 빨강 글자를 얹으면 배경에 묻히므로, 배너가 있으면 흰 글자에 진한 외곽선을 쓴다.
+                //   은색 패배 판만 짙은 글자에 밝은 외곽선이다.
                 //   배너가 배선되지 않았을 때는 종전처럼 글자 색으로 승패를 가른다.
                 bool hasBanner = _resultBanner != null
                     && (isDraw ? _drawBanner : isWin ? _victoryBanner : _defeatBanner) != null;
+                _resultTextIsDark = hasBanner && !isDraw && !isWin;
                 if (hasBanner)
-                    _resultText.color = Color.white;
+                    _resultText.color = _resultTextIsDark ? DefeatTextColor : Color.white;
                 else if (_colorConfig != null)
                     _resultText.color = isDraw ? _colorConfig.normalTextColor
                         : isWin ? _colorConfig.winColor : _colorConfig.loseColor;

@@ -260,6 +260,23 @@ namespace Hexiege.Presentation
         /// </summary>
         public bool IsShown => _panel != null && _panel.IsVisible;
 
+        // [2027-01-02] 확인 창이 설정 창 위에 뜨면 설정 창을 잠시 감춘다.
+        //   확인 창이 설정 창보다 낮아서, 뒤에 있는 설정 창의 버튼 끝이 위아래로 삐져나와 보였다.
+        //   「숨겼다가 되돌리기」를 콜백에 맡기지 않고 매 프레임 확인 창이 떠 있는지만 본다. 확인 창이 어떤 길로 닫혀도
+        //   (취소, 포기, 상대 이탈 알림으로 바뀜, 강제 닫기) 설정 창이 안 보이는 채로 남지 않는다.
+        //   열림 · 닫힘은 _panel 이 그대로 맡고, 여기서는 그 부모의 투명도만 바꾼다.
+        private const float BehindConfirmFadeSec = 0.12f;
+        private CanvasGroup _rootGroup;
+
+        private void LateUpdate()
+        {
+            if (_rootGroup == null && !TryGetComponent(out _rootGroup)) return;
+            UIManager ui = UIManager.Instance;
+            float goal = ui != null && ui.IsConfirmShown ? 0f : 1f;
+            if (Mathf.Approximately(_rootGroup.alpha, goal)) return;
+            _rootGroup.alpha = Mathf.MoveTowards(_rootGroup.alpha, goal, Time.unscaledDeltaTime / BehindConfirmFadeSec);
+        }
+
         private System.Func<bool> _gameplayInputBlocked;
         /// <summary>결과 화면에서 설정이 다시 열리지 않도록 같은 입력 판정을 주입한다.</summary>
         public void SetGameplayInputGate(System.Func<bool> isBlocked) => _gameplayInputBlocked = isBlocked;

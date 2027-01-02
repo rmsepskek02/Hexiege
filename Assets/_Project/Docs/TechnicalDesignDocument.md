@@ -762,7 +762,7 @@ if (e.Coord == _coord)
 
 > **표시(2027-01-01):** 선택한 타일은 팀 색을 `GameConfig.SelectedBrightness` 배로 밝히고, 금색 테두리는
 > `SelectedTileOutline` 하나가 그린다(`HexGridRenderer`가 맵을 그릴 때 만든다). 예전의 노란색 곱하기(`SelectedTint`)는 없앴다.
-> 이미 선택된 내 건물을 다시 누르면 선택을 풀지 않는다(`InputHandler`).
+> 이미 선택된 내 건물을 다시 누르면 선택을 풀지 않는다(`InputHandler`). 건물 창이나 건설 창이 닫히면 선택도 푼다(2027-01-02, `BuildingPanelFocus.Closed`).
 
 > **버그 수정 이력:** 초기 구현에서 `_isSelected = !_isSelected` (토글)을 사용했으나,
 > Deselect() 이벤트(Coord == PreviousCoord)에서 Check1(해제)과 Check2(토글)가 동일 타일에서

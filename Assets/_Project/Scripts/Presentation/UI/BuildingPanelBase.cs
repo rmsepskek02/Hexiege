@@ -222,7 +222,7 @@ namespace Hexiege.Presentation
             _popup?.Show();
 
             // 창이 이 건물을 가리지 않게 카메라가 화면을 올리도록 알린다(CameraController 의 창 비켜 올리기).
-            BuildingPanelFocus.Open(_popup, ViewConverter.ToView(HexMetrics.HexToWorld(building.Position)));
+            BuildingPanelFocus.Open(_popup, building.Position);
 
             // 외부 탭 닫기 콜백 등록 (Close 호출되도록)
             // UIManager 공유 BlockingOverlay를 Popup 모드로 표시(터치 시 Close 호출).
@@ -269,6 +269,7 @@ namespace Hexiege.Presentation
 
             // 팝업 사라짐 애니메이션
             _popup?.Hide();
+            BuildingPanelFocus.Close(_popup); // 이 건물의 선택 표시(금색 테두리)를 지운다
 
             // 현재 건물 참조 정리
             _currentBuilding = null;

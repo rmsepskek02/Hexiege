@@ -11,10 +11,16 @@
 //   창은 닫기 말고도 집결지 지정, 스킬 조준 때 잠시 숨는다. 그때도 화면은 원래대로 돌아와야 한다.
 //   그래서 창 애니메이션 컴포넌트(AnimatedPanel)의 IsVisible 을 그대로 읽는다.
 //
+// 창이 완전히 닫히면(Close) Closed 로 그 땅을 알린다. InputHandler 가 듣고 선택 표시(금색 테두리)를 지운다.
+// 집결지 지정과 스킬 조준은 창을 숨기기만 하므로, 그동안은 어느 건물로 하는 일인지 보이게 테두리가 남는다.
+//
 // 화면 표시 전용이다 — 경기 규칙과 서버 동작에는 관여하지 않는다.
 // ============================================================================
 
+using System;
 using UnityEngine;
+using Hexiege.Core;
+using Hexiege.Domain;
 
 namespace Hexiege.Presentation
 {
@@ -23,18 +29,31 @@ namespace Hexiege.Presentation
     {
         private static AnimatedPanel _popup;
         private static Vector3 _viewPoint;
+        private static HexCoord _coord;
+
+        /// <summary> 창이 닫혔다. 값은 그 창이 가리키던 땅. </summary>
+        public static event Action<HexCoord> Closed;
 
         /// <summary> 창이 새로 열릴 때마다 1씩 커진다. 창이 열린 채 대상만 바뀐 경우를 구분한다. </summary>
         public static int Version { get; private set; }
 
         /// <summary> 창을 열 때 호출한다. </summary>
         /// <param name="popup"> 방금 연 창. </param>
-        /// <param name="viewPoint"> 누른 땅의 뷰 좌표(ViewConverter.ToView 를 거친 값). </param>
-        public static void Open(AnimatedPanel popup, Vector3 viewPoint)
+        /// <param name="coord"> 누른 땅. </param>
+        public static void Open(AnimatedPanel popup, HexCoord coord)
         {
             _popup = popup;
-            _viewPoint = viewPoint;
+            _coord = coord;
+            _viewPoint = ViewConverter.ToView(HexMetrics.HexToWorld(coord));
             Version++;
+        }
+
+        /// <summary> 창을 닫을 때 호출한다. 마지막으로 연 창이 아니면 아무 일도 하지 않는다. </summary>
+        public static void Close(AnimatedPanel popup)
+        {
+            if (popup == null || _popup != popup) return;
+            _popup = null;
+            Closed?.Invoke(_coord);
         }
 
         /// <summary> 창이 지금 보이면 true. 씬이 바뀌어 창이 사라진 뒤에는 저절로 false 다. </summary>

@@ -326,7 +326,7 @@ namespace Hexiege.Presentation
                 }
 
                 _productionUI.CompleteRallyPointSetting(rallyCoord);
-                _gridInteraction?.SelectTileAt(rallyWorldPos);
+                _gridInteraction?.Deselect(); // 고른 자리는 깃발이 알려 준다. 창이 닫힌 뒤이므로 선택 표시는 남기지 않는다.
                 return;
             }
 
@@ -546,7 +546,23 @@ namespace Hexiege.Presentation
         private List<RaycastResult> _uiRaycastResults;
         private bool _uiRaycastInUse;
 
+        private void OnEnable() => BuildingPanelFocus.Closed += OnBuildingPanelClosed;
+
+        /// <summary> 건물 창이나 건설 창이 닫히면 그 땅의 선택을 푼다. 그사이 다른 땅을 골랐으면 그대로 둔다. </summary>
+        private void OnBuildingPanelClosed(HexCoord coord)
+        {
+            if (_gridInteraction == null) return;
+            if (_gridInteraction.SelectedCoord.HasValue && _gridInteraction.SelectedCoord.Value == coord)
+                _gridInteraction.Deselect();
+        }
+
         private void OnDisable()
+        {
+            BuildingPanelFocus.Closed -= OnBuildingPanelClosed;
+            ReleaseUIRaycastCache();
+        }
+
+        private void ReleaseUIRaycastCache()
         {
             // 진행 중인 조회는 local 소유권을 유지하고 finally에서 정리한다.
             if (!_uiRaycastInUse) _uiRaycastResults?.Clear();
@@ -599,7 +615,7 @@ namespace Hexiege.Presentation
         {
             if (EventSystem.current == null)
             {
-                OnDisable(); // EventSystem 소멸 시 이전 장면 참조도 해제한다.
+                ReleaseUIRaycastCache(); // EventSystem 소멸 시 이전 장면 참조도 해제한다.
                 // [개발] Warn + 개발.
                 //   축 A: UI 히트 판정을 포기하고 false(=UI 위가 아님)로 계속 진행한다 → 대체 경로 있음 → Warn.
                 //   축 B: EventSystem 은 씬에 배치돼야 하는 오브젝트다. 없다면 씬 구성 오류이고
