@@ -57,6 +57,11 @@ namespace Hexiege.Presentation
         [Tooltip("각 스킬 슬롯의 아이콘 Image(버튼과 1:1). SkillData.Icon으로 갱신. 아이콘이 없으면 Image를 끈다. 비어도 동작한다.")]
         [SerializeField] private List<Image> _skillSlotIcons = new List<Image>(5);
 
+        // [2027-01-02] 효과 배지는 아이콘 그림에 합쳐 그리지 않고 칸 모서리에 따로 놓는다.
+        //   자리와 크기는 씬의 BadgeImage 하나하나가 같은 값을 갖고, 어떤 배지인지는 스킬 자산의 「배지」 칸이 정한다.
+        [Tooltip("각 스킬 슬롯의 효과 배지 Image(버튼과 1:1). SkillData.Badge 로 갱신. 배지가 없으면 Image를 끈다.")]
+        [SerializeField] private List<Image> _skillSlotBadges = new List<Image>(5);
+
         [Tooltip("각 스킬 슬롯의 쿨다운 오버레이(버튼과 1:1). 글로벌 쿨다운을 표시.")]
         [SerializeField] private List<SkillCooldownOverlay> _skillSlotOverlays = new List<SkillCooldownOverlay>(5);
 
@@ -203,6 +208,14 @@ namespace Hexiege.Presentation
                 {
                     _skillSlotIcons[i].sprite = icon;
                     _skillSlotIcons[i].enabled = icon != null;
+                }
+
+                // 효과 배지. 배지가 없는 스킬(순수 피해)은 아이콘과 같은 이유로 Image 를 끈다.
+                if (i < _skillSlotBadges.Count && _skillSlotBadges[i] != null)
+                {
+                    Sprite badge = hasSkill && icon != null ? _currentLoadout[i].Badge : null;
+                    _skillSlotBadges[i].sprite = badge;
+                    _skillSlotBadges[i].enabled = badge != null;
                 }
 
                 // 슬롯 표시/숨김(CanvasGroup).

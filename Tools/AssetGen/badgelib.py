@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-badgelib.py — 스킬 아이콘 「효과 배지」(오른쪽 위 둥근 디스크)를 그리는 도구 모음. make_icons.py 가 불러 쓴다.
+badgelib.py — 스킬 아이콘 「효과 배지」(둥근 디스크)를 그리는 도구 모음. make_icons.py 가 불러 쓴다.
+  [2027-01-02] 배지는 그림에 합치지 않고 ui_badge_<종류>.png 로 따로 저장한다. 자리와 크기는 Game 씬의 스킬 칸이 정한다.
 
 배지 규칙(2026-12-08 사용자 확정, 사양 출처 = asset-prompt-crafter 브리프 BRIEF_v4_dictionary(저장소 밖) 1 · 2 · 10 · 11절,
 요약은 이 파일 주석과 Assets/_Project/Docs/_Tasks/ 의 해당 task 문서에 남긴다):
@@ -13,8 +14,7 @@ badgelib.py — 스킬 아이콘 「효과 배지」(오른쪽 위 둥근 디스
 
 좌표 약속:
   - 기호 좌표는 「디스크 중심 = (0,0)」, 1024 아이콘 단위(px), y 는 아래로 증가.
-  - 디스크는 바깥 지름 380(외곽선 포함) · 외곽선 26 → 안쪽 채움 반지름 164. 아이콘 안 중심 (783,241)
-    → 디스크 bbox (593,51)~(973,431) 로 아이콘 전체 bbox 의 오른쪽 위 모서리에 딱 맞는다.
+  - 디스크는 바깥 지름 380(외곽선 포함) · 외곽선 26 → 안쪽 채움 반지름 164.
   - 화살표 배지: 글리프 상자 140×190 의 중심이 (−50,0), 화살표 열이 x 50~126 · y ±68.
   - 노랑 배지: 기호 상자 220×220 을 디스크 중심에 둔다.
   - 그리기는 4배(380 → 1520px) 캔버스에서 하고 마지막에 LANCZOS 로 380 으로 줄인다(가장자리 계단 없애기).
@@ -36,7 +36,6 @@ DISC_D = 380                  # 바깥 지름(외곽선 포함, 1024 아이콘 �
 DISC_R = DISC_D // 2          # 190
 DISC_OUTLINE = 26             # 검은 외곽선 두께
 DISC_R_IN = DISC_R - DISC_OUTLINE   # 164 = 바탕색 원 반지름
-DISC_CENTER = (783, 241)      # 아이콘(1024) 안에서 디스크 중심
 S = DISC_D * K                # 작업 캔버스 한 변(1520)
 C = S / 2                     # 작업 캔버스 중심(px)
 GX = -50                      # 화살표 배지에서 글리프 상자 중심의 x
@@ -293,17 +292,3 @@ def render_badge(kind):
     if cut is not None:
         img[cut & w & disc, :3] = base
     return Image.fromarray(img, "RGBA")
-
-
-def badge_layer(kind, center=DISC_CENTER):
-    """배지를 380px 로 줄여 1024 투명 레이어의 center 위치에 놓는다(그림 레이어 위에 alpha_composite 한다)."""
-    small = render_badge(kind).resize((DISC_D, DISC_D), Image.LANCZOS)
-    layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    layer.paste(small, (center[0] - DISC_R, center[1] - DISC_R))
-    return layer
-
-
-def disc_mask(center=DISC_CENTER):
-    """1024 아이콘 좌표에서 배지 디스크(바깥 반지름 190)가 덮는 영역(bool) — 그림과의 겹침 비율 측정용."""
-    ys, xs = np.mgrid[0:1024, 0:1024]
-    return (xs - center[0]) ** 2 + (ys - center[1]) ** 2 <= DISC_R ** 2

@@ -55,6 +55,9 @@ namespace Hexiege.Infrastructure
         [Tooltip("스킬 버튼에 표시할 아이콘(플레이스홀더 가능, 비워도 됨).")]
         [SerializeField] private Sprite _icon;
 
+        [Tooltip("스킬 칸 오른쪽 위 모서리에 붙일 효과 배지(Sprites/UI/Icons/ui_badge_*). 순수 피해 스킬은 비운다.")]
+        [SerializeField] private Sprite _badge;
+
         // 스킬 이름 · 설명 칸(2026-11-03 추가 — 지원 스킬 Task 커밋 1).
         //   왜 데이터에 두는가: 스킬 규칙 7(데이터 주도) — 스킬 하나의 정보는 한 자산에 모은다.
         //   이름은 지금 게임 화면에 쓰이지 않는다(2026-12-10 — 스킬 패널 슬롯은 아이콘 그림만 보이고 이름 글자를 띄우지 않는다).
@@ -423,7 +426,8 @@ namespace Hexiege.Infrastructure
                 _fallingBodyVfxPrefab,
                 _fallingBodyStartOffset,
                 _fallingBodyEulerOffset,
-                _impactVfxPrefab);
+                _impactVfxPrefab,
+                _badge);
         }
 
         /// <summary>

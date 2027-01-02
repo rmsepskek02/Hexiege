@@ -32,6 +32,9 @@ namespace Hexiege.Application
         /// <summary> 스킬 버튼에 표시할 아이콘(플레이스홀더 가능, null 허용). </summary>
         public Sprite Icon { get; }
 
+        /// <summary> 아이콘과 따로 스킬 칸 모서리에 붙이는 효과 배지(칼↑ · 눈꽃 등). 순수 피해 스킬은 null. </summary>
+        public Sprite Badge { get; }
+
         /// <summary> 조준 방식(Instant=즉시 / PointTarget=지점 지정). 규칙 15·16. </summary>
         public SkillAimType AimType { get; }
 
@@ -333,9 +336,12 @@ namespace Hexiege.Application
             GameObject fallingBodyVfxPrefab = null,
             Vector3 fallingBodyStartOffset = default,
             Vector3 fallingBodyEulerOffset = default,
-            GameObject impactVfxPrefab = null)
+            GameObject impactVfxPrefab = null,
+            // [2027-01-02] 효과 배지. 화면 표시 전용이다.
+            Sprite badge = null)
         {
             Icon = icon;
+            Badge = badge;
             AimType = aimType;
             Cooldown = cooldown;
             Mechanic = mechanic;

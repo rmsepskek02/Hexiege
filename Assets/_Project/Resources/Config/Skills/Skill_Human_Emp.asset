@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Skill_Human_Emp
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
   _icon: {fileID: 21300000, guid: b50c671ba6de67aa884ea289e77b0523, type: 3}
+  _badge: {fileID: 21300000, guid: f4e574729f62f694213d66681107a43b, type: 3}
   _displayName: EMP
   _description: "\uC9C0\uC815\uD55C \uBC94\uC704 \uC548\uC758 \uC801 \uBC29\uC5B4\uD0D1\uC744
     \uC7A0\uC2DC \uBB34\uB825\uD654\uD55C\uB2E4."

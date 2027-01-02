@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Skill_Trans_ForestTailwind
   m_EditorClassIdentifier: Assembly-CSharp::Hexiege.Infrastructure.SkillDefinition
   _icon: {fileID: 21300000, guid: ba9bdbb92d0c6d5ecb7bd6ad26a3a103, type: 3}
+  _badge: {fileID: 21300000, guid: 6d927f05b14cfabe3a7457280ed378c4, type: 3}
   _displayName: "\uC232\uC758 \uC21C\uD48D"
   _description: "\uB9F5 \uC804\uCCB4 \uC544\uAD70 \uC720\uB2DB\uC758 \uC774\uB3D9
     \uC18D\uB3C4\uB97C \uB192\uC778\uB2E4."

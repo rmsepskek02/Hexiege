@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이콘 1장(효과 배지 포함 최종본)을 코드로 그린다.
+make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이콘 1장 + 효과 배지 9장을 코드로 그린다.
+  - [2027-01-02] 배지를 그림에서 떼어 따로 저장한다(ui_badge_<종류>.png). 게임에서는 스킬 칸의 오른쪽 위 모서리에
+      같은 크기로 놓는다(Game 씬의 각 슬롯 BadgeImage). 그래서 그림은 배지를 피하지 않고 가운데에 놓는다.
+      어느 스킬에 어떤 배지를 다는지는 스킬 자산의 「배지」 칸이 정한다. 아래 ICONS 표의 배지 이름은 그 기록이다.
   - 그림: 2026-11-29 시험 3장(메테오 · 공습 · 숲의 순풍) + 2026-12-02 추가 12장, 이후 교체 3장
       (수액 늪 = 부츠 + 수액 줄기 2차 그림 · EMP = 번개 맞는 방어탑 · 재생의 뿌리 = 뿌리가 감싼 하트, 2026-12-08).
   - 배지: 2026-12-08 사용자 확정 「능력치 사전」 — badgelib.py(같은 폴더) 참조.
@@ -20,13 +23,12 @@ make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이
          → 기본색 → 그림자 띠(셀 셰이딩) → 하이라이트 띠/호
       3) deco=True 일 때만 1차 사양의 종족 표식 반짝이(✦) · + — 최종 15장은 모두 deco=False(그리지 않음)
   [B] 크기 · 위치 맞추기(build_icon): 외곽선이 최종 26px 이 되도록 두 번 그린 뒤
-      - 배지 없음: 장변 900 안팎으로 줄여 가운데 정렬
-      - 배지 있음: 장변 820~880 으로 줄여 왼쪽 아래 정렬(필요하면 좌우 반전) + 오른쪽 위에 배지 디스크 합성
+      장변 820~910 으로 줄여 가운데 정렬(필요하면 좌우 반전)
       그리고 「그림이 차지한 위~아래」 기준의 완만한 세로 그라데이션, 바깥 1px 알파 0.
   [C] 물안개 사당 아이콘만 예외(build_direct, DIRECT_ICONS 표): 그림을 처음부터 최종 1024 좌표 · 외곽선 26 으로 그리므로
       [B] 의 두 번 그리기 · 크기/위치 맞추기를 하지 않는다. 축소 → 「불투명 핵심부(알파 > 200)」 범위 세로 그라데이션 →
-      검사(핵심부가 51~973 안 · 배지 겹침 ≤ 25% · 핵심부 겹침 0%) → 배지 합성 → 바깥 1px 알파 0.
-      안개 부분은 외곽선 없이 반투명(iconlib 의 soft · vgrad · over)이고, 배지 뒤로도 옅게 흐른다.
+      검사(핵심부가 51~973 안) → 바깥 1px 알파 0.
+      안개 부분은 외곽선 없이 반투명(iconlib 의 soft · vgrad · over)이다.
 
 실행 방법 (Windows 는 `python`, macOS/Linux 는 환경에 따라 `python3`):
   python Tools/AssetGen/make_icons.py                           → 현재 폴더의 ./assetgen_out/ 에 16장 모두
@@ -38,6 +40,7 @@ make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이
     meteor · frostprison · flameblessing · eartharmor · tideblessing (정령)
     sapswamp · rootsofregeneration · sacredtreeawakening · forestroar · foresttailwind (초월)
     (예전 이름 wind 는 foresttailwind 로 받아 준다)
+  배지만 다시 그리려면 이름 자리에 badges 를 적는다. 아무 이름도 적지 않으면 아이콘과 배지를 모두 그린다.
   그리고 DIRECT_ICONS 표의 mistshrine(물안개 사당 사용 버튼, 파일 이름 ui_icon_mistshrine.png — skill_ 이 붙지 않는다).
   16장 전부 약 2분 반(2026-12-10 실측 153초, 그중 물안개 1장 약 11초) — 4096 캔버스에서 흐림(팽창) 계산을 여러 번 하고,
   외곽선 맞추려 스킬 아이콘은 그림마다 두 번 그리기 때문.
@@ -53,6 +56,7 @@ make_icons.py — 스킬 아이콘 15장 + 물안개 사당 사용 버튼 아이
   - 저장소 루트에서 실행하면 루트에 assetgen_out/ 이 생기고 git status 에 '추적 안 됨'으로 보인다. 다 쓰면 지운다.
 
 재현성: 난수를 쓰지 않으므로 같은 코드 · 같은 라이브러리 버전이면 매번 같은 그림이 나온다.
+  (아래 2026-12 기록은 배지를 그림에 합쳐 저장하던 때의 것이다. 2027-01-02부터 배지 있던 아이콘 13장은 다시 그린 그림이다.)
   2026-12-08 확인(Python 3.13 · Pillow 13.0.0 · numpy 2.5.3, Linux): 이 스크립트의 15장이 시안 단계 스크립트로 만든 최종 시안과
     PNG 바이트까지 같았고, 그 15장이 저장소 Assets/_Project/Sprites/UI/Icons/ 에 들어갔다.
   2026-12-10 확인(같은 환경): 물안개 사당 아이콘을 넣은 뒤에도 스킬 아이콘 15장이 저장소 PNG 와 바이트까지 같았고,
@@ -1285,20 +1289,15 @@ def pic_mistshrine():
     return c
 
 
-# ═════════════════════════ 최종 합성: 그림 레이어 + 효과 배지 (2026-12-08) ═════════════════════════
-# 규칙(사양 = asset-prompt-crafter 브리프 BRIEF_v4_dictionary 6 · 11 · 12절, 저장소 밖):
-#   - 배지 없는 아이콘(순수 피해: 포격 · 공습 · 메테오): 그림 장변 900(허용 890~910), bbox 중심 (512,512).
-#       표식 반짝이 · + 는 처음엔 남겼다가 사용자 결정(2026-12-08 「불필요한거같으니까 없애자」)으로 이 3장도 뺀다.
-#   - 배지 아이콘 12장: 그림 장변 860(허용 820~880), 그림 bbox 왼쪽 아래 모서리를 (51,973) 에 맞춤.
-#       배지 디스크(badgelib, 지름 380 · 중심 (783,241))가 오른쪽 위를 덮는다 → 전체 bbox ≈ (51,51)~(973,973).
-#       그림과 디스크가 겹쳐도 된다(면적 ≤ 25%, 그림의 「이름을 말하는 부분」은 가리지 않음). 작은 반짝이 · + 는 빼고 그린다.
-#   - 방향 의미가 없는 그림은 좌우 반전해 핵심부를 디스크에서 비켜 놓는다(전술 지령 · 물결의 가호 · 연막탄).
+# ═════════════════════════ 최종 합성: 크기와 자리 맞추기 ═════════════════════════
+#   - 모든 아이콘: 그림 장변을 ICONS 표의 값으로 줄이고 bbox 중심을 (512,512) 에 맞춘다.
+#   - 배지는 그림에 합치지 않는다(2027-01-02 사용자 「버튼레이아웃이 바뀌어서 그거에맞춰서 정리」). 전에는 그림 오른쪽 위에
+#     배지를 합쳐 그렸는데, 그림마다 배지 자리가 달라 보였고 그림도 왼쪽 아래로 밀렸다. 배지는 save_badges 가 따로 저장한다.
 #   - 외곽선은 최종 26px 이 되도록 「그림 배율」 을 먼저 재고 외곽선 두께를 26 ÷ 배율 로 다시 그린다(2회 그리기).
-#   - 15장 불투명 면적이 평균 ±20% 안에 들도록 일부 장변을 허용 범위 안에서 조정(LONG 열 주석).
 
 FINAL_OUTER = 26        # 최종(1024) 바깥 외곽선 목표 폭
 ALPHA_THR = 16          # bbox · 면적 측정 때 「그림이 있다」 로 칠 알파 하한
-BADGE_OVERLAP_MAX = 0.25
+BADGE_PX = 256          # 배지 그림 한 변(게임에서는 60 안팎으로 보인다)
 
 # 아이콘 이름 → (그림 함수, 배지 종류 | None, 좌우 반전, 그림 장변). 순서 = 종족별(인간 · 정령 · 초월), 패널 칸 순서와 같다.
 ICONS = {
@@ -1386,11 +1385,12 @@ def draw_two_pass(pic, target_long, deco):
     return pic(ow, deco), ow
 
 
-def fit_center(c, long):
-    """배지 없는 아이콘: 4096 그림을 장변 long 으로 한 번에 줄이고 bbox 중심을 (512,512) 에 맞춘 1024 레이어 + 배율."""
+def fit_center(c, long, mirror=False):
+    """4096 그림을 (필요하면 좌우 반전 후) 장변 long 으로 한 번에 줄이고 bbox 중심을 (512,512) 에 맞춘 1024 레이어 + 배율."""
     L = long_side(c)
+    im = ImageOps.mirror(c.im) if mirror else c.im
     n = round(1024 * long / L)
-    small = c.im.resize((n, n), Image.LANCZOS)
+    small = im.resize((n, n), Image.LANCZOS)
     sx0, sy0, sx1, sy1 = alpha_bbox(small)
     layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
     layer.paste(small, (round(512 - (sx0 + sx1) / 2), round(512 - (sy0 + sy1) / 2)))
@@ -1398,46 +1398,19 @@ def fit_center(c, long):
     return gradient(layer, bx[1], bx[3]), long / L
 
 
-def place_bottom_left(c, mirror, long):
-    """배지 아이콘의 그림 레이어: (필요하면 좌우 반전 후) 장변 long 으로 줄여 bbox 왼쪽 아래를 (51,973) 에 맞춤 + 배율."""
-    im = ImageOps.mirror(c.im) if mirror else c.im
-    x0, y0, x1, y1 = alpha_bbox(im.resize((1024, 1024), Image.LANCZOS))
-    L = max(x1 - x0 + 1, y1 - y0 + 1)
-    n = round(1024 * long / L)
-    small = im.resize((n, n), Image.LANCZOS)
-    sx0, sy0, sx1, sy1 = alpha_bbox(small)
-    layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    layer.paste(small, (51 - sx0, 973 - sy1))
-    bx = alpha_bbox(layer)
-    return gradient(layer, bx[1], bx[3]), long / L
-
-
-def overlap_ratio(layer, center):
-    """그림 레이어 중 배지 디스크가 덮는 비율(그림 면적 기준)."""
-    pic = np.asarray(layer)[:, :, 3] > ALPHA_THR
-    return float((pic & badgelib.disc_mask(center)).sum() / pic.sum())
-
-
 def build_icon(key):
-    """
-    아이콘 한 장을 완성한다. 반환: (1024 RGBA 이미지, 정보 dict).
-    배지 아이콘은 겹침이 25% 를 넘으면 브리프 조정 순서대로 다시 시도한다: 장변 840 → 820 → 배지를 (793,231)(오른쪽 위로 10px).
-    """
-    pic, badge, mirror, long = ICONS[key]
-    if badge is None:
-        c, ow = draw_two_pass(pic, long, False)          # 반짝이 없이 그린 뒤 장변 · 중심을 다시 맞춘다
-        layer, f = fit_center(c, long)
-        return clear_border(layer), dict(scale=f, outer=ow * f, long=long, mirror=False, center=None, overlap=0.0)
-    tries = [(L, badgelib.DISC_CENTER) for L in (long, 840, 820) if L <= long]
-    tries.append((820, (badgelib.DISC_CENTER[0] + 10, badgelib.DISC_CENTER[1] - 10)))
-    for L, center in tries:
-        c, ow = draw_two_pass(pic, L, False)
-        layer, f = place_bottom_left(c, mirror, L)
-        ov = overlap_ratio(layer, center)
-        if ov <= BADGE_OVERLAP_MAX:
-            img = Image.alpha_composite(layer, badgelib.badge_layer(badge, center))
-            return clear_border(img), dict(scale=f, outer=ow * f, long=L, mirror=mirror, center=center, overlap=ov)
-    raise RuntimeError(f"{key}: 배지 겹침이 {BADGE_OVERLAP_MAX:.0%} 를 넘는다 — 그림 사양을 확인할 것")
+    """아이콘 한 장을 완성한다(배지 없음). 반환: (1024 RGBA 이미지, 정보 dict)."""
+    pic, _, mirror, long = ICONS[key]
+    c, ow = draw_two_pass(pic, long, False)          # 반짝이 없이 그린 뒤 장변 · 중심을 다시 맞춘다
+    layer, f = fit_center(c, long, mirror)
+    return clear_border(layer), dict(scale=f, outer=ow * f, long=long, mirror=mirror)
+
+
+def save_badges(outdir):
+    """효과 배지 9장을 따로 저장한다. 디스크가 그림을 꽉 채우고 바깥은 투명하다."""
+    for kind in badgelib.BADGES:
+        badgelib.render_badge(kind).resize((BADGE_PX, BADGE_PX), Image.LANCZOS).save(outdir / f"ui_badge_{kind}.png")
+        print(f"ui_badge_{kind}.png: {BADGE_PX}x{BADGE_PX}")
 
 
 def build_direct(key):
@@ -1446,37 +1419,25 @@ def build_direct(key):
       1) 4096 그림을 1024 로 한 번에 LANCZOS 축소(그림이 이미 최종 좌표라 위치 · 크기는 바꾸지 않는다)
       2) 세로 그라데이션을 「불투명 핵심부(알파 > 200) 위~아래」 범위에 적용 — 옅은 안개까지 범위에 넣으면
          그라데이션이 늘어져 수면 · 꽃의 명암이 시안과 달라진다
-      3) 검사: 핵심부가 안전 범위 51~973 안 · 배지 겹침(알파 > 16) 25% 이하 · 핵심부 겹침 0% — 어기면 멈춘다
-      4) 오른쪽 위에 배지 합성(badgelib 기본 위치 (783,241), 지름 380) → 바깥 1px 알파 0
+      3) 검사: 핵심부가 안전 범위 51~973 안 — 어기면 멈춘다
+      4) 바깥 1px 알파 0. 배지는 합치지 않는다(save_badges)
     """
-    pic, badge = DIRECT_ICONS[key]
+    pic, _ = DIRECT_ICONS[key]
     small = pic().im.resize((1024, 1024), Image.LANCZOS)
     core = subject_bbox(small, MIST_CORE_THR)
-    layer = gradient(small, core[1], core[3])
-    check = clear_border(layer)            # 검사는 배지 없는 그림만으로(바깥 1px 까지 최종본과 같은 조건)
-    alpha = np.asarray(check)[:, :, 3]
-    disc = badgelib.disc_mask(badgelib.DISC_CENTER)
-    core_px = alpha > MIST_CORE_THR
-    info = dict(
-        core_bbox=subject_bbox(check, MIST_CORE_THR),
-        overlap=overlap_ratio(check, badgelib.DISC_CENTER),
-        core_overlap=float((core_px & disc).sum() / core_px.sum()),
-        pic_area=float((alpha > ALPHA_THR).mean()),
-    )
+    img = clear_border(gradient(small, core[1], core[3]))
+    alpha = np.asarray(img)[:, :, 3]
+    info = dict(core_bbox=subject_bbox(img, MIST_CORE_THR), pic_area=float((alpha > ALPHA_THR).mean()))
     x0, y0, x1, y1 = info["core_bbox"]
     lo, hi = MIST_SAFE
     if min(x0, y0) < lo or max(x1, y1) > hi:
         raise RuntimeError(f"{key}: 핵심부 bbox {info['core_bbox']} 가 안전 범위 {lo}~{hi} 를 벗어난다")
-    if info["overlap"] > BADGE_OVERLAP_MAX or info["core_overlap"] > 0:
-        raise RuntimeError(f"{key}: 배지 겹침 {info['overlap']:.3f} / 핵심부 겹침 {info['core_overlap']:.3f} — "
-                           f"상한 {BADGE_OVERLAP_MAX:.0%} / 0% 를 넘는다")
-    img = Image.alpha_composite(layer, badgelib.badge_layer(badge))
-    return clear_border(img), info
+    return img, info
 
 
 def main():
     """명령줄 인자를 읽어 고른 아이콘을 완성해 저장하고, 검사값(bbox · 중심 · 배율 · 외곽선 · 겹침 · 불투명 면적)을 출력한다."""
-    ap = argparse.ArgumentParser(description="스킬 아이콘 · 물안개 사당 버튼 아이콘 PNG(1024×1024 RGBA, 효과 배지 포함)를 코드로 그린다.")
+    ap = argparse.ArgumentParser(description="스킬 아이콘 · 물안개 사당 버튼 아이콘 PNG(1024×1024 RGBA)와 효과 배지 PNG를 코드로 그린다.")
     # choices= 를 nargs="*" 와 같이 쓰면 일부 파이썬 버전에서 「인자 없음」이 오류가 나므로, 이름 검사는 아래에서 직접 한다.
     ap.add_argument("icons", nargs="*", metavar="ICON",
                     help=f"그릴 아이콘 이름({' · '.join(list(ICONS) + list(DIRECT_ICONS))}). 생략하면 전부.")
@@ -1484,13 +1445,15 @@ def main():
                     help="출력 폴더(기본: 현재 폴더 기준 ./assetgen_out). 없으면 만든다.")
     args = ap.parse_args()
     names = list(ICONS) + list(DIRECT_ICONS)
-    which = [ALIASES.get(k, k) for k in args.icons] or names
+    which = [ALIASES.get(k, k) for k in args.icons if k != "badges"] or ([] if args.icons else names)
     unknown = [k for k in which if k not in names]
     if unknown:
         ap.error(f"모르는 아이콘 이름 {unknown} — 가능한 이름: {names}")
     outdir = args.out.resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     print(f"출력 폴더: {outdir}")
+    if not args.icons or "badges" in args.icons:
+        save_badges(outdir)
     for key in which:
         if key in DIRECT_ICONS:
             # 최종 좌표에 직접 그린 아이콘: 배율 · 외곽선 맞추기가 없으므로 대신 핵심부 검사값을 출력한다
@@ -1499,7 +1462,7 @@ def main():
             x0, y0, x1, y1 = alpha_bbox(img)
             area = float((np.asarray(img)[:, :, 3] > ALPHA_THR).mean())
             print(f"{file_name(key)}: bbox=({x0},{y0},{x1},{y1}) direct=True badge={DIRECT_ICONS[key][1]} "
-                  f"coreBbox={info['core_bbox']} overlap={info['overlap']:.4f} coreOverlap={info['core_overlap']:.4f} "
+                  f"coreBbox={info['core_bbox']} "
                   f"picArea={info['pic_area']:.3f} area={area:.3f}")
             continue
         img, info = build_icon(key)
@@ -1508,7 +1471,7 @@ def main():
         area = float((np.asarray(img)[:, :, 3] > ALPHA_THR).mean())
         print(f"{file_name(key)}: bbox=({x0},{y0},{x1},{y1}) long={max(x1 - x0, y1 - y0) + 1} "
               f"center=({(x0 + x1) / 2:.1f},{(y0 + y1) / 2:.1f}) scale={info['scale']:.3f} outer={info['outer']:.1f} "
-              f"picLong={info['long']} mirror={info['mirror']} badge={ICONS[key][1]} overlap={info['overlap']:.4f} "
+              f"picLong={info['long']} mirror={info['mirror']} badge={ICONS[key][1]} "
               f"area={area:.3f}")
 
 
