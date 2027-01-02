@@ -37,16 +37,6 @@ namespace Hexiege.Presentation
         /// <summary> 창이 새로 열릴 때마다 1씩 커진다. 창이 열린 채 대상만 바뀐 경우를 구분한다. </summary>
         public static int Version { get; private set; }
 
-        /// <summary> 아래쪽 창이 차지하는 기본 높이(세이프 영역 기준). 연구소를 뺀 창의 앵커가 모두 0~0.5 다. </summary>
-        private const float DefaultHeightRatio = 0.5f;
-
-        /// <summary>
-        /// 마지막으로 연 창의 실제 높이(세이프 영역 기준). 창이 닫혀 화면이 내려오는 동안에도 그 창의 값을 쓴다.
-        /// 연구소 창은 폭에 맞춘 비율(1080:960)로 높이가 정해져 긴 화면에서 다른 창보다 낮다.
-        /// 모든 창을 절반 높이로 보면 연구소 창 위에 맵 밖의 빈 띠가 드러난다.
-        /// </summary>
-        public static float HeightRatio { get; private set; } = DefaultHeightRatio;
-
         /// <summary> 창을 열 때 호출한다. </summary>
         /// <param name="popup"> 방금 연 창. </param>
         /// <param name="coord"> 누른 땅. </param>
@@ -55,22 +45,7 @@ namespace Hexiege.Presentation
             _popup = popup;
             _coord = coord;
             _viewPoint = ViewConverter.ToView(HexMetrics.HexToWorld(coord));
-            HeightRatio = MeasureHeightRatio(popup);
             Version++;
-        }
-
-        /// <summary>
-        /// 창 오브젝트 자체가 판이면 그 높이를 잰다. 건물 창 대부분은 화면 전체를 덮는 오브젝트 안에 절반 높이 판이 있으므로
-        /// 기본값을 쓴다. 높이(rect)만 보므로 올라오는 애니메이션 중이어도 값이 같다.
-        /// </summary>
-        private static float MeasureHeightRatio(AnimatedPanel popup)
-        {
-            if (popup == null || !(popup.transform is RectTransform rt) || !(rt.parent is RectTransform parent))
-                return DefaultHeightRatio;
-            float full = parent.rect.height;
-            if (full <= 0f) return DefaultHeightRatio;
-            float ratio = rt.rect.height / full;
-            return ratio > 0.1f && ratio < 0.9f ? ratio : DefaultHeightRatio;
         }
 
         /// <summary> 창을 닫을 때 호출한다. 마지막으로 연 창이 아니면 아무 일도 하지 않는다. </summary>

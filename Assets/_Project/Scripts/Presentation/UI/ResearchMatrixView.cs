@@ -62,7 +62,7 @@ namespace Hexiege.Presentation
         [SerializeField] private float _regenIconSize = 52f;
 
         [Header("Layout")]
-        [Tooltip("각 그룹 행의 높이(px). 모바일 터치 대상 크기. 스크린샷 후 튜닝 대상.")]
+        [Tooltip("각 그룹 행의 기본 높이(px). 표에 자리가 남으면 세 줄이 똑같이 나눠 더 커진다.")]
         [SerializeField] private float _rowHeight = 92f;
 
         [Tooltip("행 앞머리 그룹 라벨의 가로 비중(flexibleWidth). 셀 비중 대비 상대값.")]
@@ -218,7 +218,9 @@ namespace Hexiege.Presentation
 
             var le = rowGo.AddComponent<LayoutElement>();
             le.preferredHeight = _rowHeight;
-            le.flexibleHeight = 0f;   // 행은 고정 높이(MEMORY 교훈: flexibleHeight>0 이면 크기 변동).
+            // 창 높이가 화면의 절반이라 긴 화면에서는 표가 130짜리 세 줄보다 커진다. 남는 높이를 세 줄이 똑같이 나눈다.
+            // 어느 종족이든 줄이 셋이라(초월은 두 그룹 + 자연회복) 종족마다 줄 높이가 달라지지 않는다.
+            le.flexibleHeight = 1f;
             le.flexibleWidth = 1f;
 
             _rows.Add(rowGo);

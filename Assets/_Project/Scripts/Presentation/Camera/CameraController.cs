@@ -686,6 +686,9 @@ namespace Hexiege.Presentation
         // 창 비켜 올리기 (건물 창 · 건설 창이 누른 땅을 가리지 않게)
         // ====================================================================
 
+        /// <summary> 아래쪽 창이 차지하는 높이(세이프 영역 기준). 창 여섯 개의 앵커가 모두 0~0.5 다. </summary>
+        private const float PanelHeightRatio = 0.5f;
+
         /// <summary> 창 위로 이만큼(창 위 빈 곳 높이의 비율)은 나와 있어야 「보인다」고 친다. </summary>
         private const float PanelClearRatio = 0.12f;
 
@@ -756,7 +759,7 @@ namespace Hexiege.Presentation
         {
             Rect safe = Screen.safeArea;
             float h = Mathf.Max(1f, Screen.height);
-            panelTop = (safe.yMin + safe.height * BuildingPanelFocus.HeightRatio) / h;
+            panelTop = (safe.yMin + safe.height * PanelHeightRatio) / h;
             free = safe.yMax / h - panelTop;
         }
 
