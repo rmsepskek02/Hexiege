@@ -81,6 +81,42 @@ namespace Hexiege.Infrastructure
         public Color demolishRefundColor = Color.green;
 
         // ====================================================================
+        // 건물 창의 체력 숫자 (GameSystemRules_BuildingPanelsUI 「건물 창의 체력 색」)
+        //   체력을 보여 주는 모든 건물 창이 GetHpColor 하나만 부른다. 나누는 기준과 색은 이 에셋에서 바꾼다.
+        // ====================================================================
+
+        [Header("건물 창 체력 숫자")]
+        [Tooltip("하나도 깎이지 않았을 때(100%)의 색.")]
+        public Color hpFullColor = Color.white;
+
+        [Tooltip("조금이라도 깎였지만 「주의 기준」보다 많이 남았을 때의 색.")]
+        public Color hpHighColor = new Color(0.6f, 0.9f, 0.45f, 1f);
+
+        [Tooltip("체력이 「주의 기준」 이하일 때의 색.")]
+        public Color hpMiddleColor = new Color(1f, 0.66f, 0.2f, 1f);
+
+        [Tooltip("체력이 「위험 기준」 이하일 때의 색.")]
+        public Color hpLowColor = new Color(1f, 0.36f, 0.34f, 1f);
+
+        [Tooltip("주의 기준. 남은 체력이 최대 체력의 이 비율 이하이면 주의 색이 된다.")]
+        [Range(0f, 1f)] public float hpMiddleRatio = 0.5f;
+
+        [Tooltip("위험 기준. 남은 체력이 최대 체력의 이 비율 이하이면 위험 색이 된다.")]
+        [Range(0f, 1f)] public float hpLowRatio = 0.25f;
+
+        /// <summary>
+        /// 남은 체력에 맞는 글자 색. 반올림한 퍼센트가 아니라 실제 체력으로 가르므로 1이라도 깎이면 흰색이 아니다.
+        /// 최대 체력을 모르면(0 이하) 가득 찼을 때의 색을 돌려준다.
+        /// </summary>
+        public Color GetHpColor(int hp, int maxHp)
+        {
+            if (maxHp <= 0 || hp >= maxHp) return hpFullColor;
+            float ratio = (float)hp / maxHp;
+            if (ratio <= hpLowRatio) return hpLowColor;
+            return ratio <= hpMiddleRatio ? hpMiddleColor : hpHighColor;
+        }
+
+        // ====================================================================
         // 사운드 볼륨 슬라이더 색상 (GameSystemRules_Sound 규칙 26)
         //
         // 인게임/로비 볼륨 조절 UI의 슬라이더는 현재 음소거 여부를 색상으로 구분한다.

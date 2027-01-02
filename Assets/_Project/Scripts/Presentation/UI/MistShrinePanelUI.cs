@@ -23,7 +23,11 @@
 //   그래서 스킬 패널을 재사용하지 않고 전용 패널을 만들되, 공통 프레임(헤더 · 닫기[X] · 철거 버튼 + 환불 표시 ·
 //   건물 파괴 시 자동 닫힘 · IGameUI 생명주기)은 BuildingPanelBase에서 그대로 물려받는다.
 //
-// 슬롯 배치(규칙 10 — 3×3 그리드 9슬롯 규격은 공통을 따른다):
+// 화면 자리(규칙 10 — 2027-01-03 부터 방어탑 창과 같은 자리를 쓴다):
+//   왼쪽 큰 칸 = 건물 그림 / 오른쪽 칸 = 체력 · 초당 회복 · 유지 시간 · 범위 / 왼쪽 아래 넓은 칸 = 사용 / 오른쪽 아래 = 철거.
+//   능력치는 씬에 적지 않고 판정이 쓰는 값(MistShrineUseCase)에서 읽는다.
+//
+// 슬롯 번호(3×3 그리드 9슬롯 — 번호의 뜻은 그대로다. 사용과 철거 두 칸만 그리드 밖으로 옮겼다):
 //   슬롯 1 = 사용(시전) 버튼 / 슬롯 2~5 = 예약(숨김) / 슬롯 6 = 철거(베이스 제공, 위치 고정) / 7~9 = 예약(숨김).
 //   ⚠️ 안 쓰는 슬롯은 SetActive(false)가 아니라 CanvasGroup.alpha=0으로 숨긴다(규칙 11).
 //      SetActive(false)는 슬롯의 자리를 레이아웃 그룹(세로 그룹 안의 가로 행 구조)의 배치 계산에서 빼 버려, 남은 버튼이 앞으로 당겨진다.
@@ -40,8 +44,8 @@
 //   · 슬롯 1 의 IconImage 에 물안개 아이콘(Sprites/UI/Icons/ui_icon_mistshrine.png)이 「씬에서 직접」 연결돼 있다.
 //     그림이 하나로 고정이라 코드는 스프라이트를 넣거나 바꾸지 않는다
 //     (스킬 패널은 스킬마다 그림이 달라 실행 중에 넣지만, 이 버튼은 언제나 같은 그림이다).
-//   · 아이콘은 버튼 레이아웃 그룹 계산에서 빠져(LayoutElement.ignoreLayout) 버튼 가운데 80% 크기로 놓인다.
-//     레이아웃 그룹 안에 두면 그림의 원래 너비(1024)가 배치 비율을 깨뜨려 작고 왼쪽으로 치우친다(스킬 패널과 같은 해결).
+//   · 아이콘은 넓은 사용 칸의 왼쪽에, 쓰는 법(「눌러서 사용 / 길게 누르면 자동」)은 그 오른쪽에 놓인다.
+//     쿨다운 덮개와 남은 초는 글자를 가리지 않게 아이콘 위에만 그리고, 그동안 글자는 흐린 회색이 된다.
 //   · 예전 임시 글자 라벨(「물안개」, TextMeshPro)은 2026-12-10 아이콘을 달면서 코드 · 씬에서 삭제했다.
 //
 // 미제작 항목:
@@ -102,6 +106,31 @@ namespace Hexiege.Presentation
         [Header("회복 범위 표시")]
         [Tooltip("패널이 열려 있는 동안 지도에 표시할 회복 범위 원(UI 규칙 8·12). 미배선이어도 패널은 동작한다.")]
         [SerializeField] private MistShrineRangeIndicator _rangeIndicator;
+
+        [Header("건물 그림과 능력치")]
+        [Tooltip("건물 그림 목록을 빌려 올 건물 배치 창.")]
+        [SerializeField] private BuildingPlacementUI _iconSource;
+
+        [Tooltip("왼쪽 큰 칸에 보여 줄 건물 그림.")]
+        [SerializeField] private Image _buildingImage;
+
+        [Tooltip("체력 값 글자. 경기 중 실제 값이 「지금/최대」로 나오고 남은 비율에 따라 색이 바뀐다.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _hpText;
+
+        [Tooltip("초당 회복 값 글자.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _healText;
+
+        [Tooltip("물안개 유지 시간 값 글자.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _durationText;
+
+        [Tooltip("회복 범위 값 글자. 방어탑 사거리와 같은 기준의 칸 수다.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _rangeText;
+
+        [Tooltip("사용 칸의 쓰는 법 글자. 다시 쓰기까지 기다리는 동안 흐려진다.")]
+        [SerializeField] private TMPro.TextMeshProUGUI _useHint;
+
+        private static readonly Color UseHintReady = Color.white;
+        private static readonly Color UseHintWaiting = new Color(0.62f, 0.62f, 0.62f, 1f);
 
         // ⚠️ 반경(_rangeRadius) Inspector 필드는 두지 않는다 — 값이 두 곳에 존재하면 반드시 어긋난다.
         //    화면의 원 크기는 MistShrineUseCase.GetRadius()(= SpecialAttackConfig.asset의 MistRadius를
@@ -305,6 +334,7 @@ namespace Hexiege.Presentation
             _longPressTriggered = false;
 
             ApplySlotVisibility();
+            ShowBuildingInfo(building);
 
             // 오버레이는 Update가 매 프레임 갱신하므로 여기서는 초기 상태만 정리한다.
             _useCooldownOverlay?.Hide();
@@ -346,6 +376,31 @@ namespace Hexiege.Presentation
                 cg.interactable = visible;
                 cg.blocksRaycasts = visible;
             }
+        }
+
+        /// <summary>
+        /// 건물 그림과 능력치를 채운다. 수치는 모두 판정이 쓰는 값에서 읽어, 밸런싱으로 바뀌면 창도 함께 바뀐다.
+        /// </summary>
+        private void ShowBuildingInfo(BuildingData building)
+        {
+            if (building == null) return;
+
+            if (_buildingImage != null)
+            {
+                RaceId race = building.Team == TeamId.Blue ? GameRaceContext.BlueRace : GameRaceContext.RedRace;
+                Sprite icon = _iconSource != null ? _iconSource.GetBuildingIcon(building.Type, building.Team, race) : null;
+                _buildingImage.sprite = icon;
+                _buildingImage.enabled = icon != null; // 그림이 없으면 하얀 네모 대신 빈 칸으로 둔다
+            }
+
+            RefreshHpText(_hpText);
+
+            bool known = _mistShrine != null;
+            if (_healText != null) _healText.text = known ? $"{_mistShrine.GetHealPerSecond()}" : string.Empty;
+            if (_durationText != null) _durationText.text = known ? $"{_mistShrine.GetDuration():0.#}초" : string.Empty;
+            // 반경은 월드 단위다. 방어탑 사거리의 「칸」과 같은 기준(타일 높이)으로 나눠야 두 창의 숫자를 견줄 수 있다.
+            if (_rangeText != null)
+                _rangeText.text = known ? $"{_mistShrine.GetRadius() / HexMetrics.TileHeight:0.#}칸" : string.Empty;
         }
 
         /// <summary>
@@ -401,6 +456,9 @@ namespace Hexiege.Presentation
                 HandleToggleAuto();
             }
 
+            // 창이 열려 있는 동안 공격받거나 회복하면 체력 숫자와 색이 따라 바뀐다.
+            if (IsOpen) RefreshHpText(_hpText);
+
             if (!IsOpen || _currentBuilding == null || _mistShrine == null) return;
 
             int id = _currentBuilding.Id;
@@ -409,6 +467,7 @@ namespace Hexiege.Presentation
             _useCooldownOverlay?.SetCooldown(
                 _mistShrine.GetCooldownRemaining(id),
                 _mistShrine.GetCooldownTotal(id));
+            if (_useHint != null) _useHint.color = _mistShrine.IsOnCooldown(id) ? UseHintWaiting : UseHintReady;
 
             // 자동 모드 표시(UI 규칙 6·14) — 멀티에서는 서버 브로드캐스트로 상태가 바뀔 수 있으므로 매 프레임 반영한다.
             ApplyAutoBorder(_mistShrine.GetAutoMode(id));

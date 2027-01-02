@@ -208,6 +208,7 @@ namespace Hexiege.Presentation
         public virtual void Show(BuildingData building)
         {
             _currentBuilding = building;
+            _shownHp = -1; // 건물이 바뀌었으니 체력 글자를 새로 쓴다
 
             // 건물 주인의 종족 — 제목(종족별로 이름이 다른 건물)과 환불 금액 조회에 함께 쓴다.
             RaceId race = (building.Team == TeamId.Blue)
@@ -280,6 +281,28 @@ namespace Hexiege.Presentation
         /// 생산 패널 등은 이 메서드를 오버라이드해 랠리 모드/마커를 정리한다.
         /// </summary>
         protected virtual void OnBeforeClose() { }
+
+        // ====================================================================
+        // 체력 표시 (체력을 보여 주는 창이 함께 쓴다)
+        // ====================================================================
+
+        /// <summary> 지금 글자에 적혀 있는 체력. 값이 바뀐 프레임에만 글자를 다시 쓰려고 기억한다. </summary>
+        private int _shownHp = -1;
+
+        /// <summary>
+        /// 「남은 체력/최대 체력」을 쓰고, 남은 비율에 맞는 색(UIColorConfig)을 입힌다.
+        /// 창이 열려 있는 동안 매 프레임 불러도 된다 — 체력이 바뀌었을 때만 글자를 쓴다(창을 열면 Show 가 기억을 지운다).
+        /// </summary>
+        protected void RefreshHpText(TextMeshProUGUI text)
+        {
+            if (text == null || _currentBuilding == null) return;
+            if (_currentBuilding.Hp == _shownHp) return;
+            _shownHp = _currentBuilding.Hp;
+            text.text = $"{_shownHp}/{_currentBuilding.MaxHp}";
+            text.color = _colorConfig != null
+                ? _colorConfig.GetHpColor(_shownHp, _currentBuilding.MaxHp)
+                : Color.white;
+        }
 
         // ====================================================================
         // 환불 금액 텍스트 갱신

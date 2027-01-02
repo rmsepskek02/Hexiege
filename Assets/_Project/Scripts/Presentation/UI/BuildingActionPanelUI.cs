@@ -97,9 +97,6 @@ namespace Hexiege.Presentation
         /// <summary> 채굴소가 초당 버는 골드. 조합 루트가 게임 설정 값을 넣는다. 0 이하면 그 줄을 보이지 않는다. </summary>
         private float _miningGoldPerSecond;
 
-        /// <summary> 지금 화면에 적힌 체력. 값이 바뀐 프레임에만 글자를 다시 쓴다. </summary>
-        private int _shownHp = -1;
-
         /// <summary>
         /// _allSlotButtons와 1:1로 매칭되는 CanvasGroup 캐시 리스트.
         /// Initialize()에서 자동으로 채워진다.
@@ -314,7 +311,6 @@ namespace Hexiege.Presentation
         /// </summary>
         private void ShowBuildingInfo(BuildingData building)
         {
-            _shownHp = -1;
             for (int i = 0; _statLabels != null && i < _statLabels.Count; i++) SetStat(i, string.Empty, string.Empty);
             if (building == null) return;
 
@@ -336,6 +332,7 @@ namespace Hexiege.Presentation
                 _bottomHint.text = building.Type == BuildingType.Castle ? CastleHint : _demolishHint;
             }
 
+            SetStat(0, "체력", string.Empty);
             RefreshHp();
             int statCount = 1;
 
@@ -388,14 +385,12 @@ namespace Hexiege.Presentation
         }
 
         /// <summary>
-        /// 체력 줄 갱신. 경기 중 실제 값을 「지금 체력/최대 체력」으로 늘 함께 보여 준다.
+        /// 체력 줄 갱신. 경기 중 실제 값을 「지금 체력/최대 체력」으로 늘 함께 보여 주고, 남은 비율에 따라 색이 바뀐다.
         /// 멀티에서 방장이 아닌 쪽도 NetworkHealthSync 가 피해와 회복 때마다 서버 값으로 맞춰 준다.
         /// </summary>
         private void RefreshHp()
         {
-            if (_currentBuilding == null || _currentBuilding.Hp == _shownHp) return;
-            _shownHp = _currentBuilding.Hp;
-            SetStat(0, "체력", $"{_shownHp}/{_currentBuilding.MaxHp}");
+            if (_statValues != null && _statValues.Count > 0) RefreshHpText(_statValues[0]);
         }
 
         private void Update()
